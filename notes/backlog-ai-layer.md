@@ -486,3 +486,23 @@ M12-a 的 12 次采样之后又落了 26 个提交，其中至少 3 个直接改
 - 「registry 是 40」：错，是 46（record-only 里程碑 `2c7cdfd` 又加 6 个）。
   两次都是只 grep 局部就下结论，记录下来提醒：**数 registry 要用
   `AIDefaultExecutionRegistry(sce, include = "all")` 现算，不要 grep 源码**。
+
+### B25 `scletAI()` 入口的第一笔在线实测 · `claim` · **2026-10-24 已修（验收）**
+`scletAI()` 此前只有 `\dontrun{}` 示例。`sclet-benchmark-ai/R/actions/scletai_smoke.R`
+在 pbmc3k 上跑同一 goal 4 次（`"cluster the cells and find markers"`，约 4 次
+provider 调用/次）：
+- **2 次 completed**：6/6 steps、`success_assessment` 5/5 criteria met、报告自检
+  `verification_passed = TRUE`，74.1 s / 56.9 s；
+- **2 次 invalid_plan**：入口正确短路，0 步执行、verification 如实 FALSE——
+  **拒绝路径跟执行路径一样属于验收范围**，两次都是 7-action plan（含目录外
+  action，与 M12 已知可靠性分布一致）。
+- 验收脚本自己两条断言 bug（`led$state_records` vs `led$analyses` 的路径、
+  `detail="summary"` 会裁掉 `params$steps`）修复后留下 ok=false 的历史记录，
+  按 repo 规矩**不删、re-grade**：纠正后的断言在 invalid 样本（判 false 对）
+  与 mock 的 completed 分支（`summary$n_actions` 比对通过）上都有物证。
+- pin：`results/scletai_smoke.jsonl` 4 条 + `R/actions/scletai_smoke.R` 头部注释。
+
+### B26 46 个 action 的真实执行跑分 · `product` · **仍未做（明说不做本轮）**
+需要 ~120 次计费调用、约 7 小时机时（前节测算）。本轮只做了最小入口验收
+（B25）。覆盖表 14 个新 action 已如实标 `none`，**不要把 scletAI smoke 引用成
+"registry 全量已验"**——它验的是入口与 5 个默认组的闭环，不是 46 个 action。

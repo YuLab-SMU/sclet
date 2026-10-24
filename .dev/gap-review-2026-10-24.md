@@ -61,10 +61,15 @@ clustering 记录的 `summary` 里种 `barcode = "SENTINEL_BARCODE_42"` /
 
 ## 3. P2：发布层（未做，需用户决定）
 
-### G5 scletAI() 没有实测 · `report`
+### G5 scletAI() 没有实测 · ~~report~~ · **2026-10-24 已修（在线验收）**
 
-`scletAI()`（`b962bf7`）只有 `\dontrun{}` 示例，无真实数据记录——用户第一眼
-碰到的函数证据最少。需要 provider key 的一次在线调用。
+`sclet-benchmark-ai/R/actions/scletai_smoke.R`，pbmc3k + 真实 provider，4 次采样
+同一 goal：**2 次端到端 completed**（6/6 steps、success criteria 5/5 met、
+报告自检通过，56.9–74.1 s），**2 次 invalid_plan 被入口正确短路**（0 执行，
+verification 如实 FALSE）——执行路径与拒绝路径都有物证。验收脚本的两条断言
+bug（执行记录在 `led$analyses` 不在 `led$state_records`；`detail="summary"`
+会裁掉 `params$steps`，应断言 `summary$n_actions`）已修，历史误报记录按 repo
+规矩保留并 re-graded。台账 B25。
 
 ### G6 1.1.0 没有 tag · `noise`
 
