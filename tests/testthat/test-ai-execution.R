@@ -533,12 +533,20 @@ test_that("the full registry exposes no spatial, multimodal or regvelo computati
 
     paused_domains <- grepl("spatial|multimodal|regvelo", names(registry), ignore.case = TRUE)
     mutation_actions <- names(registry)[paused_domains & grepl("^run_", names(registry))]
-    # These domains were paused while their actions were unreviewed. Two have
-    # since been reviewed and ship as driver-only mutation actions; anything else
-    # appearing here is a regression of that rule.
+    # These domains were paused while their actions were unreviewed. Every one
+    # of the mutation actions below has since been reviewed and shipped on a
+    # documented path; anything else appearing here is a regression of that
+    # rule, which is why the list is explicit and short.
+    #
+    # 2026-10-24 (P6): the two SVP actions are driver-only because their feature
+    # set is the user's modelling choice; the multimodal one is planner-visible
+    # but only REGISTERS a modality (it analyses nothing) and says so in its own
+    # description.
     expect_setequal(
         mutation_actions,
-        c("run_spatial_deconvolution", "run_regvelo")
+        c("run_spatial_deconvolution", "run_regvelo",
+            "run_spatial_colocalization", "run_spatial_niche",
+            "run_multimodal_registration")
     )
 
     ## The read-only catalog actions for those domains are expected, and none

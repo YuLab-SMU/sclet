@@ -102,7 +102,7 @@ test_that("the record-only actions are registered under their own groups", {
         run_regvelo = "velocity"
     )
     all_actions <- AIDefaultExecutionRegistry(sce, include = "all")
-    expect_equal(length(all_actions), 46L)
+    expect_equal(length(all_actions), 49L)
     for (action in names(expected)) {
         expect_true(action %in% names(all_actions), info = action)
         expect_true(action %in% names(AIDefaultExecutionRegistry(sce,

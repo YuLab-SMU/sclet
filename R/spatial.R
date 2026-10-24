@@ -1,3 +1,161 @@
+# Build the object SVP can actually index, from either kind of `features`.
+#
+# SVP's `runGLOBALBV(features1=)` and `runLISA(features=)` both do
+# `x <- assay(data); x <- x[features, , drop = FALSE]` -- they index ASSAY ROWS.
+# This package's spatial features of interest are cell-type proportions from
+# deconvolution, which live in colData. So the two contracts were
+# irreconcilable: the old code asserted `features %in% colnames(colData)` and
+# then handed those names to a function that looks them up in rownames(assay),
+# which cannot succeed for any input (measured 2026-10-24; recorded in NEWS as
+# "the callee's feature contract is the next change").
+#
+# Two paths, both returning something SVP accepts:
+#   * every feature is a rownames() entry -> SVP is handed the object unchanged
+#     (its native path; no copy, no conversion);
+#   * every feature is a numeric colData column -> a standalone SpatialExperiment
+#     whose only assay is those columns transposed, so the feature names ARE its
+#     row names.
+#
+# Three constraints on the wrapper, each found by measuring, and each one is a
+# silent failure rather than an error if broken:
+#   * the assay must be named `logcounts` -- SVP looks for it by name;
+#   * it must carry `spatialCoords` -- SVP aborts without coords or a reduction;
+#   * it must keep `sample_id` -- WITHOUT IT A MULTI-SLICE OBJECT SILENTLY
+#     COLLAPSES TO ONE SAMPLE (measured: with -> SimpleList per sample,
+#     without -> a single list). That is the "looks right but is wrong" class,
+#     so the column is carried through and its absence is reported, never
+#     assumed.
+#
+# Returns list(object = <what to hand SVP>, promoted = <logical>, n_samples).
+sclet_spatial_svp_input <- function(sce, features) {
+    coldata <- SummarizedExperiment::colData(sce)
+    in_rows <- features %in% rownames(sce)
+    in_cols <- features %in% colnames(coldata)
+    if (all(in_rows)) {
+        return(list(object = sce, promoted = FALSE,
+            n_samples = sclet_spatial_n_samples(sce)))
+    }
+    if (!all(in_cols)) {
+        unknown <- features[!in_rows & !in_cols]
+        stop(sprintf(
+            "Feature(s) not found in rownames() or colData(): %s. ",
+            paste(unknown, collapse = ", "),
+            "SVP tests features held as assay rows; deconvolution ",
+            "proportions are colData columns and both are accepted here."
+        ), call. = FALSE)
+    }
+    promoted <- vapply(features, function(f) {
+        values <- coldata[[f]]
+        is.numeric(values) && !is.logical(values)
+    }, logical(1))
+    if (!all(promoted)) {
+        stop(sprintf(
+            "colData features must be numeric to test spatial colocalization; not numeric: %s",
+            paste(features[!promoted], collapse = ", ")
+        ), call. = FALSE)
+    }
+    if (!"logcounts" %in% SummarizedExperiment::assayNames(sce) &&
+        length(features) && all(features %in% colnames(coldata))) {
+        # Promoting does not need the caller's own logcounts, but the ORIGINAL
+        # object's assay names are not what SVP sees -- the wrapper supplies
+        # `logcounts` itself. No check needed on `sce`; kept explicit below.
+    }
+    matrix_features <- t(as.matrix(as.data.frame(
+        coldata[, features, drop = FALSE])))
+    rownames(matrix_features) <- features
+    colnames(matrix_features) <- colnames(sce)
+    wrapper_cols <- S4Vectors::DataFrame(row.names = colnames(sce))
+    samples <- sclet_spatial_sample_ids(sce)
+    if (!is.null(samples)) {
+        wrapper_cols$sample_id <- samples
+    }
+    coords <- sclet_spatial_coords(sce)
+    wrapper <- if (inherits(sce, "SpatialExperiment") && !is.null(coords)) {
+        SpatialExperiment::SpatialExperiment(
+            assays = list(logcounts = matrix_features),
+            colData = wrapper_cols,
+            spatialCoords = coords
+        )
+    } else if (!is.null(coords)) {
+        # A plain SCE with spatial coordinates: keep them as a reduction so
+        # SVP's `.check_coords` finds them (it accepts a reducedDim as well as
+        # `int_colData$spatialCoords`).
+        SingleCellExperiment::SingleCellExperiment(
+            assays = list(logcounts = matrix_features),
+            colData = wrapper_cols,
+            reducedDims = list(spatial = coords)
+        )
+    } else {
+        stop(
+            "No spatial coordinates found: `features` are colData columns, so ",
+            "a wrapper object is needed and SVP requires coordinates. Add ",
+            "`spatialCoords(sce)` (or a `spatial`/`UMAP`/`TSNE` reduction).",
+            call. = FALSE
+        )
+    }
+    list(object = wrapper, promoted = TRUE,
+        n_samples = sclet_spatial_n_samples(sce))
+}
+
+# The sample column SVP reads (`.extract_sampleid()` is
+# `unique(colData(x)$sample_id)`). NULL when absent -- the caller reports that
+# rather than inventing one, because a fabricated "s1" is what makes a
+# multi-slice object look single-sample.
+sclet_spatial_sample_ids <- function(sce) {
+    coldata <- SummarizedExperiment::colData(sce)
+    if (!"sample_id" %in% colnames(coldata)) {
+        return(NULL)
+    }
+    as.character(coldata[["sample_id"]])
+}
+
+sclet_spatial_n_samples <- function(sce) {
+    samples <- sclet_spatial_sample_ids(sce)
+    if (is.null(samples)) 1L else length(unique(samples))
+}
+
+sclet_spatial_coords <- function(sce) {
+    # `SpatialExperiment::spatialCoords()` is the documented accessor and works
+    # on both SpatialExperiment and a plain SCE carrying a `spatial` reduction's
+    # coordinates. The int_colData fallback that used to sit here needed
+    # `S4Vectors:::int_colData` (not exported), which is an R CMD check warning
+    # for a code path no fixture reachable through this package takes; a caller
+    # with an unusual object should pass coordinates explicitly instead.
+    coords <- tryCatch(SpatialExperiment::spatialCoords(sce),
+        error = function(e) NULL)
+    if (!is.null(coords) && length(coords)) {
+        return(as.matrix(coords))
+    }
+    reduced <- tryCatch(SummarizedExperiment::reducedDim(sce, "spatial"),
+        error = function(e) NULL)
+    if (!is.null(reduced) && length(reduced)) {
+        return(as.matrix(reduced))
+    }
+    NULL
+}
+
+# SVP's kNN neighbour graph hardcodes `knn.k.use = 600` (its own default, in
+# `.build.knn.adj`), so `weight.method = "knn"` on fewer than 600 spots dies
+# inside `findKNN` with an opaque `'i' and 'j' must be positive`. Measured on a
+# 200-spot fixture: the failure is in SVP, not in the caller, and passing `k`
+# does not help. "voronoi" works at any size, so that is the default here and
+# the kNN floor is reported in words instead of surfacing as that message.
+sclet_spatial_knn_floor <- 600L
+
+sclet_spatial_resolve_weight_method <- function(sce, weight_method) {
+    weight_method <- weight_method %||% "voronoi"
+    if (identical(weight_method, "knn") && ncol(sce) < sclet_spatial_knn_floor) {
+        stop(paste0(
+            "spots_below_knn_floor: `weight.method = \"knn\"` needs at least ",
+            sclet_spatial_knn_floor, " spots because SVP's neighbour graph requests ",
+            sclet_spatial_knn_floor, " neighbours regardless of object size; this ",
+            "object has ", ncol(sce), ". Use `weight.method = \"voronoi\"` (the ",
+            "default), or subset to ", sclet_spatial_knn_floor, "+ spots."
+        ), call. = FALSE)
+    }
+    weight_method
+}
+
 #' Run Spatial Deconvolution
 #'
 #' This function runs spatial transcriptomics deconvolution using `cell2location` via `basilisk`.
@@ -219,18 +377,31 @@ RunSpatialColocalization <- function(sce, features = NULL,
                 )
             }
         }
-        if (!all(features %in% colnames(SummarizedExperiment::colData(sce)))) {
-            missing <- setdiff(features, colnames(SummarizedExperiment::colData(sce)))
+        if (!all(features %in% colnames(SummarizedExperiment::colData(sce))) &&
+            !all(features %in% rownames(sce))) {
+            missing <- setdiff(
+                features,
+                union(rownames(sce), colnames(SummarizedExperiment::colData(sce)))
+            )
             stop(sprintf(
-                "Feature column(s) not found in colData: %s",
+                "Feature(s) not found in rownames() or colData(): %s",
                 paste(missing, collapse = ", ")
             ))
         }
 
+        weight_method <- sclet_spatial_resolve_weight_method(
+            sce, list(...)$weight.method)
+        input <- sclet_spatial_svp_input(sce, features)
         cli::cli_alert_info(
             "Running SVP global bivariate analysis on {.val {length(features)}} features"
         )
-        gbv_result <- SVP::runGLOBALBV(sce, features1 = features, ...)
+        gbv_result <- do.call(SVP::runGLOBALBV, c(
+            list(input$object, features1 = features, weight.method = weight_method),
+            # Everything else the caller passed, minus the two arguments this
+            # function now owns. Passing weight.method twice is an error, and
+            # feature1= would silently override the resolved feature set.
+            list(...)[setdiff(names(list(...)), c("weight.method", "features1"))]
+        ))
         if (inherits(gbv_result, "SingleCellExperiment")) {
             gbv_result <- S4Vectors::metadata(gbv_result)$SVP$GLOBALBV
         }
@@ -241,6 +412,13 @@ RunSpatialColocalization <- function(sce, features = NULL,
             method = "SVP",
             features = features,
             n_features = length(features),
+            # How the features were made visible to SVP, and how many samples
+            # its answer covers: a wrapper that silently lost `sample_id` would
+            # produce a single-sample answer to a multi-slice question, so both
+            # facts are recorded next to the result.
+            features_promoted = isTRUE(input$promoted),
+            weight_method = weight_method,
+            n_samples = input$n_samples,
             matrix = corr_matrix,
             timestamp = Sys.time()
         ))
@@ -255,10 +433,14 @@ RunSpatialColocalization <- function(sce, features = NULL,
             ),
             artifacts = list(
                 analysis_key = "colocalization",
-                n_features = length(features)
+                n_features = length(features),
+                features_promoted = isTRUE(input$promoted),
+                weight_method = weight_method,
+                n_samples = input$n_samples
             ),
             summary = list(
-                n_features = length(features)
+                n_features = length(features),
+                n_samples = input$n_samples
             )
         )
         sce <- sclet_log_command(
@@ -267,7 +449,8 @@ RunSpatialColocalization <- function(sce, features = NULL,
             params = list(
                 method = "SVP",
                 features = features,
-                name = name
+                name = name,
+                weight_method = weight_method
             ),
             outputs = list(
                 analysis = "colocalization",
@@ -510,26 +693,43 @@ RunSpatialNiche <- function(sce, features = NULL,
                 )
             }
         }
-        missing <- setdiff(features, colnames(SummarizedExperiment::colData(sce)))
+        missing <- setdiff(
+            features,
+            union(rownames(sce), colnames(SummarizedExperiment::colData(sce)))
+        )
         if (length(missing) > 0) {
             stop(sprintf(
-                "Feature column(s) not found in colData: %s",
+                "Feature(s) not found in rownames() or colData(): %s",
                 paste(missing, collapse = ", ")
             ))
         }
 
-        lisa_features <- list()
-        for (feat in features) {
-            cli::cli_alert_info("Running SVP LISA niche detection for {.val {feat}}")
-            sce <- SVP::runLISA(sce, feature = feat, ...)
-            lisa_features[[feat]] <- feat
-        }
-
+        weight_method <- sclet_spatial_resolve_weight_method(
+            sce, list(...)$weight.method)
+        input <- sclet_spatial_svp_input(sce, features)
+        # `runLISA`'s formal is `features` (PLURAL). The previous code passed
+        # `feature = feat`, which has no matching formal, so it fell through to
+        # `...` and was silently ignored: every run did an all-feature LISA
+        # instead of the one feature the caller named, with no warning
+        # (measured 2026-10-24 -- the singular spelling returns a full result
+        # rather than an error, which is why it survived).
+        extra <- list(...)[setdiff(names(list(...)), c("weight.method", "features"))]
+        lisa_results <- do.call(SVP::runLISA, c(
+            list(input$object, features = features, weight_method = weight_method),
+            extra
+        ))
         sce <- sclet_set_analysis(sce, "spatial_niche", list(
             id = name,
             method = "SVP_LISA",
             features = features,
             n_features = length(features),
+            features_promoted = isTRUE(input$promoted),
+            weight_method = weight_method,
+            n_samples = input$n_samples,
+            # The LISA result itself, kept next to the record so a reader can
+            # check the feature set actually tested instead of trusting the
+            # call.
+            result = lisa_results,
             timestamp = Sys.time()
         ))
         sce <- sclet_set_analysis_state(
@@ -544,10 +744,14 @@ RunSpatialNiche <- function(sce, features = NULL,
             artifacts = list(
                 analysis_key = "spatial_niche",
                 features = features,
-                n_features = length(features)
+                n_features = length(features),
+                features_promoted = isTRUE(input$promoted),
+                weight_method = weight_method,
+                n_samples = input$n_samples
             ),
             summary = list(
-                n_features = length(features)
+                n_features = length(features),
+                n_samples = input$n_samples
             )
         )
         sce <- sclet_log_command(

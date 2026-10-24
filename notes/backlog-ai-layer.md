@@ -506,3 +506,72 @@ provider 调用/次）：
 需要 ~120 次计费调用、约 7 小时机时（前节测算）。本轮只做了最小入口验收
 （B25）。覆盖表 14 个新 action 已如实标 `none`，**不要把 scletAI smoke 引用成
 "registry 全量已验"**——它验的是入口与 5 个默认组的闭环，不是 46 个 action。
+
+## P6 空间与多模态（2026-10-24 执行）
+
+规划 `.dev/spec-p6-spatial-multimodal.md`（rev 3）、审核 `.dev/review-p6-spatial-multimodal.md`。
+
+### B27 两个空间 callee 的 feature contract 本就不可调和 · `claim` · **已修**
+`RunSpatialColocalization`/`RunSpatialNiche` 断言 features ∈ colData，而 SVP 的
+`runGLOBALBV`/`runLISA` 都是 `x[features, , drop = FALSE]` 索引 **assay 行** ——
+colData 列（反卷积比例，第一使用场景）100% 失败。
+- 修：`sclet_spatial_svp_input()` 两路——基因走 SVP 原生；数值 colData 列提升为
+  **独立** wrapper SpatialExperiment。三条硬约束（都是静默失败，实测得出）：
+  assay 必须叫 `logcounts`；必须带坐标；**必须保留 `sample_id`**（丢了多切片对象
+  静默退化成单样本）。
+- pin：`test-spatial.R`（9 组，含三条硬约束各自的反向断言）。
+
+### B28 niche 的 `feature=` 单数写法从未生效 · `claim` · **已修**
+`runLISA` 形参是 `features`（复数）。旧代码传 `feature = feat`，无匹配形参 →
+落进 `...` 被忽略 → **每次做的都是全 feature LISA**，而不是用户点名的那一个。
+不报错、返回完整结果，所以活了下来。
+- 修：传 `features = features`（一次调用测一组），结果一并存进记录供核对。
+- pin：`test-spatial.R` 的 "niche tests the feature the caller named"。
+
+### B29 SVP 的 kNN 硬下限 600 · `report` · **已修（具名 gate）**
+`.build.knn.adj` 里 `knn.k.use = 600` 写死，spot < 600 时 `findKNN` 抛
+`'i' and 'j' must be positive`。是 SVP 的坑，不是本包的，且传 `k` 救不了。
+- 修：默认 `weight.method = "voronoi"`；显式 knn 且 spot 不足时报具名
+  `spots_below_knn_floor` 并说明下限。
+- 回访触发：**SVP 修掉这个默认值后可以放宽**；判断方法是看它的 `.build.knn.adj`
+  是否还硬编码 600。
+
+### B30 cell2location 环境【从来就建不起来】· `claim` · **已修（四层故障）**
+1. 旧 pin 永远无法解析：cell2location 0.1.5 要求 `scvi-tools>=1.3.0`（pin 是 1.2.2），
+   而 scvi-tools 1.3+ 要 `anndata>=0.11`（pin 是 0.10.7）→ `ResolutionImpossible`。
+2. 能解析的组合建成了但**导入即死**：`No module named 'lamindb'`（scvi-tools 1.3.1
+   在 `_custom_dataloders.py` 模块级 import，而 lamindb 不在 cell2location 的
+   requires_dist 里）。
+3. 补 lamindb 后：`No module named 'tiledbsoma'`（同文件 TileDBDataModule）。
+4. 补 tiledbsoma 后：`cannot import name 'deep_getattr'`——**pyro 1.9.2 删了这个
+   函数，而 cell2location 还在 import，必须钉 pyro 1.9.1**。
+- 可用组合（已验证 import 成功）：py3.10 / scanpy 1.11.4 / anndata 0.11.4 /
+  numpy 1.26.4 / pandas 2.2.2 / scvi-tools 1.3.1 / cell2location 0.1.5 /
+  lamindb 2.12.1 / tiledbsoma 2.3.0 / **pyro-ppl 1.9.1**。
+- 教训：**「构建成功」不等于「能用」**。四层故障全部只在 import 时暴露，而
+  `sclet_env_path(create=TRUE)` 只报构建成功。以后新增 Python env，
+  验收标准必须是**真的 import 一次**。
+- 顺带更正：`sclet_gpu_env` 的清单里**本来就有** cell2location（`R/basilisk.R:47`），
+  磁盘上也装了它，但它 import 死在同一个 pyro 冲突上。spec rev2 曾写「GPU env 里
+  没有 c2l」——错的，rev3 已改。
+
+### B31 六个 read-only action 首跑 · `claim` · **部分完成**
+`check_multimodal_readiness` 现在能在**同一轮 plan 里**真实执行（register →
+readiness），此前它只可能是拒绝：没有任何东西会创建它要读的记录。
+- 修：新增 `run_multimodal_registration`（登记 ≠ 分析，description 第一句写明），
+  并让 readiness 的 gate 读 `planned$state_records`——验证先于执行，不读计划就
+  必然拒绝，与 M12 的 identity gate 是同一类缺陷。
+- pin：`test-ai-spatial-actions-p6.R` 的两步链。
+- **未做**：`summarize_*` / `compare_*` 四个仍未真实执行（compare 需要 ≥2 条
+  同类记录才有意义；单条不许强凑，见 spec non-goals 3）。
+
+### B32 三处「读错字段路径」的静默错误 · `claim` · **已修**
+写 action handler 时连续踩了三次同一个形状：读 `record$n_features` 而字段在
+`record$summary$n_features`；读 `record$artifacts$features_promoted`；
+multimodal 的 `n_features` 在 `artifacts` 而非 `summary`。三次都得到
+**NA 或 0 而不是报错**。
+- 修：逐处改正并注释字段位置。
+- pin：`test-ai-spatial-actions-p6.R` 断言 `n_features == 2` / `== 5L`、
+  `features_promoted` is TRUE——这些断言在读错路径时会红。
+- 教训：evidence 节点里出现 `NA` 或 `0` 时，先怀疑**读错了位置**，
+  而不是数据没有。

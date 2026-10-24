@@ -338,6 +338,15 @@ sclet_ai_planned_state_records <- function(descriptor, params) {
         run_doublet_detection = list(preprocess = "doublet_finder"),
         run_geneset_scoring = single("geneset_scoring", "Score"),
         run_supercell = single("aggregation", "supercell"),
+        # The register action writes one record per modality it finds, named
+        # "<name>_<MODALITY>" (RunMultimodalWorkflow's own convention). The
+        # readiness gate below needs to see that promise, or a
+        # register-then-check plan is refused at validation time -- before the
+        # registration has had a chance to run (measured 2026-10-24).
+        run_multimodal_registration = list(
+            multimodal = c(paste0(provided %||% "multimodal", "_ADT"),
+                paste0(provided %||% "multimodal", "_ATAC"))
+        ),
         run_perturbation_priority = single("priority", "augur"),
         run_scenic = single("scenic", "scenic"),
         run_phenotype_association = list(phenotype = "scPAS"),

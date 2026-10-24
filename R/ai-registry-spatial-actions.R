@@ -112,5 +112,195 @@ sclet_ai_registry_spatial_actions <- function(object, include) {
     ))
     }
 
+    # ---- colocalization and niche (SVP) ------------------------------------
+    #
+    # Both are `planner_visible = FALSE`: `features` is the user's modelling
+    # choice (which cell-type proportions to test against each other), and a
+    # model must not invent it. They are also cheap relative to deconvolution
+    # -- pure R, seconds -- which is why the cost is "medium".
+    #
+    # The evidence is `associated`, not `measured`: SVP's Lee statistic is a
+    # permutation statistic (its own default `permutation = 100`), so the node
+    # reports how the number was produced (permutation count, weight method,
+    # spot count) instead of presenting a p-value as a measurement. The Lee
+    # matrix itself stays in the analysis record, not in the node: evidence
+    # values admit numbers and logicals, never matrices.
+    if ("spatial" %in% include) {
+    actions <- c(actions, list(
+        run_spatial_colocalization = AIAction(
+            name = "run_spatial_colocalization",
+            description = paste(
+                "Test pairwise spatial co-distribution of features with SVP's global",
+                "bivariate statistic, registering one bounded evidence node (feature",
+                "count, spot count, sample count, permutation count). Features may be",
+                "genes (assay rows) or numeric colData columns such as deconvolution",
+                "proportions; the caller chooses which, and this action never picks a",
+                "feature set. The statistic is a permutation statistic, so the",
+                "evidence is a spatial association, not a measurement."
+            ),
+            handler = function(object, params) {
+                name <- params$name %||% "colocalization"
+                args <- list(
+                    sce = object,
+                    features = params$features,
+                    name = name
+                )
+                if (!is.null(params$weight_method)) args$weight.method <- params$weight_method
+                if (!is.null(params$permutation)) args$permutation <- as.integer(params$permutation)
+                result <- do.call(RunSpatialColocalization, args)
+                record <- sclet_ai_mainline_record(result, "spatial", name,
+                    "run_spatial_colocalization")
+                sclet_ai_record_mainline_evidence(
+                    result,
+                    list(
+                        id = paste0("ev:spatial_coloc_",
+                            sclet_ai_evidence_id_token(name)),
+                        kind = "deterministic_summary",
+                        claim_level = "associated",
+                        # The record nests counts under `summary` and the
+                        # promotion flag under `artifacts`; reading them off the
+                        # top level yields NA and a silent zero (measured).
+                        values = list(
+                            n_features = sclet_ai_mainline_number(record$summary$n_features),
+                            n_spots = as.integer(ncol(result)),
+                            n_samples = sclet_ai_mainline_number(record$summary$n_samples, 1),
+                            permutation = sclet_ai_mainline_number(params$permutation),
+                            features_promoted = isTRUE(record$artifacts$features_promoted)
+                        )
+                    ),
+                    source = name
+                )
+            },
+            input_schema = list(
+                features = list(type = "character_vector", required = TRUE),
+                weight_method = "character",
+                permutation = "integer",
+                name = "character"
+            ),
+            prerequisites = function(object, params, planned = NULL) {
+                gate <- sclet_ai_spatial_svp_gate(object, params)
+                if (!isTRUE(gate)) return(gate)
+                if (length(params$features %||% character()) < 2L) {
+                    return(paste(
+                        "features_insufficient: run_spatial_colocalization needs at",
+                        "least two features to correlate; got",
+                        length(params$features %||% character())
+                    ))
+                }
+                TRUE
+            },
+            returns = "sce",
+            requires_confirmation = TRUE,
+            output_schema = list(
+                required_states = list(spatial = "any", ai_evidence = "any"),
+                note = paste(
+                    "The Lee matrix lands in the colocalization analysis record;",
+                    "the evidence node carries counts, never the matrix."
+                )
+            ),
+            mutates_object = TRUE,
+            allowed_state_types = c("spatial", "ai_evidence"),
+            estimated_cost = "medium",
+            idempotent = FALSE,
+            planner_visible = FALSE
+        ),
+        run_spatial_niche = AIAction(
+            name = "run_spatial_niche",
+            description = paste(
+                "Detect spatial niches for the requested features with SVP's LISA,",
+                "registering one bounded evidence node (feature count, spot count,",
+                "sample count). Features may be genes or numeric colData columns such",
+                "as deconvolution proportions; the caller chooses which. The result",
+                "is a local spatial association per feature, not a cluster label."
+            ),
+            handler = function(object, params) {
+                name <- params$name %||% "spatial_niche"
+                args <- list(sce = object, features = params$features, name = name)
+                if (!is.null(params$weight_method)) args$weight.method <- params$weight_method
+                result <- do.call(RunSpatialNiche, args)
+                record <- sclet_ai_mainline_record(result, "spatial", name,
+                    "run_spatial_niche")
+                sclet_ai_record_mainline_evidence(
+                    result,
+                    list(
+                        id = paste0("ev:spatial_niche_",
+                            sclet_ai_evidence_id_token(name)),
+                        kind = "deterministic_summary",
+                        claim_level = "associated",
+                        values = list(
+                            n_features = sclet_ai_mainline_number(record$summary$n_features),
+                            n_spots = as.integer(ncol(result)),
+                            n_samples = sclet_ai_mainline_number(record$summary$n_samples, 1),
+                            features_promoted = isTRUE(record$artifacts$features_promoted)
+                        )
+                    ),
+                    source = name
+                )
+            },
+            input_schema = list(
+                features = list(type = "character_vector", required = TRUE),
+                weight_method = "character",
+                name = "character"
+            ),
+            prerequisites = function(object, params, planned = NULL) {
+                gate <- sclet_ai_spatial_svp_gate(object, params)
+                if (!isTRUE(gate)) return(gate)
+                if (!length(params$features %||% character())) {
+                    return(paste(
+                        "features_missing: run_spatial_niche needs `features`,",
+                        "one or more genes or numeric colData columns"
+                    ))
+                }
+                TRUE
+            },
+            returns = "sce",
+            requires_confirmation = TRUE,
+            output_schema = list(
+                required_states = list(spatial = "any", ai_evidence = "any"),
+                note = paste(
+                    "LISA results land in the spatial_niche analysis record; the",
+                    "evidence node carries counts."
+                )
+            ),
+            mutates_object = TRUE,
+            allowed_state_types = c("spatial", "ai_evidence"),
+            estimated_cost = "medium",
+            idempotent = FALSE,
+            planner_visible = FALSE
+        )
+    ))
+    }
+
     actions
+}
+
+# The gates both SVP actions share. Each one names the missing input rather
+# than the action, per the convention the mainline actions established.
+sclet_ai_spatial_svp_gate <- function(object, params) {
+    if (!base::requireNamespace("SVP", quietly = TRUE)) {
+        return("optional_package_missing: SVP is required for spatial colocalization and niche detection")
+    }
+    coords <- sclet_spatial_coords(object)
+    has_logcounts <- "logcounts" %in% SummarizedExperiment::assayNames(object)
+    if (is.null(coords)) {
+        # Without coordinates SVP cannot build a neighbour graph at all, on
+        # either path. Say what to add instead of letting SVP abort.
+        return(paste(
+            "spatial_coords_missing: the object carries no `spatialCoords`",
+            "(and no spatial/UMAP/TSNE reduction), so SVP has nothing to build",
+            "a neighbour graph from"
+        ))
+    }
+    features <- params$features %||% character()
+    in_rows <- features %in% rownames(object)
+    if (length(features) && all(in_rows) && !has_logcounts) {
+        # SVP's native path indexes a `logcounts` assay by name; a gene feature
+        # set on an object without one cannot be served.
+        return(paste(
+            "logcounts_assay_missing: `features` are genes (assay rows), and",
+            "SVP reads a `logcounts` assay; normalise the object first, or",
+            "request features held as numeric colData columns"
+        ))
+    }
+    TRUE
 }

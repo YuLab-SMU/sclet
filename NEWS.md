@@ -1,5 +1,93 @@
 # sclet 1.1.0
 
+## Spatial and multimodal: the callees that could not succeed, and one that lied
+
+Two spatial functions could not work for any input, one silently ignored its own
+argument, and the cell2location environment could never be built. None of the
+three was visible from a status report; all three were found by running them.
+
+**`RunSpatialColocalization` and `RunSpatialNiche` asserted a contract their
+callee does not implement.** SVP's `runGLOBALBV(features1=)` and `runLISA(features=)`
+index ASSAY ROWS (`x <- x[features, , drop = FALSE]`), while this package's
+spatial features of interest -- cell-type proportions from deconvolution -- live
+in colData. The old code asserted `features %in% colnames(colData)` and passed
+those names on, so the first use case could never succeed. Features now take two
+paths: genes go straight to SVP, and numeric colData columns are promoted into
+a standalone wrapper object whose assay rows ARE the feature names.
+
+Three constraints on that wrapper, each of which fails SILENTLY rather than
+erroring, and so each is pinned separately: the assay must be named `logcounts`,
+coordinates must come along, and **`sample_id` must be preserved** -- without it
+a multi-slice object is analysed as a single sample and returns a smaller answer
+that looks right.
+
+**`RunSpatialNiche` never tested the feature it was given.** `runLISA`'s formal
+is `features` (plural); the old code passed `feature = feat`, which matched no
+formal, fell into `...` and was discarded. Every run performed an all-feature
+LISA and returned a result, which is why it survived: the wrong behaviour
+produced a plausible object rather than an error.
+
+**SVP's kNN graph has a hard 600-spot floor.** `.build.knn.adj` hardcodes
+`knn.k.use = 600`, so `weight.method = "knn"` on fewer spots dies inside
+`findKNN` with `'i' and 'j' must be positive` -- in SVP, not in the caller, and
+passing `k` does not help. `weight.method` now defaults to `"voronoi"` (which
+works at any size) and an explicit `knn` below the floor is refused with
+`spots_below_knn_floor` naming the bound.
+
+**The cell2location environment could not be built, and then could not be
+used.** Four failures in a row, each hidden behind the previous one: the
+original pin was unsatisfiable (cell2location 0.1.5 requires `scvi-tools>=1.3.0`,
+which requires `anndata>=0.11`, while the pin said 1.2.2/0.10.7); a resolving
+combination then built successfully and failed at import on `lamindb`; then on
+`tiledbsoma`; then on `cannot import name 'deep_getattr'` because pyro 1.9.2
+removed a function cell2location still imports. The working set is pinned with
+all four traps recorded in `R/basilisk.R`, and it is verified by an actual
+import -- "the environment built" is not the same claim as "the environment
+works", which is the lesson the four failures cost.
+
+Related: `sclet_gpu_env` does list `cell2location=0.1.5` and has it on disk, but
+it fails to import on the same pyro conflict. Deconvolution is therefore CPU
+only for now; the GPU path is a separate milestone, not a missing pin.
+
+## Three actions, and what each one refuses to claim
+
+`run_spatial_colocalization`, `run_spatial_niche` and `run_multimodal_registration`
+join the registry (46 -> 49 actions). All three are evidenced against the
+object, not the report:
+
+- **The SVP pair evidence `associated`, not `measured`.** Lee is a permutation
+  statistic (`permutation = 100` by default), so the node records how the number
+  was produced -- feature count, spot count, sample count, permutation count --
+  and never carries the Lee matrix: evidence values admit numbers and logicals.
+  Both are `planner_visible = FALSE`, because which proportions to correlate is
+  the user's modelling choice.
+- **`run_multimodal_registration` says what it is not, in its first sentence.**
+  It registers that a modality EXISTS; there is no WNN, no totalVI, no MOFA
+  behind it. Its purpose is narrower than it looks: before it, the three
+  multimodal read-only actions could only ever return a refusal, because nothing
+  created the state record they read. Its gate reads the plan's own promise, so
+  `register -> check_readiness` validates and runs inside one round -- the same
+  defect class as M12's identity gate, where validation ran before execution and
+  refused a plan whose earlier step was going to supply the missing state.
+
+**A handler that reads the wrong field returns NA or 0, not an error.** Writing
+these three cost that lesson three times: counts live under `summary` for the
+spatial records and under `artifacts` for the multimodal one, and reading the
+top level yields a silent `NA`/`0` that renders as a confident number. The
+pins assert the actual counts (`n_features == 2`, `== 5L`) precisely so a wrong
+path shows up red.
+
+Evidence: `sclet-benchmark-ai/results/spatial_deconv.jsonl` (deconvolution on
+`Visium_mouseCoronal`, 800 spots, 60/60 epochs, 5 abundance columns verified on
+the object) and `.dev/spec-p6-spatial-multimodal.md` (rev 3, with the review in
+`.dev/review-p6-spatial-multimodal.md`).
+
+**What that deconvolution record does not say**, and any citation of it must
+carry: the reference was derived from the same section (the only scRNA-seq on
+this machine is human blood, which shares no genes with mouse brain), so it
+proves the pipeline and says nothing about accuracy. Revisit when real paired
+data exists.
+
 ## Tool results pass the privacy scanner (audit F7)
 
 `sclet_ai_call()` sanitized the initial context and nothing else: the

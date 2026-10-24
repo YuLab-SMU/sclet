@@ -33,7 +33,11 @@ test_that("available_actions lists every planner-visible action with its schemas
         "run_geneset_scoring", "run_supercell", "run_phenotype_association",
         "run_scenic", "run_in_silico_perturbation",
         "map_reference_knn", "map_reference_symphony", "run_regvelo",
-        "run_spatial_deconvolution"
+        "run_spatial_deconvolution",
+        # P6: the SVP pair take a user's feature set (which proportions to
+        # correlate, which to test for niches), so the planner must not name
+        # them; the driver path passes `features` explicitly.
+        "run_spatial_colocalization", "run_spatial_niche"
     )
     expect_true("run_perturbation_priority" %in% names(ctx$available_actions))
     expect_true("run_imputation" %in% names(ctx$available_actions))

@@ -115,17 +115,46 @@ sclet_regvelo_env <- basilisk::BasiliskEnvironment(
     )
 )
 
+# cell2location 0.1.5 on Python 3.10, pinned to a combination that has been
+# verified to IMPORT, not merely to resolve.
+#
+# The history here is four failures, and each one looks like success until you
+# try to use the environment:
+#
+#   1. The original pin (scvi-tools 1.2.2 + anndata 0.10.7) could never
+#      resolve: cell2location 0.1.5 requires `scvi-tools>=1.3.0`, and
+#      scvi-tools 1.3+ requires `anndata>=0.11`. pip: ResolutionImpossible.
+#   2. A resolving combination then built fine and failed at import with
+#      `No module named 'lamindb'` -- scvi-tools 1.3.1 imports lamindb at
+#      module scope in `scvi/dataloaders/_custom_dataloders.py`, and lamindb is
+#      not in cell2location's requires_dist.
+#   3. Adding lamindb surfaced `No module named 'tiledbsoma'` from the same
+#      module (TileDBDataModule, line 359).
+#   4. Adding tiledbsoma surfaced `cannot import name 'deep_getattr' from
+#      'pyro.infer.autoguide.utils'`: pyro 1.9.2 removed a function
+#      cell2location still imports, so pyro must be held at 1.9.1.
+#
+# The set below imports successfully (verified 2026-10-24 in a uv venv and then
+# in the built basilisk environment). Do not raise pyro: 1.9.2 is the version
+# that removed `deep_getattr`.
 sclet_cell2location_env <- basilisk::BasiliskEnvironment(
     envname = "sclet_cell2location_env",
     pkgname = "sclet",
     packages = c(
         "python=3.10",
-        "scanpy=1.10.1",
-        "anndata=0.10.7",
+        "scanpy=1.11.4",
+        "anndata=0.11.4",
         "numpy=1.26.4",
         "pandas=2.2.2",
-        "scvi-tools=1.2.2",
-        "cell2location=0.1.5"
+        "scvi-tools=1.3.1",
+        "cell2location=0.1.5",
+        # Not declared by cell2location, but imported by scvi-tools 1.3.1 at
+        # module scope. Without them the environment builds and cannot be used.
+        "lamindb=2.12.1",
+        "tiledbsoma=2.3.0",
+        # 1.9.2 removed `deep_getattr`, which cell2location's AutoAmortised*
+        # messengers import.
+        "pyro-ppl=1.9.1"
     )
 )
 

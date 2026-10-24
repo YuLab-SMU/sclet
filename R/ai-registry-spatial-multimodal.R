@@ -170,13 +170,27 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
             ),
             prerequisites = function(object, params, planned = NULL) {
                 records <- sclet_get_state_records(object, "multimodal")
-                if (!length(records)) {
-                    return(paste0(
-                        "no_multimodal_record: no multimodal state record is available on this object; ",
-                        "no multimodal analysis has been recorded yet."
-                    ))
+                if (length(records)) {
+                    return(TRUE)
                 }
-                TRUE
+                # Validation runs BEFORE execution, so a plan that registers a
+                # modality in an earlier step has no record on the object yet.
+                # The planned projection carries that promise: without reading
+                # it, `run_multimodal_registration -> check_multimodal_readiness`
+                # -- the only way this action can ever first fire -- is refused
+                # at validation (measured 2026-10-24). Same defect class as the
+                # identity gate in the mainline actions.
+                promised <- (planned %||% list())$state_records$multimodal %||%
+                    character()
+                if (length(promised)) {
+                    return(TRUE)
+                }
+                paste0(
+                    "no_multimodal_record: no multimodal state record is available on this object; ",
+                    "no multimodal analysis has been recorded yet. Run ",
+                    "run_multimodal_registration first (it only registers that a ",
+                    "modality EXISTS; it does not analyse it)."
+                )
             },
             returns = "value",
             requires_confirmation = FALSE,
@@ -257,13 +271,27 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
             input_schema = list(),
             prerequisites = function(object, params, planned = NULL) {
                 records <- sclet_get_state_records(object, "multimodal")
-                if (!length(records)) {
-                    return(paste0(
-                        "no_multimodal_record: no multimodal state record is available on this object; ",
-                        "no multimodal analysis has been recorded yet."
-                    ))
+                if (length(records)) {
+                    return(TRUE)
                 }
-                TRUE
+                # Validation runs BEFORE execution, so a plan that registers a
+                # modality in an earlier step has no record on the object yet.
+                # The planned projection carries that promise: without reading
+                # it, `run_multimodal_registration -> check_multimodal_readiness`
+                # -- the only way this action can ever first fire -- is refused
+                # at validation (measured 2026-10-24). Same defect class as the
+                # identity gate in the mainline actions.
+                promised <- (planned %||% list())$state_records$multimodal %||%
+                    character()
+                if (length(promised)) {
+                    return(TRUE)
+                }
+                paste0(
+                    "no_multimodal_record: no multimodal state record is available on this object; ",
+                    "no multimodal analysis has been recorded yet. Run ",
+                    "run_multimodal_registration first (it only registers that a ",
+                    "modality EXISTS; it does not analyse it)."
+                )
             },
             returns = "value",
             requires_confirmation = FALSE,
@@ -281,6 +309,112 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
             allowed_state_types = c("multimodal"),
             estimated_cost = "low",
             idempotent = TRUE
+        ),
+        # ---- registration -------------------------------------------------
+        #
+        # The one MUTATING action in this file, which breaks the file-level
+        # property that everything here is read-only -- hence the description
+        # saying so in its first sentence. It exists because without it the
+        # three read-only actions above can never fire on an object that
+        # carries an altExp: readiness stays a permanent refusal, which is the
+        # state the coverage table has recorded since 2026-10-18.
+        run_multimodal_registration = AIAction(
+            name = "run_multimodal_registration",
+            description = paste(
+                "Registers the presence of a modality: it does NOT analyse it.",
+                "Records that an ADT and/or ATAC altExp exists, with its feature and",
+                "cell counts, so the readiness and summary actions have something to",
+                "read. There is no multimodal analysis behind this action -- no WNN,",
+                "no totalVI, no MOFA -- and a registered modality is not an analysed",
+                "one. Use it only to unblock the readiness path."
+            ),
+            handler = function(object, params) {
+                name <- params$name %||% "multimodal"
+                result <- RunMultimodalWorkflow(
+                    object,
+                    register_adt = params$register_adt %||% TRUE,
+                    register_atac = params$register_atac %||% TRUE,
+                    name = name
+                )
+                # RunMultimodalWorkflow() registers one record per modality it
+                # found; that count is the bounded, checkable fact -- a
+                # "registered nothing" run must not look like a successful one.
+                records <- tryCatch(sclet_get_state_records(result, "multimodal"),
+                    error = function(e) list())
+                # `n_features` lives under artifacts (summary carries only the
+                # modality label); reading it from summary yields a silent zero
+                # (measured).
+                n_features <- sum(vapply(records, function(r) {
+                    sclet_ai_mainline_number(r$artifacts$n_features, 0)
+                }, numeric(1)))
+                # The evidence source must be a COMPLETED analysis record. The
+                # per-modality record (`<name>_ADT`, type "multimodal") is the
+                # one that carries status "completed"; the workflow record and
+                # the analysis record have no status field and are refused
+                # ("source must identify a completed analysis", measured).
+                modality_id <- names(records)[[1L]] %||% NULL
+                if (is.null(modality_id)) {
+                    sclet_ai_error(
+                        "multimodal_registration_no_record",
+                        paste0(
+                            "run_multimodal_registration found no modality to ",
+                            "register under '", name, "' -- the object carries no ",
+                            "ADT or ATAC altExp, so nothing was recorded and there ",
+                            "is no evidence to write."
+                        )
+                    )
+                }
+                sclet_ai_record_mainline_evidence(
+                    result,
+                    list(
+                        id = paste0("ev:multimodal_register_",
+                            sclet_ai_evidence_id_token(name)),
+                        kind = "deterministic_summary",
+                        claim_level = "observed",
+                        values = list(
+                            n_modalities = as.integer(length(records)),
+                            n_features = as.integer(n_features),
+                            n_cells = as.integer(ncol(result))
+                        )
+                    ),
+                    source = modality_id
+                )
+            },
+            input_schema = list(
+                register_adt = "logical",
+                register_atac = "logical",
+                name = "character"
+            ),
+            prerequisites = function(object, params, planned = NULL) {
+                has_adt <- tryCatch(has_multimodal_adt(object), error = function(e) FALSE)
+                has_atac <- tryCatch(has_multimodal_atac(object), error = function(e) FALSE)
+                want_adt <- isTRUE(params$register_adt %||% TRUE)
+                want_atac <- isTRUE(params$register_atac %||% TRUE)
+                if (want_adt && !has_adt && want_atac && !has_atac) {
+                    return(paste(
+                        "no_modality_present: the object has neither `altExp(sce, \"ADT\")`",
+                        "nor `altExp(sce, \"ATAC\")`, so there is nothing to register;",
+                        "attach a modality first"
+                    ))
+                }
+                TRUE
+            },
+            returns = "sce",
+            requires_confirmation = TRUE,
+            output_schema = list(
+                required_states = list(multimodal = "any", ai_evidence = "any"),
+                note = paste(
+                    "Registration only: the record states that a modality exists and",
+                    "how many features it has. It makes no claim that the modality was",
+                    "analysed, integrated or corrected, which is why the evidence is",
+                    "`observed`."
+                )
+            ),
+            mutates_object = TRUE,
+            allowed_state_types = c("multimodal", "ai_evidence"),
+            estimated_cost = "low",
+            idempotent = TRUE,
+            planner_visible = TRUE
         )
     ))
     }
