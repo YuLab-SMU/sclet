@@ -342,3 +342,63 @@ another checkout. `sclet-benchmark-ai/R/actions/registry_snapshot_check.R`
 compares **the table itself** against the live registry (no snapshot file — a
 second copy of the truth is a second thing to forget); run it from that repo's
 root when the registry changes.
+
+### Python env: "it built" is not "it works" (2026-10-24)
+
+Building `sclet_cell2location_env` took four attempts, and **every one of them
+reported success until the environment was imported**. `sclet_env_path(create =
+TRUE)` only says the packages installed; it never imports them.
+
+The four layers, in the order they surfaced — each hidden behind the previous:
+
+1. The pin was unsatisfiable: cell2location 0.1.5 requires `scvi-tools>=1.3.0`,
+   and scvi-tools 1.3+ requires `anndata>=0.11`, while the pin said 1.2.2 /
+   0.10.7. pip: `ResolutionImpossible`.
+2. A resolving combination built fine, then `import cell2location` died on
+   `No module named 'lamindb'` — scvi-tools 1.3.1 imports it at module scope in
+   `scvi/dataloaders/_custom_dataloders.py`, and cell2location's own
+   `requires_dist` does not list it.
+3. Adding lamindb surfaced `tiledbsoma` from the same module.
+4. Adding tiledbsoma surfaced `cannot import name 'deep_getattr'`: **pyro 1.9.2
+   removed it** and cell2location still imports it. pyro must be held at 1.9.1.
+
+So: **a Python environment's acceptance test is an actual `import` of the
+package you added it for**, not a successful build. Check the pin against the
+package's real `requires_dist` (`pypi.org/pypi/<pkg>/<ver>/json`) before writing
+it, and iterate in a throwaway `uv venv` — seconds per round instead of the ten
+minutes a basilisk rebuild costs.
+
+Related fact worth not rediscovering: `sclet_gpu_env` **does** list
+`cell2location=0.1.5` and has it on disk, but it fails to import on the same
+pyro conflict. "The package is in the environment" and "the package runs" are
+different claims.
+
+### When a callee indexes assay rows, promote instead of wrapping the caller (2026-10-24)
+
+`RunSpatialColocalization`/`RunSpatialNiche` asserted `features %in% colnames(colData)`
+and passed those names to SVP, which does `x <- assay(data); x[features, ]`. The
+two contracts were irreconcilable, so the functions could not work for any
+input. The fix belongs in the callee (build the object SVP needs), not in a
+wrapper around it — a wrapper would only ever be reached by a dishonest test.
+
+Three properties of the object you hand SVP, each a SILENT failure when broken:
+the assay must be named `logcounts`; `spatialCoords` must come along; and
+**`sample_id` must be preserved**, or a multi-slice object is analysed as one
+sample and returns a smaller result that looks correct. Pin all three
+separately — the third one especially, because nothing errors.
+
+**SVP's kNN graph hardcodes `knn.k.use = 600`**, so `weight.method = "knn"` on
+fewer spots dies inside `findKNN` with `'i' and 'j' must be positive`. That is
+SVP's bug, not the caller's, and passing `k` does not help; default to
+`"voronoi"` and refuse a too-small `knn` with the bound in words.
+
+### A handler that reads the wrong field returns NA or 0, not an error (2026-10-24)
+
+Writing three actions cost this lesson three times in one afternoon. Counts live
+under `summary` in the spatial records and under `artifacts` in the multimodal
+one, and reading the top level yields a silent `NA` (`n_features`) or `0`
+(`features_promoted`) that then renders as a confident number in a report.
+
+When an evidence node shows `NA` or `0`, suspect the read path before the data.
+Pin the actual values (`n_features == 2`, `== 5L`), not `not NA` — a
+wrong-path read passes a null check and fails a value check.
