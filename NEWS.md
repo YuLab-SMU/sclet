@@ -1,5 +1,36 @@
 # sclet 1.1.0
 
+## Tool results pass the privacy scanner (audit F7)
+
+`sclet_ai_call()` sanitized the initial context and nothing else: the
+read-only tool handlers (`get_ledger(detail = "full")`, `get_status`, ...)
+were handed to the model verbatim, mid-loop, outside the privacy layer. A
+probe confirmed the leak was real, not theoretical — a clustering record
+whose `summary` carried `barcode` / `patient_id` fields was returned
+unchanged through `get_ledger`, deny-listed names and all.
+
+Every tool handler is now wrapped at the one place that builds them
+(`sclet_ai_tool()`), so a future tool cannot ship raw by forgetting the
+wrapper at its call site. The wrapper preserves the handler's own signature
+because `aisdk::tool()` infers the parameter schema from the execute
+function's formals when none is supplied — a `function(...)` wrapper broke
+every empty-schema tool with "z_object requires at least one property"
+(measured, then fixed). `options(sclet.ai.enforce_privacy = FALSE)` keeps
+returning the raw record as the documented escape hatch.
+
+Two small consequences, both deliberate:
+
+- The privacy allowlist admits `active`, `n_commands` and `last_command`
+  (command-history provenance, the same class as the already-allowed
+  `method` / `software` fields); without them the sanitizer hollowed out
+  `get_status` to `health` alone.
+- The pin test plants sentinel strings in a record's `summary` and asserts
+  they reach none of the tool results, that the bounded numeric summary
+  survives, and that the escape hatch still returns the raw record.
+
+Pins: `test-ai-integration.R` ("tool results go through the privacy
+scanner"). Review: `.dev/gap-review-2026-10-24.md` (G4).
+
 ## The record-only mainlines get actions (46 in total)
 
 The coverage audit after the previous milestone found eight exported functions

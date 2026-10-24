@@ -1,3 +1,32 @@
+# Every tool result is outbound payload, so it goes through the same privacy
+# scanner as the initial context. Wrapping it here (not at each call site) is
+# what keeps a future tool from shipping raw: `sclet_ai_call()` only sanitizes
+# the context it was handed, never what a tool returns mid-loop. The wrapper
+# keeps the handler's own signature because `aisdk::tool()` infers the
+# parameter schema from the execute function's formals when none is supplied,
+# and a `function(...)` wrapper has no inferable formals.
+sclet_ai_wrap_tool_handler <- function(handler) {
+    forwarded <- lapply(names(formals(handler)), as.name)
+    handler_call <- as.call(c(list(as.name(".handler")), forwarded))
+    body <- bquote({
+        result <- .(handler_call)
+        if (!isTRUE(getOption("sclet.ai.enforce_privacy", TRUE))) {
+            return(result)
+        }
+        sanitized <- sclet_ai_sanitize_context(
+            object = NULL,
+            context = result,
+            privacy = getOption("sclet.ai.privacy", "standard"),
+            user_consent = FALSE
+        )
+        sanitized$payload
+    })
+    wrapper <- eval(call("function", as.pairlist(formals(handler)), body))
+    environment(wrapper) <- new.env(parent = environment(sclet_ai_tool))
+    environment(wrapper)$.handler <- handler
+    wrapper
+}
+
 sclet_ai_tool <- function(name, description, handler, input_schema = list()) {
     list(
         name = name,
@@ -5,7 +34,7 @@ sclet_ai_tool <- function(name, description, handler, input_schema = list()) {
         input_schema = input_schema,
         output_schema = list(type = "object"),
         read_only = TRUE,
-        handler = handler
+        handler = sclet_ai_wrap_tool_handler(handler)
     )
 }
 

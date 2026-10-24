@@ -62,6 +62,42 @@ test_that("read-only AI tools expose deterministic handlers", {
     expect_s3_class(sclet:::sclet_ai_native_result_schema(), "z_schema")
 })
 
+test_that("tool results go through the privacy scanner, not out verbatim", {
+    # The tool loop hands the handler straight to the model, so a record
+    # carrying a deny-listed field (a barcode, a patient id) must be redacted
+    # by the tool wrapper itself -- `sclet_ai_call()` only sanitizes the
+    # initial context, never what a tool returns mid-loop.
+    sce <- scuttle::mockSCE(ncells = 12, ngenes = 20)
+    sce <- sclet:::sclet_set_state_record(sce, type = "clustering", id = "fixture",
+        active = TRUE,
+        value = list(method = "fixture", summary = list(
+            n = 3L,
+            barcode = "SENTINEL_BARCODE_42",
+            patient_id = "SENTINEL_PATIENT_9"
+        )))
+    tools <- sclet:::sclet_ai_tool_registry(sce)
+    has_sentinel <- function(x) {
+        txt <- paste(utils::capture.output(dput(x)), collapse = "")
+        grepl("SENTINEL", txt)
+    }
+    for (tool in names(tools)) {
+        result <- tryCatch(
+            sclet:::sclet_ai_call_tools(tools, tool, list()),
+            error = function(e) NULL
+        )
+        expect_false(has_sentinel(result), info = tool)
+    }
+    # Redaction is not destruction: the bounded numeric summary survives.
+    ledger <- sclet:::sclet_ai_call_tools(tools, "get_ledger", list(detail = "full"))
+    expect_identical(ledger$analyses[["clustering::fixture"]]$summary$n, 3L)
+    # The documented escape hatch still returns the raw record.
+    old <- getOption("sclet.ai.enforce_privacy")
+    options(sclet.ai.enforce_privacy = FALSE)
+    on.exit(options(sclet.ai.enforce_privacy = old), add = TRUE)
+    raw <- sclet:::sclet_ai_call_tools(tools, "get_ledger", list(detail = "full"))
+    expect_true(has_sentinel(raw))
+})
+
 test_that("mocked aisdk calls return structured AI results", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 3, ncol = 2))
