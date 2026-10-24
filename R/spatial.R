@@ -126,7 +126,7 @@ sclet_spatial_coords <- function(sce) {
     if (!is.null(coords) && length(coords)) {
         return(as.matrix(coords))
     }
-    reduced <- tryCatch(SummarizedExperiment::reducedDim(sce, "spatial"),
+    reduced <- tryCatch(reducedDim(sce, "spatial"),
         error = function(e) NULL)
     if (!is.null(reduced) && length(reduced)) {
         return(as.matrix(reduced))
