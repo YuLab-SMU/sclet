@@ -88,6 +88,41 @@ this machine is human blood, which shares no genes with mouse brain), so it
 proves the pipeline and says nothing about accuracy. Revisit when real paired
 data exists.
 
+### Review pass: five defects the code review found, all in this milestone
+
+The P6 change was reviewed before shipping and five of its own defects came
+back, four of them of the class this repository keeps re-learning:
+
+- **An evidence node carried a number its own source could not reproduce.**
+  Registration summed the feature counts of every modality into ONE node whose
+  `source` was the first record: with ADT (5) and ATAC (7) the node said 12
+  while `mm_ADT` held 5. There is now one node per modality, each named and
+  sourced on that modality, and no aggregate -- a total across modalities
+  belongs to no single record, so there is nothing honest to cite it from.
+- **A branch that could never run looked like support.** A plain
+  `SingleCellExperiment` carrying a `spatial` reduction was wrapped and handed
+  to SVP, but `.check_coords()` honours a reduction only when its name arrives
+  in `reduction.used`, which this call never passes. The branch is gone, and
+  so is the `reducedDim` fallback in the coordinate helper that fed it.
+- **A mixed feature set produced an empty error message.** Building the
+  "unknown" list from names found in NEITHER rownames nor colData leaves it
+  empty when the caller passes one gene and one column, so the message named
+  nothing (`...:  .`) and `sprintf()` warned about unused arguments. It now
+  says how many came from each side.
+- **The gates let three kinds of impossible feature set through.** Mixed
+  sources, unknown names and non-numeric colData columns all reached the
+  handler and failed there, after a planning round had been spent. All three
+  are refused at validation with a named reason.
+- **`weight_method` was a parameter only SVP's spelling could reach.** Writing
+  the underscore form -- the convention everywhere else in this package -- fell
+  into `...`, matched no formal in SVP, and vanished: no error, and voronoi ran
+  anyway. It is now a formal argument, both spellings reach the resolver, and
+  an unknown value is refused instead of travelling onward.
+
+Two smaller things the same pass fixed: an empty `features` vector now says so
+before SVP is called, and the niche record no longer stores the LISA table
+(`features` answers what was tested; the table can be large).
+
 ## Tool results pass the privacy scanner (audit F7)
 
 `sclet_ai_call()` sanitized the initial context and nothing else: the

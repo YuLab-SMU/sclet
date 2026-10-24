@@ -166,14 +166,53 @@ test_that("multimodal registration says it is not an analysis, and evidences 'ob
     expect_match(action$description, "does NOT analyse it")
     out <- sar_run(sce, "run_multimodal_registration", list(name = "mm"))
     expect_identical(out$execution$status, "completed")
+    # ONE node per modality, named and sourced on that modality. A single
+    # aggregate node carried the SUM under the first record's id, so with two
+    # modalities the node said 12 while its own source held 5 -- a citable
+    # number the record behind it cannot reproduce (measured 2026-10-24).
     evidence <- sclet:::sclet_ai_evidence_get_all(out$execution$object)[[
-        "ev:multimodal_register_mm"]]
+        "ev:multimodal_register_mm_ADT"]]
     expect_false(is.null(evidence))
     expect_identical(evidence$claim_level, "observed")
+    expect_identical(evidence$source, "mm_ADT")
     # n_features comes from the modality record's `artifacts`; `summary` holds
     # only the modality label, so the wrong path reports 0.
     expect_identical(evidence$values$n_features, 5L)
-    expect_identical(evidence$values$n_modalities, 1L)
+})
+
+test_that("each modality's evidence matches the record it cites", {
+    # The check above passes for one modality; this is the case that failed:
+    # two modalities, two nodes, and every number reproducible from its source.
+    sce <- scuttle::mockSCE(ncells = 40, ngenes = 30)
+    add_modality <- function(object, name, n_features, prefix) {
+        SingleCellExperiment::altExp(object, name) <-
+            SingleCellExperiment::SingleCellExperiment(assays = list(counts =
+                matrix(1, nrow = n_features, ncol = ncol(object),
+                    dimnames = list(paste0(prefix, seq_len(n_features)),
+                        colnames(object)))))
+        object
+    }
+    sce <- add_modality(sce, "ADT", 5L, "ADT")
+    sce <- add_modality(sce, "ATAC", 7L, "ATAC")
+    out <- sar_run(sce, "run_multimodal_registration", list(name = "mm"))
+    expect_identical(out$execution$status, "completed")
+    object <- out$execution$object
+    evidence <- sclet:::sclet_ai_evidence_get_all(object)
+    records <- sclet:::sclet_get_state_records(object, "multimodal")
+    modality_nodes <- grep("^ev:multimodal_register_mm_", names(evidence),
+        value = TRUE)
+    expect_setequal(
+        sub("^ev:multimodal_register_", "", modality_nodes),
+        names(records))
+    for (node in modality_nodes) {
+        source <- evidence[[node]]$source
+        expect_true(source %in% names(records), info = node)
+        expect_identical(evidence[[node]]$values$n_features,
+            as.integer(records[[source]]$artifacts$n_features), info = node)
+    }
+    # No aggregate node: a total across modalities belongs to no single record,
+    # so there is nothing honest to cite it from.
+    expect_false("ev:multimodal_register_mm" %in% names(evidence))
 })
 
 test_that("registration refuses an object with no modality attached", {

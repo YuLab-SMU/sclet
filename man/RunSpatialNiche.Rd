@@ -8,18 +8,25 @@ RunSpatialNiche(
   sce,
   features = NULL,
   method = c("SVP"),
+  weight_method = NULL,
   name = "spatial_niche",
   ...
 )
 }
 \arguments{
-\item{sce}{A SingleCellExperiment or SpatialExperiment object.}
+\item{sce}{A SingleCellExperiment or SpatialExperiment object with
+\code{spatialCoords}.}
 
-\item{features}{Character vector. Column names in \code{colData(sce)} to run
-LISA analysis on. If \code{NULL}, uses columns from the most recent
+\item{features}{Character vector, all drawn from the SAME place: either gene
+names in \code{rownames(sce)} or numeric \code{colData(sce)} columns such as
+deconvolution proportions. If \code{NULL}, uses columns from the most recent
 \code{RunSpatialDeconvolution()} result.}
 
 \item{method}{Character. Backend. Currently only \code{"SVP"} is supported.}
+
+\item{weight_method}{Character. How SVP builds the spatial neighbour graph:
+\code{"voronoi"} (default), \code{"knn"} or \code{"none"}. Both this spelling and SVP's
+own \code{weight.method} are accepted. \code{"knn"} requires at least 600 spots.}
 
 \item{name}{Analysis record id. Defaults to \code{"spatial_niche"}.}
 

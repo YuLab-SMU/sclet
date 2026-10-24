@@ -156,8 +156,9 @@ test_that("niche tests the feature the caller named, not every feature", {
     expect_identical(record$features, c("celltype_A", "celltype_B"))
     expect_true(isTRUE(record$features_promoted))
     expect_identical(record$n_features, 2L)
-    # The result of the call is kept, so a reader can check what was tested.
-    expect_false(is.null(record$result))
+    # `features` is what answers "what was tested"; the result table itself is
+    # not stored (it can be large, and the object is the return value).
+    expect_true("features" %in% names(record))
 })
 
 test_that("the SVP input helper promotes without mutating the caller's object", {
@@ -175,4 +176,81 @@ test_that("the SVP input helper promotes without mutating the caller's object", 
     expect_identical(SummarizedExperiment::assayNames(sce), before)
     # Coordinates survive the promotion.
     expect_false(is.null(sclet:::sclet_spatial_coords(promoted$object)))
+})
+
+test_that("a feature set drawn from genes and colData is refused with both counts", {
+    skip_without_svp()
+    # Building the "unknown" list from the names found in NEITHER place leaves
+    # it empty for a mixed set, so the message named nothing at all and
+    # sprintf() complained about unused arguments (measured 2026-10-24).
+    sce <- spatial_fixture()
+    error <- tryCatch(
+        RunSpatialColocalization(sce, features = c("gene_1", "celltype_A")),
+        error = function(e) conditionMessage(e))
+    expect_match(error, "same place")
+    expect_match(error, "gene")
+    expect_match(error, "colData")
+    # The old message ended with a blank after the colon -- nothing named.
+    expect_false(grepl(":\\s*\\.", error))
+})
+
+test_that("an empty feature set is refused before SVP is called", {
+    skip_without_svp()
+    sce <- spatial_fixture()
+    expect_error(RunSpatialColocalization(sce, features = character(0)),
+        "features.* is empty|`features` is empty")
+})
+
+test_that("coordinates in a `spatial` reduction alone are refused, not run", {
+    skip_without_svp()
+    # SVP's .check_coords() only honours a reduction named in `reduction.used`,
+    # which this call never passes, so a `spatial` reduction cannot carry the
+    # coordinates for SVP. The old code built a wrapper holding exactly that
+    # reduction and it could never succeed; the refusal now names what is
+    # actually missing. A plain SCE that still has `spatialCoords` in its
+    # int_colData DOES work, which is why this fixture omits them entirely.
+    sce <- spatial_fixture()
+    reduced_only <- SingleCellExperiment::SingleCellExperiment(
+        assays = SummarizedExperiment::assays(sce),
+        colData = SummarizedExperiment::colData(sce),
+        reducedDims = list(spatial = SpatialExperiment::spatialCoords(sce)))
+    expect_null(sclet:::sclet_spatial_coords(reduced_only))
+    error <- tryCatch(
+        RunSpatialColocalization(reduced_only,
+            features = c("celltype_A", "celltype_B")),
+        error = function(e) conditionMessage(e))
+    expect_true(is.character(error))
+    expect_match(error, "spatialCoords")
+})
+
+# No test for "a plain SCE that still carries spatialCoords": `as(x,
+# "SingleCellExperiment")` drops int_colData, and the plain constructor cannot
+# set it either, so the shape is unreachable from the public API. If a caller
+# ever has one, `sclet_spatial_coords()` reads it and the promotion works --
+# but a test would have to reach into int_colData (not exported) to build the
+# fixture, which is the kind of test that asserts the fixture rather than the
+# code.
+
+test_that("both weight_method spellings are honoured, and a bad one is refused", {
+    skip_without_svp()
+    sce <- spatial_fixture()
+    # The underscore spelling used to fall into `...`, reach SVP under a name
+    # it does not have, and vanish: no error, voronoi ran anyway (measured).
+    # Both spellings now reach the resolver, which refuses knn below the floor.
+    expect_error(
+        RunSpatialColocalization(sce, features = c("celltype_A", "celltype_B"),
+            weight_method = "knn"),
+        "spots_below_knn_floor")
+    expect_error(
+        RunSpatialColocalization(sce, features = c("celltype_A", "celltype_B"),
+            weight.method = "knn"),
+        "spots_below_knn_floor")
+    expect_error(
+        RunSpatialColocalization(sce, features = c("celltype_A", "celltype_B"),
+            weight_method = "not-a-method"),
+        "weight_method")
+    # And a valid one still runs.
+    out <- RunSpatialColocalization(sce, features = c("celltype_A", "celltype_B"),
+        weight_method = "voronoi", permutation = 5L)
+    expect_identical(get_colocalization(out)$weight_method, "voronoi")
 })

@@ -8,18 +8,28 @@ RunSpatialColocalization(
   sce,
   features = NULL,
   method = c("SVP"),
+  weight_method = NULL,
   name = "colocalization",
   ...
 )
 }
 \arguments{
-\item{sce}{A SingleCellExperiment or SpatialExperiment object.}
+\item{sce}{A SingleCellExperiment or SpatialExperiment object with
+\code{spatialCoords}.}
 
-\item{features}{Character vector. Column names in \code{colData(sce)} to test
-for spatial colocalization. If \code{NULL}, uses the columns from the most
-recent \code{RunSpatialDeconvolution()} result.}
+\item{features}{Character vector, all drawn from the SAME place: either gene
+names in \code{rownames(sce)} (SVP's native path) or numeric \code{colData(sce)}
+columns such as deconvolution proportions (promoted to assay rows
+internally). If \code{NULL}, uses the columns from the most recent
+\code{RunSpatialDeconvolution()} result.}
 
 \item{method}{Character. Backend. Currently only \code{"SVP"} is supported.}
+
+\item{weight_method}{Character. How SVP builds the spatial neighbour graph:
+\code{"voronoi"} (default), \code{"knn"} or \code{"none"}. \code{SVP}'s own formal is spelled
+\code{weight.method}; both spellings are accepted here. \code{"knn"} requires at
+least 600 spots, because SVP requests 600 neighbours regardless of object
+size.}
 
 \item{name}{Analysis record id. Defaults to \code{"colocalization"}.}
 
@@ -33,9 +43,9 @@ the analysis state and a pairwise correlation matrix in
 \description{
 Detects spatial co-distribution patterns between features using SVP's
 global bivariate spatial autocorrelation analysis. Given a set of
-spatially-resolved feature columns (e.g., cell type proportions from
-deconvolution), \code{runGLOBALBV()} computes the spatial correlation between
-every pair, identifying which features tend to co-occur in space.
+spatially-resolved features, \code{runGLOBALBV()} computes the spatial
+correlation between every pair, identifying which features tend to
+co-occur in space.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)

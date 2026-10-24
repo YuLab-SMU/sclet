@@ -336,24 +336,17 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                     register_atac = params$register_atac %||% TRUE,
                     name = name
                 )
-                # RunMultimodalWorkflow() registers one record per modality it
-                # found; that count is the bounded, checkable fact -- a
-                # "registered nothing" run must not look like a successful one.
+                # RunMultimodalWorkflow() registers ONE record per modality it
+                # found. Each modality gets its own evidence node, keyed and
+                # sourced on that modality: summing their feature counts under
+                # a single source pointed at the first record would put a number
+                # in a node that its own source cannot reproduce -- with ADT (5)
+                # and ATAC (7) the node said 12 while `mm_ADT` holds 5
+                # (measured 2026-10-24). A citable number that disagrees with
+                # the record behind it is worse than a missing one.
                 records <- tryCatch(sclet_get_state_records(result, "multimodal"),
                     error = function(e) list())
-                # `n_features` lives under artifacts (summary carries only the
-                # modality label); reading it from summary yields a silent zero
-                # (measured).
-                n_features <- sum(vapply(records, function(r) {
-                    sclet_ai_mainline_number(r$artifacts$n_features, 0)
-                }, numeric(1)))
-                # The evidence source must be a COMPLETED analysis record. The
-                # per-modality record (`<name>_ADT`, type "multimodal") is the
-                # one that carries status "completed"; the workflow record and
-                # the analysis record have no status field and are refused
-                # ("source must identify a completed analysis", measured).
-                modality_id <- names(records)[[1L]] %||% NULL
-                if (is.null(modality_id)) {
+                if (!length(records)) {
                     sclet_ai_error(
                         "multimodal_registration_no_record",
                         paste0(
@@ -364,21 +357,38 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                         )
                     )
                 }
-                sclet_ai_record_mainline_evidence(
-                    result,
-                    list(
-                        id = paste0("ev:multimodal_register_",
-                            sclet_ai_evidence_id_token(name)),
-                        kind = "deterministic_summary",
-                        claim_level = "observed",
-                        values = list(
-                            n_modalities = as.integer(length(records)),
-                            n_features = as.integer(n_features),
-                            n_cells = as.integer(ncol(result))
-                        )
-                    ),
-                    source = modality_id
-                )
+                for (modality_id in names(records)) {
+                    record <- records[[modality_id]]
+                    # `n_features` lives under artifacts (summary carries only
+                    # the modality label); reading it from summary yields a
+                    # silent zero (measured).
+                    #
+                    # The recorder RETURNS the updated object -- one node per
+                    # loop iteration only accumulates if each result is
+                    # assigned back. Dropping the assignment left zero evidence
+                    # nodes and the step failed its own `required_states` check
+                    # (measured 2026-10-24).
+                    result <- sclet_ai_record_mainline_evidence(
+                        result,
+                        list(
+                            id = paste0("ev:multimodal_register_",
+                                sclet_ai_evidence_id_token(modality_id)),
+                            kind = "deterministic_summary",
+                            claim_level = "observed",
+                            values = list(
+                                n_features = as.integer(sclet_ai_mainline_number(
+                                    record$artifacts$n_features, 0)),
+                                n_cells = as.integer(ncol(result))
+                            )
+                        ),
+                        source = modality_id
+                    )
+                }
+                # No aggregate node: a total across modalities does not belong
+                # to any single record, so there is nothing honest to cite it
+                # from. The per-modality nodes above are the evidence; a reader
+                # counting them gets the modality count.
+                invisible(result)
             },
             input_schema = list(
                 register_adt = "logical",

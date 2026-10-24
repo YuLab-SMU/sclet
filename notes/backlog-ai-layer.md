@@ -575,3 +575,26 @@ multimodal 的 `n_features` 在 `artifacts` 而非 `summary`。三次都得到
   `features_promoted` is TRUE——这些断言在读错路径时会红。
 - 教训：evidence 节点里出现 `NA` 或 `0` 时，先怀疑**读错了位置**，
   而不是数据没有。
+
+### B33 code review 查出的五个自查缺陷 · `claim` · **已修**
+P6 交付前做了一次 code review，五个缺陷全是本轮自己引入的：
+1. **证据数字与来源不符**：多模态注册把所有模态的 feature 数**求和**写进一个
+   source 指向第一条记录的节点（ADT 5 + ATAC 7 → 节点说 12，来源记录只有 5）。
+   现改为**每个模态一条节点**，各自命名与 source；不设汇总节点——跨模态的总和
+   不属于任何单条记录，没有诚实的来源可引。
+2. **一条永远跑不通的分支**：普通 SCE + `spatial` reduction 被包装后交给 SVP，
+   但 `.check_coords` 只认 `reduction.used` 里点名的 reduction，而本调用从不传它。
+   删掉该分支，同时删掉坐标 helper 里喂养它的 `reducedDim` 回退。
+3. **混合特征集报空消息**：一基因 + 一 colData 列时 `unknown` 为空，消息变成
+   `...:  .` 且 `sprintf` 报 unused arguments。现在明说各有几个。
+4. **gate 放行三类不可能的特征集**：混合来源 / 不存在的名字 / 非数值列全部拖到
+   handler 才失败，白花一轮规划。现在 validation 阶段就具名拒绝。
+5. **`weight_method` 只有 SVP 的拼写能到**：下划线写法落进 `...`，在 SVP 里
+   无匹配形参而被丢弃——不报错，voronoi 照跑。现提升为正式形参，两种拼写都
+   进 resolver，非法值拒绝。
+顺带：空 features 提前拒绝；niche 不再把 LISA 表存进记录。
+
+**教训**：`for` 循环里调 `sclet_ai_record_mainline_evidence()` **必须接返回值**
+（它返回更新后的对象）；不接则一条节点都没写入，而步骤会以
+`missing output state(s) for ai_evidence: any` 失败——这个失败信息指的是
+「证据没写入」而不是「循环写错了」，我第一次就是为此多花了一轮。

@@ -340,13 +340,21 @@ sclet_ai_planned_state_records <- function(descriptor, params) {
         run_supercell = single("aggregation", "supercell"),
         # The register action writes one record per modality it finds, named
         # "<name>_<MODALITY>" (RunMultimodalWorkflow's own convention). The
-        # readiness gate below needs to see that promise, or a
-        # register-then-check plan is refused at validation time -- before the
-        # registration has had a chance to run (measured 2026-10-24).
-        run_multimodal_registration = list(
-            multimodal = c(paste0(provided %||% "multimodal", "_ADT"),
-                paste0(provided %||% "multimodal", "_ATAC"))
-        ),
+        # readiness gate reads that promise, or a register-then-check plan is
+        # refused at validation time -- before the registration has had a chance
+        # to run (measured 2026-10-24).
+        #
+        # The promise must follow `register_adt`/`register_atac`: promising both
+        # unconditionally made `register_adt = FALSE, register_atac = FALSE` --
+        # an explicit "register nothing" -- still validate a readiness step that
+        # then had no record to read (measured 2026-10-24).
+        run_multimodal_registration = {
+            base <- provided %||% "multimodal"
+            wanted <- c(
+                ADT = isTRUE(params$register_adt %||% TRUE),
+                ATAC = isTRUE(params$register_atac %||% TRUE))
+            list(multimodal = paste0(base, "_", names(wanted)[wanted]))
+        },
         run_perturbation_priority = single("priority", "augur"),
         run_scenic = single("scenic", "scenic"),
         run_phenotype_association = list(phenotype = "scPAS"),

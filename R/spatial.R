@@ -28,19 +28,39 @@
 #
 # Returns list(object = <what to hand SVP>, promoted = <logical>, n_samples).
 sclet_spatial_svp_input <- function(sce, features) {
+    if (!length(features)) {
+        stop(
+            "`features` is empty: name at least one gene (rownames) or one ",
+            "numeric colData column (such as a deconvolution proportion).",
+            call. = FALSE
+        )
+    }
     coldata <- SummarizedExperiment::colData(sce)
     in_rows <- features %in% rownames(sce)
     in_cols <- features %in% colnames(coldata)
+    # A set drawn from both places cannot be served by either path: the gene
+    # path needs every name to be an assay row, the promotion path replaces
+    # them all with colData columns. Say that plainly -- building `unknown`
+    # from the names found in NEITHER place leaves it empty here, and the
+    # resulting message named nothing at all (measured 2026-10-24).
+    if (any(in_rows) && any(in_cols)) {
+        stop(sprintf(
+            paste0("Features must all come from the same place: %s %s, %s %s. ",
+                "Pass genes only, or numeric colData columns only."),
+            sum(in_rows), if (sum(in_rows) == 1L) "gene" else "genes",
+            sum(in_cols), if (sum(in_cols) == 1L) "colData column" else "colData columns"
+        ), call. = FALSE)
+    }
     if (all(in_rows)) {
         return(list(object = sce, promoted = FALSE,
             n_samples = sclet_spatial_n_samples(sce)))
     }
-    if (!all(in_cols)) {
-        unknown <- features[!in_rows & !in_cols]
-        stop(sprintf(
-            "Feature(s) not found in rownames() or colData(): %s. ",
+    unknown <- features[!in_rows & !in_cols]
+    if (length(unknown)) {
+        stop(paste0(
+            "Feature(s) not found in rownames() or colData(): ",
             paste(unknown, collapse = ", "),
-            "SVP tests features held as assay rows; deconvolution ",
+            ". SVP tests features held as assay rows; deconvolution ",
             "proportions are colData columns and both are accepted here."
         ), call. = FALSE)
     }
@@ -49,17 +69,13 @@ sclet_spatial_svp_input <- function(sce, features) {
         is.numeric(values) && !is.logical(values)
     }, logical(1))
     if (!all(promoted)) {
-        stop(sprintf(
-            "colData features must be numeric to test spatial colocalization; not numeric: %s",
-            paste(features[!promoted], collapse = ", ")
+        stop(paste0(
+            "colData features must be numeric to test spatial colocalization; ",
+            "not numeric: ", paste(features[!promoted], collapse = ", ")
         ), call. = FALSE)
     }
-    if (!"logcounts" %in% SummarizedExperiment::assayNames(sce) &&
-        length(features) && all(features %in% colnames(coldata))) {
-        # Promoting does not need the caller's own logcounts, but the ORIGINAL
-        # object's assay names are not what SVP sees -- the wrapper supplies
-        # `logcounts` itself. No check needed on `sce`; kept explicit below.
-    }
+    # The wrapper supplies its own `logcounts`, so the caller's assay set does
+    # not matter here -- SVP only ever sees the promoted matrix.
     matrix_features <- t(as.matrix(as.data.frame(
         coldata[, features, drop = FALSE])))
     rownames(matrix_features) <- features
@@ -70,29 +86,25 @@ sclet_spatial_svp_input <- function(sce, features) {
         wrapper_cols$sample_id <- samples
     }
     coords <- sclet_spatial_coords(sce)
-    wrapper <- if (inherits(sce, "SpatialExperiment") && !is.null(coords)) {
-        SpatialExperiment::SpatialExperiment(
-            assays = list(logcounts = matrix_features),
-            colData = wrapper_cols,
-            spatialCoords = coords
-        )
-    } else if (!is.null(coords)) {
-        # A plain SCE with spatial coordinates: keep them as a reduction so
-        # SVP's `.check_coords` finds them (it accepts a reducedDim as well as
-        # `int_colData$spatialCoords`).
-        SingleCellExperiment::SingleCellExperiment(
-            assays = list(logcounts = matrix_features),
-            colData = wrapper_cols,
-            reducedDims = list(spatial = coords)
-        )
-    } else {
+    if (is.null(coords)) {
+        # Promotion needs a wrapper object, and SVP builds its neighbour graph
+        # from `spatialCoords` only: `.check_coords()` accepts a reduction, but
+        # only one named in `reduction.used`, which this call never passes. So
+        # a plain SCE carrying a `spatial` reduction cannot be promoted here --
+        # say which input is missing instead of letting SVP abort later.
         stop(
             "No spatial coordinates found: `features` are colData columns, so ",
-            "a wrapper object is needed and SVP requires coordinates. Add ",
-            "`spatialCoords(sce)` (or a `spatial`/`UMAP`/`TSNE` reduction).",
+            "a wrapper object is needed and SVP requires `spatialCoords(sce)`.\n",
+            "If you passed genes instead, no wrapper is needed -- but SVP then ",
+            "reads a `logcounts` assay, and this object has none.",
             call. = FALSE
         )
     }
+    wrapper <- SpatialExperiment::SpatialExperiment(
+        assays = list(logcounts = matrix_features),
+        colData = wrapper_cols,
+        spatialCoords = coords
+    )
     list(object = wrapper, promoted = TRUE,
         n_samples = sclet_spatial_n_samples(sce))
 }
@@ -126,11 +138,11 @@ sclet_spatial_coords <- function(sce) {
     if (!is.null(coords) && length(coords)) {
         return(as.matrix(coords))
     }
-    reduced <- tryCatch(reducedDim(sce, "spatial"),
-        error = function(e) NULL)
-    if (!is.null(reduced) && length(reduced)) {
-        return(as.matrix(reduced))
-    }
+    # Deliberately NO fallback to a reduction. SVP's `.check_coords()` honours a
+    # reduction only when its name is passed in `reduction.used`, which this
+    # call never does, so treating a `spatial` reduction as usable would build
+    # a wrapper SVP rejects -- it looked like support and was never reachable
+    # (measured 2026-10-24). Reporting "no coordinates" is the honest answer.
     NULL
 }
 
@@ -142,8 +154,31 @@ sclet_spatial_coords <- function(sce) {
 # the kNN floor is reported in words instead of surfacing as that message.
 sclet_spatial_knn_floor <- 600L
 
-sclet_spatial_resolve_weight_method <- function(sce, weight_method) {
+# SVP's own formal is `weight.method` (dot), while every function in this
+# package uses underscores. Both spellings are accepted at the call site and
+# resolved here, because the alternative -- accepting only the dot -- meant a
+# user writing `weight_method = "knn"` got no error and silently ran voronoi
+# instead (measured 2026-10-24). `dots` carries whichever one they wrote.
+sclet_spatial_resolve_weight_method <- function(sce, weight_method,
+                                                dots = list()) {
+    if (is.null(weight_method)) {
+        weight_method <- dots[["weight_method"]] %||% dots[["weight.method"]]
+    }
     weight_method <- weight_method %||% "voronoi"
+    # Validated here rather than left to SVP: a typo used to travel through
+    # `...` and either vanish (the underscore spelling) or abort inside SVP
+    # with its own message. The accepted values are SVP's.
+    allowed <- c("voronoi", "knn", "none")
+    if (!is.character(weight_method) || length(weight_method) != 1L ||
+        !weight_method %in% allowed) {
+        stop(paste0(
+            "`weight_method` must be one of ",
+            paste0("\"", allowed, "\"", collapse = ", "), "; got ",
+            if (is.character(weight_method) && length(weight_method) == 1L)
+                paste0("\"", weight_method, "\"")
+            else paste(class(weight_method), collapse = "/")
+        ), call. = FALSE)
+    }
     if (identical(weight_method, "knn") && ncol(sce) < sclet_spatial_knn_floor) {
         stop(paste0(
             "spots_below_knn_floor: `weight.method = \"knn\"` needs at least ",
@@ -326,15 +361,23 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
 #'
 #' Detects spatial co-distribution patterns between features using SVP's
 #' global bivariate spatial autocorrelation analysis. Given a set of
-#' spatially-resolved feature columns (e.g., cell type proportions from
-#' deconvolution), `runGLOBALBV()` computes the spatial correlation between
-#' every pair, identifying which features tend to co-occur in space.
+#' spatially-resolved features, `runGLOBALBV()` computes the spatial
+#' correlation between every pair, identifying which features tend to
+#' co-occur in space.
 #'
-#' @param sce A SingleCellExperiment or SpatialExperiment object.
-#' @param features Character vector. Column names in `colData(sce)` to test
-#'   for spatial colocalization. If `NULL`, uses the columns from the most
-#'   recent `RunSpatialDeconvolution()` result.
+#' @param sce A SingleCellExperiment or SpatialExperiment object with
+#'   `spatialCoords`.
+#' @param features Character vector, all drawn from the SAME place: either gene
+#'   names in `rownames(sce)` (SVP's native path) or numeric `colData(sce)`
+#'   columns such as deconvolution proportions (promoted to assay rows
+#'   internally). If `NULL`, uses the columns from the most recent
+#'   `RunSpatialDeconvolution()` result.
 #' @param method Character. Backend. Currently only `"SVP"` is supported.
+#' @param weight_method Character. How SVP builds the spatial neighbour graph:
+#'   `"voronoi"` (default), `"knn"` or `"none"`. `SVP`'s own formal is spelled
+#'   `weight.method`; both spellings are accepted here. `"knn"` requires at
+#'   least 600 spots, because SVP requests 600 neighbours regardless of object
+#'   size.
 #' @param name Analysis record id. Defaults to `"colocalization"`.
 #' @param ... Additional arguments passed to `SVP::runGLOBALBV()`.
 #'
@@ -349,7 +392,7 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
 #' sce <- RunSpatialColocalization(sce, features = c("c2l_A", "c2l_B"))
 #' }
 RunSpatialColocalization <- function(sce, features = NULL,
-    method = c("SVP"), name = "colocalization", ...) {
+    method = c("SVP"), weight_method = NULL, name = "colocalization", ...) {
     method <- match.arg(method)
     stopifnot(is(sce, "SingleCellExperiment"))
     stopifnot(is.character(name) && nzchar(name))
@@ -377,20 +420,12 @@ RunSpatialColocalization <- function(sce, features = NULL,
                 )
             }
         }
-        if (!all(features %in% colnames(SummarizedExperiment::colData(sce))) &&
-            !all(features %in% rownames(sce))) {
-            missing <- setdiff(
-                features,
-                union(rownames(sce), colnames(SummarizedExperiment::colData(sce)))
-            )
-            stop(sprintf(
-                "Feature(s) not found in rownames() or colData(): %s",
-                paste(missing, collapse = ", ")
-            ))
-        }
+        # Feature validity is sclet_spatial_svp_input()'s job: it knows both
+        # paths and names the offending features. A second check here raised
+        # the older, less specific message first (and for a mixed set it named
+        # nothing at all).
 
-        weight_method <- sclet_spatial_resolve_weight_method(
-            sce, list(...)$weight.method)
+        weight_method <- sclet_spatial_resolve_weight_method(sce, weight_method, list(...))
         input <- sclet_spatial_svp_input(sce, features)
         cli::cli_alert_info(
             "Running SVP global bivariate analysis on {.val {length(features)}} features"
@@ -400,7 +435,8 @@ RunSpatialColocalization <- function(sce, features = NULL,
             # Everything else the caller passed, minus the two arguments this
             # function now owns. Passing weight.method twice is an error, and
             # feature1= would silently override the resolved feature set.
-            list(...)[setdiff(names(list(...)), c("weight.method", "features1"))]
+            list(...)[setdiff(names(list(...)),
+                c("weight.method", "weight_method", "features1"))]
         ))
         if (inherits(gbv_result, "SingleCellExperiment")) {
             gbv_result <- S4Vectors::metadata(gbv_result)$SVP$GLOBALBV
@@ -647,11 +683,16 @@ plot_spatial_composition <- function(object, n = 15, scale_rows = TRUE,
 #' High-Low, Low-High, or not significant, identifying regions where a
 #' cell state is spatially enriched above random expectation.
 #'
-#' @param sce A SingleCellExperiment or SpatialExperiment object.
-#' @param features Character vector. Column names in `colData(sce)` to run
-#'   LISA analysis on. If `NULL`, uses columns from the most recent
+#' @param sce A SingleCellExperiment or SpatialExperiment object with
+#'   `spatialCoords`.
+#' @param features Character vector, all drawn from the SAME place: either gene
+#'   names in `rownames(sce)` or numeric `colData(sce)` columns such as
+#'   deconvolution proportions. If `NULL`, uses columns from the most recent
 #'   `RunSpatialDeconvolution()` result.
 #' @param method Character. Backend. Currently only `"SVP"` is supported.
+#' @param weight_method Character. How SVP builds the spatial neighbour graph:
+#'   `"voronoi"` (default), `"knn"` or `"none"`. Both this spelling and SVP's
+#'   own `weight.method` are accepted. `"knn"` requires at least 600 spots.
 #' @param name Analysis record id. Defaults to `"spatial_niche"`.
 #' @param ... Additional arguments passed to `SVP::runLISA()`.
 #'
@@ -665,7 +706,7 @@ plot_spatial_composition <- function(object, n = 15, scale_rows = TRUE,
 #' sce <- RunSpatialNiche(sce, features = c("c2l_A", "c2l_B"))
 #' }
 RunSpatialNiche <- function(sce, features = NULL,
-    method = c("SVP"), name = "spatial_niche", ...) {
+    method = c("SVP"), weight_method = NULL, name = "spatial_niche", ...) {
     method <- match.arg(method)
     stopifnot(is(sce, "SingleCellExperiment"))
     stopifnot(is.character(name) && nzchar(name))
@@ -693,19 +734,9 @@ RunSpatialNiche <- function(sce, features = NULL,
                 )
             }
         }
-        missing <- setdiff(
-            features,
-            union(rownames(sce), colnames(SummarizedExperiment::colData(sce)))
-        )
-        if (length(missing) > 0) {
-            stop(sprintf(
-                "Feature(s) not found in rownames() or colData(): %s",
-                paste(missing, collapse = ", ")
-            ))
-        }
+        # See the note in RunSpatialColocalization: svp_input() owns this.
 
-        weight_method <- sclet_spatial_resolve_weight_method(
-            sce, list(...)$weight.method)
+        weight_method <- sclet_spatial_resolve_weight_method(sce, weight_method, list(...))
         input <- sclet_spatial_svp_input(sce, features)
         # `runLISA`'s formal is `features` (PLURAL). The previous code passed
         # `feature = feat`, which has no matching formal, so it fell through to
@@ -713,11 +744,15 @@ RunSpatialNiche <- function(sce, features = NULL,
         # instead of the one feature the caller named, with no warning
         # (measured 2026-10-24 -- the singular spelling returns a full result
         # rather than an error, which is why it survived).
-        extra <- list(...)[setdiff(names(list(...)), c("weight.method", "features"))]
-        lisa_results <- do.call(SVP::runLISA, c(
+        extra <- list(...)[setdiff(names(list(...)),
+            c("weight.method", "weight_method", "features"))]
+        # The result is not kept: this function returns the object, and the
+        # record carries `features` (what was tested) rather than a table that
+        # can be large. Callers who need the numbers should call SVP directly.
+        invisible(do.call(SVP::runLISA, c(
             list(input$object, features = features, weight_method = weight_method),
             extra
-        ))
+        )))
         sce <- sclet_set_analysis(sce, "spatial_niche", list(
             id = name,
             method = "SVP_LISA",
@@ -726,10 +761,9 @@ RunSpatialNiche <- function(sce, features = NULL,
             features_promoted = isTRUE(input$promoted),
             weight_method = weight_method,
             n_samples = input$n_samples,
-            # The LISA result itself, kept next to the record so a reader can
-            # check the feature set actually tested instead of trusting the
-            # call.
-            result = lisa_results,
+            # The LISA result is NOT stored: `features` already says what was
+            # tested, which is the question a reader has, and the result table
+            # can be large. Returning it to the caller is enough.
             timestamp = Sys.time()
         ))
         sce <- sclet_set_analysis_state(

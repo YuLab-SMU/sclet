@@ -292,7 +292,46 @@ sclet_ai_spatial_svp_gate <- function(object, params) {
         ))
     }
     features <- params$features %||% character()
+    if (!length(features)) {
+        return(paste(
+            "features_missing: name at least one gene (a rownames entry) or one",
+            "numeric colData column such as a deconvolution proportion"
+        ))
+    }
+    coldata <- SummarizedExperiment::colData(object)
     in_rows <- features %in% rownames(object)
+    in_cols <- features %in% colnames(coldata)
+    # These three refusals mirror what the callee raises, moved forward to
+    # validation so a plan is refused before any run: a billed planning round
+    # spent on a feature set that cannot work is waste, and a gate is the
+    # documented place to name the missing input.
+    if (any(in_rows) && any(in_cols)) {
+        return(paste0(
+            "features_mixed_sources: features must all come from the same place; ",
+            sum(in_rows), " are genes (assay rows) and ", sum(in_cols),
+            " are colData columns. Pass genes only, or numeric colData columns only"
+        ))
+    }
+    unknown <- features[!in_rows & !in_cols]
+    if (length(unknown)) {
+        return(paste0(
+            "features_not_found: not in rownames() or colData(): ",
+            paste(unknown, collapse = ", ")
+        ))
+    }
+    if (length(in_cols)) {
+        numeric_features <- vapply(features, function(f) {
+            values <- coldata[[f]]
+            is.numeric(values) && !is.logical(values)
+        }, logical(1))
+        if (!all(numeric_features)) {
+            return(paste0(
+                "features_not_numeric: colData features must be numeric to be ",
+                "tested spatially; not numeric: ",
+                paste(features[!numeric_features], collapse = ", ")
+            ))
+        }
+    }
     if (length(features) && all(in_rows) && !has_logcounts) {
         # SVP's native path indexes a `logcounts` assay by name; a gene feature
         # set on an object without one cannot be served.
