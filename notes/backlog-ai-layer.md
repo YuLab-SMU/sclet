@@ -451,3 +451,38 @@ M12-a 的 12 次采样之后又落了 26 个提交，其中至少 3 个直接改
 
 **下一步（未做）**：要收窄到能区分 7/9，需再跑约 40 次 ≈ 7 小时机时 + 约 120 次计费调用。
 是否值得，取决于这个数字要用来做什么。
+
+## 缺口复核（2026-10-24）
+
+见 `.dev/gap-review-2026-10-24.md`。三条里两条当场修掉：
+
+### B22 AI 工具结果绕过隐私层（audit F7） · `claim` · **已修**
+`sclet_ai_call()` 只清洗初始 context，工具 handler 的返回值原样进模型。
+越界探针确认泄漏真实存在（`summary$barcode` / `summary$patient_id` 经
+`get_ledger(detail = "full")` 原样返回）。
+- 修：`sclet_ai_tool()` 统一包 `sclet_ai_wrap_tool_handler()`，保留 handler
+  原签名（`aisdk::tool()` 从 formals 推 schema，`function(...)` 会让空 schema
+  工具报 `z_object requires at least one property`，实测踩到）。
+  `sclet.ai.enforce_privacy = FALSE` 保留逃生口。
+- 允许清单加 `active` / `n_commands` / `last_command`（命令史溯源，与已放行的
+  `method`/`software` 同类），否则 `get_status` 被清成空壳。
+- pin：`test-ai-integration.R`（哨兵 + 合法数值存活 + 逃生口）。
+
+### B23 覆盖表与 registry 脱钩（audit F1 第三次复发） · `claim` · **已修**
+`sclet-benchmark-ai/docs/action-coverage.md` 停在 32，registry 已 46。
+- 修：新增 `R/actions/registry_snapshot_check.R`，**直接核对表本身**（不是核对
+  一份快照 —— 中途写过 CSV 快照随即删掉，第二份真相是第二个会忘刷新的东西）。
+  缺行/多行都非零退出，正向 0 / 反向 1 均实测。表补 14 行，新 action 如实标
+  `none` / `unit-pinned`。
+- 回访触发：registry 变更时必须同 commit 改表。
+
+### B24 46 个 action 的真实执行跑分 · `product` · **未做**
+需在线计费调用（约 120 次、7 小时机时量级）。覆盖表已把 14 个新 action
+如实标 `none`，不假装测过。
+
+### 复核后撤回两条初判
+- 「gene-set scoring 只在 mock 下测过」：错。`test-ai-registry-mainlines.R:288`
+  已有真实 UCell handler 测试（`skip_if_not_installed`，本机装了会真跑）。
+- 「registry 是 40」：错，是 46（record-only 里程碑 `2c7cdfd` 又加 6 个）。
+  两次都是只 grep 局部就下结论，记录下来提醒：**数 registry 要用
+  `AIDefaultExecutionRegistry(sce, include = "all")` 现算，不要 grep 源码**。

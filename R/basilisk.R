@@ -308,8 +308,9 @@ sclet_gpu_available <- function() {
 #' answers too late.
 #'
 #' @return A list with `env_exists`, `python`, `torch`, `cuda`, `device_count`,
-#'   `device_names` and `available` (the same predicate as
-#'   [sclet_gpu_available()]).
+#'   `device_names` and `available` (an internal predicate, not exported: the
+#'   same check is reported here as the `available` field, so call this
+#'   function rather than looking for a separate one).
 #' @seealso [sclet_env_path()]
 #' @export
 #' @examples

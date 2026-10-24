@@ -300,3 +300,45 @@ Every rule below was found by a real failure and will bite again if ignored.
   a stronger check than scanning source text. And `devtools::test()` passing is
   not `make check` passing: any change that adds an export or a parameter needs
   the outer loop once, because codoc and Rd checks only run there.
+
+### Outbound payload: the tool loop is a second door (2026-10-24)
+
+`sclet_ai_call()` sanitizes the context it is handed and nothing else, so every
+**tool result** is a separate outbound channel. The read-only handlers return
+`GetAnalysisLedger(object, detail = "full")` verbatim, and the model pulls that
+mid-loop. The fix lives in `sclet_ai_tool()` (one wrapper, every tool) — not at
+the call sites, so a new tool cannot ship raw by forgetting it.
+
+Two traps found while fixing it:
+
+- **`aisdk::tool()` infers the parameter schema from the execute function's
+  formals.** A `function(...)` wrapper has none, so every empty-schema tool died
+  with `z_object requires at least one property` while the ones with declared
+  parameters kept working. The wrapper rebuilds the handler's own formals
+  (`sclet_ai_wrap_tool_handler()`); if you wrap a handler again, keep them.
+- **The allowlist is a *value* allowlist, and redaction is not free.** Without
+  `active` / `n_commands` / `last_command` on it, `get_status` came back as
+  `health` alone. When you sanitize a new surface, diff the payload against the
+  raw value and decide what the model legitimately needs, rather than accepting
+  the hollowed-out result.
+
+The pin plants sentinel strings in a record's `summary` and asserts they reach
+**none** of the tool results, that the bounded numeric summary survives, and
+that `sclet.ai.enforce_privacy = FALSE` still returns the raw record.
+
+### Count the registry, do not grep it (2026-10-24)
+
+Twice in one session a "the registry has N actions" claim was wrong because it
+came from grepping `R/ai-registry-*.R` (40) instead of asking:
+`length(AIDefaultExecutionRegistry(sce, include = "all"))` is **46**. Grep also
+misses actions registered through a helper and counts commented-out ones. The
+same applies to "does X have a test" — `grep` found the mock half of
+`test-ai-registry-mainlines.R` and missed the real UCell case 20 lines later.
+When the claim will end up in a doc, compute it.
+
+Cross-repo drift needs its own guard: `sclet-benchmark-ai`'s coverage table
+stalled three times (17→29, 32→34, 32→46) because `make check` cannot see
+another checkout. `sclet-benchmark-ai/R/actions/registry_snapshot_check.R`
+compares **the table itself** against the live registry (no snapshot file — a
+second copy of the truth is a second thing to forget); run it from that repo's
+root when the registry changes.

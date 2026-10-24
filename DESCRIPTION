@@ -96,6 +96,7 @@ Suggests:
     harmony,
     HDF5Array,
     iSEE,
+    jsonlite,
     infercnv,
     limma,
     mgcv,
@@ -121,6 +122,7 @@ Suggests:
     UCell,
     velociraptor,
     viridis,
+    withr,
     zellkonverter
 Enhances:
     symphony
