@@ -103,7 +103,6 @@ sclet_ai_registry_integration <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(integration = "any_qualified"),
                 # Measured per method on this machine (2026-10-14, offline):
@@ -112,7 +111,6 @@ sclet_ai_registry_integration <- function(object, include) {
                 # ignores the `name` parameter and keeps "corrected".
                 allowed_reductions = c("corrected", "HARMONY", "scVI")
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("integration", "reduction"),
             estimated_cost = "medium",
             idempotent = FALSE
@@ -150,12 +148,10 @@ sclet_ai_registry_integration <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(ai_evidence = "ev:integration_comparison"),
                 active_evidence = "ev:integration_comparison"
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("integration", "ai_evidence"),
             estimated_cost = "low",
             idempotent = TRUE

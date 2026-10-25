@@ -122,8 +122,6 @@ sclet_ai_registry_malignant <- function(object, include) {
                 cnv_id = "cnv_record_id"
             ),
             allowed_state_types = c("cnv", "ai_evidence"),
-            mutates_object = TRUE,
-            requires_confirmation = TRUE,
             estimated_cost = "high",
             idempotent = FALSE
         ),
@@ -293,8 +291,6 @@ sclet_ai_registry_malignant <- function(object, include) {
                 required_states = list(malignancy = "any", ai_evidence = "any")
             ),
             allowed_state_types = c("malignancy", "ai_evidence"),
-            mutates_object = TRUE,
-            requires_confirmation = TRUE,
             estimated_cost = "low",
             idempotent = FALSE
         )
@@ -391,7 +387,6 @@ sclet_ai_registry_malignant <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(malignancy = "any", ai_evidence = "any"),
                 note = paste(
@@ -399,7 +394,6 @@ sclet_ai_registry_malignant <- function(object, include) {
                     "node carries counts and the convergence flag only."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("malignancy", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE

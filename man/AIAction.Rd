@@ -10,7 +10,7 @@ AIAction(
   description = NULL,
   prerequisites = function(object, params) TRUE,
   returns = c("sce", "value"),
-  requires_confirmation = TRUE,
+  requires_confirmation = NULL,
   input_schema = list(),
   output_schema = list(),
   mutates_object = NULL,
@@ -34,7 +34,11 @@ AIAction(
 
 \item{returns}{Either \code{"sce"} or \code{"value"}.}
 
-\item{requires_confirmation}{Logical. Defaults to \code{TRUE}.}
+\item{requires_confirmation}{Logical. \code{NULL} (the default) derives it from
+\code{returns}: every registered action measured 2026-10-25 shows
+\code{requires_confirmation == (returns == "sce")} with zero exceptions, so a
+SCE-returning action needs confirmation and a value-returning one does
+not. Pass an explicit TRUE/FALSE only to override that rule.}
 
 \item{input_schema}{Optional named parameter schema. Character vectors of
 length greater than one are treated as enumerations; scalar values name

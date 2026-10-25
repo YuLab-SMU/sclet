@@ -43,7 +43,6 @@ sclet_ai_registry_rare_cell <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(preprocess = "any", ai_evidence = "any"),
                 note = paste(
@@ -53,7 +52,6 @@ sclet_ai_registry_rare_cell <- function(object, include) {
                     "recorded at claim level 'associated' because nothing independent corroborates it."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("preprocess", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE
@@ -121,7 +119,6 @@ sclet_ai_registry_rare_cell <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(rare_cells = "any"),
                 note = paste(
@@ -134,7 +131,6 @@ sclet_ai_registry_rare_cell <- function(object, include) {
                     "replication needs at least two sample labels. Cluster size alone never produces evidence."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("rare_cells", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE

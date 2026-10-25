@@ -9,7 +9,7 @@
 # Resolve the completed CellRank trajectory record used by every entry point in
 # this file. Returns NULL when the id is unknown or the record is not CellRank.
 sclet_ai_fate_drivers_record <- function(object, id = NULL) {
-    records <- tryCatch(sclet_get_state_records(object, "trajectory"), error = function(e) list())
+    records <- sclet_get_state_records(object, "trajectory")
     if (is.null(records)) records <- list()
     if (is.null(id)) {
         id <- tryCatch(sclet_get_active_state(object, "trajectory"), error = function(e) NULL)
@@ -184,7 +184,7 @@ check_fate_drivers_readiness <- function(object, id = NULL) {
     if (!inherits(object, "SingleCellExperiment")) {
         stop("object must be a SingleCellExperiment", call. = FALSE)
     }
-    records <- tryCatch(sclet_get_state_records(object, "trajectory"), error = function(e) list())
+    records <- sclet_get_state_records(object, "trajectory")
     if (is.null(records)) records <- list()
     requested_id <- if (is.null(id)) NULL else as.character(id)[[1L]]
     record <- sclet_ai_fate_drivers_record(object, id = id)

@@ -21,8 +21,6 @@ sclet_ai_registry_read <- function(object, include) {
             description = "Inspect deterministic sclet status without modifying the object.",
             handler = function(object, params) Status(object),
             returns = "value",
-            requires_confirmation = FALSE,
-            mutates_object = FALSE,
             output_schema = list(type = "object"),
             estimated_cost = "low",
             idempotent = TRUE
@@ -40,8 +38,6 @@ sclet_ai_registry_read <- function(object, include) {
                 target = "character"
             ),
             returns = "value",
-            requires_confirmation = FALSE,
-            mutates_object = FALSE,
             output_schema = list(type = "object"),
             estimated_cost = "low",
             idempotent = TRUE
@@ -51,8 +47,6 @@ sclet_ai_registry_read <- function(object, include) {
             description = "Inspect deterministic quality checks without modifying the object.",
             handler = function(object, params) GetAnalysisLedger(object)$quality_checks,
             returns = "value",
-            requires_confirmation = FALSE,
-            mutates_object = FALSE,
             output_schema = list(type = "object"),
             estimated_cost = "low",
             idempotent = TRUE

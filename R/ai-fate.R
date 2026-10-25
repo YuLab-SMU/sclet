@@ -26,7 +26,7 @@ check_fate_readiness <- function(object, reduction = NULL, velocity_id = NULL) {
         stop("object must be a SingleCellExperiment", call. = FALSE)
     }
     columns <- colnames(SummarizedExperiment::colData(object))
-    velocity_records <- tryCatch(sclet_get_state_records(object, "velocity"), error = function(e) list())
+    velocity_records <- sclet_get_state_records(object, "velocity")
     if (is.null(velocity_records)) velocity_records <- list()
     is_completed <- vapply(velocity_records, function(record) {
         identical(as.character(record$status %||% "completed"), "completed")

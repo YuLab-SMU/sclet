@@ -49,24 +49,6 @@ sclet_ai_resolve_model <- function(model = NULL) {
     ))
 }
 
-sclet_ai_tool_description <- function(tools) {
-    if (!is.list(tools) || !length(tools)) {
-        return("")
-    }
-    descriptions <- vapply(tools, function(tool) {
-        if (is.function(tool)) {
-            return("- unnamed R tool")
-        }
-        if (is.list(tool)) {
-            name <- tool$name %||% "unnamed"
-            description <- tool$description %||% "No description"
-            return(paste0("- ", name, ": ", description))
-        }
-        "- unnamed tool"
-    }, character(1))
-    paste(c("Available read-only tools:", descriptions), collapse = "\n")
-}
-
 sclet_ai_native_parameter <- function(spec) {
     sclet_ai_require()
     if (is.list(spec) && !is.null(spec$schema)) {

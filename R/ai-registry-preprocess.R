@@ -210,7 +210,6 @@ sclet_ai_registry_preprocess <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_assays = "decontXcounts",
                 required_columns = "decontX_contamination",
@@ -224,7 +223,6 @@ sclet_ai_registry_preprocess <- function(object, include) {
                     "decontXcounts explicitly: the active assay is NOT switched."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("preprocess", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE
@@ -293,7 +291,6 @@ sclet_ai_registry_preprocess <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_assays = "alra_imputed",
                 note = paste(
@@ -302,7 +299,6 @@ sclet_ai_registry_preprocess <- function(object, include) {
                     "values must name 'alra_imputed' explicitly."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("preprocess", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE

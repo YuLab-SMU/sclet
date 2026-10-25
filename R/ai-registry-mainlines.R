@@ -193,7 +193,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(geneset_scoring = "any", ai_evidence = "any"),
                 note = paste(
@@ -201,7 +200,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                     "carries counts only: no gene set name, gene symbol or score vector."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("geneset_scoring", "ai_evidence"),
             estimated_cost = "low",
             idempotent = FALSE,
@@ -334,7 +332,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(geneset_scoring = "any", ai_evidence = "any"),
                 note = paste(
@@ -344,7 +341,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                     "because a comparison needs groups the planner must not pick."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("geneset_scoring", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE,
@@ -424,7 +420,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(aggregation = "any", ai_evidence = "any"),
                 note = paste(
@@ -432,7 +427,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                     "records are not preserved, so run this last or on a copy."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("aggregation", "ai_evidence"),
             estimated_cost = "low",
             idempotent = FALSE,
@@ -548,7 +542,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(priority = "any", ai_evidence = "any"),
                 note = paste(
@@ -557,7 +550,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                     "separability score is not a measure of perturbation response."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("priority", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE,
@@ -624,7 +616,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(phenotype = "any", ai_evidence = "any"),
                 note = paste(
@@ -633,7 +624,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                     "'observed': an association is not a causal effect."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("phenotype", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE,
@@ -726,7 +716,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(scenic = "any", ai_evidence = "any"),
                 note = paste(
@@ -734,7 +723,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                     "counts only: no regulon name, TF name or database path."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("scenic", "ai_evidence"),
             estimated_cost = "high",
             idempotent = FALSE,
@@ -855,7 +843,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(perturbation = "any", ai_evidence = "any"),
                 note = paste(
@@ -864,7 +851,6 @@ sclet_ai_registry_mainlines <- function(object, include) {
                     "model prediction, not an observed perturbation response."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("perturbation", "ai_evidence"),
             estimated_cost = "high",
             idempotent = FALSE,

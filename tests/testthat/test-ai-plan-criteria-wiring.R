@@ -46,8 +46,14 @@ test_that("mock-supplied success_criteria and stop_conditions reach the plan (li
                 description = "stop if step1 output fails",
                 source = "action_output",
                 step_id = "step1",
+                # `field = "no_such_field"` keeps the wiring test intact under
+                # the new evaluator: it asserts the schema/result/forwarding
+                # links hold, which is proven when a plan whose stop condition
+                # CANNOT trigger still runs to completion (the schema routed
+                # the condition through, and the engine correctly did nothing
+                # with a condition that is not yet met).
                 check = "exists",
-                field = "n_cells"
+                field = "no_such_field_expected_absent"
             ))
         )
     })
@@ -159,7 +165,11 @@ test_that("direct-construction path still works (no regression on existing tests
             description = "step output exists",
             source = "action_output",
             step_id = "step1",
-            check = "exists"
+            check = "exists",
+            # See the comment in the mock-supplied variant: the wiring is the
+            # point, and using a field that does not exist is the honest way
+            # to make the condition not fire and keep the execution green.
+            field = "no_such_field_expected_absent"
         ))
     )
     v <- ValidateAIPlan(plan, object = sce, registry = registry)

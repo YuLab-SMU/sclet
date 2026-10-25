@@ -637,3 +637,35 @@ P6 交付前做了一次 code review，五个缺陷全是本轮自己引入的�
 - 顺带实测：**`RunKEGG` 在基因数少于最大通路（1589）的对象上必然失败**，
   因为 UCell 的 `maxRank` 不能超过矩阵行数。action 通过 `...` 传 `maxRank=5000`
   （callee 没有这个形参），这是让它在 2000 基因对象上可用的唯一办法。
+
+### B36 审计后清理（2026-10-25）：spec 从未执行 + 六处死回退 + 防御性 tryCatch
+本轮不是功能扩展，是清理 audit 报告里的结构性欠账：
+1. **`stop_conditions` 真正执行了**（此前只被验证、被记录，但执行引擎从不评估）。
+   触发即 `status = "stopped_by_condition"`，后续 step 不执行。第一版实现又沉默失效
+   三次：`normalize` 的默认 `exists` 不在 `compare_criterion` 里、reason 拼接器在
+   exists 分支引用了未定义的 `observed`、把「引用的 step 没跑」误当「条件为真」。
+   pin 在 `test-ai-stop-conditions.R`。
+2. **六处 `requireNamespace("digest")` 全删**（digest 是 Imports 硬依赖）。
+   其中两处（`cci_`、`milo_`）在无 digest 时**直接用原始 payload 当 id**——
+   `cci_0.1,0.2,0.3`，隐私层声称只出编码，这里漏原值。虽永远不会运行到，但只留下
+   假安全。`sclet_ai_dependency_hash` 里的自制哈希（charToRaw 再截断）随它宿主函数
+   一起删。
+3. **`AIAction()` 里 `requires_confirmation` 从 `returns` 推导**（mutates_object 本就
+   这样：NULL 时按 `identical(returns, "sce")`）。51 个动作三个字段 0 例外.sync，
+   删掉约 100 行样板。现在写错一个字段的矛盾状态（如「会改对象但不要确认」）
+   根本不可能存在。
+4. **14 处硬编码 type 的 `tryCatch(..., error = function(e) list())` 删**——
+   `sclet_get_state_records()` 只在 type 参数非法时报错（那是 CHOICE 层的静态
+   字符串，拼错就是编程错）。留着意味着「type 拼错 = 安静当没有记录」。
+   保留 3 处真的 fallback（type 是变量）。
+5. **五个死函数删除**：`sclet_ai_data_support_gate_for` /
+   `sclet_ai_dependency_hash` / `sclet_ai_design_confirmation_roles` /
+   `sclet_ai_multimodal_kinds` / `sclet_ai_tool_description`。严格 grep（含动态
+   引用）零调用点。
+6. **`sclet_ai_planned_state_records` 加不变量测试**——cross-type 特例
+   （run_fate_analysis 记 trajectory/cellfate）没法自动推导，索性不重写为开关表，
+   而加一条 `test-ai-planned-state-records.R`：凡是 handler 写 state 的 action
+   在计划侧都有承诺，加 action 忘了同步会自动红。
+
+教训：spec 写了没人检验 = 不存在 spec；fallback 写了没人跑 = 虚假的安全感；
+字段能推导 = 每个手写字段都是出错的机会。审计真正值钱的产出是删掉的东西。

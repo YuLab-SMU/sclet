@@ -246,7 +246,6 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(enrichment = "any", ai_evidence = "any"),
                 note = paste(
@@ -258,7 +257,6 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                     "ontology is recommended by this action."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("detest", "enrichment", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = TRUE
@@ -397,7 +395,6 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(communication = "any", ai_evidence = "any"),
                 note = paste(
@@ -410,7 +407,6 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                     "support. This action never chooses an engine, and removes or filters no cell."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("communication", "ai_evidence"),
             estimated_cost = "high",
             idempotent = TRUE
@@ -559,7 +555,6 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(milo = "any", ai_evidence = "any"),
                 note = paste(
@@ -571,7 +566,6 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                     "a second contrast over the same graph is not a second line of support."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("reduction", "milo", "ai_evidence"),
             estimated_cost = "high",
             idempotent = TRUE

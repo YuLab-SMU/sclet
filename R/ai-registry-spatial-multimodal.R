@@ -49,7 +49,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                 TRUE
             },
             returns = "value",
-            requires_confirmation = FALSE,
             output_schema = list(
                 type = "object",
                 required_states = list(spatial = "any"),
@@ -59,7 +58,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                     "evidence node is written and the object is not mutated."
                 )
             ),
-            mutates_object = FALSE,
             allowed_state_types = c("spatial"),
             estimated_cost = "low",
             idempotent = TRUE
@@ -96,7 +94,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                 TRUE
             },
             returns = "value",
-            requires_confirmation = FALSE,
             output_schema = list(
                 type = "object",
                 required_states = list(spatial = "any"),
@@ -106,7 +103,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                     "evidence node is written and the object is not mutated."
                 )
             ),
-            mutates_object = FALSE,
             allowed_state_types = c("spatial"),
             estimated_cost = "low",
             idempotent = TRUE
@@ -134,7 +130,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                 TRUE
             },
             returns = "value",
-            requires_confirmation = FALSE,
             output_schema = list(
                 type = "object",
                 required_states = list(spatial = "any"),
@@ -144,7 +139,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                     "evidence node is written and the object is not mutated."
                 )
             ),
-            mutates_object = FALSE,
             allowed_state_types = c("spatial"),
             estimated_cost = "low",
             idempotent = TRUE
@@ -193,7 +187,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                 )
             },
             returns = "value",
-            requires_confirmation = FALSE,
             output_schema = list(
                 type = "object",
                 required_states = list(multimodal = "any"),
@@ -204,7 +197,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                     "mutated."
                 )
             ),
-            mutates_object = FALSE,
             allowed_state_types = c("multimodal"),
             estimated_cost = "low",
             idempotent = TRUE
@@ -241,7 +233,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                 TRUE
             },
             returns = "value",
-            requires_confirmation = FALSE,
             output_schema = list(
                 type = "object",
                 required_states = list(multimodal = "any"),
@@ -252,7 +243,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                     "mutated."
                 )
             ),
-            mutates_object = FALSE,
             allowed_state_types = c("multimodal"),
             estimated_cost = "low",
             idempotent = TRUE
@@ -294,7 +284,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                 )
             },
             returns = "value",
-            requires_confirmation = FALSE,
             output_schema = list(
                 type = "object",
                 required_states = list(multimodal = "any"),
@@ -305,7 +294,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                     "mutated."
                 )
             ),
-            mutates_object = FALSE,
             allowed_state_types = c("multimodal"),
             estimated_cost = "low",
             idempotent = TRUE
@@ -410,7 +398,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(multimodal = "any", ai_evidence = "any"),
                 note = paste(
@@ -420,7 +407,6 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                     "`observed`."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("multimodal", "ai_evidence"),
             estimated_cost = "low",
             idempotent = TRUE,

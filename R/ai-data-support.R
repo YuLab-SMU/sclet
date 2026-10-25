@@ -42,37 +42,6 @@ sclet_ai_data_support_gates <- function() {
     )
 }
 
-# Readiness questions are phrased for a person; `blocked` needs the gate name.
-# Mapping the action to the gate that governs it keeps `data_support` and the
-# action prerequisites saying the same thing in the same words.
-sclet_ai_data_support_gate_for <- function(action, checks) {
-    if (identical(action, "run_velocity")) {
-        if (isFALSE(checks$spliced_unspliced_available)) return("spliced_unspliced_missing")
-        if (isFALSE(checks$counts_available)) return("counts_assay_missing")
-        return(NULL)
-    }
-    if (identical(action, "run_fate_analysis")) {
-        if (isFALSE(checks$velocity_record_available)) return("velocity_record_missing")
-        return(NULL)
-    }
-    if (identical(action, "run_milo")) {
-        if (isFALSE(checks$design_roles_confirmed)) return("design_semantics_not_confirmed")
-        if (isFALSE(checks$sample_column_resolved) || isFALSE(checks$condition_column_resolved)) {
-            return("design_role_missing")
-        }
-        return(NULL)
-    }
-    if (identical(action, "run_annotation")) {
-        if (isFALSE(checks$reference_available)) return("reference_missing")
-        return(NULL)
-    }
-    if (identical(action, "run_cci")) {
-        if (isFALSE(checks$method_available)) return("reference_missing")
-        return(NULL)
-    }
-    NULL
-}
-
 # The shapes block: facts about the data, each one a boolean or a list of
 # candidate column names. Nothing here is a verdict.
 sclet_ai_data_support_shapes <- function(object, columns, assay_names) {

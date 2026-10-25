@@ -158,13 +158,7 @@ sclet_ai_plan_fingerprint <- function(plan) {
     plan_for_hash <- plan
     plan_for_hash$validation <- NULL
     serialized <- serialize(canonical(plan_for_hash), NULL, version = 2L)
-    if (requireNamespace("digest", quietly = TRUE)) {
-        return(paste0("sclet-ai-plan-", digest::digest(serialized, algo = "sha256", serialize = FALSE)))
-    }
-    path <- tempfile("sclet-ai-plan-")
-    on.exit(unlink(path), add = TRUE)
-    writeBin(as.raw(serialized), path)
-    paste0("sclet-ai-plan-", unname(tools::md5sum(path)))
+    paste0("sclet-ai-plan-", digest::digest(serialized, algo = "sha256", serialize = FALSE))
 }
 
 # A digest of what a registry WILL RUN.
@@ -214,14 +208,8 @@ sclet_ai_registry_fingerprint <- function(registry) {
         )
     }, character(1))
     canonical <- paste(parts, collapse = "\u001e")
-    if (requireNamespace("digest", quietly = TRUE)) {
-        return(paste0("sclet-ai-registry-",
-                      digest::digest(canonical, algo = "sha256", serialize = FALSE)))
-    }
-    path <- tempfile("sclet-ai-registry-")
-    on.exit(unlink(path), add = TRUE)
-    writeLines(canonical, path)
-    paste0("sclet-ai-registry-", unname(tools::md5sum(path)))
+    paste0("sclet-ai-registry-",
+           digest::digest(canonical, algo = "sha256", serialize = FALSE))
 }
 
 #' Project a plan output reference onto the outputs a plan PROMISES

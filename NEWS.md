@@ -1,5 +1,56 @@
 # sclet 1.1.0
 
+## Audit pass: the spec that never ran, and the code that could not surprise you
+
+A code audit before shipping found eight structural problems, all in code this
+repo owns. Each is a class this file has seen before under a different name.
+
+**`stop_conditions` were validated and stored, and never evaluated.** The plan
+schema normalised them, `ValidateAIPlan()` refused unresolvable references, and
+`ExecuteAIPlan()` stored them as `stop_conditions_preview` -- and then walked
+past them to `completed`. A user writing "stop if a step doublet-rate exceeds X"
+had a decorative field, not a brake. The evaluation runs after each step commits
+and before the next starts. Three separate defects blocked the first working
+implementation, which the pins cover: `exists` is the normalize-default but has
+no case in the comparator, the reason message referenced `observed` on the
+exists branch where it does not exist, and "the referenced step has not run yet"
+is not the same as "the condition is true".
+
+**Six `requireNamespace("digest")` fallbacks were dead, and two of them allowed
+leaking data.** `digest` is in Imports (a hard dependency), so the "no digest"
+branches never ran. Two of them built ids FROM the raw payload directly --
+`cci_0.1,0.2,0.3` -- instead of hashing it, on a path the privacy layer claims
+only ever emits codes. All six gone; the identifiers now always come from
+`digest::digest()`.
+
+**Fifty-one actions each wrote THREE fields that tracked each other with zero
+exceptions.** `returns = "sce"` was always `mutates_object = TRUE` was always
+`requires_confirmation = TRUE`. `AIAction()` now derives the second two from
+`returns` (one derivation existed; this adds the other), the explicit fields in
+the registrations are gone (~100 lines of boilerplate), and an action that
+contradicts itself is now impossible to write.
+
+**Seventeen `tryCatch(..., error = function(e) list())` calls hid programming
+errors.** `sclet_get_state_records()` only raises when its `type` argument is
+invalid, so wrapping the call meant "the programmer mistyped `detest`" produced
+"this object has no detest records" silently. Fourteen of them took hardcoded
+type strings; all of those are removed.
+
+**Five helper functions were dead code.** Verified by a strict grep across R/,
+tests/ and inst/ including dynamic references: `sclet_ai_data_support_gate_for`,
+`sclet_ai_dependency_hash`, `sclet_ai_design_confirmation_roles`,
+`sclet_ai_multimodal_kinds`, `sclet_ai_tool_description`. ~80 lines deleted.
+
+**The planned-state-records table got a regression test, not a rewrite.** Its
+cross-type entries (run_fate_analysis recording trajectory/cellfate) cannot be
+auto-derived, so rewriting it would only move the bug. Instead, one test asserts
+that every action whose handler calls a record-writer also has a promise in the
+table -- adding an action and forgetting the entry now fails a test, not the
+next milestone.
+
+Net: –49 lines of code, one new real behaviour (`stop_conditions` actually
+stop), no new dependencies.
+
 ## Two exported analyses no plan could reach
 
 Sweeping every `Run*` function against the registry found three with no action.

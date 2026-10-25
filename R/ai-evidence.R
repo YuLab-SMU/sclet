@@ -39,24 +39,6 @@ sclet_ai_evidence_source <- function(object, source) {
     matches[[1L]]
 }
 
-sclet_ai_dependency_hash <- function(parents, scope) {
-    canonical <- list(
-        parents = sort(as.character(parents %||% character())),
-        scope_keys = sort(names(scope %||% list())),
-        scope_values = as.list(scope %||% list())
-    )
-    json_like <- utils::capture.output(dput(canonical))
-    if (requireNamespace("digest", quietly = TRUE)) {
-        digest::digest(json_like, algo = "sha256")
-    } else {
-        raw <- paste(trimws(json_like), collapse = "")
-        paste0("dep_", substring(paste0(
-            formatC(strtoi(charToRaw(raw), 16L), format = "f"),
-            collapse = ""
-        ), 1L, 16L))
-    }
-}
-
 sclet_ai_evidence_kind_is_ai_generated <- function(kind) {
     is.character(kind) && length(kind) == 1L &&
         kind %in% c("deterministic_summary", "plot", "test", "state")
@@ -202,16 +184,11 @@ RecordAIEvidence <- function(object, evidence, source = NULL, parents = NULL,
     node$status <- "completed"
     node$created_at <- as.character(Sys.time())
     if (is.null(node$dependency_group)) {
-        has_digest <- requireNamespace("digest", quietly = TRUE)
-        if (has_digest) {
-            canonical <- utils::capture.output(dput(list(
-                parents = sort(unique(parents)),
-                scope = node$scope %||% list()
-            )))
-            node$dependency_group <- digest::digest(canonical, algo = "sha256")
-        } else {
-            node$dependency_group <- paste0("dep_", substring(paste(c(sort(unique(parents)), sort(unlist(node$scope, use.names = FALSE))), collapse = "|"), 1L, 16L))
-        }
+        canonical <- utils::capture.output(dput(list(
+            parents = sort(unique(parents)),
+            scope = node$scope %||% list()
+        )))
+        node$dependency_group <- digest::digest(canonical, algo = "sha256")
     }
     updated <- sclet_set_analysis_state(
         object,

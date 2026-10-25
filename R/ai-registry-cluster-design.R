@@ -134,7 +134,6 @@ sclet_ai_registry_cluster_design <- function(object, include) {
             returns = "sce",
             output_schema = list(required_states = list(ai_design_confirmation = "any")),
             allowed_state_types = c("ai_design_confirmation"),
-            mutates_object = TRUE,
             estimated_cost = "low",
             idempotent = TRUE
         )

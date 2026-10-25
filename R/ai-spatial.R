@@ -20,7 +20,7 @@ sclet_ai_spatial_keys <- function() {
 # not a list is dropped rather than coerced, so a malformed record can never be
 # read as if it were a completed analysis.
 sclet_ai_spatial_records <- function(object) {
-    records <- tryCatch(sclet_get_state_records(object, "spatial"), error = function(e) list())
+    records <- sclet_get_state_records(object, "spatial")
     if (is.null(records)) records <- list()
     records[vapply(records, is.list, logical(1L))]
 }

@@ -115,7 +115,6 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(trajectory = "any"),
                 note = paste(
@@ -124,7 +123,6 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                     "labels are generated. No cluster identity is overwritten."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("trajectory", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = TRUE
@@ -193,7 +191,6 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(velocity = "any"),
                 note = paste(
@@ -203,7 +200,6 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                     "or filtered by this action."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("velocity", "ai_evidence"),
             estimated_cost = "high",
             idempotent = FALSE
@@ -337,7 +333,6 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(trajectory = "any", ai_evidence = "any"),
                 note = paste(
@@ -347,7 +342,6 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                     "velocity estimates. No cell is removed or filtered by this action."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("trajectory", "ai_evidence"),
             estimated_cost = "high",
             idempotent = FALSE
@@ -406,7 +400,6 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(trajectory = "any", ai_evidence = "any"),
                 note = paste(
@@ -417,7 +410,6 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                     "which states are terminal. No cell is removed or filtered."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("trajectory", "ai_evidence"),
             estimated_cost = "low",
             idempotent = TRUE
@@ -456,7 +448,6 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                 TRUE
             },
             returns = "value",
-            requires_confirmation = FALSE,
             output_schema = list(
                 required_states = list(trajectory = "any", ai_evidence = "any"),
                 note = paste(
@@ -465,7 +456,6 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                     "\"best\" lineage, and writes no evidence node; the object is not mutated."
                 )
             ),
-            mutates_object = FALSE,
             allowed_state_types = c("trajectory", "ai_evidence"),
             estimated_cost = "low",
             idempotent = TRUE
@@ -568,12 +558,10 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(velocity = "any", ai_evidence = "any"),
                 note = "velocity_pseudotime and the regulator slots land on the object; the evidence node carries counts only."
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("velocity", "ai_evidence"),
             estimated_cost = "high",
             idempotent = FALSE,

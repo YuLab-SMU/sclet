@@ -22,7 +22,7 @@
 # Collect the registered multimodal state records. Falls back to an empty list
 # rather than erroring on an object whose state layer is absent.
 sclet_ai_multimodal_records <- function(object) {
-    records <- tryCatch(sclet_get_state_records(object, "multimodal"), error = function(e) list())
+    records <- sclet_get_state_records(object, "multimodal")
     if (is.null(records)) records <- list()
     if (!is.list(records)) return(list())
     records[!vapply(records, is.null, logical(1L))]
@@ -92,16 +92,6 @@ sclet_ai_multimodal_count <- function(value) {
 sclet_ai_multimodal_registered <- function(records, modality) {
     key <- paste0("multimodal_", tolower(modality))
     !is.null(sclet_ai_multimodal_record_for(records, key))
-}
-
-# Platform labels, in the fixed ADT-then-ATAC order. "ADT" and "ATAC" name an
-# assay platform, not a feature, so they are safe to return; ordering is fixed
-# here rather than derived, so it cannot drift with record-insertion order.
-sclet_ai_multimodal_kinds <- function(records) {
-    kinds <- character()
-    if (sclet_ai_multimodal_registered(records, "ADT")) kinds <- c(kinds, "ADT")
-    if (sclet_ai_multimodal_registered(records, "ATAC")) kinds <- c(kinds, "ATAC")
-    kinds
 }
 
 # Anonymized positional code for a modality label: group_1, group_2, ... based

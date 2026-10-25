@@ -361,8 +361,8 @@ sclet_ai_diag_up_marker_mask <- function(result, pvalue_cutoff, logfc_threshold)
 
 sclet_ai_diag_marker_signal <- function(object, cluster_index, pvalue_cutoff = 0.05,
                                         logfc_threshold = 0.1, min_up_genes = 1L) {
-    detest <- tryCatch(sclet_get_state_records(object, "detest"), error = function(e) list())
-    annotation <- tryCatch(sclet_get_state_records(object, "annotation"), error = function(e) list())
+    detest <- sclet_get_state_records(object, "detest")
+    annotation <- sclet_get_state_records(object, "annotation")
     detest <- if (is.list(detest)) detest else list()
     annotation <- if (is.list(annotation)) annotation else list()
 

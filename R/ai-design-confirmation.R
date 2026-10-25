@@ -202,9 +202,3 @@ sclet_ai_find_design_confirmation <- function(object, design = NULL, batch = NUL
     NULL
 }
 
-# The roles a design confirmation currently covers, for error messages that
-# need to say what is still missing rather than restate the whole schema.
-sclet_ai_design_confirmation_roles <- function(confirmation) {
-    if (is.null(confirmation)) return(character())
-    as.character(names(confirmation$summary$design %||% list()))
-}

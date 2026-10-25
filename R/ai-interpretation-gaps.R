@@ -269,7 +269,7 @@ check_de_readiness <- function(object, group = NULL) {
     enough_groups <- n_groups >= 2L
     enough_cells <- smallest >= 2L
 
-    records <- tryCatch(sclet_get_state_records(object, "detest"), error = function(e) list())
+    records <- sclet_get_state_records(object, "detest")
     if (is.null(records)) records <- list()
     detest_ids <- names(records)
     # The DEFAULT marker path is presto, not limma. R/markers.R stops on a
@@ -362,8 +362,7 @@ check_de_readiness <- function(object, group = NULL) {
 # signature. This is the user's own declaration being read back, never a guess
 # about which column "is the sample".
 sclet_ai_design_declaration <- function(object, roles) {
-    records <- tryCatch(sclet_get_state_records(object, "ai_design_confirmation"),
-        error = function(e) list())
+    records <- sclet_get_state_records(object, "ai_design_confirmation")
     if (!length(records)) return(NULL)
     design_fp <- as.character(sclet_ai_design_fingerprint(object))
     for (id in names(records)) {
@@ -455,7 +454,7 @@ check_milo_readiness <- function(object, sample_col = NULL, condition_col = NULL
     # either factor leaves nothing to contrast. Two is a floor, not advice.
     design_testable <- design_known && n_samples >= 2L && n_conditions >= 2L
 
-    records <- tryCatch(sclet_get_state_records(object, "milo"), error = function(e) list())
+    records <- sclet_get_state_records(object, "milo")
     if (is.null(records)) records <- list()
     milo_ids <- names(records)
 
@@ -560,10 +559,9 @@ sclet_ai_milo_dependency_group <- function(object, roles) {
     }
     if (!length(sizes)) sizes <- as.integer(ncol(object))
     payload <- paste0(sizes, collapse = ",")
-    if (base::requireNamespace("digest", quietly = TRUE)) {
-        return(paste0("milo_", substring(digest::digest(payload, algo = "sha256"), 1L, 32L)))
-    }
-    paste0("milo_", substring(payload, 1L, 32L))
+    # See ai-communication.R: the fallback that was here put the raw sizes into
+    # the "id" verbatim. digest is in Imports.
+    paste0("milo_", substring(digest::digest(payload, algo = "sha256"), 1L, 32L))
 }
 
 # Bounded facts from a Milo record. Only numeric test columns of the DA table
@@ -673,7 +671,7 @@ summarize_milo_evidence <- function(object, id = NULL) {
             caveats = "No differential abundance is reported and no design label is named."
         )
     }
-    records <- tryCatch(sclet_get_state_records(object, "milo"), error = function(e) list())
+    records <- sclet_get_state_records(object, "milo")
     if (is.null(records)) records <- list()
     if (!length(records)) return(unavailable("no_milo_record"))
 

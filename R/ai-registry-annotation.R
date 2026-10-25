@@ -252,7 +252,6 @@ sclet_ai_registry_annotation <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(detest = "any"),
                 # A referenceable name for the detest record this step
@@ -270,7 +269,6 @@ sclet_ai_registry_annotation <- function(object, include) {
                 # `variable_features`, fixed there in 1bddedc.
                 detest_id = "detest_record_id"
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("detest", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE
@@ -539,12 +537,10 @@ sclet_ai_registry_annotation <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(annotation = "any"),
                 note = "Predicted labels are written into colData columns <name>_labels / <name>_pruned.labels and are NEVER used to overwrite Idents(object) or any existing cluster identity."
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("annotation", "mapping", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE
@@ -618,12 +614,10 @@ sclet_ai_registry_annotation <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(mapping = "any", ai_evidence = "any"),
                 note = "The transferred labels land in a colData column; the evidence node carries counts only."
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("mapping", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE,
@@ -685,12 +679,10 @@ sclet_ai_registry_annotation <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(mapping = "any", ai_evidence = "any"),
                 note = "Transferred labels land in a colData column; the evidence node carries counts only."
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("mapping", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE,

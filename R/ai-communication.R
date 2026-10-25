@@ -71,8 +71,7 @@ check_communication_readiness <- function(object, method = NULL) {
     }, logical(1L))
     available_engines <- engines[packages_available]
 
-    records <- tryCatch(sclet_get_state_records(object, "communication"),
-        error = function(e) list())
+    records <- sclet_get_state_records(object, "communication")
     if (is.null(records)) records <- list()
     record_ids <- names(records)
 
@@ -179,10 +178,12 @@ sclet_ai_communication_dependency_group <- function(object, group_key) {
     }
     if (is.null(counts)) counts <- as.integer(ncol(object))
     payload <- paste0(counts, collapse = ",")
-    if (base::requireNamespace("digest", quietly = TRUE)) {
-        return(paste0("cci_", substring(digest::digest(payload, algo = "sha256"), 1L, 32L)))
-    }
-    paste0("cci_", substring(payload, 1L, 32L))
+    # The fallback that used to live here produced an "id" from the raw payload
+    # (`payload` itself truncated) rather than a hash of it: a counts string
+    # like "0.1,0.2,0.3" became the identifier verbatim. That is not an id, it
+    # is the data. digest is in Imports, so there is never a reason to reach
+    # this branch.
+    paste0("cci_", substring(digest::digest(payload, algo = "sha256"), 1L, 32L))
 }
 
 # Map population labels onto anonymized codes. Falls back to positional indexes

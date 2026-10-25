@@ -7,7 +7,11 @@
 #' @param prerequisites Function receiving `(object, params)` and returning
 #'   `TRUE`, `FALSE`, or a character explanation.
 #' @param returns Either `"sce"` or `"value"`.
-#' @param requires_confirmation Logical. Defaults to `TRUE`.
+#' @param requires_confirmation Logical. `NULL` (the default) derives it from
+#'   `returns`: every registered action measured 2026-10-25 shows
+#'   `requires_confirmation == (returns == "sce")` with zero exceptions, so a
+#'   SCE-returning action needs confirmation and a value-returning one does
+#'   not. Pass an explicit TRUE/FALSE only to override that rule.
 #' @param input_schema Optional named parameter schema. Character vectors of
 #'   length greater than one are treated as enumerations; scalar values name
 #'   primitive types.
@@ -40,7 +44,7 @@ AIAction <- function(
     description = NULL,
     prerequisites = function(object, params) TRUE,
     returns = c("sce", "value"),
-    requires_confirmation = TRUE,
+    requires_confirmation = NULL,
     input_schema = list(),
     output_schema = list(),
     mutates_object = NULL,
@@ -69,6 +73,14 @@ AIAction <- function(
     }
     if (is.null(mutates_object)) {
         mutates_object <- identical(returns, "sce")
+    }
+    # Same derivation as mutates_object: measured across the 51 registered
+    # actions (2026-10-25), requires_confirmation tracked returns with ZERO
+    # exceptions (every "sce" TRUE, every "value" FALSE). Writing both by hand
+    # is how an action ends up contradicting itself (mutating while requiring
+    # no confirmation); deriving it removes that class entirely.
+    if (is.null(requires_confirmation)) {
+        requires_confirmation <- identical(returns, "sce")
     }
     if (!is.logical(mutates_object) || length(mutates_object) != 1L || is.na(mutates_object)) {
         stop("`mutates_object` must be a single non-missing logical value.")
@@ -686,7 +698,7 @@ sclet_ai_action_groups <- function(object, action) {
 # sclet_ai_record_fate_evidence()) count. A record id supplied by the user must
 # name one of those exactly.
 sclet_ai_resolve_cellrank_record <- function(object, cellrank_id = NULL) {
-    records <- tryCatch(sclet_get_state_records(object, "trajectory"), error = function(e) list())
+    records <- sclet_get_state_records(object, "trajectory")
     is_cellrank <- vapply(records, function(record) {
         identical(as.character(record$status)[[1L]], "completed") &&
             (identical(as.character(record$method %||% ""), "CellRank") ||
@@ -1436,6 +1448,127 @@ sclet_ai_record_execution <- function(object, plan, results, status, dry_run) {
     list(object = sclet_set_analysis(object, execution_id, record), id = execution_id)
 }
 
+# Evaluate a plan's stop_conditions against the outputs the steps have
+# produced so far. The list shape is identical to success_criteria, so the
+# comparator is shared. Returns the conditions that fired, each with id and a
+# human-readable reason; empty = keep going.
+#
+# Only the sources a plan can meaningfully check at THIS point are evaluated:
+# `action_output` (the committed outputs of completed steps) and `evidence`
+# (nodes registered on the object so far). A condition referencing a step that
+# has not run yet is NOT fired -- it cannot be true yet, and firing on absence
+# would end every plan at its first step.
+sclet_ai_evaluate_stop_conditions <- function(plan, outputs, object_after,
+                                              last_step_id) {
+    conditions <- sclet_ai_normalize_stop_conditions(
+        plan$stop_conditions %||% list())
+    if (!length(conditions)) {
+        return(list())
+    }
+    evidence_nodes <- tryCatch(
+        sclet_ai_evidence_get_all(object_after),
+        error = function(e) list())
+    fired <- list()
+    for (condition in conditions) {
+        if (identical(condition$source, "action_output")) {
+            step_output <- outputs[[condition$step_id]]
+            if (is.null(step_output) ||
+                (is.list(step_output) && identical(step_output$status, "failed"))) {
+                next
+            }
+            # `exists` mirrors sclet_ai_assess_success_criteria() exactly:
+            # with a non-null field it checks that field appears in the step
+            # output; with field = NULL it simply checks the step produced an
+            # output at all (the guard above already proves that). It is not in
+            # sclet_ai_compare_criterion, and the wiring test that pins the
+            # ActionOutput wiring refuses the else branch by asking for a field
+            # that does not exist -- so the same semantics must make "field not
+            # found" read as "not met", not "cannot evaluate".
+            comparison <- if (identical(condition$check, "exists")) {
+                observed <- NULL
+                if (!is.null(condition$field) && nzchar(condition$field)) {
+                    observed <- sclet_ai_extract_dotted_field(step_output,
+                        condition$field)
+                }
+                if (!is.null(condition$field) && nzchar(condition$field) &&
+                    is.null(observed)) {
+                    list(status = "not_met",
+                        reason = paste("field", condition$field,
+                            "not found in step output"))
+                } else {
+                    # either field=NULL (so "exists" means "the step ran"), or
+                    # the field was found
+                    list(status = "met")
+                }
+            } else {
+                observed <- sclet_ai_extract_dotted_field(step_output,
+                    condition$field)
+                tryCatch(
+                    sclet_ai_compare_criterion(observed, condition$check,
+                        condition$value),
+                    error = function(e) list(status = "not_available",
+                        reason = conditionMessage(e)))
+            }
+            if (identical(comparison$status, "met")) {
+                # `observed` only exists on the non-"exists" path, so the reason
+                # is assembled per branch rather than referencing it
+                # unconditionally (which is how the exists path silently never
+                # fired: object 'observed' not found inside this paste0).
+                reason <- paste0("stop_condition '", condition$id,
+                    "' triggered after step '", condition$step_id, "': ",
+                    if (identical(condition$check, "exists")) "it completed"
+                    else paste0("(observed ", observed %||% "NULL",
+                        ", check ", condition$check,
+                        if (!is.null(condition$value)) paste0(" ", condition$value)
+                        else "", ")"))
+                fired[[length(fired) + 1L]] <- list(
+                    id = condition$id,
+                    reason = reason
+                )
+            }
+        } else if (identical(condition$source, "evidence")) {
+            if (identical(condition$check, "exists")) {
+                matched <- intersect(condition$evidence_id, names(evidence_nodes))
+                if (length(matched)) {
+                    fired[[length(fired) + 1L]] <- list(
+                        id = condition$id,
+                        reason = paste0(
+                            "stop_condition '", condition$id, "' triggered: ",
+                            "evidence '", condition$evidence_id,
+                            "' exists after step '", last_step_id, "'"
+                        )
+                    )
+                }
+            } else {
+                # Non-"exists" evidence checks need the node's own value --
+                # compare just like an action output would, so "lte 0.3" works
+                # the same way on evidence as on a step result.
+                node <- evidence_nodes[[condition$evidence_id]]
+                if (!is.null(node)) {
+                    observed <- sclet_ai_extract_dotted_field(node$values, condition$field)
+                    comparison <- tryCatch(
+                        sclet_ai_compare_criterion(observed, condition$check,
+                            condition$value),
+                        error = function(e) list(status = "not_available",
+                            reason = conditionMessage(e)))
+                    if (identical(comparison$status, "met")) {
+                        fired[[length(fired) + 1L]] <- list(
+                            id = condition$id,
+                            reason = paste0(
+                                "stop_condition '", condition$id,
+                                "' triggered on evidence '", condition$evidence_id,
+                                "': observed ", observed %||% "NULL",
+                                " satisfies ", condition$check
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+    fired
+}
+
 sclet_ai_assess_success_criteria <- function(plan, outputs, object_after, before_evidence_ids) {
     criteria <- sclet_ai_normalize_success_criteria(plan$success_criteria %||% list())
     if (!length(criteria)) return(list())
@@ -1944,6 +2077,31 @@ ExecuteAIPlan <- function(
             refreshed_ids = step_refreshed,
             replaces_object = isTRUE(descriptor$replaces_object)
         )
+
+        # stop_conditions were validated as structure but NEVER evaluated: the
+        # plan schema accepted them and execution walked past them to
+        # `completed` regardless (measured 2026-10-25, audit finding 1). The
+        # evaluation runs AFTER the step commits so a condition on this step's
+        # output sees it, and before the next step starts so nothing later
+        # runs. `stopped_by_condition` substitutes "stopped" for "completed":
+        # the run is success-shaped up to the boundary, and the caller reads
+        # from the field why it ended.
+        if (!isTRUE(dry_run)) {
+            triggered <- sclet_ai_evaluate_stop_conditions(
+                plan, outputs, current, results[[length(results)]]$id)
+            if (length(triggered)) {
+                last <- results[[length(results)]]
+                last <- c(last, list(
+                    stopped_by_condition = vapply(triggered,
+                        function(cond) cond$id %||% "", character(1)),
+                    stopped_reason = vapply(triggered,
+                        function(cond) cond$reason %||% "", character(1))
+                ))
+                results[[length(results)]] <- last
+                status <- "stopped_by_condition"
+                break
+            }
+        }
     }
     success_assessment <- sclet_ai_assess_success_criteria(
         plan, outputs, current, before_evidence_ids

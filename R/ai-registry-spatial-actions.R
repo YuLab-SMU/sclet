@@ -95,7 +95,6 @@ sclet_ai_registry_spatial_actions <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(spatial = "any", ai_evidence = "any"),
                 note = paste(
@@ -103,7 +102,6 @@ sclet_ai_registry_spatial_actions <- function(object, include) {
                     "counts of common genes and columns, never an abundance value."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("spatial", "ai_evidence"),
             estimated_cost = "high",
             idempotent = FALSE,
@@ -190,7 +188,6 @@ sclet_ai_registry_spatial_actions <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(spatial = "any", ai_evidence = "any"),
                 note = paste(
@@ -198,7 +195,6 @@ sclet_ai_registry_spatial_actions <- function(object, include) {
                     "the evidence node carries counts, never the matrix."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("spatial", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE,
@@ -254,7 +250,6 @@ sclet_ai_registry_spatial_actions <- function(object, include) {
                 TRUE
             },
             returns = "sce",
-            requires_confirmation = TRUE,
             output_schema = list(
                 required_states = list(spatial = "any", ai_evidence = "any"),
                 note = paste(
@@ -262,7 +257,6 @@ sclet_ai_registry_spatial_actions <- function(object, include) {
                     "evidence node carries counts."
                 )
             ),
-            mutates_object = TRUE,
             allowed_state_types = c("spatial", "ai_evidence"),
             estimated_cost = "medium",
             idempotent = FALSE,
