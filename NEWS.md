@@ -123,6 +123,35 @@ Two smaller things the same pass fixed: an empty `features` vector now says so
 before SVP is called, and the niche record no longer stores the LISA table
 (`features` answers what was tested; the table can be large).
 
+### Correction: the kNN path never worked, at any size
+
+The review pass above added a kNN guard and a report claiming the path was
+verified on 800 spots. Both were wrong, and the second one was a measurement
+error worth recording.
+
+`weight.method = "knn"` failed at **every** object size with `'i' and 'j' must
+be positive` -- 200, 650, 700 and 800 spots, and with `k = 10` as well as the
+default 600. The message names the neighbour count, so the first diagnosis went
+after SVP's `knn.k.use = 600` default and produced a guard for a floor that was
+not the cause.
+
+The actual cause: SVP's `.build.knn.adj()` builds its neighbour matrix from
+`rownames(coords)`, and `spatialCoords()` carries no row names. Every size
+therefore failed identically. `sclet_spatial_coords()` now labels the rows with
+the cell names, which is one line and makes the branch work -- verified by a
+test that asserts the Lee matrix is finite, not merely that no error was
+raised.
+
+The 600-spot floor is real and separate: `findKNN` is asked for 600 neighbours
+whatever the object holds, so a smaller object cannot answer. That guard stays,
+with its comment corrected to say it was never the reason knn failed.
+
+**The measurement error**: the "verified on 800 spots" claim came from a run
+where the parameter had not actually reached SVP, so voronoi ran and reported
+success. A green result from a parameter you have not proved was applied is not
+evidence about that parameter -- the same class as "assert the artifact, not the
+printed message", which this file already says twice.
+
 ## Tool results pass the privacy scanner (audit F7)
 
 `sclet_ai_call()` sanitized the initial context and nothing else: the

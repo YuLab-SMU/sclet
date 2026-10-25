@@ -598,3 +598,19 @@ P6 交付前做了一次 code review，五个缺陷全是本轮自己引入的�
 （它返回更新后的对象）；不接则一条节点都没写入，而步骤会以
 `missing output state(s) for ai_evidence: any` 失败——这个失败信息指的是
 「证据没写入」而不是「循环写错了」，我第一次就是为此多花了一轮。
+
+### B34 kNN 路径从未工作过，而我的「已验证」是假绿 · `claim` · **已修**
+`weight.method = "knn"` 在**任何** spot 数下都失败（200/650/700/800 实测，
+`k=10` 与默认 600 一样失败），报 `'i' and 'j' must be positive`。
+- 错误消息指向邻居数，所以我第一次诊断成「SVP 的 `knn.k.use=600` 硬下限」，
+  并据此加了 `spots_below_knn_floor` 守卫 —— **守卫本身没错，但不是根因**。
+- 真正原因：SVP 的 `.build.knn.adj()` 用 `rownames(coords)` 给邻居矩阵命名，
+  而 `spatialCoords()` 返回的矩阵**没有 rownames**。所以任何尺寸都失败。
+- 修：`sclet_spatial_coords()` 用 `colnames(sce)` 补上 rownames（一行）。
+- pin：`test-spatial.R` 断言 knn 在 650 spot 上跑出**有限**的 Lee 矩阵，
+  不只是「没报错」。
+
+**我的测量错误（值得单独记）**：上一轮我说「knn 在 800 spot 上验证通过」是错的
+——那次跑的时候 `weight_method` 还没被正确传到 SVP，实际跑的是 voronoi，
+所以看到 green。**一个没被证明生效的参数，它的成功结果不能当作证据**。
+这与仓库已有的「断言产物、不要断言打印的消息」是同一类教训，我又犯了一次。

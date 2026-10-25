@@ -136,7 +136,18 @@ sclet_spatial_coords <- function(sce) {
     coords <- tryCatch(SpatialExperiment::spatialCoords(sce),
         error = function(e) NULL)
     if (!is.null(coords) && length(coords)) {
-        return(as.matrix(coords))
+        coords <- as.matrix(coords)
+        # SVP's `.build.knn.adj()` uses `rownames(x)` to label the neighbour
+        # matrix, and `spatialCoords()` carries no row names, so the kNN path
+        # died with "'i' and 'j' must be positive" for EVERY object size --
+        # measured 2026-10-25 on 200/650/700/800 spots, and with k=10 as well
+        # as the default 600. The message pointed at the neighbour count, which
+        # was never the problem. Labelling the rows with the cell names is
+        # enough to make that branch work.
+        if (is.null(rownames(coords)) && !is.null(colnames(sce))) {
+            rownames(coords) <- colnames(sce)
+        }
+        return(coords)
     }
     # Deliberately NO fallback to a reduction. SVP's `.check_coords()` honours a
     # reduction only when its name is passed in `reduction.used`, which this
@@ -146,12 +157,14 @@ sclet_spatial_coords <- function(sce) {
     NULL
 }
 
-# SVP's kNN neighbour graph hardcodes `knn.k.use = 600` (its own default, in
-# `.build.knn.adj`), so `weight.method = "knn"` on fewer than 600 spots dies
-# inside `findKNN` with an opaque `'i' and 'j' must be positive`. Measured on a
-# 200-spot fixture: the failure is in SVP, not in the caller, and passing `k`
-# does not help. "voronoi" works at any size, so that is the default here and
-# the kNN floor is reported in words instead of surfacing as that message.
+# `weight.method = "knn"` needs at least 600 spots: SVP's `.build.knn.adj()`
+# asks `findKNN` for `knn.k.use = 600` neighbours regardless of object size, so
+# a smaller object cannot satisfy the request. That bound is real but it was
+# NOT the reason knn always failed -- the actual cause was the missing
+# row names on the coordinate matrix (see `sclet_spatial_coords()`), which made
+# every size fail with the same opaque message and sent the first diagnosis
+# after the neighbour count. Both are handled now: the floor is reported by
+# name, and the coordinates carry their cell labels.
 sclet_spatial_knn_floor <- 600L
 
 # SVP's own formal is `weight.method` (dot), while every function in this
@@ -159,10 +172,29 @@ sclet_spatial_knn_floor <- 600L
 # resolved here, because the alternative -- accepting only the dot -- meant a
 # user writing `weight_method = "knn"` got no error and silently ran voronoi
 # instead (measured 2026-10-24). `dots` carries whichever one they wrote.
+#
+# Giving BOTH spellings is refused rather than resolved by precedence: the
+# formal used to win silently, so `weight_method = "voronoi", weight.method =
+# "knn"` ran voronoi and the kNN request vanished without a word (measured
+# 2026-10-25). Two different requests in one call is a mistake worth naming.
 sclet_spatial_resolve_weight_method <- function(sce, weight_method,
                                                 dots = list()) {
-    if (is.null(weight_method)) {
-        weight_method <- dots[["weight_method"]] %||% dots[["weight.method"]]
+    in_dots <- dots[c("weight_method", "weight.method")]
+    in_dots <- in_dots[!vapply(in_dots, is.null, logical(1))]
+    if (!is.null(weight_method) && length(in_dots)) {
+        stop(paste0(
+            "`weight_method` was given twice, as the argument (",
+            paste0("\"", weight_method, "\""), ") and in `...` as `",
+            names(in_dots)[[1L]], "` (",
+            paste0("\"", as.character(in_dots[[1L]]), "\""),
+            "). Pass it once: `weight_method` is the name this package uses, ",
+            "and `weight.method` is accepted only for SVP's spelling."
+        ), call. = FALSE)
+    }
+    if (!is.null(weight_method)) {
+        # nothing to do -- the formal is the one that was asked for
+    } else if (length(in_dots)) {
+        weight_method <- in_dots[[1L]]
     }
     weight_method <- weight_method %||% "voronoi"
     # Validated here rather than left to SVP: a typo used to travel through
@@ -413,11 +445,29 @@ RunSpatialColocalization <- function(sce, features = NULL,
                 if (is.null(cols)) cols <- deconv$columns
                 features <- intersect(cols, colnames(SummarizedExperiment::colData(sce)))
             }
-            if (is.null(features) || length(features) < 2) {
+            if (is.null(features) || !length(features)) {
+                # No deconvolution record either, so there is nothing to infer
+                # from. Naming both ways out (pass features, or run
+                # deconvolution first) is what a caller can act on.
                 stop(
-                    "`features` must be provided, or spatial deconvolution ",
-                    "results must be available with at least 2 feature columns."
+                    "`features` is NULL and no spatial deconvolution record ",
+                    "with column names is available. Either pass `features` ",
+                    "(gene names or numeric colData columns) or run ",
+                    "`RunSpatialDeconvolution()` first.",
+                    call. = FALSE
                 )
+            }
+            if (length(features) < 2L) {
+                # Colocalization correlates pairs, so one feature has nothing
+                # to pair with -- say that instead of reusing the "not
+                # provided" sentence for a set that WAS provided.
+                stop(paste0(
+                    "`features` has ", length(features), " entry: ",
+                    "spatial colocalization correlates every pair of features, ",
+                    "so at least 2 are needed. The spatial deconvolution ",
+                    "record only supplied ",
+                    paste(features, collapse = ", "), "."
+                ), call. = FALSE)
             }
         }
         # Feature validity is sclet_spatial_svp_input()'s job: it knows both

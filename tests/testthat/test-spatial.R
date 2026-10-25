@@ -254,3 +254,65 @@ test_that("both weight_method spellings are honoured, and a bad one is refused",
         weight_method = "voronoi", permutation = 5L)
     expect_identical(get_colocalization(out)$weight_method, "voronoi")
 })
+
+test_that("giving weight_method twice is refused, not silently resolved", {
+    skip_without_svp()
+    # The formal used to win silently, so `weight_method = "voronoi",
+    # weight.method = "knn"` ran voronoi and the kNN request vanished without a
+    # word (measured 2026-10-25). Two different requests in one call is a
+    # mistake worth naming rather than a precedence rule to guess at.
+    sce <- spatial_fixture()
+    expect_error(
+        RunSpatialColocalization(sce, features = c("celltype_A", "celltype_B"),
+            weight_method = "voronoi", weight.method = "knn"),
+        "given twice")
+    expect_error(
+        RunSpatialNiche(sce, features = "celltype_A",
+            weight_method = "voronoi", weight.method = "knn"),
+        "given twice")
+    # One spelling alone still resolves, in either form.
+    out <- RunSpatialColocalization(sce, features = c("celltype_A", "celltype_B"),
+        weight.method = "voronoi", permutation = 5L)
+    expect_identical(get_colocalization(out)$weight_method, "voronoi")
+})
+
+test_that("a NULL feature set and a one-feature set get different messages", {
+    skip_without_svp()
+    # Both used to hit "`features` must be provided ... at least 2", which
+    # blames the caller for not providing something they did provide (the
+    # deconvolution record supplied one column) and hides the real reason.
+    sce <- spatial_fixture()
+    null_error <- tryCatch(RunSpatialColocalization(sce),
+        error = function(e) conditionMessage(e))
+    expect_match(null_error, "is NULL")
+    expect_match(null_error, "RunSpatialDeconvolution")
+
+    one <- sclet:::sclet_set_analysis_state(sce, type = "spatial",
+        id = "deconv_one", method = "c2l",
+        artifacts = list(analysis_key = "spatial_deconv",
+            columns = "celltype_A"),
+        summary = list(n_features = 1L))
+    one_error <- tryCatch(RunSpatialColocalization(one),
+        error = function(e) conditionMessage(e))
+    expect_match(one_error, "at least 2")
+    expect_match(one_error, "celltype_A")
+})
+
+test_that("knn above the floor really runs, on coordinates that carry row names", {
+    skip_without_svp()
+    # The kNN path used to fail at EVERY size with "'i' and 'j' must be
+    # positive", and the opaque message was misread as the 600-spot floor --
+    # measured 2026-10-25 on 200/650/700/800 spots and with k=10 too. The real
+    # cause: SVP's `.build.knn.adj()` labels its neighbour matrix with
+    # `rownames(coords)`, and `spatialCoords()` has none, so every size failed.
+    # `sclet_spatial_coords()` now labels the rows with the cell names.
+    sce <- spatial_fixture(n_spots = 650L)
+    expect_identical(rownames(sclet:::sclet_spatial_coords(sce)),
+        colnames(sce))
+    out <- RunSpatialColocalization(sce, features = c("celltype_A", "celltype_B"),
+        weight_method = "knn", permutation = 5L)
+    record <- get_colocalization(out)
+    expect_identical(record$weight_method, "knn")
+    expect_identical(dim(record$matrix), c(2L, 2L))
+    expect_true(all(is.finite(record$matrix)))
+})
