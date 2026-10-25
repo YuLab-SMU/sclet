@@ -1,5 +1,44 @@
 # sclet 1.1.0
 
+## Two exported analyses no plan could reach
+
+Sweeping every `Run*` function against the registry found three with no action.
+One was a false alarm -- `RunGRN` is an alias that forwards to `RunSCENIC` under
+`method = "SCENIC"`, which `run_scenic` already covers, and giving it a second
+action would let a plan score the same object twice. The other two were real:
+
+- **`run_diffusion_map`** -- `RunDiffusionMap` returns an SCE and writes a `DM`
+  reduction, but the dimred group offered only PCA and UMAP. Driver-only: a
+  diffusion map is an alternative view of the same manifold, and choosing it
+  over UMAP is the user's call. No evidence node, because the callee logs the
+  command and writes no state record -- there is nothing to cite.
+- **`run_kegg_scoring`** -- `RunKEGG` downloads the pathways, maps ENTREZ to
+  SYMBOL and delegates scoring to `RunGeneSetScoring`, so this sits in the
+  geneset group rather than getting a group of its own. Driver-only because the
+  species code cannot be inferred from the object.
+
+Two traps while wiring KEGG, both of which produce failures that name the wrong
+thing:
+
+- **`RunKEGG` returns `list(sce =, markers =)`, not an SCE.** Reading it as the
+  object dies on the first `metadata()` call -- the exact shape that shipped
+  `run_milo` broken. The handler unwraps `$sce`, and a test pins that the round
+  completes with a real SCE.
+- **The evidence value cannot be called `n_pathways`.** The privacy deny list
+  matches the substring `path` (local file references), so `n_pathways` and
+  `pathway_count` are both refused and the step dies with "evidence$values
+  contains unbounded or private values" -- a message that names neither the
+  field nor the reason. The value is `n_sets`, which is what it counts.
+
+Also measured: `RunKEGG` fails on any object smaller than the largest pathway,
+because UCell's `maxRank` cannot exceed the matrix's row count and KEGG's
+biggest set is 1589 genes. The action passes `maxRank = 5000` through `...`
+(the callee has no formal for it), which is what makes the function usable on a
+2,000-gene object at all.
+
+Registry: 49 -> **51** actions. Coverage rows and a pin file
+(`test-ai-unreachable-analyses.R`) land with this change.
+
 ## Spatial and multimodal: the callees that could not succeed, and one that lied
 
 Two spatial functions could not work for any input, one silently ignored its own

@@ -77,6 +77,7 @@ group) rather than concluding the package cannot do it.
 |---|---|---|
 | which genes distinguish populations | `run_de_test` (`annotation` group) | |
 | which processes/pathways the markers imply | `run_enrichment` (after `run_de_test`) | a second marker test |
+| how active each KEGG pathway is in every cell | `run_kegg_scoring` (driver-only) | `run_enrichment`, which tests a marker table instead |
 | likely doublets | `run_doublet_detection` | |
 | small populations the clustering averages over | `run_rare_cell_detection` (+ marker test first) | sub-clustering alone |
 | cell types, against a reference | `run_annotation` | `run_de_test` |

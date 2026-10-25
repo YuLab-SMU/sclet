@@ -614,3 +614,26 @@ P6 交付前做了一次 code review，五个缺陷全是本轮自己引入的�
 ——那次跑的时候 `weight_method` 还没被正确传到 SVP，实际跑的是 voronoi，
 所以看到 green。**一个没被证明生效的参数，它的成功结果不能当作证据**。
 这与仓库已有的「断言产物、不要断言打印的消息」是同一类教训，我又犯了一次。
+
+### B35 两个导出分析在 AI 层不可达 · `claim` · **已修（2026-10-25）**
+扫「每个 `Run*` 函数有没有 action」时找到三个，其中一个是误判：
+- **`RunGRN` 是别名**：`method="SCENIC"` 时直接转发给 `RunSCENIC`，已被
+  `run_scenic` 覆盖。**不能再给它一个 action**，否则同一对象会被算两遍。
+- **`RunDiffusionMap`** 返回 SCE、写 `DM` reduction，但 dimred 组只有 PCA/UMAP。
+  已接入 `run_diffusion_map`（driver-only：用不用扩散映射是用户的建模选择）。
+  **无 evidence 节点**——callee 只写 command 日志、不写 state 记录，没有可引用的
+  东西。这一点写进了 output_schema 的 note，不假装有证据。
+- **`RunKEGG`** 下载 ~370 条通路 → ENTREZ 转 SYMBOL → 委托 `RunGeneSetScoring`。
+  已接入 `run_kegg_scoring`（geneset 组；driver-only，物种代码无法从对象推断）。
+
+接入时踩的两个坑（都属于「失败信息指错方向」）：
+1. **`RunKEGG` 返回 `list(sce=, markers=)` 不是 SCE** —— 与当初 `run_milo`
+   的 `no metadata method for class list` 完全同形。handler 显式解 `$sce`，
+   pin 断言 round 完成且对象是真 SCE。
+2. **evidence 字段不能叫 `n_pathways`** —— 隐私层的 deny 名单含子串 `path`
+   （本地文件路径），所以 `n_pathways` / `pathway_count` 一律被当成私有值拒绝，
+   报 `evidence$values contains unbounded or private values`——既不说哪个字段，
+   也不说为什么。改成 `n_sets`。
+- 顺带实测：**`RunKEGG` 在基因数少于最大通路（1589）的对象上必然失败**，
+  因为 UCell 的 `maxRank` 不能超过矩阵行数。action 通过 `...` 传 `maxRank=5000`
+  （callee 没有这个形参），这是让它在 2000 基因对象上可用的唯一办法。

@@ -37,7 +37,10 @@ test_that("available_actions lists every planner-visible action with its schemas
         # P6: the SVP pair take a user's feature set (which proportions to
         # correlate, which to test for niches), so the planner must not name
         # them; the driver path passes `features` explicitly.
-        "run_spatial_colocalization", "run_spatial_niche"
+        "run_spatial_colocalization", "run_spatial_niche",
+        # 2026-10-25: a diffusion map is an alternative view the user chooses,
+        # and KEGG needs a species code the planner would have to guess.
+        "run_diffusion_map", "run_kegg_scoring"
     )
     expect_true("run_perturbation_priority" %in% names(ctx$available_actions))
     expect_true("run_imputation" %in% names(ctx$available_actions))

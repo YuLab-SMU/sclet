@@ -103,6 +103,67 @@ sclet_ai_registry_dimred_graph <- function(object, include) {
             allowed_state_types = "reduction",
             estimated_cost = "medium",
             idempotent = TRUE
+        ),
+        run_diffusion_map = AIAction(
+            name = "run_diffusion_map",
+            description = paste(
+                "Compute a diffusion map from an existing reduction and register it",
+                "as the `DM` reduction. Diffusion maps preserve global manifold",
+                "distances, which is useful when a trajectory continues past the ends",
+                "of a UMAP projection; it is an alternative view, not a replacement",
+                "for PCA or UMAP."
+            ),
+            handler = function(object, params) RunDiffusionMap(
+                object,
+                n_components = params$n_components %||% 50L,
+                reduction = params$reduction %||% NULL
+            ),
+            input_schema = list(
+                n_components = "integer",
+                reduction = "character"
+            ),
+            prerequisites = function(object, params, planned = NULL) {
+                if (!base::requireNamespace("destiny", quietly = TRUE)) {
+                    return("optional_package_missing: destiny is required for run_diffusion_map")
+                }
+                reduction <- params$reduction %||% planned$active_reduction %||%
+                    DefaultReduction(object)
+                # Same scalar guard as run_umap: a projected multi-valued schema
+                # key arrives as a vector and makes `%in%` raise a bare
+                # condition error instead of returning a validation message.
+                if (length(reduction) > 1L ||
+                    (!is.null(reduction) && !is.character(reduction))) {
+                    return("reduction must be a single reduction name")
+                }
+                available <- planned$reductions %||%
+                    SingleCellExperiment::reducedDimNames(object)
+                if (is.null(reduction) || !reduction %in% available) {
+                    return(paste(
+                        "a valid source reduction is required; run run_pca first.",
+                        "Available:", paste(available, collapse = ", ")
+                    ))
+                }
+                TRUE
+            },
+            returns = "sce",
+            output_schema = list(
+                reduction = "DM",
+                required_reductions = "DM",
+                active_reduction = "DM",
+                note = paste(
+                    "The DM reduction is written and made active. No state record",
+                    "type is registered for it: RunDiffusionMap() logs the command",
+                    "and sets the active reduction, but writes no analysis record,",
+                    "so no evidence node is produced here either."
+                )
+            ),
+            allowed_state_types = "reduction",
+            estimated_cost = "low",
+            idempotent = TRUE,
+            # Driver-only: a diffusion map is an alternative view of the same
+            # manifold, and whether to use it instead of UMAP is the user's
+            # call, not something to offer the planner as a step it may pick.
+            planner_visible = FALSE
         )
     ))
     }

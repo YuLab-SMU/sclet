@@ -337,6 +337,10 @@ sclet_ai_planned_state_records <- function(descriptor, params) {
         run_fate_analysis = single("trajectory", "cellfate"),
         run_doublet_detection = list(preprocess = "doublet_finder"),
         run_geneset_scoring = single("geneset_scoring", "Score"),
+        # RunKEGG() writes its record through RunGeneSetScoring() under the same
+        # name the caller passed, so a plan that scores KEGG and then reads the
+        # altExp must see this promise.
+        run_kegg_scoring = single("geneset_scoring", "KEGG"),
         run_supercell = single("aggregation", "supercell"),
         # The register action writes one record per modality it finds, named
         # "<name>_<MODALITY>" (RunMultimodalWorkflow's own convention). The

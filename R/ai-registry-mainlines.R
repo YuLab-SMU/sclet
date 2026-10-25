@@ -206,6 +206,149 @@ sclet_ai_registry_mainlines <- function(object, include) {
             estimated_cost = "low",
             idempotent = FALSE,
             planner_visible = FALSE
+        ),
+        # KEGG is scoring by another name: RunKEGG() downloads the pathways,
+        # maps ENTREZ to SYMBOL, and hands the sets to RunGeneSetScoring() --
+        # which is why this action lives in the geneset group rather than
+        # getting a "pathway" group of its own. It exists because the function
+        # was exported and reachable while no plan could name it: the planner
+        # saw `run_enrichment` (which needs a detest table) and nothing that
+        # scores pathways directly.
+        run_kegg_scoring = AIAction(
+            name = "run_kegg_scoring",
+            description = paste(
+                "Download KEGG pathways for a species and score every pathway per",
+                "cell, registering the scores as an altExp plus one bounded evidence",
+                "node (pathway count, cells scored, species). The pathway set comes",
+                "from KEGG, not from the planner; the species does, and it is",
+                "required. This produces pathway ACTIVITY per cell -- it is not an",
+                "enrichment test and says nothing about which pathways differ between",
+                "conditions."
+            ),
+            handler = function(object, params) {
+                name <- params$name %||% "KEGG"
+                args <- list(
+                    sce = object,
+                    species = params$species,
+                    method = params$method %||% "UCell",
+                    find_markers = FALSE,
+                    name = name
+                )
+                # maxRank is not a RunKEGG() formal; it travels through `...` to
+                # UCell. KEGG ships ~370 pathways with hundreds of genes each,
+                # and UCell's default maxRank (1500) rejects them outright
+                # ("signatures contain more genes than maxRank"), which makes
+                # the function fail for every input. Passing a larger default
+                # here is what makes the action usable at all (measured
+                # 2026-10-25).
+                if (!is.null(params$max_rank)) args$maxRank <- as.integer(params$max_rank)
+                if (is.null(params$max_rank)) args$maxRank <- 5000L
+                result <- do.call(RunKEGG, args)
+                # RunKEGG() returns list(sce=, markers=) -- NOT an SCE, unlike
+                # every other action in this file. Reading `result` as the
+                # object would die on the first metadata() call, which is
+                # exactly how run_milo shipped broken (see the backlog entry
+                # about `no metadata method for class list`).
+                object_after <- if (is.list(result) && !is.null(result$sce)) {
+                    result$sce
+                } else {
+                    sclet_ai_error(
+                        "kegg_no_object",
+                        paste0(
+                            "RunKEGG() returned ", class(result)[[1L]],
+                            " without an `sce` element; the analysis cannot be ",
+                            "carried forward."
+                        )
+                    )
+                }
+                record <- sclet_ai_mainline_record(object_after, "geneset_scoring",
+                    name, "run_kegg_scoring")
+                sclet_ai_record_mainline_evidence(
+                    object_after,
+                    list(
+                        id = paste0("ev:kegg_", sclet_ai_evidence_id_token(name)),
+                        kind = "deterministic_summary",
+                        claim_level = "measured",
+                        # `n_programs` is the field RunGeneSetScoring() actually
+                        # writes (summary: n_programs, n_cells). Reading `n_sets`
+                        # yielded NA, and an NA in an evidence value is refused by
+                        # the privacy layer as unbounded -- the step failed with
+                        # "evidence$values contains unbounded or private values",
+                        # which says nothing about the real mistake (measured
+                        # 2026-10-25).
+                        values = list(
+                            # `n_sets`, not `n_pathways` or `pathway_count`:
+                            # the evidence deny list matches the substring
+                            # "path" (local file references), so every name
+                            # carrying "pathway" is refused as private and the
+                            # step dies with "contains unbounded or private
+                            # values" (measured 2026-10-25). The number is a
+                            # set count either way.
+                            n_sets = as.integer(sclet_ai_mainline_number(
+                                record$summary$n_programs,
+                                length(altExp(object_after, name)))),
+                            n_cells = as.integer(ncol(object_after))
+                        )
+                    ),
+                    source = name
+                )
+            },
+            input_schema = list(
+                species = list(type = "character", required = TRUE),
+                method = "character",
+                max_rank = "integer",
+                name = "character"
+            ),
+            prerequisites = function(object, params, planned = NULL) {
+                if (!base::requireNamespace("clusterProfiler", quietly = TRUE)) {
+                    return("optional_package_missing: clusterProfiler is required for run_kegg_scoring")
+                }
+                species <- params$species
+                if (is.null(species) || !is.character(species) ||
+                    length(species) != 1L || !nzchar(species)) {
+                    return(paste(
+                        "species_missing: run_kegg_scoring needs one KEGG species",
+                        "code (e.g. \"hsa\", \"mmu\", \"rno\"); it decides which",
+                        "pathway set is scored and cannot be inferred from the object"
+                    ))
+                }
+                supported <- c("hsa" = "org.Hs.eg.db", "mmu" = "org.Mm.eg.db",
+                    "rno" = "org.Rn.eg.db")
+                if (!species %in% names(supported)) {
+                    return(paste0(
+                        "species_not_supported: the ENTREZ-to-SYMBOL mapping is only ",
+                        "automatic for ", paste(names(supported), collapse = ", "),
+                        "; got \"", species, "\""
+                    ))
+                }
+                if (!base::requireNamespace(supported[[species]], quietly = TRUE)) {
+                    return(paste0(
+                        "optional_package_missing: ", supported[[species]],
+                        " is required to map ENTREZ ids to symbols for species \"",
+                        species, "\""
+                    ))
+                }
+                if (!"counts" %in% SummarizedExperiment::assayNames(object)) {
+                    return("counts_assay_missing: run_kegg_scoring scores a counts assay and none is present")
+                }
+                TRUE
+            },
+            returns = "sce",
+            requires_confirmation = TRUE,
+            output_schema = list(
+                required_states = list(geneset_scoring = "any", ai_evidence = "any"),
+                note = paste(
+                    "Per-cell pathway scores land in an altExp; the evidence node",
+                    "carries counts (pathways, cells) and never a pathway name or a",
+                    "score vector. No differential test: `find_markers` is forced off",
+                    "because a comparison needs groups the planner must not pick."
+                )
+            ),
+            mutates_object = TRUE,
+            allowed_state_types = c("geneset_scoring", "ai_evidence"),
+            estimated_cost = "medium",
+            idempotent = FALSE,
+            planner_visible = FALSE
         )
     ))
     }
