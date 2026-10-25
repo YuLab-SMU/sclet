@@ -356,6 +356,12 @@ sclet_ai_report_steps <- function(ledger) {
         steps <- record$params$steps %||% list()
         if (!length(steps)) next
         rows <- c(rows, sprintf("### %s", as.character(record$id %||% "execution")))
+        # A round that stopped on a condition shows that step as "completed" --
+        # which it was -- so the reason has to be printed beneath the table, or
+        # the reader sees a normal step list that simply ends early with no
+        # explanation (measured 2026-10-25).
+        stopped <- Filter(function(step) length(step$stopped_by_condition %||%
+            character()), steps)
         rows <- c(rows, "", "| step | action | status | seconds |", "|---|---|---|---|")
         for (step in steps) {
             rows <- c(rows, sprintf("| %s | %s | %s | %s |",
@@ -363,6 +369,18 @@ sclet_ai_report_steps <- function(ledger) {
                 as.character(step$action %||% ""),
                 as.character(step$status %||% ""),
                 format(round(as.numeric(step$duration_sec %||% NA_real_), 2L))))
+        }
+        if (length(stopped)) {
+            reasons <- unlist(lapply(stopped, function(step) {
+                as.character(step$stopped_reason %||%
+                    step$stopped_by_condition %||% character())
+            }))
+            rows <- c(rows, "", paste0(
+                "**Stopped by condition.** The round ended after step ",
+                paste(vapply(stopped, function(step) as.character(step$id %||% ""),
+                    character(1)), collapse = ", "),
+                "; later steps did not run. ",
+                paste(reasons, collapse = " ")))
         }
         rows <- c(rows, "")
     }

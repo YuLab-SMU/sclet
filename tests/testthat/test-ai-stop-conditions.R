@@ -124,3 +124,82 @@ test_that("stop conditions do not fire during a dry run", {
     expect_identical(execution$dry_run, TRUE)
     expect_false(identical(execution$status, "stopped_by_condition"))
 })
+
+test_that("the ledger records WHY the round stopped, not just that it did", {
+    sce <- pin_fixture()
+    plan <- list(plan_id = "stop_ledger", task = "ledger test",
+        actions = list(
+            list(id = "s1", action = "run_pca", params = list()),
+            list(id = "s2", action = "run_umap", params = list())),
+        stop_conditions = list(list(
+            id = "stop_on_reduction", source = "action_output",
+            step_id = "s1", check = "exists", field = "reduction")))
+    out <- pin_run(sce, plan)
+    expect_identical(out$execution$status, "stopped_by_condition")
+
+    # `summary$status` alone says the round stopped; the STEP has to say why,
+    # or a reader sees an ordinary completed step and no next step, with no
+    # explanation. The recorder rebuilds `steps` through a whitelist, and these
+    # two fields were initially left out of it (measured 2026-10-25).
+    ledger <- GetAnalysisLedger(out$execution$object, detail = "full")
+    execs <- Filter(function(a) identical(a$type, "ai_execution"),
+        ledger$analyses)
+    expect_gte(length(execs), 1L)
+    steps <- execs[[length(execs)]]$params$steps
+    expect_length(steps, 1L)
+    expect_identical(steps[[1]]$stopped_by_condition, "stop_on_reduction")
+    # The reason names the FIELD, not just "it completed": the field is what
+    # the condition tested, and "the step ran" is true of every step.
+    expect_match(steps[[1]]$stopped_reason, "reduction")
+})
+
+test_that("a field-less exists condition reports that the step produced an output", {
+    sce <- pin_fixture()
+    plan <- list(plan_id = "stop_nofield", task = "no-field reason",
+        actions = list(list(id = "s1", action = "run_pca", params = list())),
+        stop_conditions = list(list(
+            id = "stop_any", source = "action_output", step_id = "s1",
+            check = "exists")))
+    out <- pin_run(sce, plan)
+    expect_identical(out$execution$status, "stopped_by_condition")
+    expect_match(out$execution$results[[1]]$stopped_reason,
+        "produced an output")
+})
+
+test_that("stop conditions coexist with success criteria", {
+    sce <- pin_fixture()
+    # Both read the same output; one is an assessment, the other a brake. A
+    # stop must not prevent the assessment of what DID run.
+    plan <- list(plan_id = "both", task = "criteria and stop",
+        actions = list(list(id = "s1", action = "run_pca", params = list())),
+        success_criteria = list(list(
+            id = "ok", source = "action_output", step_id = "s1",
+            check = "exists", field = "reduction")),
+        stop_conditions = list(list(
+            id = "stop", source = "action_output", step_id = "s1",
+            check = "exists", field = "reduction")))
+    out <- pin_run(sce, plan)
+    expect_identical(out$execution$status, "stopped_by_condition")
+    expect_length(out$execution$success_assessment, 1L)
+    expect_identical(out$execution$success_assessment[[1]]$status, "met")
+})
+
+test_that("the report's step table explains why the round ended early", {
+    sce <- pin_fixture()
+    plan <- list(plan_id = "stop_report", task = "report rendering",
+        actions = list(
+            list(id = "s1", action = "run_pca", params = list()),
+            list(id = "s2", action = "run_umap", params = list())),
+        stop_conditions = list(list(
+            id = "stop_on_reduction", source = "action_output",
+            step_id = "s1", check = "exists", field = "reduction")))
+    out <- pin_run(sce, plan)
+    ledger <- GetAnalysisLedger(out$execution$object, detail = "full")
+    rows <- sclet:::sclet_ai_report_steps(ledger)
+    text <- paste(rows, collapse = "\n")
+    # The stop step renders as "completed" -- which it was -- so without this
+    # note the table just ends one row early and says nothing about why.
+    expect_match(text, "Stopped by condition")
+    expect_match(text, "later steps did not run")
+    expect_match(text, "stop_on_reduction")
+})

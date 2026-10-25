@@ -1,5 +1,35 @@
 # sclet 1.1.0
 
+## stop_conditions: making them stop was only the first quarter of the job
+
+The previous entry made `stop_conditions` evaluate. A second check found that
+the result never reached a reader, in three separate places, each with its own
+reason to drop it:
+
+- **The ledger threw the fields away.** `sclet_ai_record_execution()` rebuilds
+  `params$steps` through a whitelist, and that list did not include
+  `stopped_by_condition` / `stopped_reason`. The round recorded
+  `summary$status = "stopped_by_condition"` while the step that triggered it
+  read as an ordinary `completed` -- so a reader saw a normal step list that
+  simply stopped one row early, with nothing saying why.
+- **The report table never showed it.** `sclet_ai_report_steps()` renders a
+  status column, and a stop step IS `completed`. The table now carries a line
+  beneath it: which step ended the round, that later steps did not run, and the
+  condition's own reason.
+- **The reason text said nothing.** With `field = "reduction"` it read "it
+  completed", which is true of every step. Three cases now: a named field
+  reports that field exists in the output; a field-less `exists` reports that
+  the step produced an output; a comparator reports `(observed X, check Y)`.
+
+Also: the evaluator read the evidence ledger after EVERY step, though most
+plans carry only `action_output` conditions. It now reads it only when a
+condition actually references evidence.
+
+The lesson worth keeping: a value written into a result object is not recorded,
+not rendered, and not read. Four whitelists, headers and phrasings stand
+between an execution and a reader, and the previous pass only cleared the
+first.
+
 ## Audit pass: the spec that never ran, and the code that could not surprise you
 
 A code audit before shipping found eight structural problems, all in code this

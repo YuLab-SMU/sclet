@@ -1411,7 +1411,16 @@ sclet_ai_record_execution <- function(object, plan, results, status, dry_run) {
             # Whether this step returned a DIFFERENT object. The trace graph
             # cannot otherwise tell that earlier rounds' records are gone rather
             # than never recorded.
-            replaces_object = isTRUE(r$replaces_object)
+            replaces_object = isTRUE(r$replaces_object),
+            # Why the round ended here, when it ended on a stop condition.
+            # Without these the ledger records status = "stopped_by_condition"
+            # and the STEP that triggered it looks like an ordinary completed
+            # step -- a reader cannot tell why the next step never ran
+            # (measured 2026-10-25: the fields existed on the live result but
+            # this whitelist dropped them).
+            stopped_by_condition = as.character(r$stopped_by_condition %||%
+                character()),
+            stopped_reason = as.character(r$stopped_reason %||% character())
         )
     })
     record <- list(
@@ -1465,9 +1474,18 @@ sclet_ai_evaluate_stop_conditions <- function(plan, outputs, object_after,
     if (!length(conditions)) {
         return(list())
     }
-    evidence_nodes <- tryCatch(
-        sclet_ai_evidence_get_all(object_after),
-        error = function(e) list())
+    # Read the evidence ledger only when a condition actually refers to it.
+    # GetAnalysisLedger() walks the whole ledger, and this function runs after
+    # EVERY step, so an unconditional read is a real cost on a long plan -- and
+    # most plans have only action_output conditions.
+    needs_evidence <- any(vapply(conditions,
+        function(cond) identical(cond$source, "evidence"), logical(1)))
+    evidence_nodes <- if (needs_evidence) {
+        tryCatch(sclet_ai_evidence_get_all(object_after),
+            error = function(e) list())
+    } else {
+        list()
+    }
     fired <- list()
     for (condition in conditions) {
         if (identical(condition$source, "action_output")) {
@@ -1514,13 +1532,23 @@ sclet_ai_evaluate_stop_conditions <- function(plan, outputs, object_after,
                 # is assembled per branch rather than referencing it
                 # unconditionally (which is how the exists path silently never
                 # fired: object 'observed' not found inside this paste0).
+                # "it completed" was wrong whenever a FIELD was named: the
+                # condition fired because that field exists, not because the
+                # step merely ran, and a reader debugging a premature stop
+                # needs to know which one.
                 reason <- paste0("stop_condition '", condition$id,
                     "' triggered after step '", condition$step_id, "': ",
-                    if (identical(condition$check, "exists")) "it completed"
-                    else paste0("(observed ", observed %||% "NULL",
-                        ", check ", condition$check,
-                        if (!is.null(condition$value)) paste0(" ", condition$value)
-                        else "", ")"))
+                    if (!identical(condition$check, "exists")) {
+                        paste0("(observed ", observed %||% "NULL",
+                            ", check ", condition$check,
+                            if (!is.null(condition$value))
+                                paste0(" ", condition$value) else "", ")")
+                    } else if (!is.null(condition$field) &&
+                               nzchar(condition$field)) {
+                        paste0("field '", condition$field, "' exists in its output")
+                    } else {
+                        paste0("the step produced an output")
+                    })
                 fired[[length(fired) + 1L]] <- list(
                     id = condition$id,
                     reason = reason

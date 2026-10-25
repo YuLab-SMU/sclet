@@ -669,3 +669,27 @@ P6 交付前做了一次 code review，五个缺陷全是本轮自己引入的�
 
 教训：spec 写了没人检验 = 不存在 spec；fallback 写了没人跑 = 虚假的安全感；
 字段能推导 = 每个手写字段都是出错的机会。审计真正值钱的产出是删掉的东西。
+
+### B37 stop_conditions 的二次检查（2026-10-25 下午）：三个漏接的消费方
+上一轮把 `stop_conditions` 做成真的执行了，但「执行」只是第一步——它必须一路传到
+读者手里才算完。这一轮查出**三个漏接**：
+1. **ledger 丢字段**：`sclet_ai_record_execution()` 用白名单重建 `params$steps`，
+   没带 `stopped_by_condition` / `stopped_reason`。结果 ledger 里
+   `summary$status = "stopped_by_condition"` 但**触发的那一步看起来是普通的
+   `completed`**，读者无法知道为什么没有下一步。已补两个字段。
+2. **报告不呈现**：`sclet_ai_report_steps()` 只渲染 status 列。停止的步骤显示
+   `completed`（它确实是），表就此少一行而无任何说明。现在表下加一段
+   `**Stopped by condition.** The round ended after step s1; later steps did not run.`
+   + 具体原因。
+3. **reason 文本误导**：`field = "reduction"` 触发时 reason 说 `"it completed"`——
+   对任何 step 都成立，等于没说。现在分三种：有 field 说 field、无 field 说
+   「产出了输出」、比较器条件说 `(observed X, check Y)`。
+- pin：`test-ai-stop-conditions.R` 新增 3 组（ledger 字段、两种 reason 文本、
+  criteria 与 stop 共存 + 报告渲染）。
+
+**顺带的性能修正**：`sclet_ai_evaluate_stop_conditions()` 此前**每步都读一次
+evidence ledger**（内部走 `GetAnalysisLedger()`），而多数 plan 只有 action_output
+条件。改成只有存在 evidence 源条件时才读。
+
+**这轮的教训**：一个字段「被写进结果对象」≠「被记录」≠「被渲染」≠「被读懂」。
+四个环节各自有白名单/表头/措辞要改，漏一个读者就断在半路。上一轮我只做到第一环。
