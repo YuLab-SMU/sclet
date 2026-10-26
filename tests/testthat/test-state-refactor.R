@@ -952,3 +952,44 @@ test_that("RunDEtest and RunEnrichment states are recorded correctly", {
         expect_equal(enrich_state$inputs$detest_id, detest_state$id)
     }
 })
+
+test_that("analysis getters keep the legacy fallback's exact resolution", {
+    # Regression pins for the getter consolidation (2026-10-26): the first
+    # abstracted helper silently changed which active record the legacy
+    # fallback accepted, because `sclet_legacy_analysis()` decides via the
+    # RESOLVED id and the ACTIVE id of a state type that does not always
+    # equal `type`. SuperCell passes "supercell" as both `legacy_key` and
+    # `legacy_state_type` — and "supercell" is not a registered state type,
+    # so the active-record branch never fires and the fallback only matches
+    # the legacy id. CellRank passes `legacy_key = "cellrank"` with
+    # `legacy_state_type` defaulting to "trajectory" (its valid state type).
+
+    # SuperCell: passes `id = "supercell"` with an analysis + activer state
+    # under "aggregation".
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
+    sce <- sclet:::sclet_set_analysis(sce, "supercell",
+        list(id = "supercell", method = "SuperCell::SCimplify"))
+    sce <- sclet:::sclet_set_state_record(sce, type = "aggregation",
+        id = "other_id", active = TRUE,
+        value = list(method = "SuperCell::SCimplify", id = "other_id",
+            artifacts = list(analysis_key = "supercell")))
+    # Passing `id = ` the legacy analysis name must still return the legacy
+    # analysis (not the other aggregation record, and not NULL), because the
+    # fallback goes through the legacy id, not the active record id.
+    result <- get_supercell(sce, id = "supercell")
+    expect_false(is.null(result))
+    expect_identical(result$method, "SuperCell::SCimplify")
+
+    # CellRank: the state records live under type "trajectory", but the
+    # legacy analysis key is "cellrank" (which differs).
+    sce2 <- scuttle::mockSCE(ncells = 20, ngenes = 30)
+    sce2 <- sclet:::sclet_set_analysis(sce2, "cellrank",
+        list(id = "cellrank", method = "CellRank"))
+    sce2 <- sclet:::sclet_set_state_record(sce2, type = "trajectory",
+        id = "cellrank", active = TRUE,
+        value = list(method = "CellRank", id = "cellrank",
+            artifacts = list(analysis_key = "cellrank")))
+    result2 <- get_cellrank(sce2, id = "cellrank")
+    expect_false(is.null(result2))
+    expect_identical(result2$method, "CellRank")
+})

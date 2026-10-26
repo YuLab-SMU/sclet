@@ -96,7 +96,9 @@ has_milo <- function(object, id = NULL) {
 get_supercell <- function(object, element = NULL, id = NULL) {
     sclet_get_analysis_by_type(object,
         type = "aggregation",
-        legacy_key = "supercell", default_id = "supercell", default_method = "SuperCell::SCimplify", method = "SuperCell::SCimplify", analysis_key = "supercell",
+        legacy_key = "supercell", legacy_state_type = "supercell",
+        default_id = "supercell", default_method = "SuperCell::SCimplify",
+        method = "SuperCell::SCimplify", analysis_key = "supercell",
         element = element, id = id)
 }
 
@@ -556,6 +558,7 @@ extract_analysis_element <- function(result, element = NULL) {
 # `default_method` may be a function: `get_geneset_scoring()` derives it from
 # the record it found, so the caller passes `function(record) ...`.
 sclet_get_analysis_by_type <- function(object, type, legacy_key = type,
+                                       legacy_state_type = type,
                                        default_id = NULL, default_method = NULL,
                                        method = NULL, analysis_key = NULL,
                                        element = NULL, id = NULL) {
@@ -577,7 +580,19 @@ sclet_get_analysis_by_type <- function(object, type, legacy_key = type,
             result <- candidate
         }
     }
-    analysis <- sclet_legacy_analysis(object, type, legacy_key, requested_id, id)
+    # `legacy_state_type` is separate from `type`: `sclet_legacy_analysis()`
+    # compares the resolved id against the ACTIVE id of a state type, and
+    # SuperCell overrides both of the two places that name its type.
+    # `type = "aggregation"` (where its records live), `legacy_key` and
+    # `legacy_state_type` are both "supercell" -- but "supercell" is NOT a
+    # registered state type, so the active-record branch of
+    # `sclet_legacy_analysis()` silently never fires for it and the fallback
+    # only ever matches on the analysis id. That is the original getter's
+    # behaviour, preserved verbatim: passing `type` here would let an
+    # aggregation-passed id resolve via the active branch and change the
+    # result (measured 2026-10-26).
+    analysis <- sclet_legacy_analysis(object, legacy_state_type, legacy_key,
+        requested_id, id)
     resolved_method <- if (is.function(default_method)) {
         default_method(result)
     } else {
@@ -1038,7 +1053,9 @@ has_geneset_scoring <- function(object, id = NULL) {
 get_cellrank <- function(object, element = NULL, id = NULL) {
     sclet_get_analysis_by_type(object,
         type = "trajectory",
-        default_id = "cellrank", default_method = "CellRank", method = "CellRank", analysis_key = "cellrank",
+        legacy_key = "cellrank",
+        default_id = "cellrank", default_method = "CellRank",
+        method = "CellRank", analysis_key = "cellrank",
         element = element, id = id)
 }
 
