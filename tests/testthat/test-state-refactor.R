@@ -993,3 +993,65 @@ test_that("analysis getters keep the legacy fallback's exact resolution", {
     expect_false(is.null(result2))
     expect_identical(result2$method, "CellRank")
 })
+
+test_that("the five remaining getters match the pre-consolidation behaviour", {
+    # The getter consolidation was reviewed by running the same fixture against
+    # the old and new implementation in separate worktrees and comparing 15
+    # cases line by line (2026-10-26). These are those cases, kept as pins so
+    # the comparison does not have to be repeated by hand.
+    #
+    # The values below are the OLD implementation's output, verbatim -- note
+    # `get_cellchat()` with no id returns "cellchat" (the legacy analysis'
+    # method), not "CellChat": the active state record is accepted only when
+    # its id is explicitly requested.
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
+    sce <- sclet:::sclet_set_analysis(sce, "velocity",
+        list(id = "velocity", method = "velociraptor::scvelo"))
+    sce <- sclet:::sclet_set_analysis(sce, "scenic",
+        list(id = "scenic", method = "pySCENIC"))
+    for (nm in c("cellchat", "cellphonedb", "nichenet")) {
+        sce <- sclet:::sclet_set_analysis(sce, nm, list(id = nm, method = nm))
+    }
+    sce <- sclet:::sclet_set_state_record(sce, type = "velocity",
+        id = "velocity", active = TRUE,
+        value = list(method = "velociraptor::scvelo", id = "velocity",
+            artifacts = list(analysis_key = "velocity")))
+    sce <- sclet:::sclet_set_state_record(sce, type = "scenic",
+        id = "scenic", active = TRUE,
+        value = list(method = "pySCENIC", id = "scenic",
+            artifacts = list(analysis_key = "scenic")))
+    for (nm in c("cellchat", "cellphonedb", "nichenet")) {
+        sce <- sclet:::sclet_set_state_record(sce, type = "communication",
+            id = nm, active = TRUE,
+            value = list(
+                method = c(cellchat = "CellChat", cellphonedb = "CellPhoneDB",
+                    nichenet = "NicheNet")[[nm]],
+                id = nm, artifacts = list(analysis_key = nm)))
+    }
+
+    # No id: the legacy analysis is returned, so the method is the legacy
+    # method string, not the backend's display name.
+    expect_identical(get_velocity(sce)$method, "velociraptor::scvelo")
+    expect_identical(get_scenic(sce)$method, "pySCENIC")
+    expect_identical(get_cellchat(sce)$method, "cellchat")
+    expect_identical(get_cellphonedb(sce)$method, "cellphonedb")
+    expect_identical(get_nichenet(sce)$method, "NicheNet")
+
+    # With the matching id: the state record is accepted.
+    expect_identical(get_velocity(sce, id = "velocity")$method,
+        "velociraptor::scvelo")
+    expect_identical(get_scenic(sce, id = "scenic")$method, "pySCENIC")
+    expect_identical(get_cellchat(sce, id = "cellchat")$method, "CellChat")
+    expect_identical(get_cellphonedb(sce, id = "cellphonedb")$method,
+        "CellPhoneDB")
+    expect_identical(get_nichenet(sce, id = "nichenet")$method, "NicheNet")
+
+    # An id that matches nothing returns NULL rather than the active record.
+    expect_null(get_velocity(sce, id = "typo"))
+    expect_null(get_cellchat(sce, id = "typo"))
+
+    # Element extraction goes through the same path.
+    expect_identical(get_velocity(sce, "method"), "velociraptor::scvelo")
+    expect_identical(get_scenic(sce, "method"), "pySCENIC")
+    expect_identical(get_cellchat(sce, "method"), "cellchat")
+})

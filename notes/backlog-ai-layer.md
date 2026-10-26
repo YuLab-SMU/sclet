@@ -693,3 +693,24 @@ evidence ledger**（内部走 `GetAnalysisLedger()`），而多数 plan 只有 a
 
 **这轮的教训**：一个字段「被写进结果对象」≠「被记录」≠「被渲染」≠「被读懂」。
 四个环节各自有白名单/表头/措辞要改，漏一个读者就断在半路。上一轮我只做到第一环。
+
+### B38 getter 合并的验证方法与一次无效对比（2026-10-26）
+上一轮 review 说「五个 getter 未验证」。这轮补齐，并踩了一个方法论坑：
+
+**错误做法**：`git stash` → 跑旧代码 → `git stash pop`。工作区干净时
+`git stash` **不创建新 stash**，于是 `git stash pop` 弹出了别人遗留的
+`stash@{0}`（`b1f5fd1`，一个旧里程碑），把工作区搞成 8 个冲突文件。
+**而且两次跑的都是新代码**——那次对比完全无效。
+
+**正确做法**：`git worktree add /tmp/sclet-old <旧commit>`，然后在两个
+路径下各跑一次 `devtools::load_all(<path>)`。AGENTS.md 里其实记过
+「用 worktree 冻结版本」这条（M12 可靠性复测那次），我没照做。
+
+**结果**：五个 getter（velocity / scenic / cellchat / cellphonedb /
+nichenet）× 15 个用例（无 id / 正确 id / typo id / element 提取）
+**新旧逐行相同**。已固化成 pin（`test-state-refactor.R`）。
+
+**顺带确认的事实**：`get_cellchat()` 无 id 时返回的 method 是 `"cellchat"`
+（legacy analysis 的 method），不是 `"CellChat"`；只有显式给 id 才接受
+state record。这不是 bug，是既有语义——但如果有人以为「无 id 拿 active
+record」，会读错。pin 里写明了。
