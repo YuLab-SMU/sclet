@@ -502,6 +502,14 @@ sclet_ai_build_analysis_story <- function(object, records, status) {
     # ledger, which builds this story, which would call it again. Only the id,
     # a timestamp and a bounded summary string are copied, so this adds no
     # cell-level or free-form data to the context.
+    #
+    # The tryCatch stays, unlike the dozen other ones this package deleted
+    # (2026-10-25): `sclet_get_state()` reads `metadata(object)$sclet` and
+    # raises when the object is not a SingleCellExperiment or its metadata is
+    # unreadable. Both are real inputs here -- `sclet_ai_context()` is reachable
+    # from callers that hold a partially constructed object -- and the empty
+    # list means "no decisions recorded", which is the truthful answer in that
+    # case. Do not delete it for symmetry with the others.
     raw_state <- tryCatch(sclet_get_state(object), error = function(e) list())
     raw_evidence <- raw_state$states$records$ai_evidence %||% list()
     if (is.list(raw_evidence) && length(raw_evidence)) {

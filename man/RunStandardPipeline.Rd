@@ -30,14 +30,38 @@ RunStandardPipeline(
 an updated SingleCellExperiment object
 }
 \description{
-This function wraps the standard preprocessing and dimensional reduction steps into a single pipeline.
-It sequentially runs NormalizeData, FindVariableFeatures, ScaleData, RunPCA, FindNeighbors, FindClusters, and RunUMAP.
+\strong{Deprecated.} Use \code{\link[=RunBasicWorkflow]{RunBasicWorkflow()}} instead.
+
+This is the same seven-step sequence -- NormalizeData, FindVariableFeatures,
+ScaleData, RunPCA, FindNeighbors, FindClusters, RunUMAP -- that
+\code{RunBasicWorkflow()} runs, written before that function existed. Two default
+pipelines in one package leave a new user choosing between them, so this one
+carries the deprecation notice rather than a second set of defaults. It
+keeps working and is not going away; existing scripts and the book continue
+to call it.
 }
 \details{
 Run standard single-cell analysis workflow
 }
+\section{What changes when you switch}{
+
+\code{RunBasicWorkflow()} derives the dimensions used by \code{FindNeighbors()} and
+\code{RunUMAP()} from \code{n_pcs}, so the \code{npcs}/\code{dims} split here has no equivalent.
+\code{RunStandardPipeline(nfeatures = 2000, npcs = 50, dims = 1:30)} behaves like
+\code{RunBasicWorkflow(n_features = 2000, n_pcs = 50)} with the first 50
+components consumed; if you relied on \verb{npcs = 50, dims = 1:30} (compute 50,
+consume 30), set \code{n_pcs = 30} and accept 30 components, or call \code{RunPCA()}
+and the downstream steps directly.
+}
+
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 sce <- RunStandardPipeline(sce, nfeatures = 20, npcs = 5, dims = 1:5)
 SingleCellExperiment::reducedDimNames(sce)
+
+# The supported spelling of the same pipeline:
+sce <- RunBasicWorkflow(sce, n_features = 20, n_pcs = 5, verbose = FALSE)
+}
+\seealso{
+\code{\link[=RunBasicWorkflow]{RunBasicWorkflow()}}
 }

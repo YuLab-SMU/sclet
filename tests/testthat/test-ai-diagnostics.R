@@ -323,3 +323,54 @@ test_that("rare populations are density peaks, not one label per dense cell", {
     # and the rare flag counts populations, not cells
     expect_equal(rec$summary$n_rare_clusters, sum(tb <= 5L))
 })
+
+test_that("every readiness check returns the same contract", {
+    # Fourteen `check_*_readiness()` functions are exported and a caller can
+    # loop over them. Before 2026-10-26 `check_cnv_readiness()` returned
+    # `ready` + domain fields and no `checks`/`blocked_actions`/`questions`,
+    # so any loop had to special-case it -- and a new readiness function could
+    # pick either shape without anyone noticing.
+    #
+    # The contract: a list carrying `status`, `checks`, `blocked_actions` and
+    # `questions`. Extra keys are allowed (CNV's diagnostics are useful); a
+    # MISSING one is not.
+    sce <- scuttle::mockSCE(ncells = 30, ngenes = 60)
+    readiness <- grep("^check_.*_readiness$", getNamespaceExports("sclet"),
+        value = TRUE)
+    expect_gte(length(readiness), 13L)
+    for (fn in readiness) {
+        result <- tryCatch(do.call(get(fn), list(sce)),
+            error = function(e) e)
+        if (inherits(result, "error")) {
+            # A readiness check must report, not throw: the whole point is to
+            # tell the caller what is missing.
+            fail(paste(fn, "raised:", conditionMessage(result)))
+        }
+        for (key in c("status", "checks", "blocked_actions", "questions")) {
+            expect_true(key %in% names(result),
+                info = paste(fn, "is missing", key))
+        }
+        expect_type(result$status, "character")
+        expect_length(result$status, 1L)
+        expect_type(result$checks, "list")
+        expect_type(result$blocked_actions, "character")
+        expect_type(result$questions, "character")
+    }
+})
+
+test_that("a readiness status is one of the documented values", {
+    # `status` is what a caller switches on. An invented value (or a logical
+    # in its place) makes the loop silently take a wrong branch.
+    sce <- scuttle::mockSCE(ncells = 30, ngenes = 60)
+    readiness <- grep("^check_.*_readiness$", getNamespaceExports("sclet"),
+        value = TRUE)
+    known <- c("ready", "ready_for_diagnostic", "not_ready",
+        "clarification_required")
+    for (fn in readiness) {
+        result <- tryCatch(do.call(get(fn), list(sce)),
+            error = function(e) NULL)
+        if (is.null(result)) next
+        expect_true(result$status %in% known,
+            info = paste(fn, "returned status:", result$status))
+    }
+})

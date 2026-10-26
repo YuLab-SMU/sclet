@@ -61,6 +61,34 @@ are worse, because they execute fine and answer nothing:
 
 ## Choosing the right action for the goal
 
+### Which entry point to use
+
+Six exported functions reach a model, and they are not interchangeable. Pick by
+what the caller already has and what they need back:
+
+| you have | you want | call |
+|---|---|---|
+| a goal in words, an object to work on | a plan + approval + execution | `scletAI(object, "...")` -- the one-call entry |
+| the same, plus explicit control of scope/model | the same | `RunAIAnalysis(object, goal, include = ...)` |
+| a plan you wrote yourself | validate + execute it | `ValidateAIPlan()` then `ExecuteAIPlan()` |
+| one question about the current state | a short answer, no plan | `AskAI(object, question)` |
+| "is anything wrong here?" | a bounded status/QC review | `AIStatus(obj)` / `AIReviewQC(obj)` |
+| "what should I do next?" | a ranked suggestion list | `AIRecommendNextStep(obj)` |
+| analysis already ran | an evidence-linked narrative | `AIExplainAnalysis(obj)` |
+
+Three rules that follow from this table:
+
+- **Do not use `AIStatus()` or `AIReviewQC()` to plan.** They return a review,
+  not actions; a plan built from their prose has no action ids and will be
+  refused.
+- **`AskAI()` never records anything.** Its findings are not in the ledger, so
+  it cannot be cited later. Anything that must survive the session goes
+  through `RunAIAnalysis()` / `ExecuteAIPlan()`.
+- **`AIAuditAnalysisChain()` is an audit of a chain of records**, not a planner.
+  It takes features and layers; if you do not have those, you want
+  `AIReviewQC()`.
+
+
 Match the question to the analysis, not to the tool you reach for most
 often:
 

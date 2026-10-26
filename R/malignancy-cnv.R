@@ -167,6 +167,26 @@ check_cnv_readiness <- function(object,
     list(
         ready = length(issues) == 0,
         status = if (length(issues) == 0) "ready" else "not_ready",
+        # `checks` / `blocked_actions` / `questions` are the shared readiness
+        # contract the other thirteen `check_*_readiness()` functions follow.
+        # This one predated it and carried only `ready` plus its own domain
+        # diagnostics, so a caller looping over readiness checks had to special
+        # case CNV (measured 2026-10-26). The domain fields below stay: they
+        # are real diagnostics, not padding.
+        checks = list(
+            infercnv_installed = has_infercnv,
+            rjags_loadable = has_rjags,
+            reference_supplied = length(ref) > 0,
+            gene_order_usable = length(issues) == 0 || nrow(order) > 0,
+            raw_values_included = FALSE
+        ),
+        blocked_actions = if (length(issues) == 0) character() else "cnv",
+        questions = if (length(ref) == 0) {
+            paste("Which cells, or which colData column, names the normal",
+                "reference? CNV inference is only meaningful relative to one.")
+        } else {
+            character()
+        },
         issues = issues,
         n_reference_cells = length(ref),
         n_genes_with_position = nrow(order),

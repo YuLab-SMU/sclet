@@ -14,24 +14,10 @@
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_trajectory(sce)$method
 get_trajectory <- function(object, element = NULL, id = NULL) {
-    requested_id <- id
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "trajectory")
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        result <- sclet_get_state_record(object, "trajectory", id = id)
-    }
-    analysis <- sclet_legacy_analysis(object, "trajectory",
-        "trajectory", requested_id, id)
-    result <- sclet_normalize_analysis_record(
+    sclet_get_analysis_by_type(object,
         type = "trajectory",
-        id = if (is.null(id)) "trajectory" else id,
-        record = result,
-        analysis = analysis,
-        default_method = "slingshot"
-    )
-    extract_analysis_element(result, element)
+        default_method = "slingshot",
+        element = element, id = id)
 }
 
 #' Check whether trajectory results are available
@@ -68,28 +54,10 @@ has_trajectory <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_milo(sce)$method
 get_milo <- function(object, element = NULL, id = NULL) {
-    requested_id <- id
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "milo")
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        candidate <- sclet_get_state_record(object, "milo", id = id)
-        if (!is.null(candidate) && (identical(candidate$method, "miloR") ||
-            identical(candidate$artifacts$analysis_key, "milo"))) {
-            result <- candidate
-        }
-    }
-    analysis <- sclet_legacy_analysis(object, "milo",
-        "milo", requested_id, id)
-    result <- sclet_normalize_analysis_record(
+    sclet_get_analysis_by_type(object,
         type = "milo",
-        id = if (is.null(id)) "milo" else id,
-        record = result,
-        analysis = analysis,
-        default_method = "miloR"
-    )
-    extract_analysis_element(result, element)
+        default_method = "miloR", method = "miloR", analysis_key = "milo",
+        element = element, id = id)
 }
 
 #' Check whether milo results are available
@@ -126,28 +94,10 @@ has_milo <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_supercell(sce)$method
 get_supercell <- function(object, element = NULL, id = NULL) {
-    requested_id <- id
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "aggregation")
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        candidate <- sclet_get_state_record(object, "aggregation", id = id)
-        if (!is.null(candidate) && (identical(candidate$method, "SuperCell::SCimplify") ||
-            identical(candidate$artifacts$analysis_key, "supercell"))) {
-            result <- candidate
-        }
-    }
-    analysis <- sclet_legacy_analysis(object, "supercell",
-        "supercell", requested_id, id)
-    result <- sclet_normalize_analysis_record(
+    sclet_get_analysis_by_type(object,
         type = "aggregation",
-        id = if (is.null(id)) "supercell" else id,
-        record = result,
-        analysis = analysis,
-        default_method = "SuperCell::SCimplify"
-    )
-    extract_analysis_element(result, element)
+        legacy_key = "supercell", default_id = "supercell", default_method = "SuperCell::SCimplify", method = "SuperCell::SCimplify", analysis_key = "supercell",
+        element = element, id = id)
 }
 
 #' Check whether SuperCell results are available
@@ -585,6 +535,64 @@ extract_analysis_element <- function(result, element = NULL) {
 # reports TRUE and the caller reads a record it never asked for. Measured
 # 2026-10-22: `get_velocity(sce, id = "typo")` returned the record whose id is
 # "velocity", and `has_velocity(sce, id = "typo")` returned TRUE.
+# One resolution, ten analysis getters.
+#
+# Every `get_<analysis>()` does the same four things: take the active record of
+# a state type unless an id is given, fall back to the legacy analysis record,
+# normalise both into one shape, and extract the requested element. Written out
+# it is ~20 lines per getter, and a fix to the resolution had to be made in ten
+# places (measured 2026-10-26: `requested_id <- id` appeared 10 times).
+#
+# Four knobs, because the getters genuinely differ on four things:
+#   * `type`        the state type to read ("aggregation" for SuperCell).
+#   * `legacy_key`  the LEGACY ANALYSIS key, which is not always the state type
+#                   (SuperCell reads state type "aggregation" but analysis key
+#                   "supercell"; CellRank reads "trajectory" but "cellrank").
+#   * `default_id`  the record id used when none is active ("supercell",
+#                   "cellrank", or the type itself).
+#   * `method` / `analysis_key`  optional filters, for a getter that accepts
+#                   only one backend's records (milo, CellRank, SuperCell).
+#                   NULL means "whatever is active".
+# `default_method` may be a function: `get_geneset_scoring()` derives it from
+# the record it found, so the caller passes `function(record) ...`.
+sclet_get_analysis_by_type <- function(object, type, legacy_key = type,
+                                       default_id = NULL, default_method = NULL,
+                                       method = NULL, analysis_key = NULL,
+                                       element = NULL, id = NULL) {
+    default_id <- default_id %||% type
+    requested_id <- id
+    if (is.null(id)) {
+        id <- sclet_get_active_state(object, type)
+    }
+    result <- NULL
+    if (!is.null(id)) {
+        candidate <- sclet_get_state_record(object, type, id = id)
+        accepts <- is.null(method) && is.null(analysis_key)
+        if (!accepts && !is.null(candidate)) {
+            accepts <- (!is.null(method) && identical(candidate$method, method)) ||
+                (!is.null(analysis_key) &&
+                 identical(candidate$artifacts$analysis_key, analysis_key))
+        }
+        if (accepts) {
+            result <- candidate
+        }
+    }
+    analysis <- sclet_legacy_analysis(object, type, legacy_key, requested_id, id)
+    resolved_method <- if (is.function(default_method)) {
+        default_method(result)
+    } else {
+        default_method
+    }
+    result <- sclet_normalize_analysis_record(
+        type = type,
+        id = if (is.null(id)) default_id else id,
+        record = result,
+        analysis = analysis,
+        default_method = resolved_method
+    )
+    extract_analysis_element(result, element)
+}
+
 sclet_legacy_analysis <- function(object, state_type, legacy_key, requested_id, resolved_id) {
     analysis <- tryCatch(sclet_get_analysis(object, legacy_key), error = function(e) NULL)
     if (is.null(analysis)) {
@@ -904,24 +912,10 @@ get_analysis_context <- function(object, element = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_velocity(sce)$method
 get_velocity <- function(object, element = NULL, id = NULL) {
-    requested_id <- id
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "velocity")
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        result <- sclet_get_state_record(object, "velocity", id = id)
-    }
-    analysis <- sclet_legacy_analysis(object, "velocity",
-        "velocity", requested_id, id)
-    result <- sclet_normalize_analysis_record(
+    sclet_get_analysis_by_type(object,
         type = "velocity",
-        id = if (is.null(id)) "velocity" else id,
-        record = result,
-        analysis = analysis,
-        default_method = "velociraptor::scvelo"
-    )
-    extract_analysis_element(result, element)
+        default_method = "velociraptor::scvelo",
+        element = element, id = id)
 }
 
 #' Check whether velocity results are available
@@ -958,24 +952,10 @@ has_velocity <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_scenic(sce)$method
 get_scenic <- function(object, element = NULL, id = NULL) {
-    requested_id <- id
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "scenic")
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        result <- sclet_get_state_record(object, "scenic", id = id)
-    }
-    analysis <- sclet_legacy_analysis(object, "scenic",
-        "scenic", requested_id, id)
-    result <- sclet_normalize_analysis_record(
+    sclet_get_analysis_by_type(object,
         type = "scenic",
-        id = if (is.null(id)) "scenic" else id,
-        record = result,
-        analysis = analysis,
-        default_method = "pySCENIC"
-    )
-    extract_analysis_element(result, element)
+        default_method = "pySCENIC",
+        element = element, id = id)
 }
 
 #' Check whether SCENIC results are available
@@ -1014,24 +994,10 @@ has_scenic <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_geneset_scoring(sce)$method
 get_geneset_scoring <- function(object, element = NULL, id = NULL) {
-    requested_id <- id
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "geneset_scoring")
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        result <- sclet_get_state_record(object, "geneset_scoring", id = id)
-    }
-    analysis <- sclet_legacy_analysis(object, "geneset_scoring",
-        "geneset_scoring", requested_id, id)
-    result <- sclet_normalize_analysis_record(
+    sclet_get_analysis_by_type(object,
         type = "geneset_scoring",
-        id = if (is.null(id)) "geneset_scoring" else id,
-        record = result,
-        analysis = analysis,
-        default_method = if (!is.null(result$method)) result$method else NULL
-    )
-    extract_analysis_element(result, element)
+        default_method = function(record) if (!is.null(record$method)) record$method else NULL,
+        element = element, id = id)
 }
 
 #' Check whether gene set scoring results are available
@@ -1070,30 +1036,10 @@ has_geneset_scoring <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_cellrank(sce)$method
 get_cellrank <- function(object, element = NULL, id = NULL) {
-    requested_id <- id
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "trajectory")
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        candidate <- sclet_get_state_record(object, "trajectory", id = id)
-        if (!is.null(candidate) && (
-            identical(candidate$method, "CellRank") ||
-            identical(candidate$artifacts$analysis_key, "cellrank")
-        )) {
-            result <- candidate
-        }
-    }
-    analysis <- sclet_legacy_analysis(object, "trajectory",
-        "cellrank", requested_id, id)
-    result <- sclet_normalize_analysis_record(
+    sclet_get_analysis_by_type(object,
         type = "trajectory",
-        id = if (is.null(id)) "cellrank" else id,
-        record = result,
-        analysis = analysis,
-        default_method = "CellRank"
-    )
-    extract_analysis_element(result, element)
+        default_id = "cellrank", default_method = "CellRank", method = "CellRank", analysis_key = "cellrank",
+        element = element, id = id)
 }
 
 #' Check whether CellRank results are available
