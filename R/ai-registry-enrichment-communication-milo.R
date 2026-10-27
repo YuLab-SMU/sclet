@@ -542,14 +542,25 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                     sample = params$sample_col,
                     condition = params$condition_col
                 )), error = function(e) NULL)
-                if (is.null(confirmation)) {
+                # Same rule as run_integration: a confirm_design step EARLIER
+                # IN THIS PLAN writes the confirmation at execution time, and
+                # validation must accept that promise or no
+                # confirm-then-analyse round can ever validate on an
+                # unconfirmed object. The integration gate reads this flag;
+                # milo's gate did not, so a plan of the form
+                # `confirm_design -> run_milo` was refused before either step
+                # could run (measured 2026-10-26, the offline execution sweep).
+                planned_design <- isTRUE((planned %||% list())$design_confirmed)
+                if (is.null(confirmation) && !planned_design) {
                     return(paste0(
                         "design_semantics_not_confirmed: call ConfirmAIDesignSemantics(object, ",
                         "design = list(sample = '", params$sample_col,
                         "', condition = '", params$condition_col,
-                        "')) before running Milo. Differential abundance attributes neighbourhoods ",
-                        "to samples and contrasts between conditions, so both roles must be the ",
-                        "user's own declaration; no column is inferred here."
+                        "')) before running Milo, or put a `confirm_design` step ",
+                        "earlier in the same plan. Differential abundance ",
+                        "attributes neighbourhoods to samples and contrasts ",
+                        "between conditions, so both roles must be the user's own ",
+                        "declaration; no column is inferred here."
                     ))
                 }
                 TRUE
