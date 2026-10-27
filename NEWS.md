@@ -1,4 +1,78 @@
-# sclet 1.1.0
+# sclet 1.1.0.001
+
+## Milo now accepts the design confirmation its own plan performs
+
+`run_milo`'s prerequisites gate read only the object, so a plan of the form
+`confirm_design -> run_milo` -- the canonical way to satisfy the gate -- was
+refused before either step could run: a confirmation written by step 2 does not
+exist on the object while step 3 is validated. `run_integration` already accepted
+that promise; Milo's gate did not, so two gates enforcing one rule disagreed.
+Found by the offline execution sweep, not by reading the code.
+
+## API design audit: one deprecation, one contract, one abstraction
+
+- `RunStandardPipeline()` is marked **deprecated** in favour of
+  `RunBasicWorkflow()`. Two default pipelines in one package left a user choosing
+  between identical-looking spells with different names. It still works and is
+  not going away; the note is explicit that the `npcs`/`dims` split (compute 50,
+  consume 30) has no `RunBasicWorkflow()` equivalent.
+- `check_cnv_readiness()` returned `ready` plus its own diagnostics while the
+  other twelve readiness checks share `status` / `checks` / `blocked_actions` /
+  `questions`, so any loop over readiness had to special-case CNV. It now fills
+  the shared fields and keeps its diagnostics; a test asserts every exported
+  readiness check follows the contract.
+- The analysis getters shared one twenty-line template ten times
+  (`get_cellchat`, `get_supercell`, `get_cellrank`, ...). They now call one
+  helper. The first abstraction silently changed which record the legacy
+  fallback accepted -- SuperCell's legacy key is `"supercell"` while its state
+  type is `"aggregation"`, CellRank's is `"cellrank"` under `"trajectory"` -- so
+  the helper takes those explicitly and the behaviour is pinned by comparing the
+  old and new implementations on the same fixtures.
+- `inst/skills/sclet-analysis/SKILL.md` gains a table mapping the six AI entry
+  points to the situations that distinguish them, plus three rules: a review is
+  not a plan, `AskAI()` records nothing, an audit chain is not a planner.
+
+## Book and README now match the shipped API
+
+Five places in the documentation described an API that had moved. Each was
+checked against the live package rather than against the other docs:
+
+- `ai-in-package` quoted a privacy warning the chapter's own fixture never
+  raises. `requires_user_consent` is FALSE on that object, so the sentence
+  "Fields requiring consent were redacted" cannot print, and `privacy_consent =
+  TRUE` does not bring the field back: `active_states.clustering` is withheld by
+  the aggregation rule, not by consent. It also named a field that the scanner
+  allows (`features.hvg.*`). The text now quotes the warning that is actually
+  emitted and explains what does leave the object -- the clustering, as
+  `group_N` codes with per-group counts.
+- "the planner is shown only its eleven actions" went stale when
+  `run_imputation` and `run_diffusion_map` joined the beginner registry (13
+  now, 12 planner-visible). The count is no longer asserted in prose.
+- `sclet_copilot()` was taught as the way to ask a question; its own
+  documentation calls it a compatibility facade and `ai-quickstart` already
+  uses `AskAI()`. The chapter teaches `AskAI()` and names the old one as the
+  compat spelling.
+- the `scletAI()` status table listed three outcomes and omitted
+  `stopped_by_condition`, the one a reader of a stopped round actually meets.
+- the registry-refusal quote was missing the tail the engine appends
+  ("(or pass a registry that contains it)").
+
+`stop_conditions` had no mention anywhere in the book, while the driver chapter
+said "a plan has no conditional steps" -- true for routing, no longer the whole
+rule. The driver chapter now has a section on them with an executed example
+(a round that stops at 1 of 2 steps), and the rule is stated as *no routing*,
+with the distinction drawn.
+
+`RunStandardPipeline()` is deprecated in its Rd but the book still recommended
+it as "your best friend" and two chapters called it in executed chunks; the
+README still listed it as the co-equal short form. All three now lead with
+`RunBasicWorkflow()` and say what does not transfer when porting (the
+`npcs`/`dims` split has no `RunBasicWorkflow` equivalent).
+
+README.md is generated from README.Rmd. Regenerating it also surfaced a standing
+drift: `b962bf7` hand-edited README.md with the `scletAI()` section and never
+put it in README.Rmd, so every later regeneration silently deleted it. The
+section is now in the source where it belongs.
 
 ## stop_conditions: making them stop was only the first quarter of the job
 
@@ -271,6 +345,9 @@ where the parameter had not actually reached SVP, so voronoi ran and reported
 success. A green result from a parameter you have not proved was applied is not
 evidence about that parameter -- the same class as "assert the artifact, not the
 printed message", which this file already says twice.
+
+
+# sclet 1.1.0
 
 ## Tool results pass the privacy scanner (audit F7)
 

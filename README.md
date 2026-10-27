@@ -85,8 +85,10 @@ a concrete question in a single-cell or spatial project.
 2.  **Core single-cell workflow** — `QCMetrics()`, `NormalizeData()`,
     `FindVariableFeatures()`, `RunPCA()`, `FindNeighbors()`,
     `FindClusters()`, `RunUMAP()`. QC through clustering in one coherent
-    pipeline. `RunBasicWorkflow()` chains the whole route;
-    `RunStandardPipeline()` is the shorter default-parameter form.
+    pipeline. `RunBasicWorkflow()` chains the whole route, and its
+    `steps` argument runs any subset of it. (`RunStandardPipeline()` is
+    the older spelling of the same seven steps: still working, marked
+    deprecated.)
 3.  **Quality control & data cleaning** — `RunDoubletFinder()`,
     `RunDecontX()`, `RunImputation()`. Remove doublets (scDblFinder),
     strip ambient RNA (DecontX), and fill dropouts with zero-preserving
@@ -163,6 +165,11 @@ Results live in the record’s `artifacts`, not in ad hoc slots —
 The recorded state is what makes an analysis plan verifiable, and
 `sclet` ships an optional layer on top of it:
 
+- `scletAI()` — the one call: describe what you want, approve the plan,
+  the analysis runs.
+- `RunAIAnalysis()` — the same engine with its switches exposed.
+- `AskAI()` — a read-only question about the object, nothing executes.
+- `AnalysisGraph()` — read a finished round back as a graph.
 - `AIPlanAnalysis()` / `RunAIPlan()` — turn a question plus the object’s
   state into a step-wise plan.
 - `ValidateAIPlan()` — check every step against the outputs that earlier
@@ -178,9 +185,6 @@ The recorded state is what makes an analysis plan verifiable, and
   object profile the planner sees, and the domain knowledge injected
   into planning.
 
-The layer is inert unless used: no model is called during normal
-analysis, and `aisdk` is a `Suggests` dependency, not a `Depends`.
-
 To use it, install the optional package once and set a provider key:
 
 ``` r
@@ -195,10 +199,11 @@ Then describe what you want in one call:
 scletAI(sce, "cluster the cells and find markers")
 ```
 
-`scletAI()` prints the proposed plan and asks for approval in an interactive
-session. The same engine is available with its switches exposed as
-`RunAIAnalysis()`, as a read-only conversation with `AskAI()`, and a finished
-round can be read back as a graph with `AnalysisGraph()`.
+`scletAI()` prints the proposed plan and asks for approval in an
+interactive session.
+
+The layer is inert unless used: no model is called during normal
+analysis, and `aisdk` is a `Suggests` dependency, not a `Depends`.
 
 ## Documentation
 

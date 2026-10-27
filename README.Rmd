@@ -60,7 +60,7 @@ Anything that needs a class the object does not yet record tells you what is mis
 The package is organized around 13 user-facing mainlines, each answering a concrete question in a single-cell or spatial project.
 
 1. **Data ingress & interoperability** — `Read10X()`, `ReadH5AD()`, `WriteH5AD()`, `as.SCE()`, `as.Seurat()`. Move between `SCE`, `Seurat`, and `AnnData` without losing the object story.
-2. **Core single-cell workflow** — `QCMetrics()`, `NormalizeData()`, `FindVariableFeatures()`, `RunPCA()`, `FindNeighbors()`, `FindClusters()`, `RunUMAP()`. QC through clustering in one coherent pipeline. `RunBasicWorkflow()` chains the whole route; `RunStandardPipeline()` is the shorter default-parameter form.
+2. **Core single-cell workflow** — `QCMetrics()`, `NormalizeData()`, `FindVariableFeatures()`, `RunPCA()`, `FindNeighbors()`, `FindClusters()`, `RunUMAP()`. QC through clustering in one coherent pipeline. `RunBasicWorkflow()` chains the whole route, and its `steps` argument runs any subset of it. (`RunStandardPipeline()` is the older spelling of the same seven steps: still working, marked deprecated.)
 3. **Quality control & data cleaning** — `RunDoubletFinder()`, `RunDecontX()`, `RunImputation()`. Remove doublets (scDblFinder), strip ambient RNA (DecontX), and fill dropouts with zero-preserving imputation (ALRA) before the results travel downstream.
 4. **Integration & batch correction** — `RunIntegration(method = c("fastMNN", "Harmony", "scVI"))`, plus `RunIntegrationRoutes()` to run several strategies and compare them on a uniform metric contract instead of eyeballing two UMAPs.
 5. **Cell identity & reference mapping** — `RunReferenceMapping()`, `RunSingleR()`, `RunKNNPredict()`, `RunSymphonyMapping()`. Annotate cells through multiple backends with confidence inspection.
@@ -97,12 +97,32 @@ Results live in the record's `artifacts`, not in ad hoc slots — `get_detest(sc
 
 The recorded state is what makes an analysis plan verifiable, and `sclet` ships an optional layer on top of it:
 
+- `scletAI()` — the one call: describe what you want, approve the plan, the analysis runs.
+- `RunAIAnalysis()` — the same engine with its switches exposed.
+- `AskAI()` — a read-only question about the object, nothing executes.
+- `AnalysisGraph()` — read a finished round back as a graph.
 - `AIPlanAnalysis()` / `RunAIPlan()` — turn a question plus the object's state into a step-wise plan.
 - `ValidateAIPlan()` — check every step against the outputs that earlier steps declare, not only against the object as it stands.
 - `ExecuteAIPlan()` — run the plan against the execution registry, recording each result as an evidence node.
 - `RenderAIReport()` — render a report from the ledger and re-check it; a claim that the evidence cannot support is reported as such rather than printed as a finding.
 - `check_claim_ceiling()` — ask how strong a claim the recorded evidence permits, without recording anything.
 - `AIStatus()`, `GetAIProfile()`, `AISkills()` — inspect coverage, the object profile the planner sees, and the domain knowledge injected into planning.
+
+To use it, install the optional package once and set a provider key:
+
+``` r
+install.packages("aisdk")
+# then in ~/.Renviron (restart R afterwards):
+#   OPENAI_API_KEY=...
+```
+
+Then describe what you want in one call:
+
+``` r
+scletAI(sce, "cluster the cells and find markers")
+```
+
+`scletAI()` prints the proposed plan and asks for approval in an interactive session.
 
 The layer is inert unless used: no model is called during normal analysis, and `aisdk` is a `Suggests` dependency, not a `Depends`.
 
