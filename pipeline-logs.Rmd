@@ -17,7 +17,7 @@ if (pipeline_ready) {
 
 ## The One-Liner Pipeline
 
-If you just want to get from a raw count matrix to a UMAP plot as fast as possible without writing 10 lines of boilerplate code, `RunStandardPipeline()` is your best friend.
+If you just want to get from a raw count matrix to a UMAP plot as fast as possible without writing 10 lines of boilerplate code, `RunBasicWorkflow()` is your best friend.
 
 ```{r pipeline, eval=pipeline_ready}
 # In a real project you might start from:
@@ -27,18 +27,19 @@ If you just want to get from a raw count matrix to a UMAP plot as fast as possib
 sce <- sce_pipeline_input
 
 # Run everything from normalization to UMAP in one line
-sce <- RunStandardPipeline(
-    sce, 
-    nfeatures = 2000, 
-    dims = 1:20, 
-    resolution = 0.8
+sce <- RunBasicWorkflow(
+    sce,
+    n_features = 2000,
+    n_pcs = 20,
+    cluster_resolution = 0.8,
+    verbose = FALSE
 )
 
 # Boom. Ready to inspect.
 sce
 ```
 
-Under the hood, `RunStandardPipeline()` sequentially executes:
+Under the hood, `RunBasicWorkflow()` sequentially executes:
 1. `NormalizeData()`
 2. `FindVariableFeatures()`
 3. `ScaleData()`
@@ -46,6 +47,10 @@ Under the hood, `RunStandardPipeline()` sequentially executes:
 5. `FindNeighbors()`
 6. `FindClusters()`
 7. `RunUMAP()`
+
+Pass a subset of `steps = c("normalize", "pca", ...)` to run only part of the route.
+
+`RunStandardPipeline()` is the older spelling of the same seven steps: still exported, still working, marked deprecated in its documentation. One difference matters when porting -- it takes `npcs` and `dims` separately (compute 50 components, consume the first 20), while `RunBasicWorkflow()` derives the consumed dimensions from `n_pcs`.
 
 ## The Provenance Log (CommandLog)
 

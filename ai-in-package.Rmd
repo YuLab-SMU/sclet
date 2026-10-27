@@ -67,9 +67,11 @@ plan$actions
 
 You will see a warning on the way, and it is the privacy layer doing its job rather than a problem:
 
-> `sclet AI outbound payload requires user consent before use. Fields requiring consent were redacted: active_states.clustering, features.hvg.selected`
+> `sclet AI payload sanitizer: Redacted active_states.clustering: group labels do not meet the aggregation threshold`
 
-Those two fields are the clustering and the selected variable features. Both are *results* of the analysis, not inputs to it, so they are held back unless you say otherwise — the point of the ledger is that a model can plan the next step without being handed the answer. The plan above is still correct because it does not need them: "find markers that distinguish the clusters" is a goal, and the cluster labels are read locally at execution time. If a later round does need the feature set, pass `privacy_consent = TRUE` to the call that makes it, and know that you have chosen to share it.
+One field is withheld: the name of the active clustering record. Consent is not what decides it — passing `privacy_consent = TRUE` does not bring it back — because a field that reads as cluster labels is forwarded only when every group clears the aggregation threshold, and this one carries a single record name rather than a vector of labels.
+
+What *does* leave is the clustering itself, in the anonymised form the [evidence governance](#ai-evidence-governance) chapter describes: `capabilities.identity_levels` carries `group_1`, `group_2`, … with a per-group cell count. A planner is therefore told that an identity exists and how large its groups are, without being handed the labels the analysis is meant to discover. The plan above is still correct because it does not need them: "find markers that distinguish the clusters" is a goal, and the labels are read locally at execution time.
 
 The result is an ordinary plan — the same structure you wrote by hand in the previous chapter — so it is validated, previewed and executed by exactly the same functions. `AIPlanAnalysis()` also spends one repair round against validation errors and goal coverage before returning, so what you get back has already been checked once. `plan$metadata$goal_coverage$missing` names goal items with no step behind them; a hand-written plan gets no such help, so check it yourself.
 
@@ -77,9 +79,9 @@ The result is an ordinary plan — the same structure you wrote by hand in the p
 
 `AIPlanAnalysis()` plans against every action group by default. `RunAIAnalysis()` differs: it defaults to a *beginner* registry — read, preprocess, dimred, graph, cluster — which is the right set for "run a pipeline from raw counts" and the wrong one for "find markers", because `run_de_test` lives in the `annotation` group.
 
-What that costs you is worth watching once, because the failure is instructive rather than silent. With the beginner registry the planner is shown only its eleven actions, so for a marker goal it proposes a step it was never offered, and validation refuses the plan:
+What that costs you is worth watching once, because the failure is instructive rather than silent. The beginner registry is a closed catalog and `run_de_test` is not in it, so for a marker goal the planner proposes a step it was never offered, and validation refuses the plan:
 
-> `action is not registered: run_de_test; it exists, but in the 'annotation' registry group, which this registry did not request -- add 'annotation' to include`
+> `action is not registered: run_de_test; it exists, but in the 'annotation' registry group, which this registry did not request -- add 'annotation' to include (or pass a registry that contains it)`
 
 Two things are true at once here. The registry you pass **is** part of the question — pass the groups your goal needs. And the engine's refusal tells you exactly how to fix it, because a bare "not registered" would have sent you looking for a typo.
 
@@ -100,15 +102,17 @@ result$report$status
 
 Passing `confirm = "yes"` executes without pausing, which is right for a script and wrong for exploratory use. Leave it out and read the preview first.
 
-## Free-form questions with `sclet_copilot`
+## Free-form questions with `AskAI()`
 
-Not every question is a plan. `sclet_copilot()` answers a free-form question about an object by reading its recorded provenance — what analysis ran, in what order, with which parameters — instead of looking at the data alone.
+Not every question is a plan. `AskAI()` answers a free-form question about an object by reading its recorded provenance — what analysis ran, in what order, with which parameters — instead of looking at the data alone. It is read-only: it cannot change the object.
 
 ```{r ai-in-package-copilot, eval=eval_ai}
-sclet_copilot(demo, "I clustered this object after normalization. What should I check before trusting the clusters?")
+AskAI(demo, "I clustered this object after normalization. What should I check before trusting the clusters?")
 ```
 
 The value here is narrow and worth stating. The tool cannot see your cells; it can see what the ledger recorded and in which order. That is enough to discuss the workflow, and not enough to make a claim about the biology.
+
+`sclet_copilot()` is the earlier spelling of this call, still exported for compatibility. New code should use `AskAI()`.
 
 ## Cross-chain auditing
 
@@ -143,7 +147,7 @@ Be aware of which integration method you used:
 
 ## A plan does not replace the workflow functions
 
-`RunBasicWorkflow()`, `RunStandardPipeline()` and the other `Run<Mainline>Workflow()` shells are the way to run a whole mainline in one call, and they are not registry actions: a shell chains several actions, and a plan that used one would have a single opaque step where the engine wants inspectable ones. Plan the same work from the actions it is made of — that is what the trace records, step by step, and it is why a completed round can be read back as a graph rather than as one black box.
+`RunBasicWorkflow()` and the other `Run<Mainline>Workflow()` shells are the way to run a whole mainline in one call, and they are not registry actions: a shell chains several actions, and a plan that used one would have a single opaque step where the engine wants inspectable ones. Plan the same work from the actions it is made of — that is what the trace records, step by step, and it is why a completed round can be read back as a graph rather than as one black box.
 
 ## What the planner can and cannot see
 

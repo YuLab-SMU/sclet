@@ -147,6 +147,45 @@ Two rules follow from the round boundary:
 
 Start a new round when a stage finished and the next feeds on it, when a step failed for a reason that changes the route, when the plan never covered the goal (`plan$metadata$goal_coverage$missing`), or when the user answered an open choice.
 
+## Stopping early on purpose: `stop_conditions`
+
+A plan can carry a list of stop conditions alongside its actions. After each step commits, the engine evaluates them; the first one that fires ends the round, and the steps after it **do not run**. The round's status becomes `stopped_by_condition` — distinct from `failed`, because nothing went wrong.
+
+This is not routing. "If PCA finds a reduction, then run UMAP" is still a second round; a stop condition only *cuts the round short*, never picks an alternative. The honest use is a guard you want enforced inside one round: stop the moment a precondition you care about appears, stop before a step you know will fail on this object, stop when the evidence you were hunting for has been recorded.
+
+```{r ai-driver-stop, eval=eval_chunks}
+guard <- new_sclet_ai_plan(
+    task = "stop_after_pca",
+    actions = list(
+        list(id = "s1", action = "run_pca", params = list(ncomponents = 10L)),
+        list(id = "s2", action = "run_umap", params = list())
+    ),
+    stop_conditions = list(list(
+        id = "stop_if_pca_recorded",
+        source = "action_output", step_id = "s1",
+        check = "exists", field = "reduction"))
+)
+gv <- ValidateAIPlan(guard, object = sce, registry = reg)
+guarded <- ExecuteAIPlan(sce, guard, registry = reg, validation = gv,
+    dry_run = FALSE, confirmation = gv$confirmation_token)
+guarded$status
+length(guarded$results)
+```
+
+`run_umap` never runs: `run_pca` produced a reduction, the condition named that field on that step, and the round stopped there. `length(guarded$results)` is 1 while the plan had 2 steps — that is the whole observable effect.
+
+Three shapes a condition can take:
+
+| `source` | what it reads | typical use |
+|---|---|---|
+| `action_output` + `step_id` + `field` | a field of that step's recorded output (`exists`, or a comparison like `lte 0.3`) | stop once a step has produced something specific |
+| `action_output` with `field = NULL` | just whether the step produced an output | stop after any step that completed |
+| `evidence` + `evidence_id` (+ `field`) | the evidence ledger nodes on the object | stop once the node you were hunting for is recorded |
+
+The field path is dotted (`summary.n_cells`), and an unknown field means "not met" rather than "cannot evaluate" — same rule `success_criteria` uses, because the two are checked by sibling code and the asymmetry would otherwise be invisible.
+
+The reason a stop condition fired, and which step it fired after, is recorded in the execution ledger and printed in the rendered report's step table. That is the difference between a round that ended early and a round whose remaining steps were silently lost, and it is why a plan that does not reach the rendered report cannot be trusted to explain itself.
+
 ## What you can do that a model cannot
 
 The registry has two audiences. A model is shown the actions it can actually fill; a few analyses need an input that exists only on your side — a gene set, a bulk phenotype matrix, a reference `SingleCellExperiment`, a GRN prior, a pySCENIC database. Those actions are registered and executable, but they are marked `planner_visible = FALSE` and kept out of a model's catalog, because a plan proposing one of them would fail on a parameter no model can produce.
@@ -200,6 +239,6 @@ The ledger lives on the object, so the whole analysis survives `saveRDS()`. An a
 ## Things not to attempt
 
 - **An empty plan is not a plan.** Zero actions are refused (`plan_empty`) instead of reporting `status = "completed"` with no results. If the goal needs no computation, answer directly.
-- **A plan has no conditional steps.** "If this succeeds, also do X" is a second round, not a longer plan.
+- **A plan has no *routing*.** "If this succeeds, do X instead" is a second round, not a longer plan — the engine walks `actions` in order and never rewrites a later step from an earlier result. What a plan *can* carry is a stop condition, which ends the round early without choosing an alternative; the next section covers it.
 - **Never claim without evidence.** The report's claims are capped by the evidence that supports them, which is the subject of [evidence governance](#ai-evidence-governance).
 - **`RunAIPlan()` is a convenience, not a different contract.** It validates internally, so use it for the common case and `ValidateAIPlan()`/`ExecuteAIPlan()` separately when you need to inspect the validation object — for instance to present a refusal to a user before fixing it.

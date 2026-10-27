@@ -63,11 +63,12 @@ as the rest of the AI material, and the chapter still renders.
 
 ### What came back, and what it means
 
-`analysis$status` is the one field to read. Three outcomes, all of them normal:
+`analysis$status` is the one field to read. Four outcomes, all of them normal:
 
 | status | what happened | what to do |
 |---|---|---|
 | `completed` | every action ran and was recorded | read `analysis$object` — the clusters are on it |
+| `stopped_by_condition` | a step you declared to stop on fired, so later steps did not run | read the report's step table: it names the step and the condition. This is the plan finishing early *by design*, not a failure |
 | `dry_run` | the plan was previewed, not executed (you said no, or the session is non-interactive) | run again with `confirm = "yes"` |
 | `invalid_plan` | the engine refused the plan | read `analysis$report$errors`; each names what to fix |
 

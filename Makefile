@@ -21,7 +21,12 @@ gitbook:
 gitbook-ai:
 	SCLET_BOOKDOWN_EVAL=true SCLET_BOOKDOWN_EVAL_AI=1 R_BOOKDOWN_RENDER=1 \
 	  Rscript -e 'library(bookdown); render_book("index.Rmd", "gitbook", output_dir = "_book_full")'
-	$(MAKE) record
+	# The switch must reach `record` too: a recipe variable applies only to the
+	# line that sets it, and record-render.R reads it to decide whether the AI
+	# chunks RAN. Without this the record writes "AI chunks skipped / 0 ran"
+	# for a render in which all eleven ran -- and the AI column is the one thing
+	# this target exists to capture (measured 2026-10-27).
+	SCLET_BOOKDOWN_EVAL=true SCLET_BOOKDOWN_EVAL_AI=1 $(MAKE) record
 
 pdfbook:
 	SCLET_BOOKDOWN_EVAL=true R_BOOKDOWN_RENDER=1 \

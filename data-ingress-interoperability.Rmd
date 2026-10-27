@@ -44,13 +44,13 @@ This allows you to easily move data between R and Python environments, leveragin
  library(sclet)
  
  # Run the full standard pipeline
- sce <- RunStandardPipeline(sce)
+ sce <- RunBasicWorkflow(sce)
  
  # Print a structured summary of the analysis steps
  PipelineSummary(sce)
  ```
  
- Under the hood, `RunStandardPipeline` sequentially calls:
+ Under the hood, `RunBasicWorkflow` sequentially calls:
  
  ```r
  sce <- NormalizeData(sce)
