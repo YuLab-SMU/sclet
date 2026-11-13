@@ -145,7 +145,7 @@ sclet_ai_build_context <- function(
         available_actions = sclet_ai_describe_registry(registry),
         warnings = records$warnings
     )
-    result$fingerprint <- sclet_ai_fingerprint(result)
+    result$fingerprint <- sclet_ai_fingerprint(sclet_ai_fingerprint_projection(result))
     result
 }
 
@@ -1130,6 +1130,27 @@ sclet_ai_blocked_actions <- function(health) {
 
 sclet_ai_or <- function(value, fallback) {
     if (is.null(value)) fallback else value
+}
+
+# View-only content must not bind a plan: `include_artifacts` and
+# `include_data` change what the ledger RENDERS, not what the object IS, so a
+# fingerprint taken from one rendering has to validate against another.
+# Recursion covers records nested under analyses/state_records.
+sclet_ai_fingerprint_projection <- function(value) {
+    if (!is.list(value)) {
+        return(value)
+    }
+    value$artifacts <- NULL
+    if (identical(value[["kind"]], "vector")) {
+        value$values <- NULL
+    }
+    if (is.list(value$dataset)) {
+        value$dataset$data <- NULL
+    }
+    for (i in seq_along(value)) {
+        value[i] <- list(sclet_ai_fingerprint_projection(value[[i]]))
+    }
+    value
 }
 
 sclet_ai_fingerprint <- function(value) {
