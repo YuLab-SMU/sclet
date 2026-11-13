@@ -168,6 +168,7 @@ Collate:
     'ai-interpretation-gaps.R'
     'ai-investigate.R'
     'ai-multimodal.R'
+    'ai-payload.R'
     'ai-planning.R'
     'ai-privacy.R'
     'ai-profile.R'

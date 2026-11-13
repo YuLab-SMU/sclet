@@ -322,6 +322,30 @@ Two things you must never do:
 - **Execute without validation.** The confirmation token is not red tape;
   it is the check that what runs is what was checked.
 
+## Sending a payload to a model provider
+
+When you or a host will hand data to a model provider, build it with
+`GetAIAgentPayload()` instead of passing a ledger, profile or report you
+assembled yourself. One door means one place where redaction happens:
+
+```r
+out <- GetAIAgentPayload(sce, what = "ledger", include_artifacts = TRUE)
+out$payload   # bounded, allowlisted structure
+out$policy    # redacted fields, consent requirement, token estimate
+```
+
+- `what = "profile"` is the value-free dataset profile; `what = "report"`
+  returns the rendered report text.
+- A report is free-form prose: `policy$requires_user_consent` is always
+  `TRUE` and the text is deliberately NOT truncated. Review it before it is
+  sent anywhere.
+- If `policy$requires_user_consent` is `TRUE` for a ledger or profile, ask
+  the user first rather than suppressing the flag.
+- The `fingerprint` inside `payload` binds plans to object state and is
+  unaffected by `include_artifacts` / `include_data`: those change what the
+  ledger renders, not what the object is, so a plan validated against one
+  rendering validates against another.
+
 ## What still needs aisdk
 
 Only `AIPlanAnalysis()` (provider-written plans), the interpretive

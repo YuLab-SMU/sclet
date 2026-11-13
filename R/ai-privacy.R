@@ -308,6 +308,9 @@ sclet_ai_payload_atomic <- function(
     }
 
     if (is.character(value)) {
+        # Every character kind is screened here, aggregate included: a private
+        # path that becomes visible with a record's `inputs` or `summary` must
+        # not reach the provider just because the field name is allowlisted.
         if (sclet_ai_payload_contains_secret_or_path(value)) {
             add_redacted(path, "secret or private path detected")
             return(NULL)
@@ -353,6 +356,30 @@ sclet_ai_payload_field_kind <- function(name, path) {
     if (!nzchar(field)) {
         return("container")
     }
+    # Structural flags and counts describe the payload itself, not its
+    # contents: as metadata they vanished (privacy.metadata_values_included),
+    # and as a group label n_clusters = 4 looked like a group too small to
+    # report. They must be classified before both checks.
+    if (grepl("_included$|_required$|^requires_user_consent$", field, perl = TRUE) ||
+        grepl(
+            "^n_(clusters?|levels?|steps?|omitted|columns?|rows?|genes?|features?|cells?|samples?)$",
+            field,
+            perl = TRUE
+        )) {
+        return("aggregate")
+    }
+    # A compound agent-facing key ("clustering::louvain_clusters") is a ledger
+    # record key, not a column of group labels; the "clusters" token used to
+    # make the whole record invisible.
+    if (grepl("::", field, fixed = TRUE)) {
+        return("container")
+    }
+    # A design role name (condition/subject/batch/sample) is the user's own
+    # vocabulary for a colData column, not an identifier; only real secrets
+    # below it still hit the deny rule, which stays first for every other path.
+    if (grepl("(^|\\.)design\\.[^.]+$", path, perl = TRUE)) {
+        return("aggregate")
+    }
     if (grepl(
         "token|api[_-]?key|secret|password|credential|authorization|private[_-]?key|access[_-]?key|prompt|instruction|local[_-]?summary|(^|[_-])path($|[_-])|(^|[_-])file($|[_-])|barcode|cell[_-]?(id|name)|gene[_-]?(id|name)|patient|subject|donor|sample[_-]?id|clinical|note|comment",
         field,
@@ -362,6 +389,18 @@ sclet_ai_payload_field_kind <- function(name, path) {
     }
     if (grepl("coldata|metadata[_-]?values|raw[_-]?metadata", field, perl = TRUE)) {
         return("metadata")
+    }
+    # active_states values are state record ids (one string per analysis type),
+    # never cluster labels, so the group-label machinery does not apply.
+    if (grepl("^active_states\\.[^.]+$", path, perl = TRUE)) {
+        return("aggregate")
+    }
+    # State records are bucketed by state type and keyed by record id
+    # ("state_records.clustering.louvain_clusters"): a "cluster" token there
+    # names the record, not a column of group labels, so its fields fall through
+    # to the ordinary per-field classification instead of being unknown.
+    if (grepl("^state_records\\.[^.]+(\\.[^.]+)?$", path, perl = TRUE)) {
+        return("container")
     }
     if (grepl("group|cluster", field, perl = TRUE) &&
         grepl("label|labels|groups?|clusters?|classes?", field, perl = TRUE) &&
@@ -403,11 +442,18 @@ sclet_ai_payload_deny_reason <- function(name, path) {
 }
 
 sclet_ai_payload_is_count_field <- function(name) {
+    name <- tolower(name)
+    # n_clusters/n_levels/n_steps are shape facts, not per-cell counts: there
+    # is no cell cohort to hide, so the aggregation threshold does not apply and
+    # n_clusters = 4 must survive.
+    if (grepl("^n_(clusters?|levels?|steps?|omitted)$", name, perl = TRUE)) {
+        return(FALSE)
+    }
     grepl(
         "group|cluster|celltype|sample[_-]?(composition|counts?)|condition",
-        tolower(name),
+        name,
         perl = TRUE
-    ) && grepl("count|size|number|n[_-]?|composition", tolower(name), perl = TRUE)
+    ) && grepl("count|size|number|n[_-]?|composition", name, perl = TRUE)
 }
 
 sclet_ai_payload_path <- function(parent, child) {
