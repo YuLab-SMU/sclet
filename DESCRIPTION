@@ -237,6 +237,7 @@ Collate:
     'runSlingshot.R'
     'sampleEmbedding.R'
     'sampleEmbeddingStability.R'
+    'sampleTrajectory.R'
     'scenic.R'
     'sclet-package.R'
     'sling_plot.R'
