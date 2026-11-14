@@ -694,6 +694,8 @@ sclet_state_types <- function() {
         "trajectory",
         "aggregation",
         "milo",
+        "sample_embedding",
+        "sample_embedding_stability",
         "da",
         "communication",
         "mapping",

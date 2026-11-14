@@ -78,6 +78,95 @@ has_milo <- function(object, id = NULL) {
     !is.null(get_milo(object, id = id))
 }
 
+#' Access the sample-level embedding built from Milo neighbourhood counts
+#'
+#' @title get_sample_embedding
+#' @param object a SingleCellExperiment object
+#' @param element optional element name to extract from the selected
+#'   `sample_embedding` record
+#' @param id optional record id. If NULL, use the active one.
+#' @return the full record, a selected element, or `NULL`
+#' @seealso [RunSampleEmbedding()]
+#' @export
+#' @examples
+#' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+#' record <- list(id = "run1", type = "sample_embedding",
+#'     method = "miloR::nhoodCounts/pca")
+#' state <- list(states = list(active = list(sample_embedding = "run1"),
+#'     records = list(sample_embedding = list(run1 = record))))
+#' S4Vectors::metadata(sce)$sclet <- state
+#' get_sample_embedding(sce)$method
+get_sample_embedding <- function(object, element = NULL, id = NULL) {
+    sclet_get_analysis_by_type(object,
+        type = "sample_embedding",
+        default_method = "miloR::nhoodCounts/pca",
+        element = element, id = id)
+}
+
+#' Check whether a sample-level embedding is available
+#'
+#' @title has_sample_embedding
+#' @param object a SingleCellExperiment object
+#' @param id optional record id
+#' @return logical
+#' @seealso [RunSampleEmbedding()]
+#' @export
+#' @examples
+#' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+#' record <- list(id = "run1", type = "sample_embedding",
+#'     method = "miloR::nhoodCounts/pca")
+#' state <- list(states = list(active = list(sample_embedding = "run1"),
+#'     records = list(sample_embedding = list(run1 = record))))
+#' S4Vectors::metadata(sce)$sclet <- state
+#' has_sample_embedding(sce)
+has_sample_embedding <- function(object, id = NULL) {
+    !is.null(get_sample_embedding(object, id = id))
+}
+
+#' Access the stability grid of a sample-level embedding
+#'
+#' @title get_sample_embedding_stability
+#' @param object a SingleCellExperiment object
+#' @param element optional element name to extract from the selected record
+#' @param id optional record id. If NULL, use the active one.
+#' @return the full record, a selected element, or `NULL`
+#' @seealso [SampleEmbeddingStability()]
+#' @export
+#' @examples
+#' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+#' record <- list(id = "run1", type = "sample_embedding_stability",
+#'     method = "miloR::makeNhoods/resample")
+#' state <- list(states = list(active = list(sample_embedding_stability = "run1"),
+#'     records = list(sample_embedding_stability = list(run1 = record))))
+#' S4Vectors::metadata(sce)$sclet <- state
+#' get_sample_embedding_stability(sce)$method
+get_sample_embedding_stability <- function(object, element = NULL, id = NULL) {
+    sclet_get_analysis_by_type(object,
+        type = "sample_embedding_stability",
+        default_method = "miloR::makeNhoods/resample",
+        element = element, id = id)
+}
+
+#' Check whether a sample-embedding stability grid is available
+#'
+#' @title has_sample_embedding_stability
+#' @param object a SingleCellExperiment object
+#' @param id optional record id
+#' @return logical
+#' @seealso [SampleEmbeddingStability()]
+#' @export
+#' @examples
+#' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+#' record <- list(id = "run1", type = "sample_embedding_stability",
+#'     method = "miloR::makeNhoods/resample")
+#' state <- list(states = list(active = list(sample_embedding_stability = "run1"),
+#'     records = list(sample_embedding_stability = list(run1 = record))))
+#' S4Vectors::metadata(sce)$sclet <- state
+#' has_sample_embedding_stability(sce)
+has_sample_embedding_stability <- function(object, id = NULL) {
+    !is.null(get_sample_embedding_stability(object, id = id))
+}
+
 #' Access SuperCell analysis results
 #'
 #' @title get_supercell

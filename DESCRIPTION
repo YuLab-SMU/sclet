@@ -84,6 +84,7 @@ Suggests:
     destiny,
     DelayedArray,
     DropletUtils,
+    edgeR,
     enrichplot,
     ggraph,
     ggbump,
@@ -234,6 +235,8 @@ Collate:
     'regvelo.R'
     'runMilo.R'
     'runSlingshot.R'
+    'sampleEmbedding.R'
+    'sampleEmbeddingStability.R'
     'scenic.R'
     'sclet-package.R'
     'sling_plot.R'
