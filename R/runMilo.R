@@ -273,7 +273,14 @@ RunMilo <- function(
             da_results = da_results,
             design_df = design_df,
             formula = deparse(fml),
-            contrasts = contrasts
+            contrasts = contrasts,
+            # The neighbourhood x sample counts are kept so that downstream
+            # sample-level work (RunSampleEmbedding(), and the AI action that
+            # calls it) does not need the Milo object itself in hand -- the
+            # graph is what is expensive to rebuild, and this matrix is the
+            # only part of it a sample-level embedding reads. Sparse: a
+            # neighbourhood x sample table is mostly empty.
+            nhood_counts = methods::as(miloR::nhoodCounts(milo), "CsparseMatrix")
         ),
         params = list(
             k1 = k1,

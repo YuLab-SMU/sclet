@@ -6,7 +6,7 @@
 \usage{
 RunSampleEmbedding(
   object,
-  milo,
+  milo = NULL,
   sample_col = NULL,
   normalization = c("nb_residual", "log_cpm", "chi_square"),
   method = c("pca", "diffusionmap"),
@@ -19,7 +19,8 @@ RunSampleEmbedding(
 \item{object}{A \code{SingleCellExperiment} that carries the Milo run, used to
 write the analysis record.}
 
-\item{milo}{The Milo object returned by \code{\link[=RunMilo]{RunMilo()}} (\code{res$milo}).}
+\item{milo}{The Milo object returned by \code{\link[=RunMilo]{RunMilo()}} (\code{res$milo}), or \code{NULL}
+to read the neighbourhood counts that \code{\link[=RunMilo]{RunMilo()}} stores in its record.}
 
 \item{sample_col}{Column in \code{colData(object)} naming the sample. When
 \code{NULL}, taken from the active Milo record.}
@@ -73,6 +74,8 @@ SummarizedExperiment::colData(sce)$condition <- rep(c("a", "b"), each = 100)
 res <- RunMilo(sce, sample_col = "sample", condition_col = "condition",
                contrasts = "b - a")
 sce <- RunSampleEmbedding(res$sce, milo = res$milo)
+# or, since RunMilo() stores the neighbourhood counts:
+sce <- RunSampleEmbedding(res$sce)
 get_sample_embedding(sce)$artifacts$embedding
 }
 

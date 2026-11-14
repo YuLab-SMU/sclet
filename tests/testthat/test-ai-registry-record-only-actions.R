@@ -102,7 +102,10 @@ test_that("the record-only actions are registered under their own groups", {
         run_regvelo = "velocity"
     )
     all_actions <- AIDefaultExecutionRegistry(sce, include = "all")
-    expect_equal(length(all_actions), 51L)
+    # 51 through the record-only milestone; the sample-level chain adds three
+    # (run_sample_embedding, run_sample_trajectory, run_sample_trajectory_association).
+    # Counted on the live registry (2026-11-15), not grepped.
+    expect_equal(length(all_actions), 54L)
     for (action in names(expected)) {
         expect_true(action %in% names(all_actions), info = action)
         expect_true(action %in% names(AIDefaultExecutionRegistry(sce,

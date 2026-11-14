@@ -697,6 +697,7 @@ sclet_state_types <- function() {
         "sample_embedding",
         "sample_embedding_stability",
         "sample_trajectory",
+        "sample_trajectory_association",
         "da",
         "communication",
         "mapping",

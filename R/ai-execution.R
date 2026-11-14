@@ -651,6 +651,7 @@ AIDefaultExecutionRegistry <- function(object, include = "read") {
     actions <- c(actions, sclet_ai_registry_spatial_multimodal(object, include))
     actions <- c(actions, sclet_ai_registry_malignant(object, include))
     actions <- c(actions, sclet_ai_registry_enrichment_communication_milo(object, include))
+    actions <- c(actions, sclet_ai_registry_sample_level(object, include))
     actions <- c(actions, sclet_ai_registry_mainlines(object, include))
     actions <- c(actions, sclet_ai_registry_spatial_actions(object, include))
     AIExecutionRegistry(actions)

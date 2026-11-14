@@ -182,9 +182,10 @@ RunSampleTrajectory <- function(object,
         error = function(e) {
             stop("slingshot could not fit a trajectory through these ",
                 "coordinates: ", conditionMessage(e),
-                "\nThe sample embedding is probably effectively ",
-                "lower-dimensional than it looks; check its coordinates, or ",
-                "re-run RunSampleEmbedding() with more components.",
+                "\nThe embedding may be effectively lower-dimensional than it ",
+                "looks (re-run RunSampleEmbedding() with more components), the ",
+                "sample clusters may be too few or too uneven to form a graph, ",
+                "or there may be too few samples for a principal curve.",
                 call. = FALSE)
         }
     )

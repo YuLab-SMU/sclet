@@ -193,7 +193,8 @@ sclet_sample_coordinates <- function(residuals, method = "pca",
 #'
 #' @param object A `SingleCellExperiment` that carries the Milo run, used to
 #'   write the analysis record.
-#' @param milo The Milo object returned by [RunMilo()] (`res$milo`).
+#' @param milo The Milo object returned by [RunMilo()] (`res$milo`), or `NULL`
+#'   to read the neighbourhood counts that [RunMilo()] stores in its record.
 #' @param sample_col Column in `colData(object)` naming the sample. When
 #'   `NULL`, taken from the active Milo record.
 #' @param normalization One of `"nb_residual"` (default), `"log_cpm"` or
@@ -220,12 +221,14 @@ sclet_sample_coordinates <- function(residuals, method = "pca",
 #' res <- RunMilo(sce, sample_col = "sample", condition_col = "condition",
 #'                contrasts = "b - a")
 #' sce <- RunSampleEmbedding(res$sce, milo = res$milo)
+#' # or, since RunMilo() stores the neighbourhood counts:
+#' sce <- RunSampleEmbedding(res$sce)
 #' get_sample_embedding(sce)$artifacts$embedding
 #' }
 #'
 #' @export
 RunSampleEmbedding <- function(object,
-                               milo,
+                               milo = NULL,
                                sample_col = NULL,
                                normalization = c("nb_residual", "log_cpm", "chi_square"),
                                method = c("pca", "diffusionmap"),
@@ -239,19 +242,27 @@ RunSampleEmbedding <- function(object,
         stop("Package 'miloR' is needed for this function to work. Please install it.",
             call. = FALSE)
     }
-    if (!is(milo, "Milo")) {
-        stop("`milo` must be a Milo object, e.g. `RunMilo(...)$milo`. ",
-            "The neighbourhood counts are not stored in the analysis record, ",
-            "so they cannot be recovered from `object` alone.", call. = FALSE)
+    if (!is.null(milo) && !is(milo, "Milo")) {
+        stop("`milo` must be a Milo object, e.g. `RunMilo(...)$milo`, or NULL ",
+            "to use the neighbourhood counts stored by RunMilo().", call. = FALSE)
     }
 
     normalization <- match.arg(normalization)
     method <- match.arg(method)
 
-    counts <- miloR::nhoodCounts(milo)
+    milo_record <- get_milo(object)
+    counts <- if (is.null(milo)) {
+        milo_record$artifacts$nhood_counts
+    } else {
+        miloR::nhoodCounts(milo)
+    }
+    if (is.null(counts)) {
+        stop("No neighbourhood counts available: pass `milo = RunMilo(...)$milo`, ",
+            "or re-run RunMilo() with this version so that it stores them.",
+            call. = FALSE)
+    }
     sample_names <- colnames(counts)
 
-    milo_record <- get_milo(object)
     if (is.null(sample_col)) {
         sample_col <- milo_record$inputs$sample_col
         if (is.null(sample_col)) {

@@ -211,6 +211,50 @@ has_sample_trajectory <- function(object, id = NULL) {
     !is.null(get_sample_trajectory(object, id = id))
 }
 
+#' Access the association between a sample trajectory and an external variable
+#'
+#' @title get_sample_trajectory_association
+#' @param object a SingleCellExperiment object
+#' @param element optional element name to extract from the selected record
+#' @param id optional record id. If NULL, use the active one.
+#' @return the full record, a selected element, or `NULL`
+#' @seealso [SampleTrajectoryAssociation()]
+#' @export
+#' @examples
+#' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+#' record <- list(id = "run1", type = "sample_trajectory_association",
+#'     method = "partial.spearman.correlation")
+#' state <- list(states = list(active = list(sample_trajectory_association = "run1"),
+#'     records = list(sample_trajectory_association = list(run1 = record))))
+#' S4Vectors::metadata(sce)$sclet <- state
+#' get_sample_trajectory_association(sce)$method
+get_sample_trajectory_association <- function(object, element = NULL, id = NULL) {
+    sclet_get_analysis_by_type(object,
+        type = "sample_trajectory_association",
+        default_method = "partial.spearman.correlation",
+        element = element, id = id)
+}
+
+#' Check whether a trajectory association is available
+#'
+#' @title has_sample_trajectory_association
+#' @param object a SingleCellExperiment object
+#' @param id optional record id
+#' @return logical
+#' @seealso [SampleTrajectoryAssociation()]
+#' @export
+#' @examples
+#' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+#' record <- list(id = "run1", type = "sample_trajectory_association",
+#'     method = "partial.spearman.correlation")
+#' state <- list(states = list(active = list(sample_trajectory_association = "run1"),
+#'     records = list(sample_trajectory_association = list(run1 = record))))
+#' S4Vectors::metadata(sce)$sclet <- state
+#' has_sample_trajectory_association(sce)
+has_sample_trajectory_association <- function(object, id = NULL) {
+    !is.null(get_sample_trajectory_association(object, id = id))
+}
+
 #' Access SuperCell analysis results
 #'
 #' @title get_supercell

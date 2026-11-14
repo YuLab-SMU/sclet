@@ -348,6 +348,18 @@ sclet_ai_planned_state_records <- function(descriptor, params) {
             list(multimodal = paste0(base, "_", names(wanted)[wanted]))
         },
         run_perturbation_priority = single("priority", "augur"),
+        # run_milo had no promise either, so `run_milo -> run_sample_embedding`
+        # was refused at validation time for a record the first step was about
+        # to write (measured while adding the sample-level chain).
+        run_milo = single("milo", "milo"),
+        # The sample-level chain consumes what run_milo produces; without these
+        # promises a `run_milo -> run_sample_embedding -> run_sample_trajectory`
+        # plan is refused at validation time, before any step has run (the same
+        # deferred-projection trap as run_integration above).
+        run_sample_embedding = single("sample_embedding", "sample_embedding"),
+        run_sample_trajectory = single("sample_trajectory", "sample_trajectory"),
+        run_sample_trajectory_association =
+            single("sample_trajectory_association", "sample_trajectory_association"),
         run_scenic = single("scenic", "scenic"),
         run_phenotype_association = list(phenotype = "scPAS"),
         run_in_silico_perturbation = list(
@@ -1700,6 +1712,12 @@ sclet_ai_goal_action_map <- function() {
         run_doublet_detection = "doublet",
         run_rare_cell_detection = "rare cell|rare population",
         run_milo = "abundance|composition|differential abundance|milo",
+        # The sample-level steps are separate goals because they answer
+        # separate questions: where the samples sit, in what order, and
+        # whether that order tracks an external measurement.
+        run_sample_embedding = "sample level|sample-level|sample embedding|sample coordinate|cohort structure",
+        run_sample_trajectory = "sample trajectory|order the samples|sample pseudotime|cohort gradient",
+        run_sample_trajectory_association = "associat|external score|pathology score|severity score|correlate with",
         # The two malignant actions are separate because the CNV run is the
         # expensive, reference-dependent half; a goal about copy number alone
         # should not be forced through the call, and a call without it is refused.

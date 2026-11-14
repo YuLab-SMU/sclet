@@ -198,9 +198,33 @@ test_that("RunSampleEmbedding compares normalisations on one matrix", {
 test_that("RunSampleEmbedding refuses what it cannot honour", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
     expect_error(RunSampleEmbedding(sce, milo = NULL),
-        "must be a Milo object")
+        "No neighbourhood counts available")
     expect_error(RunSampleEmbedding(list(), milo = NULL),
         "must be a SingleCellExperiment")
+})
+
+test_that("neighbourhood counts stored by RunMilo are enough", {
+    # The AI layer and any caller holding only the SCE take this path, so the
+    # read side is pinned without a Milo object in hand.
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+    samples <- paste0("s", 1:4)
+    SummarizedExperiment::colData(sce)$sample <- rep(samples, each = 5)
+    counts <- matrix(
+        c(10, 12, 8, 11,
+          20, 18, 22, 19,
+          5, 4, 6, 5),
+        nrow = 3, byrow = TRUE,
+        dimnames = list(paste0("n", 1:3), samples)
+    )
+    sce <- sclet_set_analysis_state(
+        object = sce, type = "milo", id = "milo",
+        method = "miloR",
+        inputs = list(sample_col = "sample"),
+        artifacts = list(nhood_counts = counts)
+    )
+    out <- RunSampleEmbedding(sce)
+    expect_true(has_sample_embedding(out))
+    expect_equal(nrow(get_sample_embedding(out)$artifacts$embedding), 4L)
 })
 
 ## --- stability ---------------------------------------------------------

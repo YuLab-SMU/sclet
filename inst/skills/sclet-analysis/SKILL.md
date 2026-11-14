@@ -188,6 +188,9 @@ you did not see anywhere in the context, you invented it. Copy, do not infer.
 |---|---|---|
 | populations signalling to each other | `run_cci` (engine REQUIRED, see below) | `run_de_test` |
 | neighbourhoods changing in abundance | `run_milo` (design REQUIRED, see below) | `run_de_test` |
+| where the samples sit relative to each other | `run_sample_embedding` (needs a Milo run first) | `run_de_test` |
+| the order of the samples along a gradient | `run_sample_trajectory` (needs a sample embedding) | `run_de_test` |
+| whether a clinical or pathology score tracks that order | `run_sample_trajectory_association` (needs a sample trajectory) | `run_de_test` |
 | a trajectory and its terminal states | `run_trajectory` / `run_fate_analysis` | |
 | batch effects to remove | `run_integration` (design REQUIRED, see below) | |
 
@@ -219,6 +222,14 @@ it never guesses:
 - `run_milo` requires `sample_col`, `condition_col` and `contrasts`. Design
   roles are never guessed from column names that happen to look right: a
   column named `sample` is not necessarily the sampling unit.
+- The sample-level chain (`run_sample_embedding` -> `run_sample_trajectory` ->
+  `run_sample_trajectory_association`) reads what `run_milo` recorded; it
+  cannot run without it. `run_sample_trajectory` needs `group` or
+  `n_clusters` -- never pick a branch count for the user. Its pseudotime is an
+  ordering relative to a root, not a time and not an effect, and
+  `run_sample_trajectory_association` reports the correlation before and after
+  adjusting for a covariate: a coefficient that collapses under adjustment was
+  carried by the covariate, and that is the finding to report.
 - `run_trajectory` requires `start_cluster` to be named explicitly.
 - `run_perturbation_priority` requires `condition_col` naming an existing
   colData column with the two conditions. The contrast is the user's design;
