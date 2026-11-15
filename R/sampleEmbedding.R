@@ -94,6 +94,24 @@ sclet_sample_residuals <- function(counts, normalization = "nb_residual",
     colnames(res) <- colnames(counts)
     attr(res, "normalization") <- normalization
     attr(res, "n_dropped_empty") <- dropped
+
+    # A single non-finite residual poisons the whole embedding: PCA carries the
+    # NaN into every component, and downstream the first thing that notices is
+    # slingshot, which reports "adjacency matrix contains NAs" and names
+    # nothing. On real data edgeR does produce NA dispersions for a few
+    # neighbourhoods (measured on SEA-AD, 2026-11-15), so drop those rows here
+    # and say how many.
+    finite <- rowSums(!is.finite(res)) == 0L
+    if (!all(finite)) {
+        res <- res[finite, , drop = FALSE]
+        attr(res, "n_dropped_nonfinite") <- sum(!finite)
+    } else {
+        attr(res, "n_dropped_nonfinite") <- 0L
+    }
+    if (!nrow(res)) {
+        stop("Every neighbourhood produced a non-finite residual; nothing to embed.",
+            call. = FALSE)
+    }
     res
 }
 
@@ -299,7 +317,8 @@ RunSampleEmbedding <- function(object,
     # Read the dropped-neighbourhood count before adjustment, which does not
     # carry the attribute forward.
     n_nhoods <- as.integer(nrow(residuals))
-    n_dropped <- as.integer(attr(residuals, "n_dropped_empty") %||% 0L)
+    n_dropped <- as.integer(attr(residuals, "n_dropped_empty") %||% 0L) +
+        as.integer(attr(residuals, "n_dropped_nonfinite") %||% 0L)
     residuals <- sclet_adjust_sample_residuals(residuals, adjust)
     embedded <- sclet_sample_coordinates(
         residuals,
@@ -356,6 +375,8 @@ RunSampleEmbedding <- function(object,
         summary = list(
             n_samples = as.integer(length(sample_names)),
             n_nhoods = n_nhoods,
+            n_nhoods_dropped_nonfinite =
+                as.integer(attr(residuals, "n_dropped_nonfinite") %||% 0L),
             n_components = as.integer(ncol(embedded$coordinates)),
             variance_explained_pc1 = as.numeric(variance_explained[[1L]])
         ),

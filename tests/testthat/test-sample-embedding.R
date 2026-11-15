@@ -20,6 +20,10 @@ test_that("sample residuals keep shape and dimnames", {
         expect_identical(colnames(res), colnames(counts))
         expect_false(anyNA(res))
         expect_identical(attr(res, "normalization"), norm)
+        # The guard against a non-finite residual poisoning the whole
+        # embedding reports how many rows it dropped, so a silent NaN cannot
+        # hide behind a finite-looking PCA.
+        expect_identical(attr(res, "n_dropped_nonfinite"), 0L)
     }
 })
 

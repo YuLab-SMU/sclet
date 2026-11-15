@@ -149,3 +149,37 @@ test_that("constant coordinates are dropped, not handed to solve()", {
         "at least two coordinates with non-zero spread"
     )
 })
+
+test_that("a degenerate cluster is named when slingshot cannot fit", {
+    skip_if_not_installed("slingshot")
+    # Every sample on one line: each cluster's covariance is rank 1, so
+    # `slingshot` fails inside solve(). Before the diagnostic this surfaced as
+    # "Lapack routine dgesv: system is exactly singular" and named nothing.
+    coords <- cbind(PC1 = as.numeric(1:9), PC2 = as.numeric(1:9))
+    rownames(coords) <- paste0("s", 1:9)
+    sce <- make_embedding_sce(coords)
+
+    err <- tryCatch(
+        RunSampleTrajectory(sce, group = rep(c("a", "b", "c"), each = 3),
+                            start_cluster = "a"),
+        error = function(e) conditionMessage(e)
+    )
+    expect_match(err, "Cluster geometry")
+    expect_match(err, "condition number")
+    expect_match(err, "most degenerate cluster")
+    expect_match(err, "n=3")
+})
+
+test_that("a single-sample cluster is refused before slingshot runs", {
+    skip_if_not_installed("slingshot")
+    coords <- cbind(PC1 = as.numeric(seq(-2, 2, length.out = 9)),
+                    PC2 = as.numeric(sin(seq(0, pi, length.out = 9))))
+    rownames(coords) <- paste0("s", 1:9)
+    sce <- make_embedding_sce(coords)
+    err <- tryCatch(
+        RunSampleTrajectory(sce, group = c(rep("a", 4), rep("b", 4), "c")),
+        error = function(e) conditionMessage(e)
+    )
+    expect_match(err, "fewer than 2 samples")
+    expect_match(err, "c=1")
+})

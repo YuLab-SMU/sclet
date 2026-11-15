@@ -57,6 +57,51 @@ sclet_sample_clusters <- function(coords, sample_design, group, n_clusters) {
     labels
 }
 
+# Per-cluster sample counts and the condition number of each cluster's
+# within-cluster covariance.
+#
+# This exists because the failure it explains is reported far from its cause:
+# `TrajectoryUtils` inverts a between-cluster covariance, and when a cluster is
+# too small or its samples lie on a straight line, `slingshot` dies with
+# "Cannot create a graph object because the adjacency matrix contains NAs" or a
+# bare `solve.default` error. Neither names a cluster. Measured on SEA-AD
+# (89 donors, 2026-11-15): the same sample embedding fitted at 3 clusters and
+# not at 5, and nothing in the error said which cluster was the problem.
+sclet_cluster_geometry <- function(coords, labels) {
+    rows <- lapply(sort(unique(labels)), function(g) {
+        idx <- which(labels == g)
+        x <- coords[idx, , drop = FALSE]
+        n <- length(idx)
+        cond <- Inf
+        if (n >= 2L) {
+            cond <- tryCatch(kappa(stats::cov(x)), error = function(e) Inf)
+            if (!is.finite(cond)) cond <- Inf
+        }
+        data.frame(cluster = g, n = n, condition = cond,
+                   stringsAsFactors = FALSE)
+    })
+    out <- do.call(rbind, rows)
+    # Worst first: the degenerate cluster is the one to look at.
+    out[order(-out$condition, out$n), , drop = FALSE]
+}
+
+# One line naming every cluster's size and condition number, for the error
+# message below.
+sclet_cluster_geometry_note <- function(coords, labels) {
+    geometry <- sclet_cluster_geometry(coords, labels)
+    worst <- geometry[1L, , drop = FALSE]
+    list(
+        detail = paste(
+            sprintf("%s n=%d cond=%s", geometry$cluster, geometry$n,
+                    formatC(geometry$condition, format = "g", digits = 3)),
+            collapse = "; "
+        ),
+        worst = worst$cluster[[1L]],
+        worst_n = worst$n[[1L]],
+        worst_cond = worst$condition[[1L]]
+    )
+}
+
 #' Order samples along a trajectory
 #'
 #' Fits a principal curve through the sample-level embedding produced by
@@ -164,6 +209,21 @@ RunSampleTrajectory <- function(object,
         group = group,
         n_clusters = n_clusters
     )
+    # A cluster of one sample has no covariance at all, so it cannot be a
+    # vertex of the cluster graph; slingshot would fail later with "adjacency
+    # matrix contains NAs", which names nothing. Measured on SEA-AD at 5
+    # clusters (2026-11-15): ward.D2 produced clusters of 14, 21, 51, 2 and 1.
+    sizes <- table(labels)
+    if (any(sizes < 2L)) {
+        stop("Cluster(s) with fewer than 2 samples: ",
+            paste(names(sizes)[sizes < 2L], collapse = ", "),
+            " (sizes: ",
+            paste(sprintf("%s=%d", names(sizes), as.integer(sizes)),
+                  collapse = ", "),
+            "). A single sample has no covariance and cannot be a vertex of ",
+            "the cluster graph. Use fewer clusters, or `group` labels that ",
+            "keep at least two samples in each.", call. = FALSE)
+    }
     if (!is.null(start_cluster) && !start_cluster %in% labels) {
         stop("`start_cluster` '", start_cluster, "' is not one of the clusters: ",
             paste(sort(unique(labels)), collapse = ", "), ".", call. = FALSE)
@@ -180,12 +240,17 @@ RunSampleTrajectory <- function(object,
             ...
         ),
         error = function(e) {
+            note <- sclet_cluster_geometry_note(coords, labels)
             stop("slingshot could not fit a trajectory through these ",
-                "coordinates: ", conditionMessage(e),
-                "\nThe embedding may be effectively lower-dimensional than it ",
-                "looks (re-run RunSampleEmbedding() with more components), the ",
-                "sample clusters may be too few or too uneven to form a graph, ",
-                "or there may be too few samples for a principal curve.",
+                "coordinates: ", conditionMessage(e), "\n",
+                "Cluster geometry, worst first: ", note$detail, "\n",
+                "The most degenerate cluster is '", note$worst, "' (",
+                note$worst_n, " samples, condition number ",
+                formatC(note$worst_cond, format = "g", digits = 3), "). ",
+                "A cluster whose samples are collinear, or which has too few ",
+                "samples for its covariance to be inverted, cannot be a vertex ",
+                "of the cluster graph. Merge clusters (fewer `n_clusters`), or ",
+                "supply `group` labels that keep several samples in each.",
                 call. = FALSE)
         }
     )
