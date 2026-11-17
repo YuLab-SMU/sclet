@@ -695,7 +695,21 @@ extract_analysis_element <- function(result, element = NULL) {
     if (is.null(element)) {
         return(result)
     }
-    result[[element]]
+    if (!is.null(result[[element]])) {
+        return(result[[element]])
+    }
+    # A record keeps most of its content one level down, in named sections.
+    # `get_sample_embedding(sce, element = "embedding")` is the question a
+    # caller has; "$artifacts$embedding" is where this package happens to put
+    # the answer. Making the caller spell that out leaks the internal layout
+    # into every script that reads a result.
+    for (section in c("artifacts", "summary", "params", "inputs")) {
+        value <- result[[section]][[element]]
+        if (!is.null(value)) {
+            return(value)
+        }
+    }
+    NULL
 }
 
 # The legacy `analyses` record to stand in for the one the caller asked for.

@@ -331,3 +331,22 @@ test_that("SampleEmbeddingStability refuses a single seed", {
         "must be a Milo object"
     )
 })
+
+test_that("an element can be read without knowing the record layout", {
+    # The demo code in the article should read like a question, not like a
+    # walk through the record's internals.
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+    embedding <- data.frame(sample = paste0("s", 1:4), PC1 = 1:4)
+    sce <- sclet_set_analysis_state(
+        object = sce, type = "sample_embedding", id = "se",
+        method = "miloR::nhoodCounts/pca",
+        artifacts = list(embedding = embedding),
+        summary = list(n_samples = 4L)
+    )
+    expect_identical(
+        get_sample_embedding(sce, element = "embedding"), embedding
+    )
+    expect_identical(get_sample_embedding(sce, element = "n_samples"), 4L)
+    # A name that is nowhere in the record is still NULL, not an error.
+    expect_null(get_sample_embedding(sce, element = "nope"))
+})
