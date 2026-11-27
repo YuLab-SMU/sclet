@@ -297,20 +297,22 @@ R1 合计约 1 天。验收：每一条都有用真实 `RunMilo` 结果做的测
 | R1 Milo sample-level 定型（D1） | **完成** | aadee04；`test-sample-level-records.R`（真实 RunMilo） |
 | R2.1–R2.8 | **完成** | aadee04；`test-run-defaults.R`、`test-accessor-elements.R` 等 |
 | R3.1 覆盖表 + 检查脚本 | **完成** | `sclet-benchmark-ai` 12bbbe8（正反方向各测一次） |
-| R3.2 goal map / skill 反向完整性检查 | **未做**（顺延到 A 阶段前，见 §9） | |
-| R3.3 源码文本断言改成测行为 | **部分**：env 那条已改；recorder 的 8 条和 `test-ai-simple-entry.R:31` 未改 | |
-| R3.4 registry fingerprint | **完成** | aadee04；`test-ai-execution-gates.R` (e) |
-| R3.5 backlog 登记 F4/F5/F6/F8 | **完成** | aadee04；`notes/backlog-ai-layer.md` |
-| 全量 `devtools::test()` | 128 文件 / 1169 块：1 失败 + 5 错误，全部是 decontX（见 §9.1，已修并复测通过） | `/tmp/full-test.log` |
-| A1 NEWS 1.2.0 | 未开始 | |
-| A2 书 | 未开始 | |
-| A3 make check | R 阶段收尾那一次已过：0 errors / 0 warnings / 0 notes（30 分 10 秒）；发版前还要再跑一次 | `/tmp/make-check.log` |
-| B-1 离线全覆盖（含 B31） | 未开始（必须在 R0.2 之后，已满足） | |
-| B-2 计费抽样 | 未开始 | |
-| B-3 B18 决定 | 未开始 | |
-| B-4 B19 参照计划 | 未开始 | |
-| B-5 B20/B21 | 未开始 | |
-| C1 1.2.0 | 未开始 | |
+| R3.2 goal map / skill 反向完整性检查 | **完成** | 7c64f9b；`test-ai-skills.R` 的 guard；两处 `54L` 已换掉；18 个 action 写进了技能 |
+| R3.3 源码文本断言改成测行为 | **大部分完成** | 7c64f9b：recorder 的 8 条 + `test-ai-simple-entry.R`；**残余**：`test-ai-planned-state-records.R:23` 还在 deparse handler（要改成行为测试就得跑每个 handler，含 Python 的，留待 6.x） |
+| R3.4 registry fingerprint | **完成** | aadee04 |
+| R3.5 backlog 登记 F4/F5/F6/F8 | **完成** | aadee04 |
+| 全量 `devtools::test()` | 128 文件 / 1169 块：只有 decontX 的 6 个失败，已修并复测通过 | `/tmp/full-test.log` |
+| **新增 B39** 三个验证通过却跑不动的门 | **完成** | d39dcd4（`test-ai-gate-gaps.R`）；离线跑分发现 |
+| **新增 B40** decontX 门控 | **完成** | aadee04 + 本节 §9.1 |
+| A1 NEWS 1.2.0 | **完成** | 7c64f9b；`.dev/news-1.2.0-verify.R` 125 项检查全过 |
+| A2 书（sample-level 一节） | **完成**（章节 purl 7.7 min）；整本渲染进行中 | bookdown 286c179 |
+| A3 make check | R 阶段收尾那次 0/0/0（30 分 10 秒）；**发版版本（1.2.0，含三个门修复）进行中** | `/tmp/make-check.log`、`/tmp/make-check2.log` |
+| B-1 离线全覆盖（含 B31） | **完成**：25/54 个 action 为 `run (offline driver)`，全部在干净树 `d1f55cf` 上 ok；不尝试的 7 项和原因在脚本头 | benchmark 5470178、9bd6318 |
+| B-2 计费抽样 | **阻塞：需要 `DEEPSEEK_API_KEY` 和 `SCLET_RUN_ONLINE_TESTS=true`（计费确认）** | 见 backlog |
+| B-3 B18 决定 | **完成：只作为技能层要求，不进统计**（可逆） | d1f55cf（backlog） |
+| B-4 B19 参照计划 | **阻塞：需要一次在线调用** | |
+| B-5 B20/B21 | **阻塞：需要在线调用（约 12 次）** | |
+| C1 1.2.0 | `DESCRIPTION` 已改为 1.2.0 并安装到 `~/Rlib`；**不打 tag、不推送**（发布动作，留给维护者） | |
 | C2 方向 | D4 已定：冻结功能、对外发表 | |
 
 ## 9. 实施中的发现与偏离（2026-11-27）
