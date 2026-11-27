@@ -761,3 +761,43 @@ record」，会读错。pin 里写明了。
   经 `RunAIAnalysis()` 的端到端；真实 handler 报错的一轮）。
 - 回访触发：`stop_conditions` 触发（`stopped_by_condition`）现在**也**阻塞下一轮——它是设计上的提前
   结束，若有调用方认为这应当放行，在这里改。
+
+## 1.2.0 前的验证与定论（2026-11-27）
+
+### B18 D3（阶段递进）· `product` · **定论：只作为技能层要求，不进统计**
+D3 的定义是“本轮计划是否回应了上轮的 warnings/limitations 并据此改变”，要同时拿到两轮的计划和报告才算得出来
+（上一轮是 `ai_execution` 与 `ai_report` **两条**记录，见 AGENTS.md）。引擎的架构是“一个 plan 就是一轮，开下一轮是调用方的事”，
+所以这个判据只能放在两轮之外的评审层，而不是 `ValidateAIPlan()` 里的门。决定：
+- **不实现**两轮 diff 判据。理由：D4（冻结功能、对外发表）之后，没有新的使用者会读这个数；而一个不被任何门或报告读取的统计量，
+  是又一个会静默过期的第二份真相。
+- **声明**：D3 是 `sclet-analysis` 技能里写给模型的要求（回应上一轮的 warnings），`report$continue_blocked` 是唯一的机读门槛
+  （现在也覆盖执行失败，见 R2.6）。验收口径里不再出现“D3 达标率”。
+- 可逆：如果以后要把计划质量写成论文里的数，再实现两轮 diff；入口是 `notes/m12-plan-quality-report.md` §6.1。
+
+### B19 / B20 / B21 / B26 · **被阻塞：需要在线调用（计费）**
+这四项都要真实的模型调用。`R/harness.R::require_online_opt_in()` 要求 `DEEPSEEK_API_KEY` 与
+`SCLET_RUN_ONLINE_TESTS=true`；此环境两者都没有设置，所以没有开始。不是遗忘，也不是跳过：
+- B19：pbmc3k “cluster the cells and find markers” 的人工参照计划 vs agent 计划（一次在线调用 + 一份人工计划）。
+- B20/B21：`run_decontx` 的 rationale 要回应 ambient（先改技能，再按 M13-c 设置复测，约 12 次调用）。
+- B26：计费抽样跑分（只抽离线跑不出来的部分：选 action、写参数、多轮衔接）。
+- 回访触发：维护者设置 key 并确认计费之后。离线部分（B-1，25/54）已完成，见 `sclet-benchmark-ai/docs/action-coverage.md`。
+
+### B39 三个“验证通过、步骤却跑不动”的门 · `claim` · **已修（d39dcd4）**
+离线执行跑分发现，各自的症状都是 plan 验证通过、步骤以不透明的错误失败：`run_milo`（PCA 不足 d1/d2/d3，默认 30）、
+`run_integration(fastMNN)`（没有可供选基因的 scran/scrapper 统计）、`summarize_multimodal_evidence`（不承认同一 plan 里的登记）。
+另有 `run_multimodal_registration` 在两个开关都为 FALSE 时仍承诺 id `multimodal_`（`paste0` 对 `character(0)`）。
+pin：`tests/testthat/test-ai-gate-gaps.R`（断言 gate 名与执行后的对象）。
+**模式**：门写得比 handler 弱，是这一层反复出现的缺陷形状；以后新增 action，门要对着 handler 实际读的东西写。
+
+### B40 `celda::decontX` 变成转发壳，门控却只查 celda · `claim` · **已修**
+见 AGENTS.md “Optional-package gates must test what runs”。`sclet_decontx_available()`；`decontX` 进 Suggests。
+**连带结论**：开发库升级之后，旧的离线跑分结果不能直接信，要重跑（B-1 已在新引擎上重跑 9 个旧条目）。
+
+### B41 `sclet_regvelo_env` 的 `pytorch=2.5.1` 很可能建不起来 · `claim` · **未验证**
+basilisk 会把 conda 风格的 `pytorch=2.5.1` 当 pip 包 `pytorch==2.5.1` 装，PyPI 上这个名字是占位包。本机没有建过这个环境。
+`scenic` / `celloracle` / `cellphonedb` 的 import 清单也没有对着真实构建核对。
+回访触发：发版前在一台干净机器上真实建一次这四个环境，用 `sclet_env_check()` 验收。**不要改 pin**（AGENTS.md）。
+
+### B42 `RunSampleTrajectoryAssociation` 对带名字的 `covariates` 过严 · `noise`
+某些样本的 pseudotime 是 NA 时，一个覆盖全部 embedding 样本的命名向量/data.frame 会被拒（“one value per sample (21)”）；
+用 colData 的列名则没问题（书里就是这样用的）。是否把命名输入裁到可用样本，等有真实使用再定。
