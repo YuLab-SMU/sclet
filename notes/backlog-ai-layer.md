@@ -851,3 +851,21 @@ pin：`tests/testthat/test-ai-gate-gaps.R`（断言 gate 名与执行后的对�
 （R2.6：`stopped_by_condition` 阻塞继续）。
 - 可选的引擎侧补救（未做，因为是语义变更）：最后一步触发的停止条件，若所有步骤都已完成，记为 `completed` 并在报告里注明。
 - 回访触发：下一次有真实计划因此被误阻断；或引擎加 `not_exists` / `not_equals` 之类的取反检查时一并重做。
+
+### B45 `scletAI()` 的文档示例在默认目录下跑不通 · `claim` · **已修（f273059，4c360a1）**
+README、`?scletAI`、快速上手一章都用 "cluster the cells and find markers"；默认 `include` 只有聚类主干，而 `run_de_test`
+在 `annotation` 组，计划因 "action is not registered: run_de_test" 被拒。2026-10-21 让规划与执行看同一份目录，
+把一个令人困惑的报错变成了干净的拒绝，却没有让这个标志性示例真的能跑。
+- 在线实测（`results/scletai_smoke.jsonl`，同 goal、同数据、`deepseek:deepseek-chat`，每组都在干净树上）：
+  10-24 `160ccfa`：2/4 跑完（当时的验收脚本有两条断言 bug，那 2 条被判 ok=false，已在记录里重新评级）；
+  11-27 默认只含主干：1/4 跑完，另外 2 次 `invalid_plan`，1 次在第 1 步被停止条件误停；
+  加 `annotation` 后：2/4，其中 1 次是模型响应的 `claim_level` 非法，**异常直接抛出了 `scletAI()`**；
+  再加“非法响应转成验证错误”：**5/6 跑完**，唯一一次未完成是写反极性的停止条件（B44）。
+  先后在不同代码上各 4–6 次，**不要把任何一个比例当成率**；方向是明确的，数字不是。
+- 同时修了：规划指令的示例动作原来就是 `run_de_test`（对一个没有它的目录等于在指路给错误的东西）；
+  注入的技能描述整套动作集（`run_de_test` 在 180 kB 提示里出现 52 次），模型会顺着技能走进一个没有该动作的目录，
+  所以指令现在明说“只有 `context$available_actions` 里的键才可用”。
+- 记录里没有保留 `invalid_plan` 的原因（验证错误），这次靠重跑才看到；`scletai_smoke.R` 应当把
+  `result$validation$errors` 写进记录——**未做**。
+- pin：`test-ai-run-analysis-registry.R`（默认目录能验证文档示例的计划、窄目录拒绝并点名要加的组、指令文本经共享包装捕获）、
+  `test-ai-plan-shape-traps.R`（非法响应的修复与拒绝、provider 失败仍是错误；关掉 catch 后这两条失败）。

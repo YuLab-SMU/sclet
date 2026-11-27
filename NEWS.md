@@ -157,6 +157,30 @@ Behaviour changes that can alter an existing script are marked **Migration**.
   run. `celloracle` is now installed in a second step, without build isolation
   and, on Linux, linked against `libmvec`. Built from an empty directory,
   `import celloracle` works. Both environments change directory name.
+- `scletAI("cluster the cells and find markers")`, the example in the README and
+  `?scletAI`, could not work: the default action catalog was the clustering spine
+  and `run_de_test` lives in the `annotation` group, so the plan was refused with
+  "action is not registered". In 1 of about 12 real runs on pbmc3k it completed.
+  `RunAIAnalysis()` and `scletAI()` now include `annotation` by default; on the
+  same example 5 of the next 6 runs completed. **Migration:** pass `include =` to
+  restore a narrower catalog.
+- `find_neighbors` and `run_umap` accept `dims = c(1, 30)` and built the graph on
+  PC 1 and PC 30, not 1 to 30; two of three real model plans wrote it that way and
+  nothing reported it. A two-element, non-consecutive `dims` is now refused at
+  validation with the way to write the range.
+- A model plan's `stop_conditions` fire when their check is TRUE, but models wrote
+  them with a success criterion's polarity ("halt if the state is NOT X" as
+  `equals state X`) and halted plans that worked. The planning instruction and the
+  `sclet-analysis` skill now say so. One plan in six still does it; see the
+  backlog entry B44.
+- The planning instruction's own example action was `run_de_test`, which a catalog
+  without the `annotation` group does not have; it names `run_pca` now, and says
+  that an action known from a skill or from memory is not available unless it is a
+  key of `context$available_actions`.
+- A model response that broke the result schema (an invalid `claim_level`) raised
+  an exception out of `scletAI()` before any plan existed; it is now returned to
+  the model as a validation error, and `invalid_plan` says why if every round
+  fails.
 - `sclet_copilot()` never sent the user's question to the model.
 - `get_malignancy()` and `has_malignancy()` read the state records, so they find
   the result of both `ClassifyMalignantEpithelium()` and `CallMalignantCells()`,

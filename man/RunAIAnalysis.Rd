@@ -10,7 +10,7 @@ RunAIAnalysis(
   model = NULL,
   confirm = "ask",
   registry = NULL,
-  include = c("read", "preprocess", "dimred", "graph", "cluster"),
+  include = c("read", "preprocess", "dimred", "graph", "cluster", "annotation"),
   structured_output = TRUE,
   fallback_on_structure_error = TRUE,
   record = TRUE,
@@ -34,7 +34,11 @@ are also accepted. \code{"ask"} prompts only in interactive sessions.}
 registry includes the native preprocessing, dimensional-reduction, graph,
 and clustering actions.}
 
-\item{include}{Action groups used to build the default registry.}
+\item{include}{Action groups used to build the default registry. The default
+covers the standard spine (\code{"read"}, \code{"preprocess"}, \code{"dimred"}, \code{"graph"},
+\code{"cluster"}) and \code{"annotation"}, which holds \code{run_de_test}: without it the
+documented goal \code{"cluster the cells and find markers"} cannot be planned.
+Other groups (integration, trajectory, spatial, ...) are opt-in.}
 
 \item{structured_output}{Logical. Use structured output for the AI plan.}
 
