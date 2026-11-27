@@ -18,6 +18,7 @@ fake_pip_python <- function(path, exit = 0L) {
 }
 
 test_that("a post-install step runs pip without build isolation, in the cleaned environment", {
+    skip_on_os("windows")  # the stand-in interpreter is a shell script
     path <- withr::local_tempdir()
     fake_pip_python(path)
     sclet:::sclet_env_pip_install(path, c("celloracle==0.20.0"),
@@ -34,6 +35,7 @@ test_that("a post-install step runs pip without build isolation, in the cleaned 
 })
 
 test_that("a failing post-install step stops with the tail of pip's output", {
+    skip_on_os("windows")  # the stand-in interpreter is a shell script
     path <- withr::local_tempdir()
     fake_pip_python(path, exit = 3L)
     err <- expect_error(
