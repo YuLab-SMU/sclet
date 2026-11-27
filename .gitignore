@@ -16,3 +16,5 @@ inst/regvelo-smoke-test/__pycache__/
 .scratch/
 .workbuddy-ai/
 .serena/
+tests/testthat/_problems/
+tests/testthat/testthat-problems.rds
