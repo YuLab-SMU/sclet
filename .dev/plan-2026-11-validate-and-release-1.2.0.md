@@ -306,7 +306,7 @@ R1 合计约 1 天。验收：每一条都有用真实 `RunMilo` 结果做的测
 | **新增 B40** decontX 门控 | **完成** | aadee04 + 本节 §9.1 |
 | A1 NEWS 1.2.0 | **完成** | 7c64f9b；`.dev/news-1.2.0-verify.R` 125 项检查全过 |
 | A2 书（sample-level 一节） | **完成**：整本渲染（`_book_full/`，33 页）无报错块，新一节及四个子节锚点都在 | bookdown 286c179 |
-| A3 make check | **完成**：发版候选 `89f7303`（1.2.0，含三个门修复和两个环境 pin 修复）0 errors / 0 warnings / 0 notes，30 分 15 秒 | `/tmp/make-check3.log` |
+| A3 make check | **完成**：最终发版候选 `777e53e`（含在线验证后的三个修复）0 errors / 0 warnings / 0 notes，30 分 7 秒；`news-1.2.0-verify.R` 125/125 | `/tmp/make-check4.log` |
 | B-1 离线全覆盖（含 B31） | **完成**（含一个真实环境从空目录建成：celloracle）：25/54 个 action 为 `run (offline driver)`，全部在干净树 `d1f55cf` 上 ok；不尝试的 7 项和原因在脚本头 | benchmark 5470178、9bd6318 |
 | B-2 计费抽样 | **完成（缩小版）**：`scletAI()` 端到端 18 次（4 组树状态）、B-4 的 9 份计划、B-5 的 18 次规划。发现并修了：默认目录跑不通文档示例（B45）、非法模型响应抛出异常。多轮衔接的抽样**未做** | `results/scletai_smoke.jsonl`；包 `f273059`、`4c360a1`；backlog B45 |
 | B-3 B18 决定 | **完成：只作为技能层要求，不进统计**（可逆） | d1f55cf（backlog） |
