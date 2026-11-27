@@ -814,3 +814,18 @@ pin：`tests/testthat/test-ai-gate-gaps.R`（断言 gate 名与执行后的对�
 ### B42 `RunSampleTrajectoryAssociation` 对带名字的 `covariates` 过严 · `noise`
 某些样本的 pseudotime 是 NA 时，一个覆盖全部 embedding 样本的命名向量/data.frame 会被拒（“one value per sample (21)”）；
 用 colData 的列名则没问题（书里就是这样用的）。是否把命名输入裁到可用样本，等有真实使用再定。
+
+### B20 / B21 在 1.2.0 引擎上重测（2026-11-27，在线，12+6 次规划，未执行）
+同 fixture（GSE158055 样本 38，8,129 细胞）、同 goal（不提 ambient）、`deepseek:deepseek-chat`，sclet `d0da08c`（干净树）。
+**没有改技能或提示词**：B20 的“逐条响应 unexplored”要求早已在 `sclet_ai_unexplored_prompt_line()`，这次只回答它现在还成不成立。
+- **采纳（`run_decontx` 进入计划）**：对照 0/6（上一次也是 0/6，基线稳定）；treatment 第一批 5/6，第二批 2/6，合计 **7/12**；
+  treatment 对 control 的单侧 Fisher p = 0.025（n 很小，只能说方向明确）。**两批之间差 5/6 对 2/6，同代码同数据**——
+  单批 6 次的采纳率不可信，这个数字本身就是发现：不要引用任何一个单批的百分比。
+- **理由（B21）**：第二批用**完整** rationale 判定（引擎自己的规则：动作名去 `run_` 前缀的子串）：6/6 说明了决定——
+  2 次规划并说明理由，4 次**拒绝并点名**（例：“run_decontx is declined for this round …”），**0 次没有理由的规划，0 次沉默忽略**。
+  这支持 B21 的修复成立，且拒绝是被允许的：unexplored 是对数据的陈述，goal 是用户的意图。
+- **一个仪器缺陷（已修）**：`m13c_data_support_adoption.R` 把 `plan_rationale` 截成前 400 字符记录，第一批据此把 2 次标成“沉默”，
+  但完整 rationale 有 700–2,500 字符，一个落在截断之后的提及会被读成沉默。现在 `rationale_names_suggestion`、`rationale_chars`、
+  `rationale_full` 都按全文记。**第一批的“沉默”判定因此作废**（按 repo 规矩：记录不删，重新评级；那 2 条记录仍在
+  `results/m13c_data_support_adoption.jsonl` 的 19–30 行，没有全文，无法重判）。
+- 结论：B20（建议进入推理）和 B21（做了/不做都说得出理由）在这个 fixture 上成立；采纳率本身随机性大，不作为验收数。
