@@ -110,8 +110,6 @@ using-alternative-backends-cellphonedb-nichenet
 cellphonedb
 nichenet
 communication-visualization
-an-explicit-id-the-auto-generated-visualization-collides-with-the
-enhanced-visualization-chapter.
 legacy-cellchat-visualization
 state-priority
 perturbation-priority
@@ -154,8 +152,6 @@ perturbation-priority-1
 spatial-analysis
 cell-cell-communication
 visualization-reference-mapping
-an-explicit-id-the-auto-generated-reference-mapping-collides-with-the
-cell-identity-and-reference-mapping-chapter.
 supercell
 runsupercell
 estimate-supercell-purity
@@ -165,6 +161,11 @@ two-group-da-glm
 multi-contrast-testing
 glmm-random-intercept
 refit-after-dropping-separated-neighbourhoods
+milo-sample-level
+milo-sample-embedding
+milo-sample-stability
+milo-sample-trajectory
+milo-sample-association
 phenotype-association
 a-practical-pattern
 what-gets-recorded
@@ -201,6 +202,7 @@ validate-and-read-the-errors
 dry-run-then-execute
 read-what-the-ledger-now-says
 advancing-in-rounds
+stopping-early-on-purpose-stop_conditions
 what-you-can-do-that-a-model-cannot
 the-plan-you-ran-is-a-graph-and-it-outlives-the-session
 resuming-across-processes
@@ -211,7 +213,7 @@ an-object-to-ask-about
 aiplananalysis-ask-for-a-plan
 the-registry-has-to-match-the-goal
 runaianalysis-plan-preview-ask-execute-in-one-call
-free-form-questions-with-sclet_copilot
+free-form-questions-with-askai
 cross-chain-auditing
 a-plan-does-not-replace-the-workflow-functions
 what-the-planner-can-and-cannot-see
