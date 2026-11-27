@@ -24,12 +24,39 @@ test_that("scletAI checks its own arguments before any provider work", {
     expect_true(isTRUE(sclet_ai_require()))
 })
 
-test_that("the missing-dependency message names the install command", {
-    # Pinned on the message text, because a user who hits this branch has to be
-    # told what to install; the branch itself is not reachable on a machine
-    # with aisdk installed.
-    src <- paste(deparse(body(sclet_ai_require)), collapse = "\n")
-    expect_match(src, "sclet_ai_missing_dependency", fixed = TRUE)
+test_that("a missing aisdk raises the classed dependency error, and an installed one passes", {
+    # Behaviour, not source text: the availability probe is answered "absent",
+    # and the call must fail with the class a caller can catch and a message
+    # naming the package. This runs on a machine that HAS aisdk installed.
+    sce <- SingleCellExperiment::SingleCellExperiment(
+        list(counts = matrix(1, nrow = 5L, ncol = 4L))
+    )
+    with_mocked_bindings(
+        sclet_ai_aisdk_installed = function() FALSE,
+        {
+            err <- tryCatch(sclet_ai_require(), error = function(e) e)
+            expect_s3_class(err, "sclet_ai_missing_dependency")
+            expect_s3_class(err, "sclet_ai_error")
+            expect_match(conditionMessage(err), "aisdk", fixed = TRUE)
+
+            # scletAI() has its own copy of the guard, with the install command.
+            err <- tryCatch(scletAI(sce, "cluster the cells"), error = function(e) e)
+            expect_s3_class(err, "sclet_ai_missing_dependency")
+            expect_match(conditionMessage(err), "install.packages(\"aisdk\")",
+                fixed = TRUE)
+
+            # A malformed object is still refused first, locally.
+            expect_error(scletAI("not an sce", "cluster"),
+                "`object` must be a SingleCellExperiment", fixed = TRUE)
+        },
+        .package = "sclet"
+    )
+    # Control: with the probe answering "present" the same call succeeds.
+    with_mocked_bindings(
+        sclet_ai_aisdk_installed = function() TRUE,
+        expect_true(isTRUE(sclet_ai_require())),
+        .package = "sclet"
+    )
 })
 
 test_that("scletAI validates its arguments before touching the provider", {

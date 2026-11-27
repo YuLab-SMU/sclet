@@ -56,20 +56,190 @@ test_that("replace = TRUE refreshes the node to the new numbers", {
     expect_equal(sum(refreshed$scDblFinder.class == "doublet"), 0L)
 })
 
-test_that("the shared recorder refuses a different node, and no recorder silently drops one", {
-    ## The routing itself is the fix: a recorder that still calls
-    ## RecordAIEvidence() inside tryCatch would fail these.
-    recorders <- c(
-        "sclet_ai_record_doublet_evidence", "sclet_ai_record_cnv_evidence",
-        "sclet_ai_record_milo_evidence", "sclet_ai_record_velocity_evidence",
-        "sclet_ai_record_trajectory_evidence", "sclet_ai_record_fate_evidence",
-        "sclet_ai_record_enrichment_evidence", "sclet_ai_record_communication_evidence"
+## One case per recorder: how to build an object the recorder can run on
+## (`build`), how to call it (`record`), the node id it writes (`node`), and how
+## to change the UNDERLYING data so the recorded numbers differ (`change`).
+## Every fixture writes its state record directly, so nothing here needs a
+## Suggests package or a Python environment.
+evidence_rerun_cases <- function() {
+    plain_counts <- function(n = 40L, g = 10L) {
+        matrix(1L, g, n, dimnames = list(paste0("g", seq_len(g)), paste0("c", seq_len(n))))
+    }
+    set_col <- function(object, column, value) {
+        SummarizedExperiment::colData(object)[[column]] <- value
+        object
+    }
+    list(
+        doublet = list(
+            recorder = "sclet_ai_record_doublet_evidence",
+            node = "ev:doublet_doublet_finder",
+            build = function() rerun_test_object(),
+            record = function(o) sclet:::sclet_ai_record_doublet_evidence(o, name = "doublet_finder"),
+            change = function(o) set_col(o, "scDblFinder.class", "singlet")
+        ),
+        cnv = list(
+            recorder = "sclet_ai_record_cnv_evidence",
+            node = "ev:cnv_cnv",
+            build = function() {
+                sce <- SingleCellExperiment::SingleCellExperiment(list(counts = plain_counts()))
+                store_cnv(sce, burden = seq(0, 1, length.out = ncol(sce)))
+            },
+            record = function(o) sclet:::sclet_ai_record_cnv_evidence(o, name = "cnv"),
+            change = function(o) store_cnv(o, burden = seq(0, 5, length.out = ncol(o)))
+        ),
+        milo = list(
+            recorder = "sclet_ai_record_milo_evidence",
+            node = "ev:milo_milo",
+            build = function() store_milo(milo_object(), n_nhood = 40L),
+            record = function(o) sclet:::sclet_ai_record_milo_evidence(o, name = "milo"),
+            change = function(o) store_milo(o, n_nhood = 20L)
+        ),
+        velocity = list(
+            recorder = "sclet_ai_record_velocity_evidence",
+            node = "ev:velocity_vel",
+            build = function() {
+                sce <- SingleCellExperiment::SingleCellExperiment(list(counts = plain_counts()))
+                sce$velocity_pseudotime <- seq(0, 1, length.out = ncol(sce))
+                sclet:::sclet_set_analysis_state(sce, type = "velocity", id = "vel",
+                    method = "velociraptor::scvelo", params = list(mode = "deterministic"),
+                    summary = list(n_cells = ncol(sce)), active = TRUE)
+            },
+            record = function(o) sclet:::sclet_ai_record_velocity_evidence(o, name = "vel"),
+            change = function(o) set_col(o, "velocity_pseudotime",
+                seq(0, 9, length.out = ncol(o)))
+        ),
+        trajectory = list(
+            recorder = "sclet_ai_record_trajectory_evidence",
+            node = "ev:trajectory_traj",
+            build = function() {
+                sce <- SingleCellExperiment::SingleCellExperiment(list(counts = plain_counts()))
+                sce$cluster <- rep(c("A", "B"), length.out = ncol(sce))
+                sce$slingPseudotime_1 <- seq(0, 1, length.out = ncol(sce))
+                sclet:::sclet_set_analysis_state(sce, type = "trajectory", id = "traj",
+                    method = "slingshot", summary = list(n_lineages = 1L), active = TRUE)
+            },
+            record = function(o) sclet:::sclet_ai_record_trajectory_evidence(o, name = "traj",
+                group = "cluster", start_cluster = "A", reduction = "UMAP"),
+            change = function(o) set_col(o, "slingPseudotime_1", seq(0, 9, length.out = ncol(o)))
+        ),
+        fate = list(
+            recorder = "sclet_ai_record_fate_evidence",
+            node = NULL, # id is derived by sclet_ai_fate_evidence_id(); read it back below
+            build = function() {
+                sce <- SingleCellExperiment::SingleCellExperiment(list(counts = plain_counts()))
+                sce$cluster <- rep(c("A", "B"), length.out = ncol(sce))
+                sce$terminal <- rep(c("A", "B"), length.out = ncol(sce))
+                sce$fate_1 <- seq(0.1, 0.9, length.out = ncol(sce))
+                sce$fate_2 <- 1 - sce$fate_1
+                sclet:::sclet_set_analysis_state(sce, type = "trajectory", id = "cr",
+                    method = "CellRank",
+                    artifacts = list(analysis_key = "cellrank", terminal_state_col = "terminal",
+                        fate_probability_cols = c("fate_1", "fate_2")),
+                    summary = list(n_terminal_states = 2L, n_fate_dimensions = 2L),
+                    active = TRUE)
+            },
+            record = function(o) sclet:::sclet_ai_record_fate_evidence(o, name = "cr",
+                cluster_key = "cluster"),
+            change = function(o) {
+                o <- set_col(o, "fate_1", rep(0.5, ncol(o)))
+                set_col(o, "fate_2", rep(0.5, ncol(o)))
+            }
+        ),
+        enrichment = list(
+            recorder = "sclet_ai_record_enrichment_evidence",
+            node = "ev:enrichment_enr",
+            build = function() store_enrichment(plain_counts(), n_rows = 4L),
+            record = function(o) sclet:::sclet_ai_record_enrichment_evidence(o, name = "enr"),
+            change = function(o) store_enrichment(plain_counts(), n_rows = 2L, base = o)
+        ),
+        communication = list(
+            recorder = "sclet_ai_record_communication_evidence",
+            node = "ev:communication_cci1",
+            build = function() sclet_ai_test_cci_store(sclet_ai_test_cci_object()),
+            record = function(o) sclet:::sclet_ai_record_communication_evidence(o, name = "cci1",
+                method = "CellChat"),
+            change = function(o) sclet_ai_test_cci_store(o,
+                table = sclet_ai_test_cci_table()[1:2, ])
+        )
     )
-    for (name in recorders) {
-        fn <- getFromNamespace(name, "sclet")
-        body_text <- paste(deparse(body(fn)), collapse = " ")
-        expect_true(grepl("sclet_ai_record_evidence_for_run", body_text, fixed = TRUE),
-            info = paste(name, "must route through the re-run-aware recorder"))
+}
+
+store_cnv <- function(sce, burden) {
+    record <- list(status = "completed", n_cells_submitted = ncol(sce),
+        n_cells_retained = ncol(sce), dropped_cells = character(),
+        n_reference_cells = 10L, n_genes = 100L,
+        burden = data.frame(cell = colnames(sce), burden = burden),
+        params = list(hmm = FALSE, cutoff = 0.1))
+    sce <- sclet:::sclet_set_analysis(sce, "malignant_cnv", list(cnv = record))
+    ## RunCNVInference() also writes a `cnv` state record; the evidence source
+    ## is resolved against it, so the fixture must carry it too.
+    sclet:::sclet_set_analysis_state(sce, type = "cnv", id = "cnv",
+        method = "inferCNV per-cell copy-number burden",
+        summary = list(status = "completed", n_cells = ncol(sce)), active = TRUE)
+}
+
+milo_object <- function(n = 60L) {
+    counts <- matrix(1L, 10L, n, dimnames = list(paste0("g", 1:10), paste0("c", seq_len(n))))
+    sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
+    sce$sample <- factor(rep(paste0("m", 1:6), length.out = n))
+    sce$condition <- factor(rep(c("ctrl", "trt"), each = n / 2L))
+    sce
+}
+
+store_milo <- function(sce, n_nhood) {
+    da <- data.frame(Nhood = seq_len(n_nhood), LogFC = seq_len(n_nhood) / 10,
+        PValue = seq_len(n_nhood) / (n_nhood + 1) * 0.4,
+        FDR = seq_len(n_nhood) / (n_nhood + 1) * 0.4)
+    sclet:::sclet_set_analysis_state(sce, type = "milo", id = "milo", method = "miloR",
+        inputs = list(sample_col = "sample", condition_col = "condition", covariates = NULL),
+        artifacts = list(analysis_key = "milo", da_results = da, contrasts = "trt - ctrl"),
+        summary = list(n_nhood_results = n_nhood, n_samples = 6L), active = TRUE)
+}
+
+store_enrichment <- function(counts, n_rows, base = NULL) {
+    sce <- base %||% SingleCellExperiment::SingleCellExperiment(list(counts = counts))
+    table <- data.frame(Cluster = rep(c("cluster_1", "cluster_2"), length.out = n_rows),
+        ID = paste0("T", seq_len(n_rows)), Description = paste0("term", seq_len(n_rows)),
+        p.adjust = seq_len(n_rows) / 100, stringsAsFactors = FALSE)
+    sclet:::sclet_set_analysis_state(sce, type = "enrichment", id = "enr",
+        method = "clusterProfiler::compareCluster",
+        inputs = list(detest_id = "de1"), artifacts = list(result = table),
+        summary = list(n_enriched = n_rows), active = TRUE)
+}
+
+test_that("every recorder refuses a changed re-run with evidence_id_conflict and treats an identical one as a no-op", {
+    ## Behaviour, not source text: each of the eight recorders is actually
+    ## called. A recorder that swallowed the duplicate-id error (the original
+    ## defect) or bypassed sclet_ai_record_evidence_for_run() would not raise
+    ## the classed conflict on the second call, or would not leave the node
+    ## alone on the identical one.
+    cases <- evidence_rerun_cases()
+    expect_length(cases, 8L)
+    for (case_name in names(cases)) {
+        case <- cases[[case_name]]
+        info <- paste("recorder:", case$recorder)
+        object <- case$build()
+        first <- case$record(object)
+        nodes <- sclet:::sclet_ai_evidence_get_all(first)
+        expect_length(nodes, 1L)
+        node_id <- names(nodes)[[1L]]
+        if (!is.null(case$node)) expect_identical(node_id, case$node, info = info)
+
+        ## Identical re-run: no error, same single node, same values.
+        again <- case$record(first)
+        expect_identical(sclet:::sclet_ai_evidence_get_all(again)[[node_id]]$values,
+            nodes[[node_id]]$values, info = info)
+        expect_length(sclet:::sclet_ai_evidence_get_all(again), 1L)
+
+        ## Changed input under the same node name: classed, loud refusal, and
+        ## the ledger still holds the first run's numbers.
+        changed <- case$change(first)
+        err <- tryCatch(case$record(changed), error = function(e) e)
+        expect_s3_class(err, "error")
+        expect_match(conditionMessage(err), "evidence_id_conflict", fixed = TRUE, info = info)
+        expect_identical(
+            sclet:::sclet_ai_evidence_get_all(changed)[[node_id]]$values,
+            nodes[[node_id]]$values, info = info)
     }
 })
 

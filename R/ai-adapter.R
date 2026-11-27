@@ -1,5 +1,13 @@
+# The one question "can this session reach aisdk?". A function of its own so a
+# test can answer it differently: base::requireNamespace() cannot be mocked, and
+# the missing-dependency branch is otherwise unreachable on a machine that has
+# aisdk installed.
+sclet_ai_aisdk_installed <- function() {
+    requireNamespace("aisdk", quietly = TRUE)
+}
+
 sclet_ai_require <- function() {
-    if (!requireNamespace("aisdk", quietly = TRUE)) {
+    if (!sclet_ai_aisdk_installed()) {
         sclet_ai_error(
             "sclet_ai_missing_dependency",
             "The optional package 'aisdk' is required for AI calls. Install it before using sclet AI functions."

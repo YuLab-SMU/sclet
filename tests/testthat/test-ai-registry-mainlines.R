@@ -104,14 +104,11 @@ test_that("the six mainline actions are registered under their own groups", {
         run_in_silico_perturbation = "perturbation"
     )
     all_actions <- AIDefaultExecutionRegistry(sce, include = "all")
-    # 40 through the six mainline actions; the record-only milestone adds six
-    # more (imputation, malignant classifier, two mappings, deconvolution, RegVelo).
-    # 40 through the six mainline actions; the record-only milestone adds six
-    # more (imputation, malignant classifier, two mappings, deconvolution, RegVelo).
-    # 51 through the record-only milestone; the sample-level chain adds three
-    # (run_sample_embedding, run_sample_trajectory, run_sample_trajectory_association).
-    # Counted on the live registry (2026-11-15), not grepped.
-    expect_equal(length(all_actions), 54L)
+    # The registry's size is deliberately not pinned here (it was 54 on
+    # 2026-11-27, counted live, not grepped): an exact count only forces an
+    # edit when an action is added and says nothing about whether the new one
+    # is documented. The guard that matters is "test-ai-skills.R": every
+    # planner-visible action must be named in a skill or in the goal map.
     expect_setequal(names(groups), intersect(names(groups), names(all_actions)))
     other_groups <- setdiff(unique(groups), character())
     for (action in names(groups)) {

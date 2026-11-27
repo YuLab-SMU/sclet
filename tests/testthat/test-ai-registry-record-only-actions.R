@@ -102,10 +102,9 @@ test_that("the record-only actions are registered under their own groups", {
         run_regvelo = "velocity"
     )
     all_actions <- AIDefaultExecutionRegistry(sce, include = "all")
-    # 51 through the record-only milestone; the sample-level chain adds three
-    # (run_sample_embedding, run_sample_trajectory, run_sample_trajectory_association).
-    # Counted on the live registry (2026-11-15), not grepped.
-    expect_equal(length(all_actions), 54L)
+    # The registry's size is deliberately not pinned here (54 on 2026-11-27,
+    # counted live): the guard that matters is in test-ai-skills.R -- every
+    # planner-visible action must be named in a skill or in the goal map.
     for (action in names(expected)) {
         expect_true(action %in% names(all_actions), info = action)
         expect_true(action %in% names(AIDefaultExecutionRegistry(sce,

@@ -249,8 +249,9 @@ plan that asks is conservative; a plan that guesses is not.
 
 ## Actions that are not in your catalog
 
-Nine mainline actions are registered but deliberately absent from
-`available_actions`: `run_geneset_scoring`, `run_supercell`,
+Some mainline actions are registered but deliberately absent from
+`available_actions` (`planner_visible = FALSE`). Nine need an input only the
+user can supply: `run_geneset_scoring`, `run_supercell`,
 `run_phenotype_association`, `run_scenic`, `run_in_silico_perturbation`,
 `map_reference_knn`, `map_reference_symphony`, `run_regvelo` and
 `run_spatial_deconvolution`. Each needs an input only the user can supply -- a
@@ -261,7 +262,82 @@ describe them as unavailable capabilities: name the input the user must provide
 and plan the steps around it, or omit the stage. `run_perturbation_priority`,
 `run_imputation` and `classify_malignant_epithelium` are the exceptions and are
 in your catalog: their external inputs are a colData column name and two
-gene vectors you can carry from the goal.
+gene vectors you can carry from the goal. Four more are hidden because they are
+driver-only rather than input-gated -- `run_diffusion_map`, `run_kegg_scoring`,
+`run_spatial_colocalization` and `run_spatial_niche` -- and are covered in the
+tables of this skill.
+
+## Smaller actions the tables above do not list
+
+Each of these is registered, has a descriptor you can read, and is easy to
+leave out because no goal phrase names it. The group in brackets is the
+`include` value that registers it.
+
+**Read-only inspection** (`read`) -- they answer a question inside a plan and
+change nothing: `inspect_status` (the status summary), `inspect_ledger`
+(`detail` is `"summary"` or `"full"`, optional `target`) and `check_qc` (the
+ledger's quality checks).
+
+**Ambient RNA** (`preprocess`). `run_decontx` runs `celda::decontX` on the
+`assay` (default `counts`) and writes a cleaned `decontXcounts` assay plus
+per-cell `decontX_contamination` scores. The input must be a raw non-negative
+integer count matrix (`counts_assay_not_count` otherwise) and the `decontX`
+package must be installed (`optional_package_missing`). The original counts
+stay, no cell is removed, and the contamination is an estimate, so the
+evidence is `associated`. `name` names the evidence node; `replace_evidence =
+TRUE` refreshes it when a re-run changed the numbers.
+
+**Diffusion map** (`dimred`, driver-only). `run_diffusion_map` computes a
+diffusion map from an existing `reduction` (default: the active one;
+`n_components` defaults to 50) with the `destiny` package, writes it as `DM`
+and makes it the active reduction. It is an alternative view of the same
+manifold, not a replacement for PCA or UMAP; it writes no analysis record and
+no evidence node. Whether to use it instead of UMAP is the user's call.
+
+**Comparing integration routes** (`integration`). `compare_integration_routes`
+needs at least one integration record that stored metrics
+(`no_integration_route_recorded` otherwise), so it follows `run_integration`.
+It registers one evidence node, `ev:integration_comparison` (`name` overrides
+the default), from the batch-mixing, biological-preservation and runtime
+numbers each route recorded on its own embedding. Report a route that mixes
+batches at the cost of biology as a trade-off, never as a winner.
+
+**RNA velocity** (`velocity`). `run_velocity` needs `spliced`, `unspliced` AND
+`counts` assays, a reduction (`use.dimred`, default the active one) and the
+`velociraptor` package. `mode` defaults to `"deterministic"`; `subset.row` and
+`name` are optional. It is the high-cost step of the velocity chain, and its
+direction and `velocity_pseudotime` are model estimates, not measured
+transitions.
+
+**CellRank follow-ups** (`fate`). Both read a completed CellRank record
+(`cellrank_id`, default the first such record).
+`confirm_fate_terminal_states` records the USER's own terminal states:
+`terminal_state_codes` is required, must be codes present in the stored
+terminal-state column (e.g. `"cluster_1"`), and is never chosen by you.
+`summarize_fate_drivers` is read-only and needs a stored lineage-driver table
+(`lineage_driver_table_missing` otherwise); `lineage` is the lineage the user
+named, `top_n` defaults to 10, and gene identity is withheld.
+
+**Spatial** (`spatial`). `check_spatial_readiness`,
+`summarize_spatial_evidence` and `compare_spatial_analyses` are read-only
+reports over the spatial state records already on the object
+(`no_spatial_record` when there are none); `analysis` names one record for the
+first two, and the comparison takes no parameters. They report stored
+estimates side by side and never rank methods. `run_spatial_colocalization`
+and `run_spatial_niche` are driver-only: `features` (genes or numeric colData
+columns such as deconvolution proportions, at least two for colocalization)
+is the user's choice, they need the `SVP` package and `spatialCoords`
+(`spatial_coords_missing`), and the evidence is `associated` -- a spatial
+association, not a measurement, and not a cluster label.
+
+**Multimodal** (`multimodal`). `check_multimodal_readiness` (optional
+`modalities`), `summarize_multimodal_evidence` (optional `name`) and
+`compare_multimodal_evidence` are read-only and need a multimodal record. When
+the object only carries an ADT or ATAC `altExp`, `run_multimodal_registration`
+(`register_adt`, `register_atac`, `name`) comes first; for the readiness and
+comparison actions it may be an earlier step of the same plan. It records only that a modality EXISTS, with its
+feature and cell counts (evidence `observed`); it runs no WNN, totalVI or MOFA,
+and a registered modality is not an analysed one.
 
 ## When the object cannot answer the question
 

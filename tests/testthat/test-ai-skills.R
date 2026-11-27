@@ -233,3 +233,46 @@ test_that("the tool-loop prompt carries the same requirement", {
     # declining is legitimate: the requirement must not read as "always plan it"
     expect_true(grepl("Declining is legitimate", line, fixed = TRUE))
 })
+
+# Reverse completeness: the registry is the truth, the skills and the goal map
+# are what a planner actually learns from. An action that appears in neither is
+# one the planner has never been told how to use (2026-11-27: 17 of 54 were in
+# neither). This replaces two exact-count pins (`54L`), which broke on every
+# new action but never noticed an undocumented one.
+test_that("every planner-visible action is named in a skill or in the goal map", {
+    registry <- AIDefaultExecutionRegistry(scuttle::mockSCE(), include = "all")
+    expect_true(length(registry) > 0L)
+    visible <- names(registry)[vapply(registry, function(descriptor) {
+        !identical(descriptor$planner_visible, FALSE)
+    }, logical(1L))]
+    expect_true(length(visible) > 0L)
+
+    skill_text <- paste(vapply(AISkills(), function(skill) {
+        ReadAISkill(skill)$body
+    }, character(1L)), collapse = "\n")
+    ## Exact name, not a prefix: `run_velocity` must not be satisfied by a
+    ## mention of `run_velocity_x`, and `run_cci` not by `run_cci_v2`.
+    named_in_skill <- function(action) {
+        grepl(paste0("(?<![A-Za-z0-9_])", action, "(?![A-Za-z0-9_])"), skill_text,
+            perl = TRUE)
+    }
+    goal_map_actions <- names(sclet:::sclet_ai_goal_action_map())
+
+    ## Controls: the matcher accepts a real mention and refuses a near-miss, so
+    ## an empty skill text cannot make the guard pass or fail by accident.
+    expect_true(named_in_skill("run_de_test"))
+    expect_false(named_in_skill("run_de_test_that_does_not_exist"))
+
+    covered <- vapply(visible, function(action) {
+        named_in_skill(action) || action %in% goal_map_actions
+    }, logical(1L))
+    missing <- visible[!covered]
+    expect_true(!length(missing), info = paste0(
+        "planner-visible action(s) named in no skill (inst/skills/*/SKILL.md) and ",
+        "absent from the goal map: ", paste(missing, collapse = ", "),
+        ". Add a short entry to the right skill, read from the action's descriptor."))
+
+    ## The goal map must not demand an action the registry does not have: it
+    ## feeds a billed repair round.
+    expect_setequal(setdiff(goal_map_actions, names(registry)), character())
+})

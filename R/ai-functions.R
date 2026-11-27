@@ -425,7 +425,7 @@ scletAI <- function(object, goal, model = NULL, confirm = "ask", ...) {
     # Checked here rather than left to the first provider call, because the
     # failure it prevents is the expensive kind: a plan is composed, sent, and
     # only then refused, and the message names a service the user never chose.
-    if (!requireNamespace("aisdk", quietly = TRUE)) {
+    if (!sclet_ai_aisdk_installed()) {
         sclet_ai_error(
             "sclet_ai_missing_dependency",
             paste(
