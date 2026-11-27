@@ -307,7 +307,7 @@ R1 合计约 1 天。验收：每一条都有用真实 `RunMilo` 结果做的测
 | A1 NEWS 1.2.0 | **完成** | 7c64f9b；`.dev/news-1.2.0-verify.R` 125 项检查全过 |
 | A2 书（sample-level 一节） | **完成**：整本渲染（`_book_full/`，33 页）无报错块，新一节及四个子节锚点都在 | bookdown 286c179 |
 | A3 make check | **完成**：1.2.0（含三个门修复）0 errors / 0 warnings / 0 notes，30 分 35 秒 | `/tmp/make-check2.log` |
-| B-1 离线全覆盖（含 B31） | **完成**：25/54 个 action 为 `run (offline driver)`，全部在干净树 `d1f55cf` 上 ok；不尝试的 7 项和原因在脚本头 | benchmark 5470178、9bd6318 |
+| B-1 离线全覆盖（含 B31） | **完成**（含一个真实环境从空目录建成：celloracle）：25/54 个 action 为 `run (offline driver)`，全部在干净树 `d1f55cf` 上 ok；不尝试的 7 项和原因在脚本头 | benchmark 5470178、9bd6318 |
 | B-2 计费抽样 | **阻塞：需要 `DEEPSEEK_API_KEY` 和 `SCLET_RUN_ONLINE_TESTS=true`（计费确认）** | 见 backlog |
 | B-3 B18 决定 | **完成：只作为技能层要求，不进统计**（可逆） | d1f55cf（backlog） |
 | B-4 B19 参照计划 | **阻塞：需要一次在线调用** | |
@@ -342,9 +342,12 @@ R1 合计约 1 天。验收：每一条都有用真实 `RunMilo` 结果做的测
 ### 9.3 这一轮没做、需要接着做的
 1. **R3.2**：`goal map` 只覆盖 18/54 个 action，18 个 action 不在任何 skill 里；反向完整性检查要先补齐再加。
 2. **R3.3 残余**：8 个 recorder 的源码文本断言和 `test-ai-simple-entry.R:31`。
-3. **`sclet_regvelo_env` 的 `pytorch=2.5.1`** 会被 basilisk 当成 pip 包 `pytorch==2.5.1` 安装，PyPI 上那个名字是占位包，
-   这个环境很可能建不起来。本机没建过，新的 import 验收会如实报出来；发版前要在真实建一次时确认。
-   `scenic` / `celloracle` / `cellphonedb` 三个环境本机也没建过，它们的 import 清单还没有对着真实构建核对。
+3. **环境 pin 的验证（B41，已部分关闭）**：对八个环境的 spec 用 `uv pip install --dry-run` 逐个解析，发现
+   `sclet_regvelo_env`（`pytorch` 是 PyPI 占位项目）和 `sclet_celloracle_env`（`celloracle` 要求 `pandas<=1.5.3`）
+   两个 spec 根本无法解析，都已修。celloracle 在空的 `SCLET_ENV_ROOT` 下**真实建成**（8 分钟，import 验收通过，
+   `sclet_basilisk_run` 里 `import celloracle` = 0.20.0），过程中又暴露三层故障（pip 一次装完所以无法排序、
+   velocyto 缺 `-lmvec`、pip 的 wheel 缓存不认编译参数），都记在 `.dev/python-notes.md`。
+   **regvelo / scenic / cellphonedb 只证明了“能解析”，没有真实构建。**
 4. **`sclet_gpu_available()` / `sclet_gpu_status()`** 仍用 `dir.exists()`；gpu env 的路径因 D3 变了，重建之前它们会报“没有 GPU 环境”。
 5. **NEWS 要写的条目**：`sclet_env_check()`、懒构建/标记/锁、shim 删除（`unlockBinding` NOTE 消失）、gpu env 重建一次
    （旧目录 `sclet_gpu_env-9786b9df1405` 可手动删除）、计算空间默认值变化、sample-level 改名、`RunDoubletFinder(seed = 1L)`、

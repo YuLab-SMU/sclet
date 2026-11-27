@@ -793,10 +793,23 @@ pin：`tests/testthat/test-ai-gate-gaps.R`（断言 gate 名与执行后的对�
 见 AGENTS.md “Optional-package gates must test what runs”。`sclet_decontx_available()`；`decontX` 进 Suggests。
 **连带结论**：开发库升级之后，旧的离线跑分结果不能直接信，要重跑（B-1 已在新引擎上重跑 9 个旧条目）。
 
-### B41 `sclet_regvelo_env` 的 `pytorch=2.5.1` 很可能建不起来 · `claim` · **未验证**
-basilisk 会把 conda 风格的 `pytorch=2.5.1` 当 pip 包 `pytorch==2.5.1` 装，PyPI 上这个名字是占位包。本机没有建过这个环境。
-`scenic` / `celloracle` / `cellphonedb` 的 import 清单也没有对着真实构建核对。
-回访触发：发版前在一台干净机器上真实建一次这四个环境，用 `sclet_env_check()` 验收。**不要改 pin**（AGENTS.md）。
+### B41 两个从没建成过的环境，pin 本身就无法解析 · `claim` · **已修（2026-11-27）；其余环境只验证到“能解析”**
+`sclet_regvelo_env` 钉的 `pytorch=2.5.1` 被 basilisk 改成 `pytorch==2.5.1` 交给 pip，而 PyPI 上的 `pytorch` 是占位项目
+（只有 0.1.2 和 1.0.2）；`sclet_celloracle_env` 钉 `pandas=2.2.2`，但 `celloracle==0.20.0` 要求 `pandas<=1.5.3`。
+两个环境本机都没建过，所以没有人为这些 pin 付过代价。
+- 修：regvelo 改钉 `torch=2.5.1`；celloracle 改 `pandas=1.5.3`，并把 celloracle 挪到 `post_install`
+  （无 build isolation、`--no-cache-dir`、Linux 上加 `LDFLAGS=-Wl,--no-as-needed -lmvec -lm`），原因与三层故障见
+  `.dev/python-notes.md`“Check that a spec resolves…”。
+- **验证的程度（不要说得比它多）**：
+  - 八个环境的 spec 都用 `uv pip install --dry-run` 解析过；除上面两个，其余六个本来就能解析。
+  - **celloracle 从空目录真实建成**（`sclet_env_path(create = TRUE)`，8 分钟）：import 验收通过、写了标记，
+    并在 `sclet_basilisk_run` 的 worker 里 `import celloracle` 得到 0.20.0。这也是 B-1 里“全新 `SCLET_ENV_ROOT` 真实环境”那一项。
+  - **regvelo 只证明了能解析，没有真实构建**（torch 2.5.1 默认带 CUDA 依赖，约 3 GB）；`scenic`、`cellphonedb` 同样只到“能解析”。
+    它们的 import 清单仍是对着 spec 推出来的，没有对着真实构建核对。
+- pin：`tests/testthat/test-env-pins-installable.R`（不含 conda-only 名字；regvelo 要的是 `torch==2.5.1`）、
+  `test-env-post-install.R`（pip 的参数、LDFLAGS 带空格不被拆开、失败带出 pip 输出、post-install 在 base 之后、
+  fingerprint 含 post_install 且其余环境不变）。
+- 回访触发：发版前在干净机器上真实建 regvelo / scenic / cellphonedb 各一次，用 `sclet_env_check()` 验收。
 
 ### B42 `RunSampleTrajectoryAssociation` 对带名字的 `covariates` 过严 · `noise`
 某些样本的 pseudotime 是 NA 时，一个覆盖全部 embedding 样本的命名向量/data.frame 会被拒（“one value per sample (21)”）；

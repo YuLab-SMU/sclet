@@ -86,6 +86,42 @@ Hardlink warnings under `/tmp` are harmless. `uv` needs no proxy override; if a
 download times out, apply the machine's global proxy rule
 (`127.0.0.1:7897`) rather than concluding the package is unavailable.
 
+## Check that a spec resolves before anyone builds it (2026-11-27)
+
+Two environments had never been built on the dev machine, and both specs were
+unsatisfiable: `pytorch=2.5.1` (basilisk rewrites a single `=` to `==` and hands
+the result to pip, and PyPI's `pytorch` is a placeholder) and `pandas=2.2.2` next
+to `celloracle==0.20.0` (`pandas<=1.5.3`). A pin nobody builds has not been paid
+for, so it has not been tested either. The check costs seconds:
+
+```bash
+uv venv --python 3.10 /tmp/x
+uv pip install --dry-run --python /tmp/x/bin/python <every pin, == form>
+```
+
+`dry-run` proves the set resolves, not that the package imports; the acceptance
+test is still an `import` (`sclet_env_check()`).
+
+Things that only a real build showed, in the order they appeared:
+
+1. This basilisk passes `packages` AND `pip` to ONE `pip install` call, so a
+   requirement cannot be ordered after its own build dependencies. Anything that
+   needs numpy at build time (celloracle -> velocyto) goes in `post_install` in
+   `sclet_env_registry()`, which runs after the base environment exists, with
+   `--no-build-isolation`. `post_install` is part of the spec fingerprint;
+   `post_install_env` is not.
+2. velocyto is compiled with `-ffast-math`, so gcc calls glibc's vectorised
+   `log10` and setuptools links no `-lm`: `undefined symbol: _ZGVdN4v_log10`.
+   `LDFLAGS="-Wl,--no-as-needed -lmvec -lm"` fixes it (Linux only; libmvec is
+   glibc). `-lm` alone does not: the linker script marks libmvec AS_NEEDED.
+3. **pip's wheel cache does not key on compiler flags.** The first (broken) build
+   cached a velocyto wheel and the second build reused it, so the fix looked like
+   it did not work. The post-install step passes `--no-cache-dir`.
+4. A throwaway `uv` venv can pass where basilisk's pyenv-based venv fails: uv's
+   Python already has libm loaded, pyenv's does not. Confirm with the real
+   build (`SCLET_ENV_ROOT=<tmp> sclet_env_path(<env>, create = TRUE)`), not only
+   with uv.
+
 ## Version bumps do not require a rebuild
 
 **Historical (2026-10-21); superseded** — sclet's paths are now keyed on the env

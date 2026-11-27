@@ -149,6 +149,14 @@ Behaviour changes that can alter an existing script are marked **Migration**.
 - `sclet_cell2location_env` could not be imported (an unsatisfiable `scvi-tools`
   pin, then missing `lamindb` and `tiledbsoma`, then `pyro` 1.9.2). It now pins a
   set that imports.
+- `sclet_regvelo_env` and `sclet_celloracle_env` could not be built at all. The
+  first pinned `pytorch=2.5.1`, which pip reads as the PyPI placeholder project
+  `pytorch` (versions 0.1.2 and 1.0.2 only); it now pins `torch`. The second
+  pinned `pandas=2.2.2` although `celloracle` 0.20.0 requires `pandas<=1.5.3`, and
+  its `velocyto` dependency needs a build step pip's isolated environment cannot
+  run. `celloracle` is now installed in a second step, without build isolation
+  and, on Linux, linked against `libmvec`. Built from an empty directory,
+  `import celloracle` works. Both environments change directory name.
 - `sclet_copilot()` never sent the user's question to the model.
 - `get_malignancy()` and `has_malignancy()` read the state records, so they find
   the result of both `ClassifyMalignantEpithelium()` and `CallMalignantCells()`,

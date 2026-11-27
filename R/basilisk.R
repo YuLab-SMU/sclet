@@ -115,7 +115,15 @@ sclet_regvelo_env <- basilisk::BasiliskEnvironment(
         "pandas=2.2.2",
         "scvelo=0.3.2",
         "scvi-tools=1.1.6",
-        "pytorch=2.5.1"
+        # The PyPI distribution is `torch`. basilisk's venv backend rewrites a
+        # single `=` to `==` and hands the result to pip, so the former
+        # "pytorch=2.5.1" (a conda channel name) became `pytorch==2.5.1`, and the
+        # PyPI project called `pytorch` is a placeholder with only 0.1.2 and 1.0.2:
+        # the spec was unsatisfiable and this environment could never be built
+        # (2026-11-27, `uv pip install --dry-run`: "no version of pytorch==2.5.1";
+        # with `torch==2.5.1` the whole set resolves). It was never built on the
+        # dev machine, so nobody had paid for the failure yet.
+        "torch=2.5.1"
     ),
     pip = c(
         "regvelo==0.4.2"
@@ -173,8 +181,24 @@ sclet_celloracle_env <- basilisk::BasiliskEnvironment(
         "scanpy=1.10.1",
         "anndata=0.10.7",
         "numpy=1.26.4",
-        "pandas=2.2.2",
-        "celloracle=0.20.0"
+        # celloracle 0.20.0 declares `pandas>=1.0.3,<=1.5.3`, so the former
+        # pandas=2.2.2 made this spec unsatisfiable (2026-11-27,
+        # `uv pip install --dry-run`: "celloracle>=0.20.0 depends on
+        # pandas<=1.5.3"); nobody had built the environment, so nobody had paid
+        # for it. pandas 1.5.3 satisfies scanpy 1.10.1 and anndata 0.10.7 and
+        # imports under numpy 1.26.4 (measured: `import celloracle` succeeds).
+        "pandas=1.5.3",
+        # celloracle pulls `velocyto`, an sdist whose setup.py imports numpy
+        # without declaring it, so it cannot build in pip's isolated build
+        # environment, and basilisk hands `packages` and `pip` to ONE `pip
+        # install` call, so it cannot be ordered after numpy either. celloracle
+        # is therefore installed by `sclet_env_build()` in a second step with
+        # build isolation off (`post_install` in `sclet_env_registry()`), which
+        # makes the build tools part of this spec: they must already be in the
+        # venv by then.
+        "setuptools=69.5.1",
+        "wheel=0.48.0",
+        "cython=3.3.2"
     )
 )
 
@@ -230,7 +254,22 @@ sclet_env_registry <- function() {
         ),
         sclet_celloracle_env = list(
             env = sclet_celloracle_env,
-            modules = c("celloracle", "scanpy")
+            modules = c("celloracle", "scanpy"),
+            # Installed after the base environment exists, with
+            # `--no-build-isolation` (see the comment on the env itself). Part of
+            # the spec fingerprint, so changing it moves the path.
+            post_install = c("celloracle==0.20.0"),
+            # velocyto's extension is compiled with -ffast-math, so gcc emits
+            # glibc's vectorised `log10` (libmvec) but setuptools links no
+            # `-lm`: `import velocyto` fails with `undefined symbol:
+            # _ZGVdN4v_log10`. libmvec is a glibc library, so Linux only. The
+            # linker script marks it AS_NEEDED, hence the explicit flags. A build
+            # detail, deliberately NOT part of the spec fingerprint.
+            post_install_env = if (identical(Sys.info()[["sysname"]], "Linux")) {
+                c(LDFLAGS = "-Wl,--no-as-needed -lmvec -lm")
+            } else {
+                character()
+            }
         ),
         sclet_cellphonedb_env = list(
             env = sclet_cellphonedb_env,
@@ -301,8 +340,13 @@ sclet_env_modules <- function(name) {
 # `paths` is part of the fingerprint on purpose: it carries `extra_packages`
 # such as the `pyarrow`/`rmarkdown` bindings, and a change there does mean the
 # environment has to be rebuilt.
-sclet_env_spec_fingerprint <- function(env) {
+sclet_env_spec_fingerprint <- function(env, post_install = character()) {
+    # `post_install` joins the key only when there is one, so the other seven
+    # environments keep the paths they already have on disk.
     key <- c(env@envname, env@packages, env@paths)
+    if (length(post_install)) {
+        key <- c(key, "post_install", post_install)
+    }
     paste0(env@envname, "-", substr(
         digest::digest(paste(key, collapse = "\u0001"), algo = "md5"),
         1L, 12L
@@ -508,6 +552,40 @@ sclet_env_marker_path <- function(path) {
 
 # The single seam that actually builds an environment. Tests mock this (and
 # `sclet_env_import_check()`) so lazy-build logic is exercised without pip.
+# Install requirements into an existing environment with build isolation off,
+# for sdists that import a build dependency without declaring it. Runs in the
+# same cleaned process environment as every other direct call into an env's
+# interpreter, and stops with the tail of pip's output if it fails.
+#
+# `--no-cache-dir` matters: pip caches the wheel it builds from an sdist and the
+# cache key does not include compiler flags, so a velocyto wheel built once
+# WITHOUT `-lmvec` was silently reused on the next build and the fix appeared not
+# to work (2026-11-27). This step exists to get a fresh build with the flags it
+# was given.
+sclet_env_pip_install <- function(path, requirements, env = character()) {
+    python <- sclet_env_python(path)
+    # system2() pastes `env` into the shell command line unquoted, so a value with
+    # spaces has to be quoted here.
+    extra <- if (length(env)) paste0(names(env), "=", shQuote(unname(env))) else character()
+    out <- suppressWarnings(system2(
+        python,
+        c("-m", "pip", "install", "--no-user", "--no-build-isolation",
+            "--no-cache-dir", shQuote(requirements)),
+        stdout = TRUE, stderr = TRUE,
+        env = c(sclet_env_clean_vars(), extra)
+    ))
+    status <- attr(out, "status")
+    if (!is.null(status) && status != 0L) {
+        stop(
+            "pip install ", paste(requirements, collapse = " "),
+            " failed (exit ", status, "):\n",
+            paste(utils::tail(out, 25L), collapse = "\n"),
+            call. = FALSE
+        )
+    }
+    invisible(path)
+}
+
 sclet_env_build <- function(envname, path) {
     env <- .env(envname)
     dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
@@ -516,6 +594,10 @@ sclet_env_build <- function(envname, path) {
         packages = env@packages,
         paths = env@paths
     )
+    entry <- sclet_env_entry(envname)
+    if (length(entry$post_install)) {
+        sclet_env_pip_install(path, entry$post_install, entry$post_install_env)
+    }
     invisible(path)
 }
 
@@ -767,7 +849,9 @@ sclet_env_locked_run <- function(lock, envname, path) {
 #' }
 sclet_env_path <- function(envname, create = FALSE) {
     env <- .env(envname)
-    path <- file.path(sclet_env_base(), sclet_env_spec_fingerprint(env))
+    path <- file.path(sclet_env_base(), sclet_env_spec_fingerprint(
+        env, sclet_env_entry(envname)$post_install
+    ))
     if (isTRUE(create)) {
         sclet_env_ensure(envname)
     }
