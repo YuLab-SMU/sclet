@@ -12,8 +12,8 @@ Both write into the same state layer as every other mainline, so both can be ins
 # - Augur is NOT on CRAN/Bioconductor (installed from GitHub:
 #   remotes::install_github("neurorestore/Augur")), so every Augur chunk is
 #   conditional on requireNamespace("Augur"). It IS installed on the machine
-#   that renders this book locally, where these chunks run; the default
-#   GitHub Actions build does not have it and skips them.
+#   that renders this book locally, where these chunks run; a machine without
+#   it skips them.
 # - RunRareCellDetection(method = "density") needs only BiocNeighbors plus a
 #   reduction, and runs in every build on the PBMC object.
 # - `RunAIPlanAnalysis()` chunks stay unevaluated everywhere: they call a

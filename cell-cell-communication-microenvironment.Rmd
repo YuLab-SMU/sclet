@@ -5,7 +5,7 @@ This mainline moves from isolated cell states to tissue-level interaction logic.
 `sclet` treats communication analysis as a standardized downstream layer rather than a backend-specific side quest. This chapter shows how `RunCCI()` and related adapters fit into the broader state-aware workflow.
 
 ```{r cci-setup, include=FALSE}
-# NOTE: CellChat chunks now run in CI (CellChat already in bookdown.yaml deps).
+# NOTE: CellChat chunks run in every render (CellChat is installed where the book is built).
 # CellPhoneDB and NicheNet chunks use eval=FALSE because:
 # - CellPhoneDB needs Python basilisk environment
 # - NicheNet needs pre-downloaded prior model databases
@@ -108,8 +108,8 @@ head(nichenet_df)
 
 ## Visualization {#communication-visualization}
 
-# An explicit id: the auto-generated `visualization` collides with the
-# [Enhanced Visualization](#visualization) chapter.
+<!-- Explicit id above: the auto-generated `visualization` id collides with the
+     Enhanced Visualization chapter. -->
 
 Instead of relying heavily on third-party specific visualization functions, `sclet` provides native `ggplot2` and `circlize` based visualization functions that directly consume the standardized CCI data layer. This decouples your analysis from specific backend plotting idiosyncrasies.
 

@@ -2,7 +2,7 @@
 
 The [external-agent path](#ai-driver) has the package acting as an engine and you as the planner. This chapter covers the other arrangement: the package also writes the plan, by asking a language model what to do.
 
-That convenience is real, and so is its price. `sclet` needs `aisdk`, a configured provider, and a network call for every plan. The chunks here are therefore gated on `SCLET_BOOKDOWN_EVAL_AI` rather than on the package alone: on a machine with a provider configured they execute and the outputs below are real, and on a machine without one — a CI runner, most of them — they are skipped. Rendered prose that depends on a model's mood is not a regression test, and a build that quietly spends credits is not a build.
+That convenience is real, and so is its price. `sclet` needs `aisdk`, a configured provider, and a network call for every plan. The chunks here are therefore gated on `SCLET_BOOKDOWN_EVAL_AI` rather than on the package alone: on a machine with a provider configured they execute and the outputs below are real, and on a machine without one they are skipped. Rendered prose that depends on a model's mood is not a regression test, and a build that quietly spends credits is not a build.
 
 ## Requirements
 

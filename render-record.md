@@ -1,13 +1,14 @@
 # Book render record
 
-- Rendered: 2026-10-27 23:29:03 CST
-- sclet version: 1.1.0
-- sclet library: /home/wang
-- sclet commit: 42af515
-- R: R version 4.6.1 (2026-06-24)
+- Rendered: 2026-11-27 16:17:00 CST
+- sclet version: 1.2.0
+- sclet library: /home/wang/Rlib
+- sclet commit (the package checkout the book was rendered against): 0406cda
+- book commit: 286c179 (working tree has uncommitted changes)
+- R: R version 4.6.2 (2026-10-29)
 - Platform: x86_64-pc-linux-gnu
-- SCLET_BOOKDOWN_EVAL: true
-- SCLET_BOOKDOWN_EVAL_AI: 1
+- SCLET_BOOKDOWN_EVAL: (unset, defaults to true)
+- SCLET_BOOKDOWN_EVAL_AI: (unset, AI chunks skipped)
 - aisdk available: TRUE
 
 Counts are per chapter, over three groups:
@@ -29,8 +30,8 @@ numbers drop means something stopped running.
 | ai-driver.Rmd | 13 | 0 | 13 | 0 (-) | 0 |
 | ai-evidence-governance.Rmd | 3 | 0 | 3 | 0 (-) | 0 |
 | ai-foundations.Rmd | 3 | 0 | 2 | 0 (-) | 1 |
-| ai-in-package.Rmd | 8 | 6 | 2 | 5 (ran) | 0 |
-| ai-quickstart.Rmd | 9 | 5 | 2 | 5 (ran) | 2 |
+| ai-in-package.Rmd | 8 | 3 | 5 | 5 (skipped) | 0 |
+| ai-quickstart.Rmd | 9 | 0 | 7 | 5 (skipped) | 2 |
 | B-references.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
 | cell-cell-communication-microenvironment.Rmd | 19 | 17 | 0 | 0 (-) | 2 |
 | cell-fate-dynamics.Rmd | 26 | 9 | 14 | 0 (-) | 3 |
@@ -41,7 +42,7 @@ numbers drop means something stopped running.
 | index.Rmd | 2 | 2 | 0 | 0 (-) | 0 |
 | integration-batch-correction.Rmd | 13 | 4 | 6 | 0 (-) | 3 |
 | interactive.Rmd | 3 | 1 | 0 | 0 (-) | 2 |
-| milo.Rmd | 4 | 4 | 0 | 0 (-) | 0 |
+| milo.Rmd | 10 | 10 | 0 | 0 (-) | 0 |
 | multimodal-expansion.Rmd | 16 | 2 | 13 | 0 (-) | 1 |
 | part-01-foundations.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
 | part-02-core-workflow.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
@@ -52,9 +53,9 @@ numbers drop means something stopped running.
 | program-regulon-mechanism.Rmd | 15 | 11 | 0 | 0 (-) | 4 |
 | spatial-context-niche.Rmd | 7 | 3 | 0 | 0 (-) | 4 |
 | state-aware.Rmd | 3 | 2 | 1 | 0 (-) | 0 |
-| state-priority-perturbation-sensitivity.Rmd | 13 | 6 | 7 | 1 (ran) | 0 |
+| state-priority-perturbation-sensitivity.Rmd | 13 | 5 | 8 | 1 (skipped) | 0 |
 | svp.Rmd | 16 | 0 | 16 | 0 (-) | 0 |
 | visualization.Rmd | 24 | 22 | 0 | 0 (-) | 2 |
 
-**Totals**: 235 chunks, 121 executed, 85 conditional, 29 off; of the 11 AI-gated chunks, 11 ran.
+**Totals**: 241 chunks, 118 executed, 94 conditional, 29 off; of the 11 AI-gated chunks, 0 ran.
 

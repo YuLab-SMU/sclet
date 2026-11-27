@@ -82,23 +82,30 @@ scan_file <- function(path) {
     )
 }
 
-sclet_commit <- function(dir) {
-    out <- tryCatch(
-        suppressWarnings(system2(
-            "git", c("-C", dir, "rev-parse", "--short", "HEAD"),
-            stdout = TRUE, stderr = FALSE
-        )),
+# Which commit of a git checkout, and whether its tree differs from that commit.
+# `dir` must be the checkout you mean: the book (`docs` branch) and the package
+# (`devel` branch) are different repositories, and a record that names the wrong
+# one reads as provenance while proving nothing (it named the book's own commit
+# as "sclet commit" until 2026-11-27).
+git_commit <- function(dir) {
+    run <- function(args) tryCatch(
+        suppressWarnings(system2("git", c("-C", dir, args), stdout = TRUE, stderr = FALSE)),
         error = function(e) character()
     )
-    if (length(out) == 1L && nzchar(out)) out else NA_character_
+    out <- run(c("rev-parse", "--short", "HEAD"))
+    if (!(length(out) == 1L && nzchar(out))) return(NA_character_)
+    dirty <- length(run(c("status", "--porcelain", "--untracked-files=no"))) > 0L
+    if (dirty) paste0(out, " (working tree has uncommitted changes)") else out
 }
+
+sclet_commit <- function(book_dir) git_commit(file.path(book_dir, ".."))
 
 sclet_version <- tryCatch(
     as.character(utils::packageVersion("sclet")),
     error = function(e) NA_character_
 )
 installed_from <- tryCatch(
-    dirname(dirname(system.file(package = "sclet"))),
+    dirname(system.file(package = "sclet")),
     error = function(e) NA_character_
 )
 
@@ -121,7 +128,9 @@ lines <- c(
     sprintf("- Rendered: %s", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")),
     sprintf("- sclet version: %s", sclet_version),
     sprintf("- sclet library: %s", installed_from),
-    sprintf("- sclet commit: %s", sclet_commit(book_dir)),
+    sprintf("- sclet commit (the package checkout the book was rendered against): %s",
+        sclet_commit(book_dir)),
+    sprintf("- book commit: %s", git_commit(book_dir)),
     sprintf("- R: %s", R.version.string),
     sprintf("- Platform: %s", R.version$platform),
     # Whether the AI chunks actually ran on this render. Without this line a

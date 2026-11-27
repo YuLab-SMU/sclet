@@ -4,7 +4,7 @@ Ever found yourself lost in parameter hell? You spend a week tweaking PCA dimens
 
 `sclet` solves this pain point beautifully with two features: **Automated Pipelines** and **Provenance Logs**.
 
-In the bookdown workflow, the examples below are executed against a packaged PBMC object rather than a user-specific raw directory. This keeps the chapter reproducible while still showing the intended day-to-day workflow.
+When the book is rendered, the examples below are executed against a packaged PBMC object rather than a user-specific raw directory. This keeps the chapter reproducible while still showing the intended day-to-day workflow.
 
 ```{r pipeline-setup, include=FALSE, eval=TRUE}
 pipeline_ready <- eval_chunks

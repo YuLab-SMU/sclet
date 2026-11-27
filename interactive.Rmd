@@ -4,7 +4,7 @@ Not every question is easiest to answer from a static figure or a scripted summa
 
 ```{r interactive-setup, include=FALSE}
 # NOTE: Chunks use eval=FALSE because iSEE-based RunExplorer launches a Shiny app.
-# The function is interactive by nature and cannot run in a headless CI environment.
+# The function is interactive by nature and cannot run in a headless render.
 ```
 
 `sclet` integrates `iSEE` to provide a Shiny-based interactive explorer for your `SingleCellExperiment` objects.

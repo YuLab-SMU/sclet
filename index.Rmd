@@ -32,7 +32,7 @@ eval_chunks <- tolower(Sys.getenv("SCLET_BOOKDOWN_EVAL", "true")) %in% c("true",
 
 # The AI chapters call a language model. That is a deliberate, billed, and
 # non-deterministic action, so it is off unless explicitly requested: a build
-# machine with no provider configured must not fail, and a CI job must not
+# machine with no provider configured must not fail, and a routine render must not
 # spend credits rendering prose that only changes when the model's mood does.
 # Set SCLET_BOOKDOWN_EVAL_AI=1 on a machine with a provider configured
 # (`aisdk::get_model()` resolves) to execute those chunks too.
@@ -153,7 +153,7 @@ You do not need to read every chapter linearly. A few good entry routes are:
 
 This book uses two kinds of examples.
 
-First, many chapters contain **directly runnable examples** based on bundled datasets or dependencies that are available in the GitHub Actions build environment. Whenever practical, these examples are executed during book rendering so that the documentation also serves as a lightweight regression test for the package.
+First, many chapters contain **directly runnable examples** based on bundled datasets or dependencies that are available where the book is rendered. The book is rendered on a maintainer's workstation rather than by continuous integration, because the full render needs the Python environments and several GB of cached data. Whenever practical, these examples are executed during book rendering so that the documentation also serves as a regression test for the package.
 
 Second, some chapters contain **demonstration-only examples** that are shown but not executed during book rendering. This is intentional rather than accidental. In practice, these cases usually fall into one of four categories: they require external reference files or databases, interactive sessions, AI-specific configuration, or heavier Python-backed workflows that are still less stable than the R / Bioconductor-native parts of the book.
 

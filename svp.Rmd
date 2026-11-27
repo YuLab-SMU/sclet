@@ -4,7 +4,7 @@ Not every downstream analysis begins with cluster markers or differential expres
 
 The `SVP` ecosystem is designed for this use case. This chapter shows how gene set activity can be quantified and explored in both single-cell and spatial settings, using `SingleCellExperiment`-compatible workflows.
 
-Because the required packages and example datasets are lightweight enough for CI, most chunks in this chapter are executed in the GitHub Actions bookdown workflow when the dependencies are available.
+Because the required packages and example datasets are lightweight, most chunks in this chapter are executed whenever the book is rendered and the dependencies are available.
 
 ```{r svp-setup, include=FALSE, eval=TRUE}
 svp_ready <- eval_chunks &&

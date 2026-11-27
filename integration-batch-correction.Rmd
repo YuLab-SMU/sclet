@@ -67,7 +67,7 @@ get_integration(rm_batch_pbmc)
 
 Alternatively, you can use `Harmony` or `scVI` (Deep Learning via `basilisk`), which operate on the latent space and return a corrected reduction rather than an expression layer:
 
-The Harmony example is executed during book rendering, which means it also serves as a regression test in CI. The `scVI` call is now cached through `bookdown/data/rm_scvi_pbmc.rds`, so the book no longer provisions the Python-backed `basilisk` environment during render.
+The Harmony example is executed during book rendering, which means it also serves as a regression test each time the book is rendered. The `scVI` call is now cached through `bookdown/data/rm_scvi_pbmc.rds`, so the book no longer provisions the Python-backed `basilisk` environment during render.
 
 ```{r run-harmony-scvi, eval=FALSE}
 # Integration using Harmony
@@ -127,15 +127,9 @@ get_analysis_context(rm_batch_pbmc)$active
 
 ## Visualization {#integration-visualization}
 
-<div class="note">
-
-An explicit id: the auto-generated `visualization` collides with the
-[Enhanced Visualization](#visualization) chapter, and pandoc then warns
-"Duplicate identifier" and the in-book links from other chapters land on the
-wrong page. The heading below therefore carries `{#integration-visualization}`
-rather than letting pandoc slug it.
-
-</div>
+<!-- Explicit id above: the auto-generated `visualization` id collides with the
+     Enhanced Visualization chapter, and pandoc then warns "Duplicate identifier"
+     and in-book links from other chapters land on the wrong page. -->
 
 
 ```{r batch-umap, fig.width=13.5, fig.height=12}

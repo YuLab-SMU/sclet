@@ -10,7 +10,7 @@ Finding marker genes is the bread and butter of single-cell analysis. But single
 
 Reviewers at high-impact journals (like *Nature Methods*) are increasingly demanding **Pseudobulk** analysis to control for false discovery rates. `sclet` makes both standard DE and Pseudobulk DE incredibly straightforward.
 
-In this chapter, the standard single-cell DE examples are executed during book rendering so they also serve as lightweight regression checks. The pseudobulk section now includes a small CI-friendly smoke test built from synthetic donor groupings, while the surrounding discussion still reflects the fact that real pseudobulk designs should be driven by actual biological replicates.
+In this chapter, the standard single-cell DE examples are executed during book rendering so they also serve as lightweight regression checks. The pseudobulk section now includes a small smoke test built from synthetic donor groupings, while the surrounding discussion still reflects the fact that real pseudobulk designs should be driven by actual biological replicates.
 
 ## Standard Single-Cell DE
 
@@ -110,7 +110,7 @@ Once you have identified robust marker genes (using either standard DE or Pseudo
 
 `sclet` provides `RunEnrichment()` to seamlessly perform functional enrichment analysis (GO/KEGG). This function wraps the powerful `clusterProfiler` package and registers its results into the `analysis-state` contract, making it incredibly easy for downstream visualization tools to consume.
 
-The GO example is executed during book rendering so that the book also tests this part of the workflow in CI. The KEGG example remains demonstration-only, because it is more sensitive to identifier preparation and organism-specific setup.
+The GO example is executed during book rendering so that the book also tests this part of the workflow every time it is rendered. The KEGG example remains demonstration-only, because it is more sensitive to identifier preparation and organism-specific setup.
 
 ## GO Enrichment
 
@@ -141,7 +141,7 @@ EnrichmentPlot(sce, showCategory=5)
 
 ## KEGG Enrichment
 
-For KEGG pathway enrichment, it is highly recommended to convert gene symbols to Entrez IDs first, or provide a column with Entrez IDs if available. This example is intentionally left as a template rather than executed in CI, because KEGG runs are more sensitive to identifier hygiene and organism-specific setup than the GO workflow above.
+For KEGG pathway enrichment, it is highly recommended to convert gene symbols to Entrez IDs first, or provide a column with Entrez IDs if available. This example is intentionally left as a template rather than executed during the render, because KEGG runs are more sensitive to identifier hygiene and organism-specific setup than the GO workflow above.
 
 ```{r kegg_enrich, eval=FALSE}
 # Example if markers had ENTREZID
