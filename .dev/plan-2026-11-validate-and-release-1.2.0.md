@@ -312,7 +312,7 @@ R1 合计约 1 天。验收：每一条都有用真实 `RunMilo` 结果做的测
 | B-3 B18 决定 | **完成：只作为技能层要求，不进统计**（可逆） | d1f55cf（backlog） |
 | B-4 B19 参照计划 | **完成**（在线 9 份计划 + 离线执行；n 小，见报告的局限）。发现并修了两个“验证通过却在错误数据上跑完”的形状 | `notes/b4-agent-vs-reference.md`；包 `0b5c944`；基准仓库 `results/b4_plans/` |
 | B-5 B20/B21 | **完成**（在线 18 次规划）：B21 成立（第二批 6/6 有理由，0 次沉默）；采纳率两批 5/6 与 2/6，不作验收数；修了仪器的 400 字符截断 | 基准 `4302ee0`；包 `de2d0b6`（backlog） |
-| C1 1.2.0 | `DESCRIPTION` 已改为 1.2.0 并安装到 `~/Rlib`；**不打 tag、不推送**（发布动作，留给维护者）。书只在本地构建和发布：`make gitbook` → `make publish`（提交到 `docs/`，不推送）→ 手动 `git -C docs push origin gh-pages`；`bookdown.yaml` 工作流已删除 | |
+| C1 1.2.0 | **完成（2026-11-27，维护者的条件“在线结果进来之后再打 tag 并推送一次”已满足）**：tag `v1.2.0` = `78f18c4`，与通过 `make check`（0/0/0）的 `777e53e` 相比包文件零差异；已推送 `devel`、`v1.2.0`、基准仓库 `master`（`859f245`）、书源码 `docs`（`87d89a2`）、站点 `gh-pages`（`1be34be`）。远端 ref 逐一核对与本地一致 | tag `v1.2.0` |
 | C2 方向 | D4 已定：冻结功能、对外发表 | |
 
 ## 9. 实施中的发现与偏离（2026-11-27）
@@ -389,3 +389,20 @@ CI 渲染太久，而且 CI 上没有 Python 环境和缓存数据，只能构�
 - 一个模型响应的 schema 错误会直接抛出 `scletAI()`（B45）。
 四个修复各有一条用真实运行钉住的测试，其中三条做了负对照（关掉修复后测试失败）。
 **没有做的**：`scletAI()` 多轮衔接的抽样；`scletai_smoke.R` 把验证错误写进记录；B43/B44（见 backlog，决定不做）。
+
+## 12. 发布与收尾（2026-11-27）
+
+- 推送前核对：四个仓库对远端都是 `behind 0`，没有分叉。
+- 推送时发现并补上两处遗漏（都是“我推上去的东西引用了远端没有的文件”）：
+  `results/scletai_smoke.jsonl` 的 14 条记录当时只在本地（覆盖表已指向它）；`m13c_data_support_adoption.R` 要 `source`
+  的 `R/fixtures_covid_pbmc.R` 和 `R/extract-covid-sample.py` 从未提交过，克隆下来跑不了 B20/B21。只提交了这三个，
+  别的未跟踪文件（`classify-reliability*.R`、`results/m12a-batch-5947e4b.jsonl`）和三个已修改但不是我改的 `realdata_kang_*`
+  文件都没动。
+- **没有做、需要如实说明的**：
+  - `regvelo` / `scenic` / `cellphonedb` 三个环境只证明了“能解析”，没有真实构建（backlog B41）；
+  - `scletAI()` 多轮衔接的在线抽样没做；
+  - B43（结果型成功判据）、B44（停止条件极性，修后仍 1/6）决定不做；
+  - `update-data-*.yaml` 四个工作流没有删；
+  - `test-ai-planned-state-records.R` 仍靠读函数源码断言；
+  - `data-ingress-interoperability.Rmd` 里三个一级标题是否有意，没有动。
+- 这个文件的这次修改在 tag 之后，所以 `devel` 比 `v1.2.0` 多这一个文档提交；tag 指向的树没有变。
