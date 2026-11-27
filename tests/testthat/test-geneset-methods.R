@@ -3,6 +3,12 @@
 # the other 40 cells express them at background level, so a working scorer must
 # rank the planted cells above the rest.
 
+# skip_if_not_installed("GSVA") LOADS GSVA, and GSVA's .onLoad sets
+# options(Matrix.warnDeprecatedCoerce = 2) for the whole session -- which turned a
+# later, unrelated test (destiny's diffusion map in test-trajectory-workflow.R)
+# into an error under R CMD check. Restore the option when this file ends.
+withr::local_options(Matrix.warnDeprecatedCoerce = getOption("Matrix.warnDeprecatedCoerce"))
+
 geneset_planted_sce <- function() {
     set.seed(42)
     n_genes <- 200
@@ -27,6 +33,20 @@ expect_planted_scores_higher <- function(score, cells, planted) {
     expect_true(all(is.finite(score)))
     expect_gt(min(score[in_program]), max(score[!in_program]))
 }
+
+test_that("loading GSVA through sclet leaves the session's Matrix option alone", {
+    # GSVA's .onLoad sets options(Matrix.warnDeprecatedCoerce = 2), after which
+    # every deprecated Matrix coercion is an error for the whole session --
+    # destiny's diffusion map hits one. This can only be observed when sclet is
+    # the one that loads GSVA.
+    # Not skip_if_not_installed(): that call itself loads GSVA.
+    skip_if(!nzchar(system.file(package = "GSVA")), "GSVA not installed")
+    skip_if(isNamespaceLoaded("GSVA"), "GSVA already loaded in this session")
+    withr::local_options(Matrix.warnDeprecatedCoerce = NULL)
+    expect_true(sclet:::sclet_load_gsva())
+    expect_true(isNamespaceLoaded("GSVA"))
+    expect_null(getOption("Matrix.warnDeprecatedCoerce"))
+})
 
 test_that("RunGeneSetScoring(method = 'AUCell') writes scores and a record that rank planted cells first", {
     skip_if_not_installed("AUCell")

@@ -51,11 +51,16 @@ Behaviour changes that can alter an existing script are marked **Migration**.
   shape from both backends: the summed assay is named after `assay.type`
   (`counts`, previously `sums` with scrapper), the cell count column is `ncells`
   (previously `counts`), and the `factor.*` and `sizeFactor` columns are gone.
+- **GSVA scoring broke later analyses in the same session.** GSVA's `.onLoad` sets
+  `options(Matrix.warnDeprecatedCoerce = 2)`, which turns every deprecated Matrix
+  coercion into an error for the rest of the session; `RunDiffusionMap()`
+  (destiny) uses one. sclet now restores the option after it loads GSVA.
 - AUCell scoring warned "nCores is no longer used" on every call, and GSVA
   silently ignored `ncores` on GSVA >= 1.50; both now take `BPPARAM`.
 - `get_*(element =)` errors are classed: `sclet_element_not_found`,
   `sclet_element_ambiguous`, `sclet_element_invalid` (all `sclet_accessor_error`).
 - `new_sclet_ai_plan()` has a runnable example.
+- `SeuratObject` is declared in `Suggests` (it was used without being declared).
 
 ## Tests
 

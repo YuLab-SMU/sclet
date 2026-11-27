@@ -115,6 +115,7 @@ Suggests:
     scrapper,
     scPAS,
     Seurat,
+    SeuratObject,
     SingleR,
     slingshot,
     SpatialExperiment,

@@ -1,3 +1,22 @@
+# Load GSVA without letting it change the session.
+#
+# GSVA's .onLoad runs `options(Matrix.warnDeprecatedCoerce = 2)`, which makes
+# Matrix turn every deprecated coercion into an ERROR for the rest of the
+# session. destiny (RunDiffusionMap) still uses one (`as(<dsCMatrix>,
+# "dgCMatrix")`), so "GSVA scoring, then a diffusion map" failed in the same R
+# session -- found 2026-11-28 when the first GSVA test made a later, unrelated
+# test fail. The option is put back to what it was before sclet loaded GSVA.
+# If GSVA was already loaded, the session's current value is left alone.
+sclet_load_gsva <- function() {
+    if (isNamespaceLoaded("GSVA")) {
+        return(TRUE)
+    }
+    before <- getOption("Matrix.warnDeprecatedCoerce")
+    ok <- requireNamespace("GSVA", quietly = TRUE)
+    options(Matrix.warnDeprecatedCoerce = before)
+    ok
+}
+
 #' Run Gene Set Scoring
 #'
 #' This function calculates gene set or pathway activity scores for individual cells using 
@@ -85,7 +104,7 @@ RunGeneSetScoring <- function(sce, gene_sets = NULL, features = NULL,
         scores <- t(AUCell::getAUC(cells_AUC))
         
     } else if (method == "GSVA") {
-        if (!requireNamespace("GSVA", quietly = TRUE)) {
+        if (!sclet_load_gsva()) {
             stop("Please install 'GSVA' package to use method='GSVA'.")
         }
         message("Running GSVA scoring...")
