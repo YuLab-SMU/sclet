@@ -715,7 +715,8 @@ extract_analysis_element <- function(result, element = NULL) {
         return(result)
     }
     if (!is.character(element) || length(element) != 1L || is.na(element) || !nzchar(element)) {
-        stop("`element` must be a single non-empty character string.", call. = FALSE)
+        sclet_accessor_stop("sclet_element_invalid",
+            "`element` must be a single non-empty character string.")
     }
     sections <- c("artifacts", "summary", "params", "inputs")
     # An explicit path ("params$method", "summary$n_clusters") is the way to
@@ -766,15 +767,24 @@ extract_analysis_element <- function(result, element = NULL) {
     distinct <- !duplicated(found)
     if (sum(distinct) > 1L) {
         places <- ifelse(names(found) == "record", "the record itself", names(found))
-        stop(
+        sclet_accessor_stop("sclet_element_ambiguous", paste0(
             "Element '", element, "' is ambiguous: it exists in ",
             paste(places, collapse = ", "), " with different values. ",
             "Name one, e.g. element = \"", setdiff(names(found), "record")[[1L]], "$", element,
-            "\", or read the record and pick it yourself.",
-            call. = FALSE
-        )
+            "\", or read the record and pick it yourself."
+        ))
     }
     found[[1L]]
+}
+
+# Element-lookup errors carry a class, so a caller can catch "no such element"
+# apart from "ambiguous element" (and both apart from any other failure)
+# without matching message text. All inherit `sclet_accessor_error`.
+sclet_accessor_stop <- function(class, message) {
+    stop(structure(
+        class = c(class, "sclet_accessor_error", "error", "condition"),
+        list(message = message, call = NULL)
+    ))
 }
 
 sclet_list_element <- function(x, name) {
@@ -795,12 +805,11 @@ sclet_stop_element <- function(result, element) {
             NA_character_
         }
     }, character(1))
-    stop(
+    sclet_accessor_stop("sclet_element_not_found", paste0(
         "Element '", element, "' not found in this record. Top-level fields: ",
         paste(names(result), collapse = ", "), ". Section keys -- ",
-        paste(section_keys[!is.na(section_keys)], collapse = "; "), ".",
-        call. = FALSE
-    )
+        paste(section_keys[!is.na(section_keys)], collapse = "; "), "."
+    ))
 }
 
 # The legacy `analyses` record to stand in for the one the caller asked for.

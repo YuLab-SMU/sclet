@@ -247,7 +247,26 @@ plan as settled facts. Report the discrepancy, or fix the record with
 `RecordAIEvidence(replace = TRUE)` if the numbers are known to be right.
 `RunAIAnalysis()` now does this for you: it renders by default
 (`render_report = TRUE`) and sets `report$verification_status` plus
-`report$continue_blocked` when the check fails.
+`report$continue_blocked` when the check fails or the execution did not
+complete cleanly.
+
+With `record = TRUE` it also writes the round's own record,
+`ai_report_<plan_id>` (type `ai_report`): the round's warnings in
+`artifacts$warnings`, the execution it reports on in `params$execution_id`,
+and `continue_blocked` when set. That is the second of the two records the
+next round reads (the first is the `ai_execution` record). The next
+`RunAIAnalysis()` then:
+
+- shows its planner a bounded `analysis_story$previous_round` (status, blocked
+  reason, up to 8 warnings, which unexplored suggestions were planned or
+  declined) and asks it to respond to each warning;
+- **refuses to start** (class `sclet_ai_continue_blocked`) when the newest round
+  report is blocked; `force = TRUE` overrides it and the override is recorded
+  in `report$forced_over_blocked`.
+
+A driver that calls `ExecuteAIPlan()` directly writes that record itself with
+`RecordAIResult(task = "report", id = "ai_report_<something>")`, or the next
+round's progression judge has nothing to compare against.
 
 ### Reading evidence back: two shapes
 

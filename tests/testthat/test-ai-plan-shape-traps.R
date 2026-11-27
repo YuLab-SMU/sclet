@@ -37,7 +37,8 @@ test_that("find_neighbors refuses dims written as a range's endpoints, and says 
         params = list(dims = c(1L, 10L), reduction = "PCA"))))
     expect_false(isTRUE(v$validation$valid))
     errs <- paste(unlist(v$validation$errors), collapse = " ")
-    expect_match(errs, "two dimensions (1 and 10)", fixed = TRUE)
+    expect_match(errs, "dims_range_ambiguous: dims = [1, 10] is two dimensions (1 and 10)",
+        fixed = TRUE)
     expect_match(errs, "\"1:10\"", fixed = TRUE)
 })
 

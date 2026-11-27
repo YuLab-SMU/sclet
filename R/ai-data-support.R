@@ -959,19 +959,32 @@ sclet_ai_previous_round_progression <- function(object, current_plan, current_re
         is_execution <- vapply(keys, function(k) {
             identical(as.character(ledger$analyses[[k]]$type %||% ""), "ai_execution")
         }, logical(1L))
+        # `RecordAIResult(task = "report")` writes type "ai_report" -- the shape
+        # RunAIAnalysis() and the sclet-driver skill both write; "ai_ai_report"
+        # is kept for records made with task = "ai_report".
         is_report <- vapply(keys, function(k) {
-            grepl("^ai_report", k) || identical(
-                as.character(ledger$analyses[[k]]$type %||% ""), "ai_ai_report"
-            )
+            grepl("^ai_report", k) || as.character(
+                ledger$analyses[[k]]$type %||% ""
+            ) %in% c("ai_report", "ai_ai_report")
         }, logical(1L))
         exec_keys <- keys[is_execution]
         report_keys <- keys[is_report]
         if (!length(exec_keys) || !length(report_keys)) {
             character(0)
         } else {
-            execution <- ledger$analyses[[exec_keys[[length(exec_keys)]]]]
             report <- ledger$analyses[[report_keys[[length(report_keys)]]]]
-            list(execution = execution, report = report)
+            # A report written by RunAIAnalysis() names the execution it
+            # reports on; pair the two by that id when it resolves, so a later
+            # unreported execution cannot be matched with an older report.
+            named <- as.character((report$params %||% list())$execution_id %||% "")
+            exec_key <- if (length(named) == 1L && named %in% exec_keys) {
+                named
+            } else {
+                exec_keys[[length(exec_keys)]]
+            }
+            list(execution = ledger$analyses[[exec_key]], report = report,
+                execution_key = exec_key,
+                report_key = report_keys[[length(report_keys)]])
         }
     }, error = function(e) character(0))
     if (!identical(found, character(0)) && !is.null(found)) {
@@ -1015,24 +1028,57 @@ sclet_ai_previous_round_progression <- function(object, current_plan, current_re
         evidence_gaps = summary$evidence_gaps %||% list(),
         user_decisions = summary$cited_user_decisions %||% list()
     )
+    # Which records the comparison was made against, so a caller can tell
+    # "compared with round 1" from "compared with something".
+    provenance <- list(
+        previous_execution_id = as.character(previous$execution_key %||% ""),
+        previous_report_id = as.character(previous$report_key %||% "")
+    )
     if (is.null(prev_plan)) {
         # a report with no plan behind it cannot be compared: say so rather than
         # comparing against an empty plan, which would make every round look like
         # progress
-        return(list(
+        return(c(list(
             schema_version = "1.0",
             reason = "the previous round recorded a report but no plan to compare against",
             progression_class = "not_comparable",
             raw_values_included = FALSE
-        ))
+        ), provenance))
     }
 
-    sclet_ai_round_progression(
+    c(sclet_ai_round_progression(
         prev_plan,
         prev_report,
         current_plan,
         current_report
-    )
+    ), provenance)
+}
+
+# How a plan answered the unexplored suggestions its context carried (B20):
+# planned as a step, declined by name in the rationale, or neither. The same
+# matching rule as sclet_ai_round_progression(), applied to one plan, so a round
+# report can record its own answer and the next planner can read it.
+sclet_ai_unexplored_response <- function(plan) {
+    out <- list(planned = character(), declined = character(), unmentioned = character())
+    suggestions <- (plan$metadata %||% list())$unexplored_suggestions %||% list()
+    if (!length(suggestions)) return(out)
+    actions <- vapply(plan$actions %||% list(), function(a) {
+        as.character(a$action %||% "")[1L]
+    }, character(1L))
+    rationale <- tolower(paste(as.character(plan$rationale %||% ""), collapse = " "))
+    for (entry in suggestions) {
+        action <- as.character(if (is.list(entry)) entry$action %||% "" else entry)[1L]
+        if (is.na(action) || !nzchar(action)) next
+        if (action %in% actions) {
+            out$planned <- c(out$planned, action)
+        } else if (nzchar(rationale) &&
+            grepl(sub("^run_", "", action), rationale, fixed = TRUE)) {
+            out$declined <- c(out$declined, action)
+        } else {
+            out$unmentioned <- c(out$unmentioned, action)
+        }
+    }
+    out
 }
 
 # ---- M13-a: ambient pressure, computed from the object ---------------------

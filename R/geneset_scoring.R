@@ -74,7 +74,13 @@ RunGeneSetScoring <- function(sce, gene_sets = NULL, features = NULL,
         }
         message("Running AUCell scoring...")
         expr_mat_for_rank <- sclet_as_dgCMatrix(expr_mat)
-        cells_rankings <- AUCell::AUCell_buildRankings(expr_mat_for_rank, nCores = ncores, plotStats = FALSE, verbose = FALSE)
+        # AUCell >= 1.28 parallelises the ranking through BPPARAM and warns that
+        # `nCores` "is no longer used" whenever it is passed at all.
+        rank_args <- list(expr_mat_for_rank, plotStats = FALSE, verbose = FALSE)
+        if (ncores > 1) {
+            rank_args$BPPARAM <- BiocParallel::MulticoreParam(workers = ncores)
+        }
+        cells_rankings <- do.call(AUCell::AUCell_buildRankings, rank_args)
         cells_AUC <- AUCell::AUCell_calcAUC(gene_sets, cells_rankings, nCores = ncores, ...)
         scores <- t(AUCell::getAUC(cells_AUC))
         
@@ -87,7 +93,13 @@ RunGeneSetScoring <- function(sce, gene_sets = NULL, features = NULL,
         # In GSVA 1.50+, parameter specification is via gsvaParam
         if (utils::packageVersion("GSVA") >= "1.50.0") {
             param <- GSVA::gsvaParam(expr_mat, gene_sets, ...)
-            gsva_res <- GSVA::gsva(param)
+            # `ncores` used to be dropped on this path; GSVA takes it as BPPARAM.
+            # (BiocParallel is a GSVA/AUCell import, so it is present here.)
+            gsva_args <- list(param, verbose = FALSE)
+            if (ncores > 1) {
+                gsva_args$BPPARAM <- BiocParallel::MulticoreParam(workers = ncores)
+            }
+            gsva_res <- do.call(GSVA::gsva, gsva_args)
         } else {
             gsva_res <- GSVA::gsva(expr_mat, gene_sets, parallel.sz = ncores, ...)
         }

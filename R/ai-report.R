@@ -19,6 +19,17 @@ sclet_ai_report_record <- function(ledger, id = NULL) {
         if (!length(candidates)) {
             return(NULL)
         }
+        # Since 2026-11-28 every recorded RunAIAnalysis() round also writes an
+        # `ai_report_<plan_id>` record (warnings for the next round, no
+        # findings). By default the report shows the newest record that carries
+        # the analysis -- the interpretation or plan -- and falls back to the
+        # round record only when nothing else exists. Name the id to render it.
+        is_round <- vapply(candidates, function(key) {
+            identical(as.character(records[[key]]$type %||% ""), "ai_report")
+        }, logical(1L))
+        if (any(!is_round)) {
+            candidates <- candidates[!is_round]
+        }
         if (length(candidates) > 1L) {
             # Latest wins: a report is a record of one moment, and the caller
             # can always name an older one explicitly.
@@ -388,9 +399,10 @@ sclet_ai_report_steps <- function(ledger) {
 }
 
 # Compact, deterministic renderings of the analysis records a reader needs in
-# order to see WHERE the numbers in the findings came from. Mechanical pipeline
-# steps (normalisation, PCA, the graph) are already covered by the executed-step
-# table; these are the analysis records that carry results.
+# order to see WHERE the numbers in the findings came from. PCA and the graph
+# are covered by the executed-step table; preprocessing and aggregation records
+# are printed because they carry counts (cells kept, doublets, metacells) that
+# the executed-step table does not.
 sclet_ai_report_scalar <- function(value) {
     if (is.null(value) || !length(value) || is.list(value)) return(NULL)
     if (length(value) > 1L) {
@@ -400,17 +412,94 @@ sclet_ai_report_scalar <- function(value) {
     as.character(value)
 }
 
+# Where each record type keeps the facts worth printing. The paths are the
+# ones the writers actually use -- read from a real run of each, not from a
+# hand-written record -- because a wrong path renders as nothing (or NA) and
+# looks like a quiet result. `inputs`/`params`/`summary` are looked up in that
+# order for each field named under `facts`; `derive` computes the few facts
+# that live in an artifact table rather than a scalar.
+#   preprocess   NormalizeData / RunDoubletFinder / RunDecontX / RunImputation
+#   aggregation  RunSuperCell
+#   cnv          RunCNVInference (completed and unavailable runs)
+#   malignancy   ClassifyMalignantEpithelium and CallMalignantCells
+#   priority     RunPerturbationPriority (Augur: no summary; AUC artifact)
+#   sample_*     RunSampleEmbedding(Stability) / RunSampleTrajectory(Association)
+sclet_ai_report_type_facts <- function() {
+    list(
+        preprocess = c("assay", "scale.factor", "n_cells", "n_features",
+            "doublet_count", "singlet_count", "mean_contamination"),
+        aggregation = c("assay", "gamma", "k.knn", "n_hvg", "parent_n_cells",
+            "n_metacells", "mean_metacell_size"),
+        cnv = c("assay", "gene_order_source", "n_cells", "n_cells_retained",
+            "n_cells_dropped", "n_reference_cells", "burden_q", "n_issues"),
+        malignancy = c("sample_col", "cnv_id", "cells", "n_malignant",
+            "n_likely_malignant", "n_undetermined", "n_non_malignant",
+            "malignant_fraction", "iterations", "converged", "stop_reason",
+            "cnv_available", "identity_conflict", "n_signature_positive",
+            "n_cnv_positive"),
+        priority = c("condition_col", "group_col", "assay"),
+        sample_embedding = c("milo_id", "sample_col", "normalization",
+            "n_samples", "n_nhoods", "n_components", "variance_explained_pc1"),
+        sample_embedding_stability = c("milo_id", "normalization", "contrasts",
+            "n_runs", "median_distance_correlation", "min_distance_correlation",
+            "median_pc1_abs_correlation", "n_runs_no_significant"),
+        sample_trajectory = c("embedding_id", "n_samples", "n_clusters",
+            "n_lineages", "n_clusters_in_first_lineage", "root_source"),
+        sample_trajectory_association = c("trajectory_id", "embedding_id",
+            "n_samples", "n_covariates", "raw_correlation",
+            "adjusted_correlation", "p_value", "attenuation")
+    )
+}
+
+# A bounded rendering of one value: numbers to four significant digits, at most
+# five elements, nothing nested.
+sclet_ai_report_fact <- function(value) {
+    if (is.null(value) || !length(value) || is.list(value)) return(NULL)
+    if (is.double(value)) {
+        value <- ifelse(is.na(value), "NA", format(signif(value, 4L), trim = TRUE))
+    }
+    sclet_ai_report_scalar(value)
+}
+
+# Facts that live in an artifact table rather than in a scalar field.
+sclet_ai_report_derived_facts <- function(type, record) {
+    if (identical(type, "priority")) {
+        auc <- record$artifacts$AUC
+        if (!is.list(auc)) return(character())
+        out <- character()
+        n <- auc$n_rows
+        if (!is.null(n)) out <- c(out, sprintf("- n_groups_scored: %s", n))
+        rows <- auc$rows %||% list()
+        values <- suppressWarnings(as.numeric(vapply(rows, function(r) {
+            as.character(r$auc %||% NA)
+        }, character(1L))))
+        # Only a complete table supports a maximum; a truncated preview would
+        # print the maximum of the rows that happened to be kept.
+        if (length(values) && !is.null(n) && length(values) == n &&
+            any(is.finite(values))) {
+            out <- c(out, sprintf("- max_auc: %s",
+                format(signif(max(values, na.rm = TRUE), 4L))))
+        }
+        return(out)
+    }
+    character()
+}
+
 sclet_ai_report_analysis_sections <- function(ledger) {
     state <- ledger$state_records %||% list()
-    reportable <- c("clustering", "detest", "enrichment", "integration",
-        "annotation", "trajectory", "velocity", "fate", "milo", "da",
-        "communication", "rare_cells", "perturbation", "spatial",
-        "multimodal", "geneset_scoring", "scenic")
+    type_facts <- sclet_ai_report_type_facts()
+    reportable <- c("preprocess", "aggregation", "clustering", "detest",
+        "enrichment", "integration", "annotation", "trajectory", "velocity",
+        "fate", "milo", "da", "communication", "rare_cells", "perturbation",
+        "priority", "spatial", "multimodal", "geneset_scoring", "scenic",
+        "cnv", "malignancy", "sample_embedding", "sample_embedding_stability",
+        "sample_trajectory", "sample_trajectory_association")
     rows <- character()
     for (type in intersect(reportable, names(state))) {
         records <- state[[type]]
         for (id in names(records)) {
             record <- records[[id]]
+            if (!is.list(record)) next
             summary <- record$summary %||% list()
             params <- record$params %||% list()
             inputs <- record$inputs %||% list()
@@ -418,6 +507,22 @@ sclet_ai_report_analysis_sections <- function(ledger) {
             rows <- c(rows, sprintf("### %s `%s`", type, id), "")
             if (nzchar(method)) {
                 rows <- c(rows, sprintf("- Method: %s", method))
+            }
+            if (!is.null(type_facts[[type]])) {
+                status <- as.character(record$status %||% summary$status %||% "")
+                if (length(status) == 1L && nzchar(status) &&
+                    !identical(status, "completed")) {
+                    rows <- c(rows, sprintf("- Status: %s", status))
+                }
+                for (field in type_facts[[type]]) {
+                    value <- sclet_ai_report_fact(
+                        inputs[[field]] %||% params[[field]] %||% summary[[field]])
+                    if (!is.null(value) && nzchar(value)) {
+                        rows <- c(rows, sprintf("- %s: %s", field, value))
+                    }
+                }
+                rows <- c(rows, sclet_ai_report_derived_facts(type, record), "")
+                next
             }
             # A route comparison is the one record whose value IS a table.
             if (identical(type, "integration") &&

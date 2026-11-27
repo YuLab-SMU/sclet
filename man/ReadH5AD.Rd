@@ -9,7 +9,8 @@ ReadH5AD(file, ...)
 \arguments{
 \item{file}{Path to the .h5ad file}
 
-\item{...}{Additional arguments passed to zellkonverter::readH5AD}
+\item{...}{Additional arguments passed to zellkonverter::readH5AD, e.g.
+\code{reader = "R"}.}
 }
 \value{
 A SingleCellExperiment object
@@ -19,11 +20,15 @@ Read H5AD file
 }
 \details{
 Wrapper for zellkonverter::readH5AD to import AnnData objects as SingleCellExperiment.
+
+\code{zellkonverter::readH5AD(reader = "R")} reads the file with \code{rhdf5} and
+needs no Python environment; the default \code{reader = "python"} goes through
+zellkonverter's own basilisk environment.
 }
 \examples{
 \dontrun{
 # needs the 'zellkonverter' Suggests package
-sce <- ReadH5AD("cells.h5ad")
+sce <- ReadH5AD("cells.h5ad", reader = "R")
 dim(sce)
 }
 }

@@ -114,16 +114,16 @@ sclet_ai_registry_dimred_graph <- function(object, include) {
                 # benchmark (a plan referencing run_integration's
                 # three-value allowed_reductions).
                 if (length(reduction) > 1L || (!is.null(reduction) && !is.character(reduction))) {
-                    return("reduction must be a single reduction name")
+                    return("reduction_invalid: reduction must be a single reduction name")
                 }
                 available <- planned$reductions %||% SingleCellExperiment::reducedDimNames(object)
                 if (is.null(reduction) || !reduction %in% available) {
-                    return("a valid source reduction is required; run run_pca first")
+                    return("reduction_missing: a valid source reduction is required; run run_pca first")
                 }
                 range_problem <- sclet_ai_dims_range_problem(
                     if (is.null(params$dims)) NULL else sclet_ai_vector_param(params$dims, "integer"))
                 if (!is.null(range_problem)) {
-                    return(range_problem)
+                    return(paste0("dims_range_ambiguous: ", range_problem))
                 }
                 TRUE
             },
@@ -167,13 +167,13 @@ sclet_ai_registry_dimred_graph <- function(object, include) {
                 # condition error instead of returning a validation message.
                 if (length(reduction) > 1L ||
                     (!is.null(reduction) && !is.character(reduction))) {
-                    return("reduction must be a single reduction name")
+                    return("reduction_invalid: reduction must be a single reduction name")
                 }
                 available <- planned$reductions %||%
                     SingleCellExperiment::reducedDimNames(object)
                 if (is.null(reduction) || !reduction %in% available) {
                     return(paste(
-                        "a valid source reduction is required; run run_pca first.",
+                        "reduction_missing: a valid source reduction is required; run run_pca first.",
                         "Available:", paste(available, collapse = ", ")
                     ))
                 }
@@ -225,11 +225,11 @@ sclet_ai_registry_dimred_graph <- function(object, include) {
                 # below raise "condition has length > 1" (measured
                 # 2026-10-14 via the integration benchmark).
                 if (length(reduction) > 1L || !is.character(reduction)) {
-                    return("reduction must be a single reduction name")
+                    return("reduction_invalid: reduction must be a single reduction name")
                 }
                 available <- planned$reductions %||% SingleCellExperiment::reducedDimNames(object)
                 if (!reduction %in% available) {
-                    return(paste0("reduction is not available: ", reduction))
+                    return(paste0("reduction_missing: reduction is not available: ", reduction))
                 }
                 dims <- if (is.null(params$dims)) NULL else sclet_ai_vector_param(params$dims, "integer")
                 # When the reduction is only PLANNED (registered by an
@@ -250,13 +250,16 @@ sclet_ai_registry_dimred_graph <- function(object, include) {
                     tryCatch(ncol(SingleCellExperiment::reducedDim(object, reduction)),
                         error = function(e) NULL)
                 }
-                if (is.null(dims) || any(dims < 1L) ||
-                    (!is.null(max_dim) && any(dims > max_dim))) {
-                    return("dims must be within the selected reduction")
+                if (is.null(dims)) {
+                    return("dims_missing: dims must be within the selected reduction; supply them, e.g. 1:20")
+                }
+                if (any(dims < 1L) || (!is.null(max_dim) && any(dims > max_dim))) {
+                    return(paste0("dims_out_of_range: dims must be within the selected reduction",
+                        if (!is.null(max_dim)) paste0(" (1..", max_dim, ")") else ""))
                 }
                 range_problem <- sclet_ai_dims_range_problem(dims)
                 if (!is.null(range_problem)) {
-                    return(range_problem)
+                    return(paste0("dims_range_ambiguous: ", range_problem))
                 }
                 TRUE
             },

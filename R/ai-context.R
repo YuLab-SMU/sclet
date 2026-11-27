@@ -533,7 +533,12 @@ sclet_ai_build_analysis_story <- function(object, records, status) {
     }
 
     design_confirmations <- list()
-    design_records <- state_records[["ai_design_confirmation"]]
+    # Raw state for the same reason as user_decisions above: the target filter
+    # files `ai_design_confirmation` under no planning alias, so a planning
+    # context saw ZERO confirmations while the design gate (which reads the raw
+    # state) saw the record (measured 2026-11-27). Only the role -> column map,
+    # the id and a timestamp are copied -- design semantics, not results.
+    design_records <- raw_state$states$records$ai_design_confirmation %||% list()
     if (is.list(design_records) && length(design_records)) {
         for (nm in names(design_records)) {
             rec <- design_records[[nm]]
@@ -621,6 +626,8 @@ sclet_ai_build_analysis_story <- function(object, records, status) {
         unordered_steps = unordered_keys,
         user_decisions = user_decisions,
         design_confirmations = design_confirmations,
+        # What the previous round's report said, bounded. NULL on a first round.
+        previous_round = sclet_ai_previous_round_summary(raw_state),
         evidence_gaps = evidence_gaps,
         conflicts = conflicts,
         # M12-b: what the data can and cannot answer, and which analyses the
@@ -641,6 +648,64 @@ sclet_ai_build_analysis_story <- function(object, records, status) {
             sclet_ai_build_data_support(object, records)
         },
         raw_values_included = FALSE
+    )
+}
+
+# The previous round, as the next planner needs it: the newest `ai_report`
+# record (written by RunAIAnalysis(), or by an external driver through
+# RecordAIResult(task = "report")), reduced to its status, why it is blocked if
+# it is, its warnings (truncated and counted), and how it answered the
+# unexplored suggestions. Bounded on purpose -- the full record is a growing
+# ledger, and this block exists so the planner reads ten lines instead.
+#
+# Read from the raw state, like user_decisions: the planning target filter does
+# not keep `ai_report` records, and a filtered-out previous round is exactly the
+# "first round every time" failure. Free text is limited to the warnings and the
+# blocking reason, both of which the privacy layer bounds again downstream.
+sclet_ai_previous_round_summary <- function(raw_state, max_warnings = 8L,
+        max_chars = 120L) {
+    analyses <- raw_state$analyses %||% list()
+    if (!is.list(analyses) || !length(analyses)) return(NULL)
+    keys <- names(analyses)
+    is_report <- vapply(seq_along(analyses), function(i) {
+        rec <- analyses[[i]]
+        is.list(rec) && (grepl("^ai_report", keys[[i]]) ||
+            as.character(rec$type %||% "")[1L] %in% c("ai_report", "ai_ai_report"))
+    }, logical(1L))
+    if (!any(is_report)) return(NULL)
+    key <- keys[is_report][[sum(is_report)]]
+    rec <- analyses[[key]]
+    params <- rec$params %||% list()
+    clip <- function(x) {
+        x <- as.character(x)
+        long <- nchar(x) > max_chars
+        x[long] <- paste0(substr(x[long], 1L, max_chars - 3L), "...")
+        x
+    }
+    raw_warnings <- rec$artifacts$warnings %||% list()
+    warnings <- unlist(lapply(raw_warnings, function(w) {
+        if (is.list(w)) as.character(w$text %||% w$description %||% "") else as.character(w)
+    }), use.names = FALSE)
+    warnings <- warnings[!is.na(warnings) & nzchar(warnings)]
+    shown <- utils::head(warnings, max_warnings)
+    blocked <- as.character(params$continue_blocked %||% character())
+    blocked <- blocked[!is.na(blocked) & nzchar(blocked)]
+    bounded_actions <- function(x) {
+        x <- as.character(x %||% character())
+        utils::head(x[!is.na(x) & nzchar(x)], 12L)
+    }
+    list(
+        report_id = key,
+        execution_id = as.character(params$execution_id %||% NA_character_)[1L],
+        status = as.character(params$round_status %||% "unknown")[1L],
+        blocked = length(blocked) > 0L,
+        reason = if (length(blocked)) clip(blocked[[1L]]) else NULL,
+        n_warnings = length(warnings),
+        n_warnings_omitted = length(warnings) - length(shown),
+        warnings = if (length(shown)) clip(shown) else character(),
+        unexplored_planned = bounded_actions(params$unexplored_planned),
+        unexplored_declined = bounded_actions(params$unexplored_declined),
+        unexplored_unmentioned = bounded_actions(params$unexplored_unmentioned)
     )
 }
 

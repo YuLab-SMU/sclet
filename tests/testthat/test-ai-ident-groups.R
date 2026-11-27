@@ -271,6 +271,7 @@ test_that("out-of-range code produces normal error", {
     val <- ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(val$valid)
     expect_true(any(grepl("unknown group labels", val$errors, ignore.case = TRUE)))
+    expect_true(any(grepl(": ident_unknown: ", val$errors, fixed = TRUE)))
 })
 
 test_that("start_cluster resolves in run_trajectory", {

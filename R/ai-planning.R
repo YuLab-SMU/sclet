@@ -681,25 +681,26 @@ sclet_ai_extract_dotted_field <- function(obj, field) {
 #' against, or validation refuses it as stale.
 #'
 #' @examples
-#' \dontrun{
-#' sce <- your_SingleCellExperiment()
+#' # No model is involved: the plan is written by hand (or by an external
+#' # agent) and checked by the same validator a model-written plan meets.
+#' sce <- scuttle::mockSCE(ncells = 40, ngenes = 60)
+#' registry <- AIDefaultExecutionRegistry(sce,
+#'     include = c("preprocess", "dimred"))
 #' plan <- new_sclet_ai_plan(
-#'     task = "pbmc_markers",
+#'     task = "normalise_and_select",
 #'     context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
 #'     actions = list(
 #'         list(id = "s1", action = "normalize_data"),
 #'         list(id = "s2", action = "find_variable_features",
-#'              params = list(nfeatures = 2000), depends_on = "s1"),
-#'         list(id = "s3", action = "run_de_test",
-#'              params = list(name = "markers"), depends_on = "s2")
+#'              params = list(nfeatures = 30L, method = "scran"),
+#'              depends_on = "s1")
 #'     )
 #' )
-#' v <- ValidateAIPlan(plan, object = sce,
-#'     registry = AIDefaultExecutionRegistry(sce, include = "all"))
-#' executed <- RunAIPlan(sce, plan,
-#'     AIDefaultExecutionRegistry(sce, include = "all"),
-#'     dry_run = FALSE, confirm = TRUE)
-#' }
+#' v <- ValidateAIPlan(plan, object = sce, registry = registry)
+#' v$valid
+#' # A validation bound to `sce` carries the token ExecuteAIPlan() needs:
+#' # ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE,
+#' #     confirmation = v$confirmation_token)
 #' @export
 new_sclet_ai_plan <- function(
     task = "analysis_plan",
@@ -1567,6 +1568,21 @@ sclet_ai_unexplored_prompt_line <- function() {
     )
 }
 
+# The previous round's report reaches the planner as
+# `analysis_story$previous_round` (sclet_ai_previous_round_summary()). Same
+# lesson as B20 above: data with no covering instruction is a rumour, so the
+# line asks for a response to each warning, which the round-progression judge
+# then counts (answered / carried / ignored).
+sclet_ai_previous_round_prompt_line <- function() {
+    paste(
+        "When `context$analysis_story$previous_round` is present, it is the",
+        "report of the last round on this object. Respond to EACH of its",
+        "`warnings`: plan a step that addresses it, or name it in your",
+        "rationale with the reason it is not addressed now. Do not repeat a",
+        "step that round already completed unless you say why."
+    )
+}
+
 # Does the goal ask for a contrast between experimental groups, and can the
 # plan express it?
 #
@@ -1894,6 +1910,7 @@ sclet_ai_plan_once <- function(
         "without it, instead of naming one that is not listed.",
         sclet_ai_user_decision_prompt_line(),
         sclet_ai_unexplored_prompt_line(),
+        sclet_ai_previous_round_prompt_line(),
         "Pass each parameter a real value of the declared type: a bare JSON",
         "number for integer/numeric (ncomponents = 50, NOT \"50\", NOT",
         "\"<integer>\", NOT \"e.g. 50\"), a single JSON string for character, and",

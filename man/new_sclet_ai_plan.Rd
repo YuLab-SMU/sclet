@@ -68,23 +68,24 @@ The plan's \code{context_fingerprint} must come from
 against, or validation refuses it as stale.
 }
 \examples{
-\dontrun{
-sce <- your_SingleCellExperiment()
+# No model is involved: the plan is written by hand (or by an external
+# agent) and checked by the same validator a model-written plan meets.
+sce <- scuttle::mockSCE(ncells = 40, ngenes = 60)
+registry <- AIDefaultExecutionRegistry(sce,
+    include = c("preprocess", "dimred"))
 plan <- new_sclet_ai_plan(
-    task = "pbmc_markers",
+    task = "normalise_and_select",
     context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
     actions = list(
         list(id = "s1", action = "normalize_data"),
         list(id = "s2", action = "find_variable_features",
-             params = list(nfeatures = 2000), depends_on = "s1"),
-        list(id = "s3", action = "run_de_test",
-             params = list(name = "markers"), depends_on = "s2")
+             params = list(nfeatures = 30L, method = "scran"),
+             depends_on = "s1")
     )
 )
-v <- ValidateAIPlan(plan, object = sce,
-    registry = AIDefaultExecutionRegistry(sce, include = "all"))
-executed <- RunAIPlan(sce, plan,
-    AIDefaultExecutionRegistry(sce, include = "all"),
-    dry_run = FALSE, confirm = TRUE)
-}
+v <- ValidateAIPlan(plan, object = sce, registry = registry)
+v$valid
+# A validation bound to `sce` carries the token ExecuteAIPlan() needs:
+# ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE,
+#     confirmation = v$confirmation_token)
 }

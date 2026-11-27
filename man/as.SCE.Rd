@@ -9,7 +9,8 @@ as.SCE(object, ...)
 \arguments{
 \item{object}{A Seurat object}
 
-\item{...}{Additional arguments passed to Seurat::as.SingleCellExperiment}
+\item{...}{Additional arguments passed to Seurat::as.SingleCellExperiment
+(e.g. \code{assay}).}
 }
 \value{
 A SingleCellExperiment object
@@ -19,14 +20,40 @@ Convert to SingleCellExperiment object
 }
 \details{
 Convert a Seurat object to a SingleCellExperiment object.
+
+Each Seurat assay becomes an experiment (the default assay the main one,
+the others altExps), with \code{counts}, \code{logcounts} (from \code{data}) and, when it
+covers every feature, \code{scaledata}. \code{meta.data} becomes \code{colData}, with the
+Seurat identities added as an \code{ident} column, and every reduction becomes a
+reduced dimension. Split Seurat v5 layers are joined first.
+
+When the object was made by \code{\link[=as.Seurat]{as.Seurat()}}, what Seurat cannot hold is
+restored from \code{misc(object)$sclet}: the original feature names (Seurat
+writes \code{-} for \verb{_}), the main experiment's \code{rowData}, the reduced-dimension
+names (Seurat upper-cases them), column names and attributes, the main
+experiment name, the active identity, and \code{metadata()} — including sclet's
+analysis state. The state is restored only when the cells are exactly those
+that were converted: records describe the object they were made on, so
+after cells were added, removed or reordered in Seurat the state is dropped
+with a warning rather than attached to a different object. When the Seurat
+identities were changed after conversion, the active identity becomes the
+\code{ident} column.
+
+A Seurat object that did not come from \code{\link[=as.Seurat]{as.Seurat()}} has no sclet state to
+restore; its identities become the active identity (\code{ident}).
+
+Seurat's own additions to \code{meta.data} (\code{orig.ident}, \verb{nCount_*},
+\verb{nFeature_*}) are kept as \code{colData} columns.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 sce <- NormalizeData(sce)
-SingleCellExperiment::altExps(sce) <- list()
 \dontrun{
 # needs the 'Seurat' Suggests package
 seurat_obj <- as.Seurat(sce)
 dim(as.SCE(seurat_obj))
 }
+}
+\seealso{
+\code{\link[=as.Seurat]{as.Seurat()}}
 }

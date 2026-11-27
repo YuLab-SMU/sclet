@@ -17,8 +17,13 @@ Typically c("cluster", "sample").}
 \item{fun}{Aggregation function. Default is "sum".}
 }
 \value{
-A SummarizedExperiment object with aggregated counts.
-The colData contains the unique combinations of the grouping variables.
+A SummarizedExperiment (or SingleCellExperiment) with one column per
+observed combination of the grouping variables. The summed assay comes
+first and is named after \code{assay.type} (\code{counts} by default); \code{colData} holds
+the grouping variables, \code{ncells} (cells per group) and any per-cell column
+that is constant within a group (\code{NA} otherwise). Per-cell size factors are
+not carried over: a pseudobulk sample has no per-cell \code{sizeFactor}, and an
+all-\code{NA} column made DESeq2 stop in \code{\link[=FindMarkers_pseudobulk]{FindMarkers_pseudobulk()}}.
 }
 \description{
 Aggregate expression for pseudobulk analysis

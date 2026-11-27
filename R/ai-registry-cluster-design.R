@@ -38,7 +38,7 @@ sclet_ai_registry_cluster_design <- function(object, include) {
                 graph <- planned$active_graph %||% DefaultGraph(object) %||% "knn_graph"
                 available <- planned$graphs %||% names(sclet_get_state(object)$graphs %||% list())
                 if (!graph %in% available) {
-                    return("knn_graph is required; run find_neighbors first")
+                    return("graph_missing: knn_graph is required; run find_neighbors first")
                 }
                 TRUE
             },

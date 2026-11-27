@@ -21,6 +21,9 @@ Write H5AD file
 }
 \details{
 Wrapper for zellkonverter::writeH5AD to export SingleCellExperiment objects as .h5ad.
+
+Writing always goes through zellkonverter's Python (basilisk) environment;
+zellkonverter has no pure-R writer.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)

@@ -1,3 +1,76 @@
+# sclet 1.2.1
+
+Fixes found by the acceptance test of 1.2.0 and a completeness review of the
+package. sclet is distributed on GitHub only.
+
+Behaviour changes that can alter an existing script are marked **Migration**.
+
+## Fixed
+
+- **The AI loop's "continue" step was broken.** Two `RunAIAnalysis()` calls in a
+  row did not see each other: the second round reported "first_round: no
+  previous round", and the first round's warnings never reached the planner.
+  Each recorded round now writes an `ai_report_<plan_id>` record (its warnings,
+  the execution it reports on, and `continue_blocked` when set), and the next
+  planner receives a bounded `analysis_story$previous_round` and is asked to
+  respond to each warning.
+- **Migration: `RunAIAnalysis()` refuses to continue from a blocked round.** When
+  the newest round report has `continue_blocked` set (failed execution or failed
+  report self-check), the next call stops with class `sclet_ai_continue_blocked`
+  before any model call. Pass `force = TRUE` to proceed; the override is recorded
+  in `report$forced_over_blocked`.
+- `analysis_story$design_confirmations` was empty in every planning context even
+  after `ConfirmAIDesignSemantics()`; the planner now sees them.
+- Clarification questions were matched to a refusal by substring, so a
+  `logcounts_assay_missing` refusal produced the advice for a missing counts
+  assay ("read raw data with `Read10X()`"). They are now matched by the gate's
+  exact name, and the blocked action is the step that was actually refused.
+- `find_variable_features`, `scale_data`, `run_umap`, `run_diffusion_map`,
+  `find_neighbors`, `find_clusters`, `run_integration` and `run_de_test` refused
+  with an unnamed sentence; every refusal now starts with a gate name
+  (`graph_missing:`, `reduction_missing:`, `dims_out_of_range:`, ...) like the
+  other actions, which is what the repair loop and the clarification step read.
+- `RenderAIReport()` had no section for CNV, malignancy, the four sample-level
+  Milo records, preprocessing, metacells or Augur priority; it now renders their
+  key numbers. Without an `id` it keeps showing the newest analysis (plan or
+  interpretation), not the new round record.
+- **Migration: `as.Seurat()` failed on an ordinary object.** On any object with an
+  alternative experiment that lacks `logcounts` (for example spike-ins), Seurat
+  stopped with "No data in provided assay - logcounts"; with `data = NULL` the
+  default assay became the alternative experiment. The main experiment is now the
+  default assay, alternative experiments without the requested assays are skipped
+  with a warning, and the active identity becomes `Idents()`. `as.Seurat()` has
+  explicit arguments (`counts`, `data`, `altexps`, `project`) instead of `...`.
+- `as.SCE()` lost sclet's analysis state, rowData, reduction names and gene names
+  on a round trip through Seurat. `as.Seurat()` now keeps them in
+  `misc$sclet` and `as.SCE()` restores them when the cells are unchanged (and says
+  so once when they are not).
+- **Migration: `FindMarkers_pseudobulk()` failed on any normalised input** with
+  "the sizeFactor column in colData contains NA": `AggregateExpression()` carried
+  the per-cell `sizeFactor` into the pseudobulk samples. Its output now has one
+  shape from both backends: the summed assay is named after `assay.type`
+  (`counts`, previously `sums` with scrapper), the cell count column is `ncells`
+  (previously `counts`), and the `factor.*` and `sizeFactor` columns are gone.
+- AUCell scoring warned "nCores is no longer used" on every call, and GSVA
+  silently ignored `ncores` on GSVA >= 1.50; both now take `BPPARAM`.
+- `get_*(element =)` errors are classed: `sclet_element_not_found`,
+  `sclet_element_ambiguous`, `sclet_element_invalid` (all `sclet_accessor_error`).
+- `new_sclet_ai_plan()` has a runnable example.
+
+## Tests
+
+- Real round-trip tests for `as.Seurat()`/`as.SCE()` and reading `.h5ad` with
+  `reader = "R"` replace an empty test; a full pseudobulk DESeq2 chain on planted
+  genes replaces another; AUCell and GSVA scoring are tested for the first time.
+- The round-progression test no longer depends on a file under `/tmp` that
+  existed on one machine.
+
+## Release process
+
+- The GitHub check workflow runs only when dispatched by hand. The release gate
+  is local: `make release-check` (clean tree, roxygen in sync, `make check`
+  0/0/0, install, full book render).
+
 # sclet 1.2.0
 
 Behaviour changes that can alter an existing script are marked **Migration**.

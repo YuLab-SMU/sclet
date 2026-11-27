@@ -225,29 +225,29 @@ sclet_ai_registry_annotation <- function(object, include) {
                 ident.1 <- sclet_ai_resolve_ident_value(object, ident.1)
                 ident.2 <- sclet_ai_resolve_ident_value(object, ident.2)
                 if (is.null(active_ident)) {
-                    return("cluster identity is not set: run FindClusters() or set ActiveIdent(object) <- 'colname' before running marker/DE tests")
+                    return("cluster_identity_missing: cluster identity is not set: run FindClusters() or set ActiveIdent(object) <- 'colname' before running marker/DE tests")
                 }
                 idents <- Idents(object)
                 if (is.null(idents)) {
-                    return("cluster identity is available at slot but has no values")
+                    return("cluster_identity_empty: cluster identity is available at slot but has no values")
                 }
                 min_cells_per_group <- 2L
                 ident_vec <- as.character(idents)
                 grp_n <- table(ident_vec, useNA = "no")
                 if (length(grp_n) < 1L || min(as.integer(grp_n)) < min_cells_per_group) {
-                    return(paste0("at least one group/identity is too small; minimum required per group: ", min_cells_per_group))
+                    return(paste0("group_too_small: at least one group/identity is too small; minimum required per group: ", min_cells_per_group))
                 }
                 if (is.null(ident.1) && length(grp_n) < 2L) {
-                    return("FindAllMarkers requires at least two distinct identity groups; object has 1")
+                    return("identity_levels_insufficient: FindAllMarkers requires at least two distinct identity groups; object has 1")
                 }
                 if (!is.null(ident.1) && !all(ident.1 %in% names(grp_n))) {
-                    return(paste0("ident.1 contains unknown group labels: ", paste(setdiff(ident.1, names(grp_n)), collapse = ", ")))
+                    return(paste0("ident_unknown: ident.1 contains unknown group labels: ", paste(setdiff(ident.1, names(grp_n)), collapse = ", ")))
                 }
                 if (!is.null(ident.2) && !all(ident.2 %in% names(grp_n))) {
-                    return(paste0("ident.2 contains unknown group labels: ", paste(setdiff(ident.2, names(grp_n)), collapse = ", ")))
+                    return(paste0("ident_unknown: ident.2 contains unknown group labels: ", paste(setdiff(ident.2, names(grp_n)), collapse = ", ")))
                 }
                 if (!is.null(ident.1) && !is.null(ident.2) && length(intersect(ident.1, ident.2))) {
-                    return("ident.1 and ident.2 overlap; DE comparison groups must be disjoint")
+                    return("contrast_invalid: ident.1 and ident.2 overlap; DE comparison groups must be disjoint")
                 }
                 TRUE
             },

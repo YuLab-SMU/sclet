@@ -497,9 +497,19 @@ scletAI <- function(object, goal, model = NULL, confirm = "ask", ...) {
 #'   unclean execution also sets `report$verification_passed` to `FALSE`
 #'   whatever this flag says, and `report$execution_ok` / `report$execution_problem`
 #'   record why.
+#' @param force Logical. A round run with `record = TRUE` writes its report to
+#'   the ledger as an `ai_report_<plan_id>` record, carrying the round's status,
+#'   warnings and any `continue_blocked` reason. When the newest such report on
+#'   `object` is blocked, `RunAIAnalysis()` refuses to start another round and
+#'   raises an error of class `sclet_ai_continue_blocked`, before any model is
+#'   called. Set `force = TRUE` to start the round anyway; the override is
+#'   recorded as `report$forced_over_blocked`. Defaults to `FALSE`.
 #' @param ... Additional arguments passed to `AIPlanAnalysis()`.
 #' @return An object of class `sclet_ai_analysis` containing the original or
 #'   updated object, plan, validation, dry-run preview, execution, and report.
+#'   With `record = TRUE`, `report$report_id` names the round's report record;
+#'   the next round reads it back as `context$analysis_story$previous_round`
+#'   and compares against it in `report$round_progression`.
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
@@ -520,6 +530,7 @@ RunAIAnalysis <- function(
     interpret = FALSE,
     render_report = TRUE,
     verify_before_continue = TRUE,
+    force = FALSE,
     ...
 ) {
     if (!inherits(object, "SingleCellExperiment")) {
@@ -527,6 +538,32 @@ RunAIAnalysis <- function(
     }
     if (!is.character(goal) || length(goal) != 1L || is.na(goal) || !nzchar(trimws(goal))) {
         stop("`goal` must be one non-empty character value.")
+    }
+    if (!is.logical(force) || length(force) != 1L || is.na(force)) {
+        stop("`force` must be TRUE or FALSE.")
+    }
+    # A round whose report says "do not treat this round as finished" is not a
+    # base to build on. Refused here, before any model call, rather than
+    # discovered after the next round has spent a plan on it. `force = TRUE` is
+    # the explicit, visible override.
+    previous_round <- sclet_ai_previous_round_summary(
+        tryCatch(sclet_get_state(object), error = function(e) list())
+    )
+    forced_over <- NULL
+    if (isTRUE(previous_round$blocked)) {
+        if (!isTRUE(force)) {
+            sclet_ai_error(
+                "sclet_ai_continue_blocked",
+                paste0(
+                    "The previous AI round on this object (report '",
+                    previous_round$report_id, "') is marked continue_blocked: ",
+                    previous_round$reason %||% "see that report", " ",
+                    "Inspect or fix that round first (RenderAIReport(object)), ",
+                    "or pass force = TRUE to start a new round anyway."
+                )
+            )
+        }
+        forced_over <- previous_round$report_id
     }
     if (is.logical(confirm)) {
         if (length(confirm) != 1L || is.na(confirm)) stop("`confirm` must be one value.")
@@ -575,7 +612,7 @@ RunAIAnalysis <- function(
                     goal = goal,
                     errors = validation$errors,
                     warnings = validation$warnings,
-                    clarification = sclet_ai_format_clarification(validation$errors)
+                    clarification = sclet_ai_format_clarification(validation$errors, plan = plan)
                 )
             ),
             class = c("sclet_ai_analysis", "list")
@@ -826,6 +863,20 @@ RunAIAnalysis <- function(
             }
         }
     }
+    if (!is.null(forced_over)) report$forced_over_blocked <- forced_over
+    # The round's report record: the second half of "a previous round is TWO
+    # records". Without it the next round's progression judge found no report
+    # and called every round a first round, and the next planner never saw what
+    # this round warned about. Written through RecordAIResult() so the shape is
+    # the one the judge and RenderAIReport() already read.
+    if (isTRUE(record)) {
+        updated <- RecordAIResult(
+            updated,
+            sclet_ai_round_report_result(plan, validation, execution, report),
+            id = paste0("ai_report_", plan$plan_id)
+        )
+        report$report_id <- paste0("ai_report_", plan$plan_id)
+    }
     structure(
         list(
             object = updated,
@@ -865,6 +916,102 @@ sclet_ai_execution_problem <- function(execution) {
         return("no action was executed (status 'completed' with zero executed steps)")
     }
     NULL
+}
+
+# Free-form warning entries (strings, or lists with text/description/message)
+# as one character vector.
+sclet_ai_warning_text <- function(x) {
+    if (is.null(x)) return(character())
+    if (!is.list(x)) x <- as.list(x)
+    out <- unlist(lapply(x, function(w) {
+        if (is.list(w)) {
+            as.character(w$text %||% w$description %||% w$message %||% "")[1L]
+        } else {
+            as.character(w)
+        }
+    }), use.names = FALSE)
+    out[!is.na(out) & nzchar(out)]
+}
+
+# The `sclet_ai_result` RunAIAnalysis() records as this round's report
+# (`ai_report_<plan_id>`, type "ai_report"). The shape is RecordAIResult()'s:
+# warnings go to `artifacts$warnings` as a list of character scalars, where the
+# next round's progression judge and RenderAIReport() read them; the round's
+# facts (status, blocking reason, the execution it reports on, how the plan
+# answered unexplored suggestions) go to `metadata`, which RecordAIResult()
+# stores as `params`. No findings: the claims of this round live in the plan
+# and interpretation records, and repeating them here would audit them twice.
+sclet_ai_round_report_result <- function(plan, validation, execution, report) {
+    rendered <- report[["rendered"]] %||% list()
+    # `[[`, not `$`: with no interpretation, `report$interpretation` partially
+    # matches `interpretation_error` (a string) and the next `$` fails.
+    interpretation <- report[["interpretation"]]
+    limitations <- unlist(lapply(interpretation$findings %||% list(), function(f) {
+        items <- c(
+            as.character(unlist(f$limitations %||% list(), use.names = FALSE)),
+            as.character(unlist(f$uncertainty %||% list(), use.names = FALSE))
+        )
+        items <- items[!is.na(items) & nzchar(items)]
+        if (length(items)) paste0("limitation: ", paste(items, collapse = "; ")) else NULL
+    }), use.names = FALSE)
+    unmentioned <- as.character(rendered$self_check$unexplored$unmentioned %||% character())
+    missing_goal <- as.character(report$goal_coverage$missing %||% character())
+    warnings <- unique(c(
+        if (!is.null(report$execution_problem)) {
+            paste0("execution did not complete cleanly: ", report$execution_problem)
+        },
+        if (!isTRUE(rendered$status %in% c("passed", "not_recorded", "disabled"))) {
+            paste0("report self-check ", rendered$status %||% "missing", ": ",
+                rendered$message %||% "no message")
+        },
+        if (length(missing_goal)) {
+            paste0("goal named ", paste(missing_goal, collapse = ", "),
+                " but the plan had no step for it")
+        },
+        if (length(unmentioned)) {
+            paste0("unexplored suggestions neither executed nor mentioned: ",
+                paste(unmentioned, collapse = ", "))
+        },
+        sclet_ai_warning_text(validation$warnings),
+        sclet_ai_warning_text(plan$ai_result$warnings),
+        sclet_ai_warning_text(interpretation$warnings),
+        sclet_ai_warning_text(report$interpretation_warning),
+        if (!is.null(report$interpretation_error)) {
+            paste0("interpretation failed: ", report$interpretation_error)
+        },
+        if (!is.null(report$plan_record_error)) {
+            paste0("plan narrative not recorded: ", report$plan_record_error)
+        },
+        limitations
+    ))
+    unexplored <- sclet_ai_unexplored_response(plan)
+    new_sclet_ai_result(
+        task = "report",
+        answer = sprintf(
+            "AI round %s: execution %s, report self-check %s%s.",
+            plan$plan_id, execution$status %||% "unknown",
+            rendered$status %||% "unknown",
+            if (is.null(report$continue_blocked)) "" else "; continue blocked"
+        ),
+        warnings = as.list(warnings),
+        recommendations = interpretation$recommendations %||% list(),
+        metadata = Filter(Negate(is.null), list(
+            provider = "sclet",
+            plan_id = plan$plan_id,
+            execution_id = execution$execution_id,
+            round_status = execution$status,
+            execution_ok = isTRUE(report$execution_ok),
+            verification_status = rendered$status,
+            verification_passed = isTRUE(report$verification_passed),
+            continue_blocked = report$continue_blocked,
+            forced_over_blocked = report$forced_over_blocked,
+            round_progression_class = report$round_progression$progression_class,
+            unexplored_planned = unexplored$planned,
+            unexplored_declined = unexplored$declined,
+            unexplored_unmentioned = unexplored$unmentioned,
+            n_warnings = length(warnings)
+        ))
+    )
 }
 
 #' Render this round's report and report its self-check (M12-e)
@@ -996,7 +1143,7 @@ sclet_ai_clarification_catalog <- function() {
         related_function = c(
             "ConfirmAIDesignSemantics", "run_annotation", "run_annotation",
             "run_trajectory", "run_trajectory", "run_trajectory",
-            "run_trajectory", "NormalizeData", "run_cci", "run_cci",
+            "run_pca", "NormalizeData", "run_cci", "run_cci",
             NA_character_
         ),
         stringsAsFactors = FALSE
@@ -1169,14 +1316,51 @@ sclet_ai_clarification_answer_problem <- function(question_id, answer, object) {
 #' @return A list with `status`, `questions` and the untouched `raw_errors`.
 #' @keywords internal
 #' @noRd
-sclet_ai_format_clarification <- function(validation_errors, readiness_results = list()) {
+# The gate name a validation error carries, or NA.
+#
+# Errors read "prerequisites not met for action <step>: <gate>: <why>" (or a bare
+# "<gate>: <why>"). The catalog used to be matched by SUBSTRING, so the gate
+# `logcounts_assay_missing` also matched the pattern `counts_assay_missing` and
+# a missing-logcounts refusal was turned into the advice "read raw data with
+# Read10X()" (found 2026-11-28, when find_variable_features got a named gate).
+# The gate is the snake_case token before the first colon of the reason.
+sclet_ai_error_gate <- function(error) {
+    reason <- sub("^[^:]*for action [^:]+: ", "", error)
+    gate <- regmatches(reason, regexpr("^[a-z][a-z0-9_]*(?=:)", reason, perl = TRUE))
+    if (length(gate)) gate else NA_character_
+}
+
+# The action of the step a validation error names, when the plan is at hand.
+sclet_ai_error_action <- function(error, plan) {
+    if (is.null(plan) || !length(plan$actions)) return(NA_character_)
+    step <- regmatches(error, regexpr("(?<=for action )[^:]+(?=:)", error, perl = TRUE))
+    if (!length(step)) return(NA_character_)
+    for (a in plan$actions) {
+        if (identical(as.character(a$id %||% ""), step)) {
+            return(as.character(a$action %||% NA_character_))
+        }
+    }
+    NA_character_
+}
+
+sclet_ai_format_clarification <- function(validation_errors, readiness_results = list(),
+                                          plan = NULL) {
     errors <- as.character(validation_errors %||% character())
     catalog <- sclet_ai_clarification_catalog()
     patterns <- catalog$pattern[nzchar(catalog$pattern)]
     questions <- list()
     seen <- character()
     for (error in errors) {
-        hit <- patterns[vapply(patterns, function(p) grepl(p, error, fixed = TRUE), logical(1L))]
+        gate <- sclet_ai_error_gate(error)
+        hit <- if (!is.na(gate)) {
+            patterns[patterns == gate]
+        } else {
+            # No gate prefix (e.g. a schema error): fall back to a whole-token
+            # match, never a substring inside a longer identifier.
+            patterns[vapply(patterns, function(p) grepl(
+                paste0("(^|[^A-Za-z0-9_])", p, "([^A-Za-z0-9_]|$)"), error,
+                perl = TRUE), logical(1L))]
+        }
         matched <- if (length(hit)) {
             catalog$question_id[catalog$pattern %in% hit][[1L]]
         } else {
@@ -1184,6 +1368,11 @@ sclet_ai_format_clarification <- function(validation_errors, readiness_results =
         }
         override <- readiness_results[[matched]]
         blocked_action <- catalog$blocked_action[catalog$question_id == matched][[1L]]
+        # The catalog's action is a default; the plan says which step was
+        # actually refused (reduction_missing comes from run_umap and
+        # find_neighbors as well as run_trajectory).
+        step_action <- sclet_ai_error_action(error, plan)
+        if (!is.na(step_action)) blocked_action <- step_action
         text <- sclet_ai_clarification_text(matched)
         if (is.list(override)) {
             if (!is.null(override$blocked_action)) blocked_action <- as.character(override$blocked_action)[[1L]]

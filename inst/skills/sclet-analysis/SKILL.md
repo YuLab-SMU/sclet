@@ -438,8 +438,9 @@ checklist before you hand the plan back, not as style advice.
    correct plan says so with the gate's own vocabulary (`counts_assay_missing`,
    `no_spatial_record`, ...) rather than substituting a nearby analysis.
 
-3. **Round progression.** When a previous round's report exists, this plan
-   must respond to it: the warnings and limitations it stated are either
+3. **Round progression.** When a previous round's report exists
+   (`context$analysis_story$previous_round`), this plan must respond to it:
+   the warnings and limitations it stated are either
    addressed or explicitly carried forward with a reason; recorded
    `evidence_gaps` get an action or a stated decision. Re-running an analysis
    that already ran, with unchanged parameters, is `no_progress` -- it costs

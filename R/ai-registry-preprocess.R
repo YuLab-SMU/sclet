@@ -62,7 +62,7 @@ sclet_ai_registry_preprocess <- function(object, include) {
             prerequisites = function(object, params, planned = NULL) {
                 available <- planned$assays %||% SummarizedExperiment::assayNames(object)
                 if (!"logcounts" %in% available) {
-                    return("logcounts assay is required; run normalize_data first")
+                    return("logcounts_assay_missing: logcounts assay is required; run normalize_data first")
                 }
                 TRUE
             },
@@ -109,7 +109,7 @@ sclet_ai_registry_preprocess <- function(object, include) {
                 assay <- params$assay %||% "logcounts"
                 available <- planned$assays %||% SummarizedExperiment::assayNames(object)
                 if (!assay %in% available) {
-                    return(paste0("assay is not available: ", assay))
+                    return(paste0("assay_missing: assay is not available: ", assay))
                 }
                 # features is a character_vector, so a prose description
                 # passes the schema check. Resolving it here -- the same way
@@ -119,7 +119,11 @@ sclet_ai_registry_preprocess <- function(object, include) {
                 if (sclet_ai_is_deferred_gene_selector(params$features)) {
                     return(TRUE)
                 }
-                sclet_ai_selector_problem(object, params$features, "features")
+                problem <- sclet_ai_selector_problem(object, params$features, "features")
+                if (is.character(problem)) {
+                    return(paste0("features_invalid: ", problem))
+                }
+                problem
             },
             returns = "sce",
             output_schema = list(

@@ -8,8 +8,13 @@
 #'        Typically c("cluster", "sample").
 #' @param assay.type Assay to aggregate. Default is "counts".
 #' @param fun Aggregation function. Default is "sum".
-#' @return A SummarizedExperiment object with aggregated counts. 
-#'         The colData contains the unique combinations of the grouping variables.
+#' @return A SummarizedExperiment (or SingleCellExperiment) with one column per
+#'   observed combination of the grouping variables. The summed assay comes
+#'   first and is named after `assay.type` (`counts` by default); `colData` holds
+#'   the grouping variables, `ncells` (cells per group) and any per-cell column
+#'   that is constant within a group (`NA` otherwise). Per-cell size factors are
+#'   not carried over: a pseudobulk sample has no per-cell `sizeFactor`, and an
+#'   all-`NA` column made DESeq2 stop in [FindMarkers_pseudobulk()].
 #' @importFrom SummarizedExperiment SummarizedExperiment assay
 #' @importFrom Matrix rowSums
 #' @importFrom methods as
@@ -55,8 +60,46 @@ AggregateExpression <- function(object, group_by, assay.type = "counts", fun = "
             patterns = c("'aggregateAcrossCells' is deprecated")
         )
     }
-    
-    return(agg_sce)
+
+    sclet_tidy_pseudobulk(agg_sce, group_by = group_by, assay.type = assay.type)
+}
+
+# Bring the scrapper and scuttle aggregation outputs to one shape that a
+# count-based DE backend can consume directly:
+# - the summed assay is named after its source (`counts`), first in the list;
+#   scrapper calls it `sums`;
+# - one column per grouping variable plus `ncells`; scrapper adds `factor.<g>`
+#   duplicates and calls the cell count `counts`, scuttle repeats a grouping
+#   column that already existed in colData;
+# - per-cell size factors are dropped. Summing cells has no per-sample size
+#   factor to carry, and both aggregators fill the column with NA, which
+#   DESeq2 refuses ("the sizeFactor column in colData contains NA") on every
+#   logNormCounts()-ed input. The DE backend re-estimates library sizes.
+sclet_tidy_pseudobulk <- function(agg, group_by, assay.type = "counts") {
+    an <- SummarizedExperiment::assayNames(agg)
+    if ("sums" %in% an && !assay.type %in% an) {
+        an[an == "sums"] <- assay.type
+        SummarizedExperiment::assayNames(agg) <- an
+    }
+    if (assay.type %in% an && !identical(an[[1]], assay.type)) {
+        SummarizedExperiment::assays(agg) <- SummarizedExperiment::assays(agg)[c(assay.type, setdiff(an, assay.type))]
+    }
+
+    cd <- SummarizedExperiment::colData(agg)
+    cn <- colnames(cd)
+    drop <- cn %in% c(paste0("factor.", group_by), "sizeFactor") | duplicated(cn)
+    if ("counts" %in% cn && !"ncells" %in% cn && !"counts" %in% group_by) {
+        cn[cn == "counts"] <- "ncells"
+        colnames(cd) <- cn
+    }
+    cd <- cd[, !drop, drop = FALSE]
+    if (inherits(agg, "SingleCellExperiment")) {
+        # SingleCellExperiment keeps sizeFactors in colData$sizeFactor; resetting
+        # through the accessor also clears it there.
+        SingleCellExperiment::sizeFactors(agg) <- NULL
+    }
+    SummarizedExperiment::colData(agg) <- cd
+    agg
 }
 
 
@@ -85,6 +128,15 @@ AggregateExpression <- function(object, group_by, assay.type = "counts", fun = "
 FindMarkers_pseudobulk <- function(object, design, contrast, ...) {
     if (!requireNamespace("DESeq2", quietly = TRUE)) {
         stop("Package 'DESeq2' is needed for pseudobulk DE. Please install it.")
+    }
+
+    # A per-cell `sizeFactor` column means pseudobulk samples were built by an
+    # aggregator that copied it through (as NA); DESeq2 would take it as
+    # pre-computed size factors and stop. AggregateExpression() no longer
+    # carries it; this guards objects aggregated elsewhere.
+    sf <- SummarizedExperiment::colData(object)$sizeFactor
+    if (!is.null(sf) && anyNA(sf)) {
+        SummarizedExperiment::colData(object)$sizeFactor <- NULL
     }
     
     dds <- tryCatch(

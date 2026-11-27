@@ -356,6 +356,7 @@ test_that("an element can be read without knowing the record layout", {
     expect_identical(get_sample_embedding(sce, element = "n_samples"), 4L)
     # A name that is nowhere in the record is an error that names what IS
     # there (extract_analysis_element() no longer answers a typo with NULL).
-    expect_error(get_sample_embedding(sce, element = "nope"),
-        "not found in this record")
+    err <- expect_error(get_sample_embedding(sce, element = "nope"),
+        class = "sclet_element_not_found")
+    expect_match(conditionMessage(err), "not found in this record")
 })

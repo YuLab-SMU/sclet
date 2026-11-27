@@ -4,12 +4,27 @@
 \alias{as.Seurat}
 \title{as.Seurat}
 \usage{
-as.Seurat(object, ...)
+as.Seurat(
+  object,
+  counts = "counts",
+  data = "logcounts",
+  altexps = TRUE,
+  project = "SingleCellExperiment"
+)
 }
 \arguments{
 \item{object}{A SingleCellExperiment object}
 
-\item{...}{Additional arguments passed to Seurat::as.Seurat}
+\item{counts}{Assay to use for the Seurat \code{counts} layer, or \code{NULL}.}
+
+\item{data}{Assay to use for the Seurat \code{data} (log-normalized) layer, or
+\code{NULL}. A layer left at its default is omitted when the assay is absent; an
+assay named explicitly must exist.}
+
+\item{altexps}{\code{TRUE} (all altExps), \code{FALSE} (none), or a character vector of
+altExp names to convert as additional assays.}
+
+\item{project}{Seurat project name.}
 }
 \value{
 A Seurat object
@@ -19,14 +34,40 @@ Convert to Seurat object
 }
 \details{
 Convert a SingleCellExperiment object to a Seurat object.
+
+The main experiment becomes the default Seurat assay (named after
+\code{mainExpName(object)}, or \code{"originalexp"}) with a \code{counts} layer from the
+\code{counts} assay and a \code{data} layer from the \code{data} assay. All genes, the
+\code{colData} (as \code{meta.data}), \code{rowData} (as feature metadata) and every
+reduced dimension are carried over, and the active identity
+(\code{ActiveIdent(object)}) becomes \code{Idents()}.
+
+Alternative experiments become additional Seurat assays. An altExp that has
+neither of the requested assays (for example a spike-in altExp that was not
+normalized, as in \code{scuttle::mockSCE()} followed by \code{logNormCounts()}) is
+skipped with a warning; \code{Seurat::as.Seurat()} itself stops on it with
+"No data in provided assay", and when it does convert one it leaves the
+\emph{last} altExp as the default assay.
+
+Seurat does not allow \verb{_} in feature names and replaces it with \code{-}. The
+original names, the \code{rowData}, the reduced-dimension names, column names and
+attributes (e.g. \code{percentVar}), the active identity and \code{metadata(object)} —
+which holds sclet's analysis state — are kept in \code{misc(seurat)$sclet}, from
+which \code{\link[=as.SCE]{as.SCE()}} restores them.
+
+Tested with Seurat 6.0.0 / SeuratObject 5.4.0. The conversion uses
+\code{Seurat::as.Seurat()}'s \code{SingleCellExperiment} method, whose interface is the
+same in Seurat 5, and it writes Seurat v3-style \code{Assay} objects there.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 sce <- NormalizeData(sce)
-SingleCellExperiment::altExps(sce) <- list()
 \dontrun{
 # needs the 'Seurat' Suggests package
 seurat_obj <- as.Seurat(sce)
 class(seurat_obj)[1]
 }
+}
+\seealso{
+\code{\link[=as.SCE]{as.SCE()}}
 }

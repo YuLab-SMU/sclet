@@ -28,6 +28,7 @@ test_that("run_integration prerequisites rejects missing batch", {
 
     result <- action$prerequisites(sce, list(method = "fastMNN"))
     expect_type(result, "character")
+    expect_match(result, "^batch_missing: ")
     expect_true(grepl("missing required parameter.*batch", result))
 })
 
@@ -45,6 +46,7 @@ test_that("run_integration prerequisites rejects unavailable batch column", {
 
     result <- action$prerequisites(sce, list(batch = "nonexistent_col", method = "fastMNN"))
     expect_type(result, "character")
+    expect_match(result, "^batch_column_missing: ")
     expect_true(grepl("batch column is not available", result))
 })
 

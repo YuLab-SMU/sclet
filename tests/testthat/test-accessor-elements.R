@@ -64,11 +64,25 @@ sclet_ae_record <- function() {
 
 test_that("an element that exists nowhere is an error naming what is available", {
     s <- sclet_ae_record()
-    err <- expect_error(get_integration(s, element = "nope"), "not found in this record")
+    err <- expect_error(get_integration(s, element = "nope"),
+        class = "sclet_element_not_found")
+    expect_s3_class(err, "sclet_accessor_error")
+    expect_false(inherits(err, "sclet_element_ambiguous"))
+    expect_match(conditionMessage(err), "not found in this record")
     expect_match(conditionMessage(err), "artifacts: reduction")
     expect_match(conditionMessage(err), "summary: n, only_summary")
     expect_match(conditionMessage(err), "Top-level fields: .*method")
-    expect_error(get_integration(s, element = "reduction_typo"), "not found")
+    expect_error(get_integration(s, element = "reduction_typo"),
+        class = "sclet_element_not_found")
+    # The class reaches every getter that routes through the element lookup.
+    s2 <- sclet_ae_ns("sclet_set_state_record")(s, "sample_embedding", id = "se1",
+        value = list(method = "pca", summary = list(n_samples = 4L)))
+    expect_error(get_sample_embedding(s2, element = "nope"),
+        class = "sclet_element_not_found")
+    # A caller can branch on the class without reading the message.
+    caught <- tryCatch(get_integration(s, element = "nope"),
+        sclet_accessor_error = function(e) "handled")
+    expect_identical(caught, "handled")
 })
 
 test_that("an element in one place is returned; the same value in several places is not ambiguous", {
@@ -82,13 +96,19 @@ test_that("an element in one place is returned; the same value in several places
 
 test_that("an element with different values in several places is an error, not a silent pick", {
     s <- sclet_ae_record()
-    err <- expect_error(get_integration(s, element = "method"), "ambiguous")
+    err <- expect_error(get_integration(s, element = "method"),
+        class = "sclet_element_ambiguous")
+    expect_s3_class(err, "sclet_accessor_error")
+    expect_false(inherits(err, "sclet_element_not_found"))
+    expect_match(conditionMessage(err), "is ambiguous")
     expect_match(conditionMessage(err), "the record itself, params")
     expect_match(conditionMessage(err), "params\\$method")
     # the explicit path names one place
     expect_equal(get_integration(s, element = "params$method"), "inner")
     expect_equal(get_integration(s, element = "summary$only_summary"), 9L)
-    expect_error(get_integration(s, element = "params$nope"), "not found")
+    err <- expect_error(get_integration(s, element = "params$nope"),
+        class = "sclet_element_not_found")
+    expect_match(conditionMessage(err), "Element 'params$nope' not found", fixed = TRUE)
     # and the record is always there for the caller who wants the record-level value
     expect_equal(get_integration(s)$method, "harmony::RunHarmony")
 })
@@ -97,8 +117,10 @@ test_that("extract_analysis_element handles NULL records and bad element argumen
     f <- sclet_ae_ns("extract_analysis_element")
     expect_null(f(NULL, "anything"))
     expect_identical(f(list(a = 1), NULL), list(a = 1))
-    expect_error(f(list(a = 1), c("a", "b")), "single")
-    expect_error(f(list(a = 1), NA_character_), "single")
+    err <- expect_error(f(list(a = 1), c("a", "b")), class = "sclet_element_invalid")
+    expect_s3_class(err, "sclet_accessor_error")
+    expect_match(conditionMessage(err), "single non-empty character string")
+    expect_error(f(list(a = 1), NA_character_), class = "sclet_element_invalid")
     # non-list section values do not blow up the lookup
     expect_equal(f(list(params = 1:3, summary = list(k = 2L)), "k"), 2L)
 })

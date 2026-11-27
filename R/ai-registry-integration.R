@@ -107,11 +107,11 @@ sclet_ai_registry_integration <- function(object, include) {
                 method <- match.arg(params$method %||% "fastMNN", c("fastMNN", "Harmony", "scVI"))
                 batch <- params$batch
                 if (is.null(batch) || !is.character(batch) || length(batch) != 1L || !nzchar(batch)) {
-                    return("missing required parameter: batch (a single colData column name)")
+                    return("batch_missing: missing required parameter: batch (a single colData column name)")
                 }
                 cd_names <- planned$colData_columns %||% colnames(SummarizedExperiment::colData(object))
                 if (!batch %in% cd_names) {
-                    return(paste0("batch column is not available in colData: ", batch))
+                    return(paste0("batch_column_missing: batch column is not available in colData: ", batch))
                 }
                 # One shared gate (sclet_ai_design_confirmed): the batch role
                 # on THIS column must be confirmed on the object, or promised

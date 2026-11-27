@@ -232,13 +232,35 @@ test_that("a non-SCE object degrades to first_round rather than raising", {
 # `not_comparable` on every real object -- which reads exactly like "D3 was never
 # computed here" and is indistinguishable from a workflow that never advances.
 test_that("the previous round is assembled from the execution and report records", {
-    # Real-data probe, NOT a unit test: it reads the M7 object, which exists only
-    # on this machine. It is skipped rather than kept unconditional, because a
-    # test that fails on a fresh clone because /tmp is empty teaches the reader
-    # to ignore failures. The shape it verifies is pinned above by fixtures.
-    skip_if_not(file.exists("/tmp/sclet-agentrun/m7-report.rds"),
-        "the M7 object is not present (real-data probe, run locally)")
-    sce <- readRDS("/tmp/sclet-agentrun/m7-report.rds")
+    # The fixture is built here, in the shape the M7 real-data probe had (it
+    # used to read /tmp/sclet-agentrun/m7-report.rds and was skipped on every
+    # machine but one): a real execution record, then a driver-style report
+    # written with RecordAIResult(task = "report"), whose warnings therefore
+    # live in ARTIFACTS and whose cited decisions live in summary.
+    sce <- SingleCellExperiment::SingleCellExperiment(
+        list(counts = matrix(1L, nrow = 6L, ncol = 4L))
+    )
+    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    prev_plan <- new_sclet_ai_plan(
+        task = "m13b_fixture_round1",
+        context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
+        actions = list(list(id = "s1", action = "normalize_data", params = list()))
+    )
+    validation <- ValidateAIPlan(prev_plan, object = sce, registry = registry,
+        strict = TRUE)
+    exec <- ExecuteAIPlan(sce, prev_plan, registry, validation = validation,
+        dry_run = FALSE, confirmation = validation$confirmation_token)
+    expect_identical(exec$status, "completed")
+    sce <- RecordAIResult(exec$object, new_sclet_ai_result(
+        task = "report",
+        answer = "round 1 normalised the counts",
+        warnings = list("cluster 12 is 98.3% doublets", "ambient RNA detected")
+    ), id = "ai_report_round1")
+    report <- sclet:::sclet_get_state(sce)$analyses[["ai_report_round1"]]
+    expect_identical(report$type, "ai_report")
+    expect_null(report$summary$warnings)
+    expect_length(report$artifacts$warnings, 2L)
+
     current <- sclet:::new_sclet_ai_plan(
         task = "m13b_real_probe",
         actions = list(
@@ -251,12 +273,17 @@ test_that("the previous round is assembled from the execution and report records
     # it must not fall through to the two silent-degradation branches
     expect_false(identical(d$progression_class, "first_round"))
     expect_false(identical(d$progression_class, "not_comparable"))
-    # the plan was rebuilt from the execution record, so its actions are visible
-    expect_true(d$n_actions >= 1L)
+    # the plan was rebuilt from the execution record: normalize_data is not in
+    # the current plan, so nothing is a replay
+    expect_identical(d$n_actions, 2L)
+    expect_identical(d$n_repeated_steps, 0L)
     # and the report's warnings came from artifacts, not summary
-    expect_true(d$n_warnings >= 1L)
-    expect_true(d$progression_class %in%
-        c("advanced", "confirmatory", "no_progress", "regressed"))
+    expect_identical(d$n_warnings, 2L)
+    # the doublet warning is unanswered and run_annotation re-analyses the
+    # population it named: the worst class, which needs both halves to compute
+    expect_identical(d$progression_class, "regressed")
+    expect_identical(d$previous_report_id, "ai_report_round1")
+    expect_identical(d$previous_execution_id, exec$execution_id)
 })
 
 test_that("every remedy names a registry action that actually exists", {

@@ -17,6 +17,7 @@ RunAIAnalysis(
   interpret = FALSE,
   render_report = TRUE,
   verify_before_continue = TRUE,
+  force = FALSE,
   ...
 )
 }
@@ -74,11 +75,22 @@ unclean execution also sets \code{report$verification_passed} to \code{FALSE}
 whatever this flag says, and \code{report$execution_ok} / \code{report$execution_problem}
 record why.}
 
+\item{force}{Logical. A round run with \code{record = TRUE} writes its report to
+the ledger as an \verb{ai_report_<plan_id>} record, carrying the round's status,
+warnings and any \code{continue_blocked} reason. When the newest such report on
+\code{object} is blocked, \code{RunAIAnalysis()} refuses to start another round and
+raises an error of class \code{sclet_ai_continue_blocked}, before any model is
+called. Set \code{force = TRUE} to start the round anyway; the override is
+recorded as \code{report$forced_over_blocked}. Defaults to \code{FALSE}.}
+
 \item{...}{Additional arguments passed to \code{AIPlanAnalysis()}.}
 }
 \value{
 An object of class \code{sclet_ai_analysis} containing the original or
 updated object, plan, validation, dry-run preview, execution, and report.
+With \code{record = TRUE}, \code{report$report_id} names the round's report record;
+the next round reads it back as \code{context$analysis_story$previous_round}
+and compares against it in \code{report$round_progression}.
 }
 \description{
 \code{RunAIAnalysis()} hides registry, validation, dry-run, and confirmation details
