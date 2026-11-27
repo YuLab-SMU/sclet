@@ -1,10 +1,10 @@
 # Book render record
 
-- Rendered: 2026-11-27 16:17:00 CST
+- Rendered: 2026-11-27 18:35:19 CST
 - sclet version: 1.2.0
 - sclet library: /home/wang/Rlib
-- sclet commit (the package checkout the book was rendered against): 0406cda
-- book commit: 286c179 (working tree has uncommitted changes)
+- sclet commit (the package checkout the book was rendered against): 78f18c4
+- book commit: 399573e
 - R: R version 4.6.2 (2026-10-29)
 - Platform: x86_64-pc-linux-gnu
 - SCLET_BOOKDOWN_EVAL: (unset, defaults to true)
