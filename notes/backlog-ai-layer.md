@@ -869,3 +869,23 @@ README、`?scletAI`、快速上手一章都用 "cluster the cells and find marke
   `result$validation$errors` 写进记录——**未做**。
 - pin：`test-ai-run-analysis-registry.R`（默认目录能验证文档示例的计划、窄目录拒绝并点名要加的组、指令文本经共享包装捕获）、
   `test-ai-plan-shape-traps.R`（非法响应的修复与拒绝、provider 失败仍是错误；关掉 catch 后这两条失败）。
+
+## 1.2.0 验收与 1.2.1 修复（2026-11-27/28）
+
+- **验收**（远端干净克隆 `v1.2.0`，装到临时库）：8 项全部通过，含安装版上全量测试 0 失败、`R CMD check` OK、
+  审查复现脚本全部复跑通过、站点已更新。**远端 CI 四格全红**，原因都不在包：rjags 5-5（11-21 发布，要 JAGS 5）
+  与一个我写的测试在 macOS 上比较了 `/var` 与 `/private/var`。决定：sclet 只在 GitHub 发布，CI 改为仅手动触发，
+  发布门槛是本地 `make release-check`。
+- **B46 继续环节断开** · `claim` · **已修（5f691d4）**：两次 `RunAIAnalysis()` 互相看不见；修复后每轮写
+  `ai_report_<plan_id>`，下一轮规划器收到 `analysis_story$previous_round`，被阻断的轮次默认拒绝继续（`force = TRUE` 覆盖）。
+  pin：`test-ai-continue-loop.R`（含负对照）。
+- **B47 澄清问题按子串匹配** · `claim` · **已修**：`logcounts_assay_missing` 被当成缺 counts；改为按 gate 名精确匹配，
+  并按步骤查出真正被挡的 action。pin：`test-ai-clarification-gates.R`。
+- **B48 加载 GSVA 会改全局选项** · `claim` · **已修（3b18054）**：GSVA 的 `.onLoad` 设
+  `Matrix.warnDeprecatedCoerce = 2`，同一会话里之后的扩散图（destiny）报错。由 `make release-check` 抓到。
+  **仪器教训**：`skip_if_not_installed()` 本身会加载命名空间；`test_that` 会吞掉警告，所以“警告升级成错误”这类问题
+  只能断言选项本身，不能指望在 testthat 里复现那个错误。
+- 其余（报告新增章节、8 个 action 的 gate 名、`as.Seurat` 往返、伪bulk 的 sizeFactor、AUCell/GSVA 测试、
+  `element=` 错误分类）见 NEWS 1.2.1。
+- **仍未做**：7 个 action 从未执行（多为缺 Python 环境或外部包）；regvelo/scenic/cellphonedb 环境未真实构建；
+  多轮在线抽样；F4/F5/F6；6 个问答入口重叠；B43/B44。
