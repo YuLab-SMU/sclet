@@ -107,3 +107,59 @@ test_that("the instruction the model is given states the polarity and the missin
     expect_match(text, "no negation", fixed = TRUE)
     expect_match(text, "halts every plan that works", fixed = TRUE)
 })
+
+# -- 3. a malformed model response ---------------------------------------------
+
+test_that("a response that breaks the result schema is repaired or refused, not thrown", {
+    # Measured 2026-11-27: one of four real scletAI() runs died with "Invalid
+    # sclet AI result: findings[[5]] has invalid claim_level" -- an exception out
+    # of the entry point, before any plan existed to repair.
+    sce <- trap_fixture()
+    calls <- 0L
+    seen_repair <- character()
+    old <- options(sclet.ai.call = function(task, context, ...) {
+        calls <<- calls + 1L
+        list(answer = "Cluster the cells.",
+            proposed_actions = if (calls == 1L) list() else list(
+                list(id = "p", action = "run_pca", params = list(ncomponents = 5L))),
+            findings = if (calls == 1L) list(list(
+                title = "bad", claim_level = "definitely_true")) else list())
+    })
+    on.exit(options(old), add = TRUE)
+    plan <- AIPlanAnalysis(sce, goal = "reduce dimensions",
+        registry = AIDefaultExecutionRegistry(sce, include = c("read", "dimred")),
+        max_repair_rounds = 2L)
+    # No exception; the second round's valid answer was used.
+    expect_gte(calls, 2L)
+    expect_true(isTRUE(plan$validation$valid))
+    expect_identical(vapply(plan$actions, function(a) a$action, ""), "run_pca")
+    expect_identical(plan$metadata$repair_rounds_used, 1L)
+})
+
+test_that("when every round is malformed the plan is invalid and says why", {
+    sce <- trap_fixture()
+    old <- options(sclet.ai.call = function(task, context, ...) {
+        list(answer = "x", proposed_actions = list(),
+            findings = list(list(title = "bad", claim_level = "definitely_true")))
+    })
+    on.exit(options(old), add = TRUE)
+    plan <- AIPlanAnalysis(sce, goal = "reduce dimensions",
+        registry = AIDefaultExecutionRegistry(sce, include = c("read", "dimred")),
+        max_repair_rounds = 1L)
+    expect_false(isTRUE(plan$validation$valid))
+    errs <- paste(unlist(plan$validation$errors), collapse = " ")
+    expect_match(errs, "model_output_invalid", fixed = TRUE)
+    expect_match(errs, "findings[[1]] has invalid claim_level", fixed = TRUE)
+    expect_match(errs, "hypothesis", fixed = TRUE)
+})
+
+test_that("a provider failure is still an error, not a plan problem", {
+    sce <- trap_fixture()
+    old <- options(sclet.ai.call = function(task, context, ...) stop("network down"))
+    on.exit(options(old), add = TRUE)
+    expect_error(
+        AIPlanAnalysis(sce, goal = "x",
+            registry = AIDefaultExecutionRegistry(sce, include = c("read", "dimred"))),
+        "network down"
+    )
+})

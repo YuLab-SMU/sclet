@@ -1981,15 +1981,30 @@ sclet_ai_plan_once <- function(
     } else {
         paste0(base_prompt, skill_block)
     }
-    result <- sclet_ai_call(
-        task = "analysis_plan",
-        context = context,
-        tools = sclet_ai_tool_registry(object),
-        model = model,
-        structured_output = structured_output,
-        fallback_on_structure_error = fallback_on_structure_error,
-        system_prompt = system_prompt,
-        ...
+    # A model response that breaks the result schema (measured 2026-11-27: a
+    # finding whose `claim_level` is not one of the allowed values) used to
+    # propagate as an exception straight out of scletAI(), one of four real runs,
+    # before any plan existed to repair. The schema error is information the model
+    # can act on, so it becomes a validation error of an empty plan: the repair
+    # loop sends it back, and if every round fails the caller gets an
+    # `invalid_plan` that says why instead of a stack trace. Only THIS error
+    # class is caught -- a provider or transport failure is not a plan problem.
+    output_problem <- NULL
+    result <- tryCatch(
+        sclet_ai_call(
+            task = "analysis_plan",
+            context = context,
+            tools = sclet_ai_tool_registry(object),
+            model = model,
+            structured_output = structured_output,
+            fallback_on_structure_error = fallback_on_structure_error,
+            system_prompt = system_prompt,
+            ...
+        ),
+        sclet_ai_invalid_output = function(e) {
+            output_problem <<- conditionMessage(e)
+            list(task = "analysis_plan", answer = "", proposed_actions = list())
+        }
     )
     # Snapshot the unexplored suggestions the context carried, so the round-
     # progression judge can later check each one was planned or declined by
@@ -2029,6 +2044,18 @@ sclet_ai_plan_once <- function(
         registry = registry,
         strict = FALSE
     )
+    if (!is.null(output_problem)) {
+        plan$validation$valid <- FALSE
+        plan$validation$errors <- c(
+            paste0("model_output_invalid: ", output_problem,
+                ". Allowed claim_level values: ",
+                paste(sclet_ai_finding_claim_levels(), collapse = ", "),
+                "; allowed severity values: ",
+                paste(sclet_ai_finding_severities(), collapse = ", "),
+                ". Return the plan again with valid values, or leave `findings` out."),
+            unlist(plan$validation$errors)
+        )
+    }
     plan
 }
 
