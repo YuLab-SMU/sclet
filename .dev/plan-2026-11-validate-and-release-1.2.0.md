@@ -312,7 +312,7 @@ R1 合计约 1 天。验收：每一条都有用真实 `RunMilo` 结果做的测
 | B-3 B18 决定 | **完成：只作为技能层要求，不进统计**（可逆） | d1f55cf（backlog） |
 | B-4 B19 参照计划 | **阻塞：需要一次在线调用** | |
 | B-5 B20/B21 | **阻塞：需要在线调用（约 12 次）** | |
-| C1 1.2.0 | `DESCRIPTION` 已改为 1.2.0 并安装到 `~/Rlib`；**不打 tag、不推送**（发布动作，留给维护者） | |
+| C1 1.2.0 | `DESCRIPTION` 已改为 1.2.0 并安装到 `~/Rlib`；**不打 tag、不推送**（发布动作，留给维护者）。书只在本地构建和发布：`make gitbook` → `make publish`（提交到 `docs/`，不推送）→ 手动 `git -C docs push origin gh-pages`；`bookdown.yaml` 工作流已删除 | |
 | C2 方向 | D4 已定：冻结功能、对外发表 | |
 
 ## 9. 实施中的发现与偏离（2026-11-27）
@@ -353,3 +353,17 @@ R1 合计约 1 天。验收：每一条都有用真实 `RunMilo` 结果做的测
    （旧目录 `sclet_gpu_env-9786b9df1405` 可手动删除）、计算空间默认值变化、sample-level 改名、`RunDoubletFinder(seed = 1L)`、
    `sclet_copilot()` 弃用、证据值必须有限（`optional =`）、`n_*` 计数可通过隐私层、`element =` 严格化、
    `RunStandardPipeline` 的运行时提示、`verification_passed` 被执行失败否决、registry fingerprint 变化使旧 validation 失效。
+
+## 10. 书只在本地构建和发布（2026-11-27，维护者决定）
+
+CI 渲染太久，而且 CI 上没有 Python 环境和缓存数据，只能构建一本缩水的书；只有本地能跑完整的。因此：
+- 删除 `.github/workflows/bookdown.yaml`。它只能手动触发，但部署用 `force_orphan: true`，一次误触发就会用缩水的书替换 gh-pages 的全部历史。
+  需要时可以从 git 历史恢复。`update-data-*.yaml`（刷新 `ci-update-data` 分支上的缓存数据）没有动：本地的 `make data` 已经取代了它们，
+  是否也删掉由你决定。
+- `bookdown/Makefile` 新增 `data`（重建缓存对象）和 `publish`（把 `_book_full/` 复制进 `docs/` 并在那里提交，**不推送**）。
+  `bookdown/publish-book.R` 在渲染早于任一 `.Rmd`、渲染里有 `## Error`、`docs/` 不在 `gh-pages` 分支时都会拒绝，
+  并整体替换已发布的树，所以改名的章节不会留下孤儿页面。五种情形（成功、重复、渲染过期、有错误块、分支不对）在一次性沙盒里测过。
+- 修了一个真实的书的缺陷：三章里有 `# An explicit id: ...`（写给维护者的注释，却在代码块之外），pandoc 把它们变成了带编号的一级章节，
+  已发布的网站上就有标题为 "An explicit id: the auto-generated visualization collides with the" 的页面。改成 HTML 注释。
+- `data-raw/build-bookdown-data.R` 的脚本清单里有一个不存在的 `pbmc-3k-sce.R`，第一个脚本就会失败；已去掉，并让它在缺文件时给出明确报错。
+- 书里十几处把“CI / GitHub Actions”写成渲染环境的句子（读者可见的 7 处、注释 6 处）都改成了实际情况。

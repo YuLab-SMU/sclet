@@ -37,6 +37,32 @@ SCLET_BOOKDOWN_EVAL=true R_BOOKDOWN_RENDER=1 \
 `_book_full/` is ignored. Never render into `docs/` — that is the gh-pages
 checkout, and writing there dirties the published-site working tree.
 
+**The book is built and published locally; there is no bookdown workflow in CI**
+(it was removed 2026-11-27: a hosted runner has neither the Python environments
+nor the cached data, so it could only build a cut-down book — and it deployed
+with `force_orphan`, which replaces the whole gh-pages history). From
+`bookdown/`:
+
+```bash
+make data      # only when a data-raw/ script changed (Python-backed, slow)
+make gitbook   # render to _book_full/ + render-record.md
+make publish   # copy into docs/ and COMMIT there; it does not push
+git -C docs push origin gh-pages   # the one step that is a decision
+```
+
+`make publish` (`bookdown/publish-book.R`) refuses to run when `_book_full/` is
+older than any `.Rmd`, when it contains an `## Error` chunk, or when `docs/` is
+not on `gh-pages`; and it replaces the published tree wholesale, so a renamed
+chapter leaves no orphan page. Read `render-record.md` after a render: it names
+the chunks each chapter actually ran.
+
+**A heading-shaped line is a heading even when you meant a comment.** Three
+chapters carried `# An explicit id: ...` lines (a note to the maintainer) outside
+code fences; pandoc made each one a numbered top-level chapter, and the
+published site had pages titled "An explicit id: the auto-generated
+visualization collides with the". Use an HTML comment. Check the built site's
+file list (`ls _book_full`) against the chapter list after a render.
+
 **A slow chunk is not a hung chunk.** `run-SC` (RunSuperCell on pbmc4k) sits
 without log output for ~20 min at ~500% CPU. Check
 `ps -eo pcpu,comm | grep " R"` before killing anything.
