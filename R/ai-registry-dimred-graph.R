@@ -10,6 +10,35 @@
 # exported. `include` is already validated and normalised by the caller, and
 # each block keeps its original `%in% include` guard, so group selection
 # (including the composite confirm_design predicate) behaves as before.
+
+# A two-element, non-consecutive `dims` is almost certainly a RANGE written as
+# its endpoints.
+#
+# Measured 2026-11-27 on a real model: two of three plans for "cluster the cells
+# and find markers" wrote `dims = [1, 30]` for find_neighbors. The plan validated,
+# the step completed, and the graph was built on PC 1 and PC 30 -- two columns of
+# the reduction, not thirty -- with nothing anywhere saying so. A string such as
+# "1:30" is expanded by `sclet_ai_vector_param()`; a numeric pair is taken
+# literally, and nobody wants a neighbour graph on PC 1 and PC 30. The engine does
+# not guess which was meant (it never infers what a plan "really" asked for): it
+# refuses, and says how to write each reading. Consecutive pairs (`c(1, 2)`) and
+# anything longer than two are unaffected.
+sclet_ai_dims_range_problem <- function(dims) {
+    if (is.null(dims) || length(dims) != 2L || anyNA(dims)) {
+        return(NULL)
+    }
+    if (dims[[2L]] - dims[[1L]] <= 1L) {
+        return(NULL)
+    }
+    paste0(
+        "dims = [", dims[[1L]], ", ", dims[[2L]], "] is two dimensions (",
+        dims[[1L]], " and ", dims[[2L]], "), not the range ", dims[[1L]], ":",
+        dims[[2L]], ". For the range write \"", dims[[1L]], ":", dims[[2L]],
+        "\" or list every dimension; to use exactly these two, pick ",
+        "consecutive ones"
+    )
+}
+
 sclet_ai_registry_dimred_graph <- function(object, include) {
     actions <- list()
     # Blocks are mutually exclusive by construction, so appending to an
@@ -90,6 +119,11 @@ sclet_ai_registry_dimred_graph <- function(object, include) {
                 available <- planned$reductions %||% SingleCellExperiment::reducedDimNames(object)
                 if (is.null(reduction) || !reduction %in% available) {
                     return("a valid source reduction is required; run run_pca first")
+                }
+                range_problem <- sclet_ai_dims_range_problem(
+                    if (is.null(params$dims)) NULL else sclet_ai_vector_param(params$dims, "integer"))
+                if (!is.null(range_problem)) {
+                    return(range_problem)
                 }
                 TRUE
             },
@@ -219,6 +253,10 @@ sclet_ai_registry_dimred_graph <- function(object, include) {
                 if (is.null(dims) || any(dims < 1L) ||
                     (!is.null(max_dim) && any(dims > max_dim))) {
                     return("dims must be within the selected reduction")
+                }
+                range_problem <- sclet_ai_dims_range_problem(dims)
+                if (!is.null(range_problem)) {
+                    return(range_problem)
                 }
                 TRUE
             },

@@ -267,6 +267,24 @@ driver-only rather than input-gated -- `run_diffusion_map`, `run_kegg_scoring`,
 `run_spatial_colocalization` and `run_spatial_niche` -- and are covered in the
 tables of this skill.
 
+## Stop conditions fire when their check is TRUE
+
+`success_criteria` and `stop_conditions` have the same shape and opposite
+meanings: a criterion **passes** when its check holds, a stop condition
+**fires -- ends the round -- when its check holds**. So a stop condition names
+the FAILURE. Measured on a real model (2026-11-27): two of three plans for
+"cluster the cells and find markers" wrote `equals state clustering:louvain_clusters`
+and `exists detest_id` as stop conditions, describing them as "halt if the state
+is NOT ..." and "halt if the table does NOT exist"; each fired on the step that
+worked and the round ended before the marker step ran.
+
+There is no negation. If the failure you mean cannot be written as `exists`,
+`equals`, `gte`, `lte` or `in` on a field the step's output actually carries
+(`state`, `reduction`, `active_graph`, `n_cells`, ... -- `find_clusters` does not
+report a cluster count), it cannot be a stop condition: leave it out and put the
+concern in `risks`, where a reader will see it. A missing stop condition costs
+nothing; an inverted one costs the whole round.
+
 ## Smaller actions the tables above do not list
 
 Each of these is registered, has a descriptor you can read, and is easy to
