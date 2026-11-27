@@ -64,7 +64,10 @@ test_that("a missing environment is built once on first use and marked", {
     expect_identical(calls$build, 1L)
     expect_identical(calls$check, 1L)
     expect_true(file.exists(file.path(path, ".sclet-built")))
-    expect_identical(dirname(path), normalizePath(root))
+    # Compare resolved paths: on macOS the temp dir is /var/..., a symlink to
+    # /private/var/..., so the unresolved and resolved spellings differ while
+    # naming the same directory (failed on the macOS CI cell, 2026-11-27).
+    expect_identical(normalizePath(dirname(path)), normalizePath(root))
 })
 
 test_that("an environment with the marker is not built or checked again", {

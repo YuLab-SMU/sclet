@@ -203,9 +203,17 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
+          # rjags 5-5 (CRAN, 2026-11-21) requires JAGS >= 5.0.0. Ubuntu's apt has
+          # JAGS 4.3.2 and the Windows cell installs the hash-checked JAGS 4.3.2
+          # from .github/ci-assets, so rjags 5 fails to configure (Linux) or to
+          # load (Windows) and setup-r-dependencies aborts before the check: three
+          # of four cells went red on the v1.2.0 commit for this reason alone.
+          # rjags is only reached through infercnv (Suggests), whose tests mock it.
+          # Pinned to the last 4.x; lift the pin when the runners ship JAGS 5.
           extra-packages: |
             any::rcmdcheck
             any::BiocManager
+            cran::rjags@4-18
           needs: check
 
       - name: Pin Bioconductor ${{ matrix.config.bioc }}
