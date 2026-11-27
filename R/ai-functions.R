@@ -464,7 +464,11 @@ scletAI <- function(object, goal, model = NULL, confirm = "ask", ...) {
 #' @param registry Optional `AIExecutionRegistry`. If `NULL`, the beginner
 #'   registry includes the native preprocessing, dimensional-reduction, graph,
 #'   and clustering actions.
-#' @param include Action groups used to build the default registry.
+#' @param include Action groups used to build the default registry. The default
+#'   covers the standard spine (`"read"`, `"preprocess"`, `"dimred"`, `"graph"`,
+#'   `"cluster"`) and `"annotation"`, which holds `run_de_test`: without it the
+#'   documented goal `"cluster the cells and find markers"` cannot be planned.
+#'   Other groups (integration, trajectory, spatial, ...) are opt-in.
 #' @param structured_output Logical. Use structured output for the AI plan.
 #' @param fallback_on_structure_error Logical. Retain the tool-loop plan if
 #'   structured output fails.
@@ -509,7 +513,7 @@ RunAIAnalysis <- function(
     model = NULL,
     confirm = "ask",
     registry = NULL,
-    include = c("read", "preprocess", "dimred", "graph", "cluster"),
+    include = c("read", "preprocess", "dimred", "graph", "cluster", "annotation"),
     structured_output = TRUE,
     fallback_on_structure_error = TRUE,
     record = TRUE,

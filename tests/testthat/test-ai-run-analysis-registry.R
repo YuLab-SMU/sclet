@@ -18,15 +18,95 @@
 
 # `run_de_test` lives in the annotation group; this asserts the premise both
 # tests below depend on, and fails loudly if the groups are ever reorganised.
-test_that("run_de_test is in the annotation group, not in the beginner default", {
+test_that("run_de_test is in the annotation group, which the default include now carries", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 4, ncol = 3))
     )
-    beginner <- c("read", "preprocess", "dimred", "graph", "cluster")
+    spine <- c("read", "preprocess", "dimred", "graph", "cluster")
+    # The premise: marker finding is NOT part of the clustering spine...
     expect_false("run_de_test" %in%
-        names(AIDefaultExecutionRegistry(sce, include = beginner)))
+        names(AIDefaultExecutionRegistry(sce, include = spine)))
     expect_true("run_de_test" %in%
         names(AIDefaultExecutionRegistry(sce, include = "annotation")))
+    # ...so the default must name the annotation group, or the documented
+    # example goal cannot be planned (measured 2026-11-27: 1 of 12 real
+    # scletAI("cluster the cells and find markers") runs completed; every
+    # refusal was "action is not registered: run_de_test").
+    default_include <- eval(formals(RunAIAnalysis)$include)
+    expect_true("annotation" %in% default_include)
+    expect_true("run_de_test" %in%
+        names(AIDefaultExecutionRegistry(sce, include = default_include)))
+})
+
+test_that("the default catalog validates the plan the documented example needs", {
+    # README, ?scletAI and the quickstart chapter all use "cluster the cells and
+    # find markers". Its natural plan -- the one nine real model plans agreed on --
+    # must validate against what scletAI() offers by default.
+    sce <- scuttle::mockSCE(ncells = 60, ngenes = 60)
+    default_include <- eval(formals(RunAIAnalysis)$include)
+    registry <- AIDefaultExecutionRegistry(sce, include = default_include)
+    plan <- list(plan_id = "doc_example", task = "cluster the cells and find markers",
+        actions = list(
+            list(id = "s1", action = "normalize_data"),
+            list(id = "s2", action = "find_variable_features",
+                params = list(nfeatures = 30L, method = "scran"), depends_on = "s1"),
+            list(id = "s3", action = "scale_data",
+                params = list(features = "${s2.output.variable_features}"),
+                depends_on = "s2"),
+            list(id = "s4", action = "run_pca", params = list(ncomponents = 10L),
+                depends_on = "s3"),
+            list(id = "s5", action = "find_neighbors",
+                params = list(dims = "1:5", reduction = "${s4.output.reduction}"),
+                depends_on = "s4"),
+            list(id = "s6", action = "find_clusters", params = list(resolution = 0.5),
+                depends_on = "s5"),
+            list(id = "s7", action = "run_de_test", params = list(name = "markers"),
+                depends_on = "s6")))
+    validation <- ValidateAIPlan(plan, object = sce, registry = registry,
+        strict = FALSE)
+    expect_true(isTRUE(validation$valid), info = paste(unlist(validation$errors), collapse = "; "))
+    # And the same plan against only the spine is refused, naming the group to add.
+    narrow <- AIDefaultExecutionRegistry(sce,
+        include = c("read", "preprocess", "dimred", "graph", "cluster"))
+    refused <- ValidateAIPlan(plan, object = sce, registry = narrow, strict = FALSE)
+    expect_false(isTRUE(refused$valid))
+    expect_match(paste(unlist(refused$errors), collapse = " "),
+        "'annotation' registry group", fixed = TRUE)
+})
+
+test_that("the planning prompt does not advertise an action the planner was not given", {
+    # The instruction's own example used to be "run_de_test". With a catalog that
+    # omits it, the prompt named the very action the validator then refused.
+    # (The mock adapter never receives `system_prompt`, so the shared wrapper is
+    # wrapped, not the adapter: capture the prompt, then delegate.)
+    sce <- scuttle::mockSCE(ncells = 30, ngenes = 40)
+    real_call <- sclet:::sclet_ai_call
+    seen <- character()
+    testthat::local_mocked_bindings(
+        sclet_ai_call = function(..., system_prompt = NULL) {
+            seen <<- c(seen, as.character(system_prompt))
+            real_call(..., system_prompt = system_prompt)
+        }
+    )
+    old <- options(sclet.ai.call = function(task, context, ...) {
+        list(answer = "ok", proposed_actions = list())
+    })
+    on.exit(options(old), add = TRUE)
+    AIPlanAnalysis(sce, goal = "find markers",
+        registry = AIDefaultExecutionRegistry(sce,
+            include = c("read", "preprocess", "dimred", "graph", "cluster")))
+    text <- paste(seen, collapse = " ")
+    # Non-vacuous: the captured text IS the planning prompt.
+    expect_match(text, "Propose a conservative analysis plan", fixed = TRUE)
+    flat <- gsub("\\s+", " ", text)
+    # The instruction's example is an action every catalog has, not the one this
+    # catalog withholds. (The injected skills still describe the full action set,
+    # and say so in 50-odd places -- which is why the sentence below exists.)
+    expect_match(flat, "verbatim key from `context$available_actions` (e.g. \"run_pca\")",
+        fixed = TRUE)
+    expect_false(grepl("`context$available_actions` (e.g. \"run_de_test\")", flat,
+        fixed = TRUE))
+    expect_match(flat, "is NOT available unless it is a key of", fixed = TRUE)
 })
 
 test_that("a plan naming an included action validates and runs", {
