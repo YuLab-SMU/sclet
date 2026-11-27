@@ -97,6 +97,10 @@ sce2 <- NormalizeData(sce2)
 sce2 <- RunPCA(sce2, ncomponents = 30)
 sce2 <- RunUMAP(sce2, dims = 1:30)
 
+# miloR's GLMM path calls `colSums2()` without importing it, and scater/scran
+# attach both MatrixGenerics and matrixStats, so `conflicted` refuses the call.
+conflicted::conflicts_prefer(MatrixGenerics::colSums2, .quiet = TRUE)
+
 res3 <- RunMilo(
   sce = sce2,
   sample_col = "ObsID",
@@ -142,3 +146,115 @@ refit <- refit_milo(
 
 head(refit$da_clean)
 ```
+
+## Sample-level analysis: from neighbourhoods to samples {#milo-sample-level}
+
+Milo tests each *neighbourhood*. Sometimes the question is about the *samples*: do they fall along a gradient, which samples are alike, does that gradient line up with something measured on them? The four functions below answer it from the neighbourhood-by-sample count table that `RunMilo()` already stores in its record, and they keep Milo's own test next to every coordinate, because a coordinate by itself cannot say whether it is signal or noise.
+
+The chain, using the `res` from the two-group example above (25 samples, five ages):
+
+1. `RunSampleEmbedding()` puts the samples in a low-dimensional space.
+2. `RunSampleEmbeddingStability()` redraws the neighbourhoods and says how much that space moves.
+3. `RunSampleTrajectory()` orders the samples along a curve through the space.
+4. `RunSampleTrajectoryAssociation()` correlates that ordering with a measurement taken on each sample.
+
+Each function names the record it reads with `<type>_id` (`milo_id`, `embedding_id`, `trajectory_id`) and the record it writes with `name`; the defaults follow the chain, so a plain call picks up the previous step. This section needs `slingshot` and `edgeR` as well as `miloR`.
+
+### Embed the samples {#milo-sample-embedding}
+
+Cells per sample is a nuisance variable the embedding can pick up: a sample with many cells fills more neighbourhoods. Two sample-level columns are prepared first, and the embedding is built twice, without and with that covariate regressed out (`adjust`, matched to samples by row name).
+
+```{r milo-sample-embedding, eval = eval_chunks && requireNamespace("miloR", quietly = TRUE) && requireNamespace("edgeR", quietly = TRUE) && requireNamespace("slingshot", quietly = TRUE) && requireNamespace("MouseThymusAgeing", quietly = TRUE), cache=FALSE}
+sce_s <- res$sce
+
+# one row per sample: age in weeks (a measurement) and cells per sample
+cd <- as.data.frame(colData(sce_s))
+sample_tab <- unique(cd[, c("Sample", "Age")])
+rownames(sample_tab) <- sample_tab$Sample
+sample_tab$age_weeks <- as.numeric(sub("wk$", "", sample_tab$Age))
+sample_tab$n_cells <- as.integer(table(cd$Sample)[sample_tab$Sample])
+# the same two columns on the cells, which is where the association step reads them
+colData(sce_s)$age_weeks <- sample_tab[as.character(cd$Sample), "age_weeks"]
+colData(sce_s)$n_cells <- sample_tab[as.character(cd$Sample), "n_cells"]
+
+sce_s <- RunSampleEmbedding(sce_s, milo = res$milo, name = "sample_embedding")
+sce_s <- RunSampleEmbedding(sce_s, milo = res$milo, adjust = sample_tab["n_cells"],
+                            name = "sample_embedding_adjusted")
+
+emb  <- get_sample_embedding(sce_s, id = "sample_embedding", element = "embedding")
+emb2 <- get_sample_embedding(sce_s, id = "sample_embedding_adjusted", element = "embedding")
+n_cells <- setNames(sample_tab$n_cells, sample_tab$Sample)
+
+# correlation of the first three coordinates with cells per sample
+round(rbind(
+  unadjusted = cor(emb[, c("PC1", "PC2", "PC3")], n_cells[emb$sample])[, 1],
+  adjusted   = cor(emb2[, c("PC1", "PC2", "PC3")], n_cells[emb2$sample])[, 1]
+), 2)
+
+head(emb2)
+```
+
+After `adjust` the correlation with cells per sample is zero by construction; what is worth looking at is how the samples are arranged once it is gone.
+
+The record also keeps what the embedding was built from, so any later step can check it:
+
+```{r milo-sample-embedding-record, eval = eval_chunks && requireNamespace("MouseThymusAgeing", quietly = TRUE) && requireNamespace("miloR", quietly = TRUE), cache=FALSE}
+str(get_sample_embedding(sce_s, id = "sample_embedding_adjusted", element = "inputs"))
+get_sample_embedding(sce_s, id = "sample_embedding_adjusted", element = "summary")
+```
+
+### How stable is it? {#milo-sample-stability}
+
+`RunMilo()` draws neighbourhood centres at random, so the sample space inherits that randomness. `RunSampleEmbeddingStability()` redraws them over a grid of `seeds`, `prop` and `k`, re-embeds the samples each time, and reports the correlation between the sample-to-sample *distances* of each run and the first (distances, because PCA axes can rotate or swap without the geometry changing). Next to it, the number of neighbourhoods Milo calls significant in each run. The contrast is the one recorded by the Milo run, and `milo` must be the object that run returned.
+
+```{r milo-sample-stability, eval = eval_chunks && requireNamespace("MouseThymusAgeing", quietly = TRUE) && requireNamespace("miloR", quietly = TRUE) && requireNamespace("edgeR", quietly = TRUE), cache=FALSE}
+sce_s <- RunSampleEmbeddingStability(sce_s, milo = res$milo, seeds = 1:5,
+                                     adjust = sample_tab["n_cells"])
+
+get_sample_embedding_stability(sce_s, element = "runs")
+```
+
+Read the two columns together. A distance correlation that stays high while every run finds significant neighbourhoods is a coordinate worth reading; both falling together means the picture is mostly noise. A run that finds none, next to runs that find some, says the Milo result itself depends on where the neighbourhoods fell.
+
+### Order the samples {#milo-sample-trajectory}
+
+`RunSampleTrajectory()` fits a slingshot curve through the embedding and reads a pseudotime off it. The ordering is not a finding: it is relative to a root, and the root is a claim about the biology. The number of clusters is never guessed either; it decides how many branches the curve may have, so you pass `group` (a column of the sample design, or one label per sample) or `n_clusters`.
+
+Here the sample design column `Age` provides the clusters, and the youngest age is declared as the root, so the record says the root was supplied rather than chosen:
+
+```{r milo-sample-trajectory, eval = eval_chunks && requireNamespace("MouseThymusAgeing", quietly = TRUE) && requireNamespace("slingshot", quietly = TRUE), cache=FALSE}
+sce_s <- RunSampleTrajectory(sce_s, embedding_id = "sample_embedding_adjusted",
+                             group = "Age", start_cluster = "1wk")
+
+pt <- get_sample_trajectory(sce_s, element = "pseudotime")
+head(pt)
+get_sample_trajectory(sce_s, element = "root_source")
+```
+
+A sample that lies on no fitted lineage has an `NA` pseudotime and is left out of the next step (`n_samples` in the association below says how many were kept). Asking for a data-driven number of clusters is allowed, but the neighbourhoods are redrawn at random on every `RunMilo()` and with a handful of samples a cut can leave a cluster with too few samples to have a covariance. When that happens the error says which cluster, and how many samples it has:
+
+```{r milo-sample-trajectory-refusal, eval = eval_chunks && requireNamespace("MouseThymusAgeing", quietly = TRUE) && requireNamespace("slingshot", quietly = TRUE), cache=FALSE}
+out <- tryCatch(
+  RunSampleTrajectory(sce_s, embedding_id = "sample_embedding_adjusted",
+                      n_clusters = 3, name = "trajectory_3_clusters"),
+  error = function(e) conditionMessage(e)
+)
+# an error message when the cut leaves a degenerate cluster, otherwise the fit went through
+if (is.character(out)) cat(out, "\n") else "fitted without error"
+```
+
+### Does the ordering line up with a measurement? {#milo-sample-association}
+
+`RunSampleTrajectoryAssociation()` correlates the pseudotime with a per-sample measurement, given as a numeric `colData` column that is constant within a sample (or a numeric vector with one value per sample). It reports the coefficient **before and after** adjusting for `covariates`. The pair is the point: when the measurement and the coordinate both track cells per sample, they will track each other, and the adjusted coefficient is the one to report.
+
+The measurement here is age in weeks. That is only a demonstration of the mechanics: age also supplied the cluster labels and the root, so the correlation is not independent evidence. With a measurement that never entered the fit (a pathology score, a clinical endpoint) it is the same call.
+
+```{r milo-sample-association, eval = eval_chunks && requireNamespace("MouseThymusAgeing", quietly = TRUE) && requireNamespace("slingshot", quietly = TRUE), cache=FALSE}
+sce_s <- RunSampleTrajectoryAssociation(sce_s, variable = "age_weeks",
+                                        covariates = "n_cells",
+                                        trajectory_id = "sample_trajectory")
+
+get_sample_trajectory_association(sce_s, element = "association")
+```
+
+The association is a statement about two orderings of the same samples; it does not make the ordering causal. All four records are in the object's ledger and read back with `get_sample_embedding()`, `get_sample_embedding_stability()`, `get_sample_trajectory()` and `get_sample_trajectory_association()` (and their `has_*()` counterparts).

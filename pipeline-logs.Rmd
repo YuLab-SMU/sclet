@@ -50,7 +50,7 @@ Under the hood, `RunBasicWorkflow()` sequentially executes:
 
 Pass a subset of `steps = c("normalize", "pca", ...)` to run only part of the route.
 
-`RunStandardPipeline()` is the older spelling of the same seven steps: still exported, still working, marked deprecated in its documentation. One difference matters when porting -- it takes `npcs` and `dims` separately (compute 50 components, consume the first 20), while `RunBasicWorkflow()` derives the consumed dimensions from `n_pcs`.
+`RunStandardPipeline()` is the older spelling of the same seven steps: still exported, still working, marked deprecated in its documentation, and it prints a one-time-per-session message pointing to `RunBasicWorkflow()`. One difference matters when porting -- it takes `npcs` and `dims` separately (compute 50 components, consume the first 20), while `RunBasicWorkflow()` derives the consumed dimensions from `n_pcs`.
 
 ## The Provenance Log (CommandLog)
 

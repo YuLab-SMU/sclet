@@ -99,7 +99,8 @@ sce_clustering <- function(sce, layer = DefaultLayer(sce), dims = 1:10) {
   }
   
   # Downstream tools automatically perceive the integration state
-  # (e.g., FindNeighbors will use "HARMONY" if it is the active reduction)
+  # (FindNeighbors computes on the active PCA or integrated reduction, e.g. "HARMONY";
+  # it never defaults to a UMAP, even when RunUMAP made that the active embedding)
   sce <- FindNeighbors(sce, dims = dims)
   sce <- FindClusters(sce)
   sce <- RunUMAP(sce, dims = dims, layer = layer)

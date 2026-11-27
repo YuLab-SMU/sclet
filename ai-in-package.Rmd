@@ -112,7 +112,7 @@ AskAI(demo, "I clustered this object after normalization. What should I check be
 
 The value here is narrow and worth stating. The tool cannot see your cells; it can see what the ledger recorded and in which order. That is enough to discuss the workflow, and not enough to make a claim about the biology.
 
-`sclet_copilot()` is the earlier spelling of this call, still exported for compatibility. New code should use `AskAI()`.
+`sclet_copilot()` is the earlier spelling of this call. It is deprecated: it forwards to `AskAI()` and returns the answer text, and warns once per session. New code should use `AskAI()`.
 
 ## Cross-chain auditing
 
