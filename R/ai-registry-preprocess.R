@@ -204,8 +204,8 @@ sclet_ai_registry_preprocess <- function(object, include) {
                         ))
                     }
                 }
-                if (!base::requireNamespace("celda", quietly = TRUE)) {
-                    return("optional_package_missing: celda is required for decontX; install via BiocManager::install('celda')")
+                if (!sclet_decontx_available()) {
+                    return("optional_package_missing: decontX is required; install via BiocManager::install('decontX') (celda >= 1.30 only forwards to it)")
                 }
                 TRUE
             },

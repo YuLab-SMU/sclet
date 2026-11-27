@@ -283,26 +283,68 @@ R1 合计约 1 天。验收：每一条都有用真实 `RunMilo` 结果做的测
 
 ## 8. 进度跟踪
 
+阶段 R 的代码、测试和生成文档在同一个 commit 里落地（各项互相依赖：例如证据值必须有限的规则逼着 sample-level
+的 recorder 声明 `optional`，所以拆开提交的中间状态都过不了测试）。commit 号见该行。
+
 | 编号 | 状态 | commit / 结果文件 |
 |---|---|---|
-| R0.1 Python 环境懒构建 + import 验收 | 未开始 | |
-| R0.2 执行时复查 prerequisite / design gate | 未开始 | |
-| R0.3 active reduction | 未开始（等 D2） | |
-| R0.4 get_malignancy | 未开始 | |
-| R0.5 sclet_copilot | 未开始 | |
-| R0.6 NA 证据 | 未开始 | |
-| R1 Milo sample-level 定型 | 未开始（等 D1） | |
-| R2.1–R2.8 | 未开始 | |
-| R3.1–R3.5 守卫 | 未开始 | |
+| R0.1 Python 环境懒构建 + import 验收 | **完成** | R-commit；`test-env-lazy-build.R`、`test-env-check.R`；空根目录首次使用、并发、kill -9 三个真实运行见下 |
+| R0.2 执行时复查 prerequisite / design gate | **完成** | R-commit；`test-ai-execution-gates.R`；probe6、probe8 均已变成拒绝 |
+| R0.3 计算空间默认值（D2） | **完成** | R-commit；`test-compute-reduction.R` |
+| R0.4 get_malignancy | **完成** | R-commit；`test-malignancy.R`、`test-malignancy-cnv.R` 用真实运行 |
+| R0.5 sclet_copilot | **完成** | R-commit；`test-ai-copilot-forward.R` |
+| R0.6 NA 证据 | **完成** | R-commit；`test-ai-evidence-finite.R` |
+| R1 Milo sample-level 定型（D1） | **完成** | R-commit；`test-sample-level-records.R`（真实 RunMilo） |
+| R2.1–R2.8 | **完成** | R-commit；`test-run-defaults.R`、`test-accessor-elements.R` 等 |
+| R3.1 覆盖表 + 检查脚本 | **完成** | `sclet-benchmark-ai` 12bbbe8（正反方向各测一次） |
+| R3.2 goal map / skill 反向完整性检查 | **未做**（顺延到 A 阶段前，见 §9） | |
+| R3.3 源码文本断言改成测行为 | **部分**：env 那条已改；recorder 的 8 条和 `test-ai-simple-entry.R:31` 未改 | |
+| R3.4 registry fingerprint | **完成** | R-commit；`test-ai-execution-gates.R` (e) |
+| R3.5 backlog 登记 F4/F5/F6/F8 | **完成** | R-commit；`notes/backlog-ai-layer.md` |
+| 全量 `devtools::test()` | 128 文件 / 1169 块：1 失败 + 5 错误，全部是 decontX（见 §9.1，已修） | `/tmp/full-test.log` |
 | A1 NEWS 1.2.0 | 未开始 | |
 | A2 书 | 未开始 | |
-| A3 make check | 未开始 | |
-| B-1 离线全覆盖（含 B31） | 未开始 | |
+| A3 make check | 进行中（R 阶段收尾那一次） | |
+| B-1 离线全覆盖（含 B31） | 未开始（必须在 R0.2 之后，已满足） | |
 | B-2 计费抽样 | 未开始 | |
 | B-3 B18 决定 | 未开始 | |
 | B-4 B19 参照计划 | 未开始 | |
 | B-5 B20/B21 | 未开始 | |
 | C1 1.2.0 | 未开始 | |
-| C2 方向 | 待决定 | |
+| C2 方向 | D4 已定：冻结功能、对外发表 | |
 
-维护约定：每关掉一项，在这里填上 commit 和结果文件，并在 `backlog-ai-layer.md` 对应条目下写明用哪个测试或脚本钉住。运行结果和记录对不上时，按实际结果重新评级，不要改记录去迁就。R 阶段的每一个修复都必须有一条用真实运行钉住的测试。
+## 9. 实施中的发现与偏离（2026-11-27）
+
+### 9.1 decontX：门控查的包和实际调用的包不是同一个（新发现，已修）
+全量测试跑出 6 个失败，全在 `test-ai-decontx.R` / `test-ai-stop-conditions.R`，在 `51f21df` 的干净 worktree 上
+一模一样（不是这次改动引起的）。原因：2026-11-26 开发机上的 celda 升到 1.30.0，其 `celda::decontX()` 变成
+转发到独立的 `decontX` 包的空壳，而 `run_decontx` 的门控只查了 `celda`，所以报“可以运行”，到真正调用才失败。
+10 月的离线跑分当时是成功的，说明旧结果在升级之后已经不能直接信。
+- 修法：`sclet_decontx_available()`（`decontX` 包在，或 celda < 1.30）；4 处原来只查 `celda` 的地方都改用它；
+  `decontX` 加进 Suggests；两个测试文件的 skip 守卫也改用它。
+- 装了 `decontX` 之后：`test-ai-decontx.R` 8/8、`test-ai-stop-conditions.R` 9/9、`test-ai-data-support.R` 13/13。
+- B-1 要重跑 `run_decontx`（和其他 6 个已离线跑过的 action）。
+
+### 9.2 与计划不同的地方
+- **门控失败的呈现方式**（R0.2）：执行时的 prerequisite 复查失败，记为一个 `status = "failed"` 的步骤
+  （`error_class = "sclet_ai_prerequisite_not_met"`，带 `gate` 名），不是抛错。抛错会丢掉前面已执行步骤的账本记录。
+- **`continue_blocked`**（R2.6）仍是原因字符串（非 NULL 即阻塞），没有改成 `TRUE`：`print` 方法和 sclet-driver skill 都按字符串读。
+  布尔值放在 `report$execution_ok`。
+- **R0.3**：显示用 embedding（UMAP/tSNE/DM）的 record 会沿着 `inputs$reduction` 找回它的来源空间，
+  所以 PCA → Harmony → UMAP 之后默认取的是 HARMONY，不是 PCA。`RunDiffusionMap` 现在会写 `reduction` record（id `dm`）。
+  速度、cellrank 的画图默认值改成优先显示 embedding，否则新的 PCA 默认会把图画在 PC1/PC2 上。
+- **R1.3**：`run_sample_*` 三个 action 名没有改，只改了 R 函数名和参数名。
+- **Milo 一致性检查**：`RunSampleEmbeddingStability` 会拒绝不属于所选 Milo record 的 `milo` 对象
+  （`sclet_sample_milo_mismatch`）；没有 Milo record 的对象跳过检查。
+
+### 9.3 这一轮没做、需要接着做的
+1. **R3.2**：`goal map` 只覆盖 18/54 个 action，18 个 action 不在任何 skill 里；反向完整性检查要先补齐再加。
+2. **R3.3 残余**：8 个 recorder 的源码文本断言和 `test-ai-simple-entry.R:31`。
+3. **`sclet_regvelo_env` 的 `pytorch=2.5.1`** 会被 basilisk 当成 pip 包 `pytorch==2.5.1` 安装，PyPI 上那个名字是占位包，
+   这个环境很可能建不起来。本机没建过，新的 import 验收会如实报出来；发版前要在真实建一次时确认。
+   `scenic` / `celloracle` / `cellphonedb` 三个环境本机也没建过，它们的 import 清单还没有对着真实构建核对。
+4. **`sclet_gpu_available()` / `sclet_gpu_status()`** 仍用 `dir.exists()`；gpu env 的路径因 D3 变了，重建之前它们会报“没有 GPU 环境”。
+5. **NEWS 要写的条目**：`sclet_env_check()`、懒构建/标记/锁、shim 删除（`unlockBinding` NOTE 消失）、gpu env 重建一次
+   （旧目录 `sclet_gpu_env-9786b9df1405` 可手动删除）、计算空间默认值变化、sample-level 改名、`RunDoubletFinder(seed = 1L)`、
+   `sclet_copilot()` 弃用、证据值必须有限（`optional =`）、`n_*` 计数可通过隐私层、`element =` 严格化、
+   `RunStandardPipeline` 的运行时提示、`verification_passed` 被执行失败否决、registry fingerprint 变化使旧 validation 失效。

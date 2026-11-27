@@ -51,7 +51,10 @@ test_that("the pseudotime reproduces a known ordering", {
     expect_true(has_sample_trajectory(out))
     record <- get_sample_trajectory(out)
     expect_identical(record$method, "slingshot::slingshot")
-    expect_identical(record$root_source, "supplied")
+    # `root_source` lives in the state record's params; the top level only
+    # carried it through the legacy `analyses` slot, which is no longer written.
+    expect_identical(record$params$root_source, "supplied")
+    expect_identical(record$inputs$start_cluster, "a")
 
     ordering <- record$artifacts$pseudotime
     expect_equal(nrow(ordering), nrow(coords))
@@ -106,7 +109,7 @@ test_that("an automatic root is labelled as automatic", {
     skip_if_not_installed("slingshot")
     sce <- make_embedding_sce(line_coords())
     out <- RunSampleTrajectory(sce, group = rep(c("a", "b", "c"), each = 4))
-    expect_identical(get_sample_trajectory(out)$root_source, "automatic")
+    expect_identical(get_sample_trajectory(out)$params$root_source, "automatic")
 })
 
 test_that("the trajectory refuses what it cannot honour", {

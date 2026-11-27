@@ -1810,6 +1810,38 @@ sclet_ai_compare_criterion <- function(observed, check, expected) {
     list(status = "not_available", reason = paste("unknown check type:", check))
 }
 
+# Re-run a step's prerequisites against the live object, crediting no promise.
+#
+# Returns NULL when the step may run, otherwise list(gate, message). The verdict
+# is read exactly as ValidateAIPlan() reads it (an error, FALSE, or a character
+# vector are all refusals). `gate` is the machine-readable prefix of the message
+# ("design_semantics_not_confirmed: ..." -> "design_semantics_not_confirmed"),
+# or "prerequisites" when the message names none.
+sclet_ai_execution_gate_problem <- function(descriptor, object, params) {
+    if (is.null(descriptor) || !is.function(descriptor$prerequisites)) {
+        return(NULL)
+    }
+    check <- tryCatch(
+        sclet_ai_call_prerequisites(descriptor, object, params, planned = NULL),
+        error = function(e) e
+    )
+    message <- if (inherits(check, "error")) {
+        paste("prerequisite check failed:", conditionMessage(check))
+    } else if (isFALSE(check)) {
+        "prerequisites not met"
+    } else if (is.character(check) && length(check)) {
+        paste(check, collapse = "; ")
+    } else {
+        return(NULL)
+    }
+    gate <- if (grepl("^[A-Za-z0-9_]+:", message)) {
+        sub(":.*$", "", message)
+    } else {
+        "prerequisites"
+    }
+    list(gate = gate, message = message)
+}
+
 #' Execute a validated AI analysis plan under explicit safety controls
 #'
 #' The default is a side-effect-free dry run. Non-dry execution requires the
@@ -1820,9 +1852,18 @@ sclet_ai_compare_criterion <- function(observed, check, expected) {
 #' @param object A `SingleCellExperiment` object.
 #' @param plan An `sclet_ai_plan` or compatible plan list.
 #' @param registry An `AIExecutionRegistry`.
-#' @param validation Optional result from `ValidateAIPlan()`.
+#' @param validation Optional result from `ValidateAIPlan()`. Non-dry
+#'   execution requires one made against an object (`object_bound`): a
+#'   validation made with `object = NULL` is a review and is refused, as is a
+#'   validation that carries no registry fingerprint. When `NULL`, the plan is
+#'   validated strictly against `object`.
 #' @param dry_run Logical. If `TRUE`, do not invoke handlers or modify the object.
-#' @param confirmation Confirmation token returned by `ValidateAIPlan()`.
+#' @param confirmation Confirmation token returned by the SAME
+#'   `ValidateAIPlan()` call whose result is passed as `validation`. Passing a
+#'   token without `validation` is an error (`sclet_ai_confirmation_without_validation`).
+#'   Each step's prerequisites are re-checked against the live object just
+#'   before it runs; a step whose gate fails is reported as `failed` with
+#'   `error_class = "sclet_ai_prerequisite_not_met"` and nothing later runs.
 #' @param record Logical. Record execution results in the analysis ledger.
 #' @return An object of class `sclet_ai_execution` containing the resulting
 #'   object, action results, execution status, and `success_assessment` (a list
@@ -1869,6 +1910,23 @@ ExecuteAIPlan <- function(
     }
     plan$actions <- sclet_ai_normalize_plan_actions(plan$actions %||% list())
     if (is.null(validation)) {
+        # A token is minted BY a validation and bound to it. Handing over only
+        # the token makes this function validate afresh, mint a different token
+        # and refuse the one it was given -- and the refusal used to be worded
+        # as if the validation had no object, which is not what happened. Say
+        # what to do instead.
+        if (!is.null(confirmation)) {
+            sclet_ai_error(
+                "sclet_ai_confirmation_without_validation",
+                paste(
+                    "A `confirmation` token was supplied without `validation =`.",
+                    "The token belongs to one specific validation, so pass `validation =` as well:",
+                    "run ONE strict ValidateAIPlan(plan, object, registry) and take both",
+                    "`validation = <that result>` and `confirmation = <that result>$confirmation_token`",
+                    "from it."
+                )
+            )
+        }
         validation <- ValidateAIPlan(plan, object = object, registry = registry, strict = TRUE)
     } else {
         if (!isTRUE(validation$valid)) {
@@ -1886,22 +1944,33 @@ ExecuteAIPlan <- function(
             )
         }
         # The token certified the plan, not the code. A registry rebuilt between
-        # validation and execution -- same action names, different handlers -- is
-        # a different program, and the human confirmed the one that was
-        # validated. An absent fingerprint means the validation predates this
-        # binding and is allowed through for compatibility; a present mismatch
-        # is not. Measured 2026-10-22: a validation minted against the real
-        # registry executed a one-line impostor handler and reported
-        # status = "completed".
-        if (!is.null(validation$registry_fingerprint) &&
-            !identical(as.character(validation$registry_fingerprint),
+        # validation and execution -- same action names, different handlers,
+        # gates or contracts -- is a different program, and the human confirmed
+        # the one that was validated. A validation that carries no registry
+        # fingerprint cannot say which program that was, so it is refused too:
+        # it used to be waved through "for compatibility", which made deleting
+        # the field a way around this check. Measured 2026-10-22: a validation
+        # minted against the real registry executed a one-line impostor handler
+        # and reported status = "completed".
+        registry_fp <- validation$registry_fingerprint
+        if (is.null(registry_fp) || !length(registry_fp) || is.na(registry_fp[[1L]])) {
+            sclet_ai_error(
+                "sclet_ai_missing_registry_fingerprint",
+                paste(
+                    "The supplied plan validation carries no registry fingerprint, so it cannot",
+                    "show which registry it was confirmed against.",
+                    "Re-validate with ValidateAIPlan(plan, object, registry) and execute that result."
+                )
+            )
+        }
+        if (!identical(as.character(registry_fp),
                        sclet_ai_registry_fingerprint(registry))) {
             sclet_ai_error(
                 "sclet_ai_stale_registry",
                 paste(
                     "The supplied plan validation was minted against a different registry:",
-                    "an action's handler changed since the plan was confirmed, so executing it now",
-                    "would run code the confirmation did not cover.",
+                    "an action's handler, prerequisites or output contract changed since the plan",
+                    "was confirmed, so executing it now would run code the confirmation did not cover.",
                     "Revalidate the plan against the registry you are about to execute."
                 )
             )
@@ -1946,11 +2015,27 @@ ExecuteAIPlan <- function(
             class = c("sclet_ai_execution", "list")
         ))
     }
+    # A validation made with `object = NULL` reviewed the plan against no data.
+    # It mints no token, but a read-only plan needs none, so without this check
+    # such a plan would execute on any object whose prerequisites nothing ever
+    # looked at (probe8, 2026-11-27). A dry run only previews, so it stays
+    # legal; executing needs a validation that was bound to an object.
+    if (!isTRUE(validation$object_bound)) {
+        sclet_ai_error(
+            "sclet_ai_validation_not_object_bound",
+            paste(
+                "The supplied plan validation was not made against an object",
+                "(ValidateAIPlan() was called with `object = NULL`, or the validation was built by hand),",
+                "so nothing has checked this plan against your data and it cannot authorise execution.",
+                "Re-validate with ValidateAIPlan(plan, object, registry) on the object you are about to",
+                "execute, and pass that result as `validation =`."
+            )
+        )
+    }
     # `is.null(validation$confirmation_token)` has to be its own failure case.
     # `identical(as.character(NULL), as.character(NULL))` is TRUE, so a
-    # validation that minted NO token (because it was validated without an
-    # object) used to match a caller who passed no confirmation, and a non-dry
-    # execution went through. Measured 2026-10-22.
+    # validation that carries NO token used to match a caller who passed no
+    # confirmation, and a non-dry execution went through. Measured 2026-10-22.
     if (isTRUE(validation$requires_confirmation) &&
         (is.null(validation$confirmation_token) ||
             !identical(as.character(confirmation),
@@ -1958,9 +2043,9 @@ ExecuteAIPlan <- function(
         sclet_ai_error(
             "sclet_ai_confirmation_required",
             paste(
-                "Non-dry execution requires the confirmation token returned by ValidateAIPlan().",
-                "A validation made without an `object` has no token, because there was no object",
-                "to bind it to: revalidate against the object you are about to execute."
+                "Non-dry execution requires the confirmation token returned by ValidateAIPlan():",
+                "pass `confirmation = validation$confirmation_token` from the SAME validation you pass",
+                "as `validation =`."
             )
         )
     }
@@ -2014,6 +2099,41 @@ ExecuteAIPlan <- function(
                 duration_sec = 0,
                 params = step_params
             )
+            break
+        }
+        # The gate, at the moment it matters. Validation ran these prerequisites
+        # BEFORE anything executed, crediting deferred promises ("an earlier step
+        # will confirm the design / register the reduction"); nothing re-asked
+        # once the steps ran, so a promise that was never kept still let the
+        # step through (probe6, 2026-11-27: `confirm_design(condition =
+        # "Cell_Cycle") -> run_integration(batch = "Treatment")` completed with
+        # Treatment never confirmed as a batch). Re-run them against the LIVE
+        # object with the resolved params and `planned = NULL`: an earlier step
+        # of this plan that has really run has left its record on `current`, so a
+        # legitimate chain passes, and a promise nobody kept does not.
+        gate_problem <- sclet_ai_execution_gate_problem(descriptor, current, resolved_params)
+        if (!is.null(gate_problem)) {
+            status <- "failed"
+            failure <- list(
+                id = step$id,
+                action = step$action,
+                status = "failed",
+                error = paste0(
+                    "prerequisite gate '", gate_problem$gate, "' refused step ", step$id,
+                    " (", step$action, ") against the live object: ", gate_problem$message),
+                error_class = "sclet_ai_prerequisite_not_met",
+                gate = gate_problem$gate,
+                attempts = 0L,
+                duration_sec = 0,
+                params = step_params
+            )
+            results[[length(results) + 1L]] <- failure
+            outputs[[step$id]] <- list(status = "failed", error = failure$error)
+            if (isTRUE(step$continue_on_error)) {
+                continued_failure <- TRUE
+                status <- "completed_with_errors"
+                next
+            }
             break
         }
         attempts <- 0L

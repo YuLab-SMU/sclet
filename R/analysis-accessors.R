@@ -99,6 +99,9 @@ has_milo <- function(object, id = NULL) {
 get_sample_embedding <- function(object, element = NULL, id = NULL) {
     sclet_get_analysis_by_type(object,
         type = "sample_embedding",
+        # State records only: the sample-level functions do not write the legacy
+        # `analyses` slot, so there is nothing there to merge.
+        legacy_key = NULL,
         default_method = "miloR::nhoodCounts/pca",
         element = element, id = id)
 }
@@ -130,7 +133,7 @@ has_sample_embedding <- function(object, id = NULL) {
 #' @param element optional element name to extract from the selected record
 #' @param id optional record id. If NULL, use the active one.
 #' @return the full record, a selected element, or `NULL`
-#' @seealso [SampleEmbeddingStability()]
+#' @seealso [RunSampleEmbeddingStability()]
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -143,6 +146,9 @@ has_sample_embedding <- function(object, id = NULL) {
 get_sample_embedding_stability <- function(object, element = NULL, id = NULL) {
     sclet_get_analysis_by_type(object,
         type = "sample_embedding_stability",
+        # State records only: the sample-level functions do not write the legacy
+        # `analyses` slot, so there is nothing there to merge.
+        legacy_key = NULL,
         default_method = "miloR::makeNhoods/resample",
         element = element, id = id)
 }
@@ -153,7 +159,7 @@ get_sample_embedding_stability <- function(object, element = NULL, id = NULL) {
 #' @param object a SingleCellExperiment object
 #' @param id optional record id
 #' @return logical
-#' @seealso [SampleEmbeddingStability()]
+#' @seealso [RunSampleEmbeddingStability()]
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -187,6 +193,9 @@ has_sample_embedding_stability <- function(object, id = NULL) {
 get_sample_trajectory <- function(object, element = NULL, id = NULL) {
     sclet_get_analysis_by_type(object,
         type = "sample_trajectory",
+        # State records only: the sample-level functions do not write the legacy
+        # `analyses` slot, so there is nothing there to merge.
+        legacy_key = NULL,
         default_method = "slingshot::slingshot",
         element = element, id = id)
 }
@@ -218,7 +227,7 @@ has_sample_trajectory <- function(object, id = NULL) {
 #' @param element optional element name to extract from the selected record
 #' @param id optional record id. If NULL, use the active one.
 #' @return the full record, a selected element, or `NULL`
-#' @seealso [SampleTrajectoryAssociation()]
+#' @seealso [RunSampleTrajectoryAssociation()]
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -231,6 +240,9 @@ has_sample_trajectory <- function(object, id = NULL) {
 get_sample_trajectory_association <- function(object, element = NULL, id = NULL) {
     sclet_get_analysis_by_type(object,
         type = "sample_trajectory_association",
+        # State records only: the sample-level functions do not write the legacy
+        # `analyses` slot, so there is nothing there to merge.
+        legacy_key = NULL,
         default_method = "partial.spearman.correlation",
         element = element, id = id)
 }
@@ -241,7 +253,7 @@ get_sample_trajectory_association <- function(object, element = NULL, id = NULL)
 #' @param object a SingleCellExperiment object
 #' @param id optional record id
 #' @return logical
-#' @seealso [SampleTrajectoryAssociation()]
+#' @seealso [RunSampleTrajectoryAssociation()]
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -547,6 +559,7 @@ has_cci <- function(object, id = NULL) {
 #' SummarizedExperiment::colData(sce)$SingleR_labels <- rep(c("alpha", "beta"), length.out = 20)
 #' get_annotation(sce)$summary$n_labels
 get_annotation <- function(object, element = NULL, id = NULL) {
+    requested_id <- id
     if (is.null(id)) {
         id <- sclet_get_active_state(object, "annotation")
     }
@@ -554,7 +567,10 @@ get_annotation <- function(object, element = NULL, id = NULL) {
     if (!is.null(id)) {
         result <- sclet_get_state_record(object, "annotation", id = id)
     }
-    if (is.null(result)) {
+    # The colData-derived SingleR record stands in only when the caller named
+    # no id, or named that record's own id ("singler"). A typo'd id is "no such
+    # record", not a SingleR record -- has_annotation(sce, id = "typo") was TRUE.
+    if (is.null(result) && (is.null(requested_id) || identical(requested_id, "singler"))) {
         cd <- SummarizedExperiment::colData(object)
         if ("SingleR_labels" %in% colnames(cd)) {
             result <- list(
@@ -579,25 +595,26 @@ get_annotation <- function(object, element = NULL, id = NULL) {
 #' @title get_malignancy
 #' @param object a SingleCellExperiment object
 #' @param element optional element name to extract from the selected record
-#' @param id optional record id. If NULL, the most recent one.
+#' @param id optional record id. If NULL, the active malignancy record. An id
+#'   that does not exist gives `NULL`.
 #' @return the full record, a selected element, or `NULL`
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' record <- list(id = "malignant", method = "four-state malignant-cell call")
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(malignancy = list(malignant = record)))
+#' record <- list(id = "malignant", type = "malignancy",
+#'     method = "four-state malignant-cell call", summary = list(n_malignant = 3L))
+#' state <- list(states = list(active = list(malignancy = "malignant"),
+#'     records = list(malignancy = list(malignant = record))))
+#' S4Vectors::metadata(sce)$sclet <- state
 #' get_malignancy(sce)$method
+#' get_malignancy(sce, element = "n_malignant")
 get_malignancy <- function(object, element = NULL, id = NULL) {
-    records <- sclet_get_analysis(object, "malignancy")
-    if (is.null(records)) {
-        return(NULL)
-    }
-    result <- if (is.null(id)) {
-        records[[length(records)]]
-    } else {
-        records[[id]]
-    }
-    extract_analysis_element(result, element)
+    # Records come from the state registry, written by both
+    # ClassifyMalignantEpithelium() and CallMalignantCells(). The legacy
+    # `analyses$malignancy` slot holds ClassifyMalignantEpithelium()'s whole
+    # result list (labels, scores, warnings, ...) -- it is not keyed by id, so
+    # it can only stand in as supplementary fields of the active record.
+    sclet_get_analysis_by_type(object, "malignancy", element = element, id = id)
 }
 
 #' Check whether a malignant-cell call is available
@@ -642,6 +659,7 @@ has_annotation <- function(object, id = NULL) {
 #' SummarizedExperiment::colData(sce)$SingleR_labels <- rep(c("alpha", "beta"), length.out = 20)
 #' get_mapping(sce)$artifacts$mapping_type
 get_mapping <- function(object, element = NULL, id = NULL) {
+    requested_id <- id
     if (is.null(id)) {
         id <- sclet_get_active_state(object, "mapping")
     }
@@ -649,7 +667,8 @@ get_mapping <- function(object, element = NULL, id = NULL) {
     if (!is.null(id)) {
         result <- sclet_get_state_record(object, "mapping", id = id)
     }
-    if (is.null(result)) {
+    # see get_annotation(): the SingleR stand-in answers "no id" and "singler" only
+    if (is.null(result) && (is.null(requested_id) || identical(requested_id, "singler"))) {
         cd <- SummarizedExperiment::colData(object)
         if ("SingleR_labels" %in% colnames(cd)) {
             result <- list(
@@ -695,21 +714,93 @@ extract_analysis_element <- function(result, element = NULL) {
     if (is.null(element)) {
         return(result)
     }
-    if (!is.null(result[[element]])) {
-        return(result[[element]])
+    if (!is.character(element) || length(element) != 1L || is.na(element) || !nzchar(element)) {
+        stop("`element` must be a single non-empty character string.", call. = FALSE)
+    }
+    sections <- c("artifacts", "summary", "params", "inputs")
+    # An explicit path ("params$method", "summary$n_clusters") is the way to
+    # name one place when a bare name occurs in several.
+    if (grepl("$", element, fixed = TRUE)) {
+        value <- result
+        for (part in strsplit(element, "$", fixed = TRUE)[[1]]) {
+            value <- sclet_list_element(value, part)
+            if (is.null(value)) {
+                break
+            }
+        }
+        if (is.null(value)) {
+            sclet_stop_element(result, element)
+        }
+        return(value)
     }
     # A record keeps most of its content one level down, in named sections.
     # `get_sample_embedding(sce, element = "embedding")` is the question a
     # caller has; "$artifacts$embedding" is where this package happens to put
     # the answer. Making the caller spell that out leaks the internal layout
     # into every script that reads a result.
-    for (section in c("artifacts", "summary", "params", "inputs")) {
-        value <- result[[section]][[element]]
+    #
+    # Rule: the record's own field and the four sections are all candidates.
+    #   * none has it             -> error naming what is available (a typo'd
+    #                                element used to return NULL silently);
+    #   * one place has it        -> that value;
+    #   * several, same value     -> that value (no real ambiguity);
+    #   * several, different      -> error listing the places. `element =
+    #                                "method"` therefore never silently answers
+    #                                with the record-level method when the
+    #                                caller meant `params$method`; say
+    #                                `"params$method"` or read the record.
+    found <- list()
+    top <- sclet_list_element(result, element)
+    if (!is.null(top)) {
+        found[["record"]] <- top
+    }
+    for (section in sections) {
+        value <- sclet_list_element(sclet_list_element(result, section), element)
         if (!is.null(value)) {
-            return(value)
+            found[[section]] <- value
         }
     }
-    NULL
+    if (length(found) == 0L) {
+        sclet_stop_element(result, element)
+    }
+    distinct <- !duplicated(found)
+    if (sum(distinct) > 1L) {
+        places <- ifelse(names(found) == "record", "the record itself", names(found))
+        stop(
+            "Element '", element, "' is ambiguous: it exists in ",
+            paste(places, collapse = ", "), " with different values. ",
+            "Name one, e.g. element = \"", setdiff(names(found), "record")[[1L]], "$", element,
+            "\", or read the record and pick it yourself.",
+            call. = FALSE
+        )
+    }
+    found[[1L]]
+}
+
+sclet_list_element <- function(x, name) {
+    if (is.list(x) && name %in% names(x)) {
+        x[[name]]
+    } else {
+        NULL
+    }
+}
+
+sclet_stop_element <- function(result, element) {
+    sections <- c("artifacts", "summary", "params", "inputs")
+    section_keys <- vapply(sections, function(section) {
+        value <- sclet_list_element(result, section)
+        if (is.list(value) && length(names(value))) {
+            paste0(section, ": ", paste(names(value), collapse = ", "))
+        } else {
+            NA_character_
+        }
+    }, character(1))
+    stop(
+        "Element '", element, "' not found in this record. Top-level fields: ",
+        paste(names(result), collapse = ", "), ". Section keys -- ",
+        paste(section_keys[!is.na(section_keys)], collapse = "; "), ".",
+        call. = FALSE
+    )
 }
 
 # The legacy `analyses` record to stand in for the one the caller asked for.
@@ -800,6 +891,9 @@ sclet_get_analysis_by_type <- function(object, type, legacy_key = type,
 }
 
 sclet_legacy_analysis <- function(object, state_type, legacy_key, requested_id, resolved_id) {
+    if (is.null(legacy_key)) {
+        return(NULL)
+    }
     analysis <- tryCatch(sclet_get_analysis(object, legacy_key), error = function(e) NULL)
     if (is.null(analysis)) {
         return(NULL)
@@ -1254,6 +1348,7 @@ get_cellrank <- function(object, element = NULL, id = NULL) {
 #'
 #' @title has_cellrank
 #' @param object a SingleCellExperiment object
+#' @param id optional cellrank record id
 #' @return logical
 #' @export
 #' @examples
@@ -1263,8 +1358,8 @@ get_cellrank <- function(object, element = NULL, id = NULL) {
 #'     records = list(trajectory = list(run1 = record))))
 #' S4Vectors::metadata(sce)$sclet <- state
 #' has_cellrank(sce)
-has_cellrank <- function(object) {
-    !is.null(get_cellrank(object))
+has_cellrank <- function(object, id = NULL) {
+    !is.null(get_cellrank(object, id = id))
 }
 
 #' Access Spatial Deconvolution analysis results
@@ -1308,6 +1403,7 @@ get_spatial <- function(object, element = NULL, id = NULL) {
 #'
 #' @title has_spatial
 #' @param object a SingleCellExperiment object
+#' @param id optional spatial record id
 #' @return logical
 #' @export
 #' @examples
@@ -1317,8 +1413,8 @@ get_spatial <- function(object, element = NULL, id = NULL) {
 #'     records = list(spatial = list(run1 = record))))
 #' S4Vectors::metadata(sce)$sclet <- state
 #' has_spatial(sce)
-has_spatial <- function(object) {
-    !is.null(get_spatial(object))
+has_spatial <- function(object, id = NULL) {
+    !is.null(get_spatial(object, id = id))
 }
 
 #' Access spatial colocalization results
@@ -1416,6 +1512,7 @@ get_perturbation <- function(object, element = NULL, id = NULL) {
 #'
 #' @title has_perturbation
 #' @param object a SingleCellExperiment object
+#' @param id optional perturbation record id
 #' @return logical
 #' @export
 #' @examples
@@ -1425,8 +1522,8 @@ get_perturbation <- function(object, element = NULL, id = NULL) {
 #'     records = list(perturbation = list(celloracle_GENE1 = record))))
 #' S4Vectors::metadata(sce)$sclet <- state
 #' has_perturbation(sce)
-has_perturbation <- function(object) {
-    !is.null(get_perturbation(object))
+has_perturbation <- function(object, id = NULL) {
+    !is.null(get_perturbation(object, id = id))
 }
 
 #' Access perturbation priority analysis results (Augur)

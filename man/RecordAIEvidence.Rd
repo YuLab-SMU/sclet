@@ -10,7 +10,8 @@ RecordAIEvidence(
   source = NULL,
   parents = NULL,
   scope = NULL,
-  replace = FALSE
+  replace = FALSE,
+  optional = character()
 )
 }
 \arguments{
@@ -30,6 +31,15 @@ deterministic \code{dependency_group} hash together with \code{scope}.}
 refusing it, for a DERIVED node whose summary changed (the node id and its
 source record stay the same, so citations keep working). Defaults to
 \code{FALSE}, which keeps the write-once refusal.}
+
+\item{optional}{Character vector of keys in \code{evidence$values} (top-level
+names, or dotted paths for nested values) for which \code{NA}/\code{NaN} is a
+legitimate state, such as a test that was not run or a quantile of an empty
+set. Every other numeric or logical value must be finite: a non-finite
+value raises an error of class \code{sclet_ai_evidence_nonfinite} naming the
+node and the key, because a handler that reads the wrong field returns \code{NA}
+rather than failing. \code{Inf} is refused even for an optional key. Defaults to
+none.}
 }
 \value{
 The SCE with an \code{ai_evidence} state record, plus a deterministic

@@ -175,11 +175,32 @@ sclet_ai_plan_fingerprint <- function(plan) {
 # description, the input schema and the prerequisites, and was still a different
 # function. So the handler's own formals and body are part of the digest.
 #
+# The same goes for the gates and the contract. `prerequisites` (what must hold
+# before the step may run), `output_schema` (what the step must leave behind)
+# and `allowed_state_types` (what it may touch) decide whether a step is
+# refused or a result is discarded, so a registry that weakens one of them runs
+# different code under the same confirmation. They were left out until
+# 2026-11-27. A prerequisite is a function, digested like a handler: its
+# formals and its deparsed body -- `deparse()` ignores srcrefs, so the digest
+# does not move with `keep.source`, and it carries no environment address.
+# `sclet_ai_function_digest_text()` is the one place that choice is made.
+#
 # Known limit, stated rather than implied: `deparse()` captures the handler's
 # source, not the environment it closes over. Two closures with identical bodies
 # that capture different values would digest the same. That is a much narrower
 # door than "any registry at all", and closing it would mean digesting the
 # environment, which is both large and not stable across sessions.
+sclet_ai_function_digest_text <- function(fn) {
+    if (!is.function(fn)) {
+        return(paste(deparse(fn), collapse = " "))
+    }
+    paste(
+        paste(deparse(formals(fn)), collapse = " "),
+        paste(deparse(body(fn)), collapse = " "),
+        sep = "\u001d"
+    )
+}
+
 sclet_ai_registry_fingerprint <- function(registry) {
     if (is.null(registry) || !length(registry)) return(NA_character_)
     nms <- sort(names(registry))
@@ -204,6 +225,9 @@ sclet_ai_registry_fingerprint <- function(registry) {
             paste(deparse(descriptor$mutates_object), collapse = " "),
             handler_formals,
             handler_body,
+            sclet_ai_function_digest_text(descriptor$prerequisites),
+            paste(deparse(descriptor$output_schema), collapse = " "),
+            paste(deparse(descriptor$allowed_state_types), collapse = " "),
             sep = "\u001f"
         )
     }, character(1))
@@ -368,18 +392,18 @@ sclet_ai_planned_state_records <- function(descriptor, params) {
         run_imputation = list(preprocess = "imputation"),
         classify_malignant_epithelium = single("malignancy", "malignant"),
         confirm_design = {
-            # Mirror ConfirmAIDesignSemantics()'s record id closely enough for a
-            # later step to see that the confirmation will exist. Integration
-            # checks that (see run_integration prerequisites), so a plan with
-            # confirm_design before run_integration validates -- measured
-            # 2026-10-18, where the goal to "integrate the two batches" was
-            # unplannable because validation only looked at the object.
-            roles <- c("batch", "condition", "subject", "sample")
-            given <- Filter(function(role) !is.null(params[[role]]), roles)
-            values <- vapply(given, function(role)
-                as.character(params[[role]])[[1L]], character(1))
-            id <- paste0("design;", paste0(given, "=", values, collapse = ","))
-            list(ai_design_confirmation = id)
+            # The id comes from the same two helpers the handler uses, so the
+            # promise cannot drift from the record ConfirmAIDesignSemantics()
+            # writes (it used to: `individual = "donor"` was promised as
+            # `design;=` and written as `design;subject=donor`). Integration
+            # and Milo check the promise through sclet_ai_design_confirmed(),
+            # so a plan with confirm_design before run_integration validates --
+            # measured 2026-10-18, where the goal to "integrate the two
+            # batches" was unplannable because validation only looked at the
+            # object.
+            roles <- sclet_ai_design_roles_from_params(params)
+            id <- if (length(roles)) sclet_ai_design_confirmation_id(roles) else character()
+            if (length(id)) list(ai_design_confirmation = id) else list()
         },
         list()
     )
@@ -430,13 +454,20 @@ sclet_ai_apply_planned_output <- function(planned, descriptor, params) {
     # `call_malignant_cells` consumes a CNV run by id, and the run does not exist
     # when the plan is validated. Project the id so a two-step plan validates;
     # execution re-reads the real record.
-    # A design confirmation THIS plan will perform, as a boolean. Using
-    # `planned$state_records$ai_design_confirmation` was wrong: it also contains
-    # records already on the object, so a STALE confirmation made integration
-    # validate (measured immediately: two stale-design tests failed). Only a
-    # confirm_design step in the plan sets this.
+    # The design confirmations THIS plan will perform, as role -> column maps.
+    # Using `planned$state_records$ai_design_confirmation` was wrong: it also
+    # contains records already on the object, so a STALE confirmation made
+    # integration validate (measured immediately: two stale-design tests
+    # failed). Only a confirm_design step in the plan adds to this. It used to
+    # be a single boolean, which let confirming ANY role on ANY column satisfy
+    # a gate that needs a specific one; sclet_ai_design_confirmed() now matches
+    # role and column.
     if (identical(descriptor$name, "confirm_design")) {
-        planned$design_confirmed <- TRUE
+        roles <- sclet_ai_design_roles_from_params(params)
+        if (length(roles)) {
+            planned$design_confirmations <- c(
+                planned$design_confirmations %||% list(), list(roles))
+        }
     }
     if (identical(descriptor$name, "run_cnv_inference")) {
         planned$cnv_ids <- unique(c(planned$cnv_ids %||% character(),
@@ -1172,7 +1203,7 @@ ValidateAIPlan <- function(
             }
         }
     } else if (length(normalized)) {
-        warnings <- c(warnings, "object was not supplied; object-specific prerequisites were not checked")
+        warnings <- c(warnings, "object was not supplied; object-specific prerequisites were not checked, so this validation cannot authorise execution -- validate against the object you will execute on")
     }
 
     errors <- unique(errors[nzchar(errors)])
@@ -1219,22 +1250,18 @@ ValidateAIPlan <- function(
         !is.null(descriptor) && (isTRUE(descriptor$requires_confirmation) ||
             isTRUE(descriptor$mutates_object))
     }, logical(1)))
-    # The token authorises EXECUTION, and execution's object check is guarded on
-    # a non-NULL `context_fingerprint`:
-    #
-    #     if (!is.null(validation$context_fingerprint) && !identical(...))
-    #
-    # With `object = NULL` there is nothing to bind the token to, so a token
-    # minted here would authorise the plan against ANY object with no
-    # prerequisite check having run -- and `object = NULL` is a documented,
-    # legal call. Measured 2026-10-22: the token was minted, and the object
-    # check was skipped entirely. Reviewing a plan without an object stays
-    # legal, because that is a real use ("does this plan even parse?"); it just
-    # yields no token, so the plan cannot be executed on the strength of a
-    # review that never looked at the data.
-    token_bound_to_object <- !is.null(current_fingerprint) ||
-        !is.null(plan$context_fingerprint)
-    confirmation_token <- if (valid && requires_confirmation && token_bound_to_object) {
+    # The token authorises EXECUTION, so it is minted only for a validation
+    # made against a real object. With `object = NULL` nothing has checked the
+    # plan against any data: no prerequisite saw an object, and the plan's own
+    # `context_fingerprint` is just a claim the plan makes about itself. A token
+    # minted on that claim (`|| !is.null(plan$context_fingerprint)`, until
+    # 2026-11-27) authorised the plan against ANY object -- probe8 validated a
+    # plan on `object = NULL`, executed it on an object that real validation
+    # refuses, and got `completed`. Reviewing a plan without an object stays
+    # legal ("does this plan even parse?"); it yields `object_bound = FALSE`,
+    # no token, and ExecuteAIPlan() refuses to execute it non-dry.
+    object_bound <- !is.null(current_fingerprint)
+    confirmation_token <- if (valid && requires_confirmation && object_bound) {
         paste0("sclet-confirm-", paste(sample(c(letters, 0:9), 32L, replace = TRUE), collapse = ""))
     } else {
         NULL
@@ -1283,6 +1310,10 @@ ValidateAIPlan <- function(
             sclet_ai_plan_fingerprint(fingerprinted)
         },
         context_fingerprint = current_fingerprint %||% plan$context_fingerprint %||% NULL,
+        # TRUE only when this validation looked at a real object. Execution
+        # requires it: a validation made with `object = NULL` is a review, not
+        # a gate.
+        object_bound = object_bound,
         # Bind the token to the CODE that will run, not only to the plan text.
         # ExecuteAIPlan() compares this against the registry it was handed; see
         # sclet_ai_registry_fingerprint() for why the handler body is included.

@@ -210,7 +210,12 @@ sclet_ai_registry_malignant <- function(object, include) {
                     source = name,
                     parents = character(),
                     scope = NULL,
-                    replace = isTRUE(params$replace_evidence))
+                    replace = isTRUE(params$replace_evidence),
+                    # The CNV-dependent figures are NA when no CNV result fed the
+                    # call (`cnv_available = 0`): a legitimate absence.
+                    optional = c("signature_cut_value", "cnv_reference_threshold",
+                        "n_cnv_positive", "n_signature_positive",
+                        "n_pre_demote_supported"))
             },
             input_schema = list(
                 cnv_id = "character",
@@ -338,10 +343,15 @@ sclet_ai_registry_malignant <- function(object, include) {
                         kind = "deterministic_summary",
                         claim_level = "associated",
                         values = list(
-                            n_malignant = sclet_ai_mainline_number(summary$n_malignant),
-                            n_non_malignant = sclet_ai_mainline_number(summary$n_non_malignant),
-                            malignant_fraction = sclet_ai_mainline_number(summary$malignant_fraction),
-                            iterations = sclet_ai_mainline_number(summary$iterations),
+                            # ClassifyMalignantEpithelium always writes all four.
+                            n_malignant = sclet_ai_require_number(summary,
+                                "n_malignant", "the malignancy record's summary"),
+                            n_non_malignant = sclet_ai_require_number(summary,
+                                "n_non_malignant", "the malignancy record's summary"),
+                            malignant_fraction = sclet_ai_require_number(summary,
+                                "malignant_fraction", "the malignancy record's summary"),
+                            iterations = sclet_ai_require_number(summary,
+                                "iterations", "the malignancy record's summary"),
                             converged = isTRUE(summary$converged)
                         )
                     ),

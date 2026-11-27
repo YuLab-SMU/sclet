@@ -2,7 +2,7 @@
 % Please edit documentation in R/copilot.R
 \name{sclet_copilot}
 \alias{sclet_copilot}
-\title{sclet AI Copilot compatibility facade}
+\title{sclet AI Copilot compatibility facade (deprecated)}
 \usage{
 sclet_copilot(sce, question, model = NULL, structured_output = TRUE, ...)
 }
@@ -16,18 +16,27 @@ sclet_copilot(sce, question, model = NULL, structured_output = TRUE, ...)
 \item{structured_output}{Logical. Use the tool-loop plus structured-output
 summary stage. Defaults to \code{TRUE}.}
 
-\item{...}{Additional arguments passed to the AI adapter.}
+\item{...}{Additional arguments passed to \code{\link[=AskAI]{AskAI()}}.}
 }
 \value{
-A character response from the structured sclet AI adapter.
+A character response (the \code{answer} of the \code{\link[=AskAI]{AskAI()}} result; \code{""} when
+the adapter returns no answer).
 }
 \description{
-sclet AI Copilot compatibility facade
+\code{sclet_copilot()} is the earlier spelling of \code{\link[=AskAI]{AskAI()}} and is deprecated.
+It forwards to \code{AskAI(sce, question, ...)} and returns the answer text, so
+the question reaches the model exactly as it does through \code{AskAI()}. (Before
+this forwarding the old implementation built its own prompt and never
+included \code{question} in the model call.) The deprecation warning is raised once
+per R session, not on every call.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 \dontrun{
-# needs a provider API key
+# needs a provider API key; prefer AskAI() in new code
 sclet_copilot(sce, "What has been analysed so far?")
 }
+}
+\seealso{
+\code{\link[=AskAI]{AskAI()}}
 }

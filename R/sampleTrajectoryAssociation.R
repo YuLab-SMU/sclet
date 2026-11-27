@@ -10,7 +10,7 @@
 ## and the fix is the one a reviewer would ask for -- put cells per sample on
 ## the right-hand side and report what is left.
 ##
-## `SampleTrajectoryAssociation()` reports the raw and the adjusted
+## `RunSampleTrajectoryAssociation()` reports the raw and the adjusted
 ## correlation side by side, because the difference between the two IS the
 ## answer. A correlation that collapses when a covariate is added was being
 ## carried by the covariate.
@@ -102,21 +102,30 @@ sclet_sample_variable <- function(object, variable, samples, sample_col,
 #' This is an association between two measured orderings. It is not a
 #' trajectory result and it does not make the ordering causal.
 #'
-#' @param object A `SingleCellExperiment` carrying a `sample_trajectory` record.
+#' The record stores the trajectory it used as `inputs$trajectory_id`, the
+#' embedding that trajectory was fitted to as `inputs$embedding_id` (read from
+#' the trajectory record, never from whichever embedding is active), and the
+#' Milo record behind it as `inputs$milo_id`.
+#'
+#' @param sce A `SingleCellExperiment` carrying a `sample_trajectory` record.
 #' @param variable Either the name of a `colData` column holding a sample-level
-#'   measurement, or a numeric vector with one value per sample (named by
-#'   sample when the order is not the trajectory's own).
+#'   measurement, or a numeric vector with one value per sample. A named vector
+#'   is matched to samples by name; an unnamed one is taken to follow the
+#'   trajectory's own sample order.
 #' @param covariates Optional character vector of `colData` column names, or a
 #'   data.frame with one row per sample, to adjust for. Cells per sample is the
 #'   one this exists for.
 #' @param method `"spearman"` (default) or `"pearson"`.
-#' @param id Optional `sample_trajectory` record id.
-#' @param name Record id.
+#' @param trajectory_id Optional `sample_trajectory` record id (the `name`
+#'   given to [RunSampleTrajectory()]). Defaults to the active one.
+#' @param name Record id of the OUTPUT record. Defaults to
+#'   `"sample_trajectory_association"`.
 #'
 #' @return The `SingleCellExperiment` with a `sample_trajectory_association`
 #'   record. Read it with [get_sample_trajectory_association()].
 #'
-#' @seealso [RunSampleTrajectory()], [SampleEmbeddingStability()]
+#' @seealso [RunSampleTrajectory()], [RunSampleEmbeddingStability()]
+#' @family sample-level analysis
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 30, ngenes = 50)
 #' pseudotime <- data.frame(sample = paste0("s", 1:6),
@@ -130,25 +139,27 @@ sclet_sample_variable <- function(object, variable, samples, sample_col,
 #' S4Vectors::metadata(sce)$sclet <- state
 #' score <- list(0.1, 0.2, 0.4, 0.5, 0.8, 0.9)
 #' \dontrun{
-#' sce <- SampleTrajectoryAssociation(sce, variable = unlist(score))
+#' sce <- RunSampleTrajectoryAssociation(sce, variable = unlist(score))
 #' get_sample_trajectory_association(sce)$artifacts$association
 #' }
 #'
 #' @export
-SampleTrajectoryAssociation <- function(object,
-                                        variable,
-                                        covariates = NULL,
-                                        method = c("spearman", "pearson"),
-                                        id = NULL,
-                                        name = "sample_trajectory_association") {
-    if (!is(object, "SingleCellExperiment")) {
-        stop("The input `object` must be a SingleCellExperiment.", call. = FALSE)
+RunSampleTrajectoryAssociation <- function(sce,
+                                           variable,
+                                           covariates = NULL,
+                                           method = c("spearman", "pearson"),
+                                           trajectory_id = NULL,
+                                           name = "sample_trajectory_association") {
+    if (!is(sce, "SingleCellExperiment")) {
+        stop("The input `sce` must be a SingleCellExperiment.", call. = FALSE)
     }
     method <- match.arg(method)
 
-    trajectory <- get_sample_trajectory(object, id = id)
+    trajectory <- get_sample_trajectory(sce, id = trajectory_id)
     if (is.null(trajectory)) {
-        stop("No `sample_trajectory` record found. Run RunSampleTrajectory() first.",
+        stop("No `sample_trajectory` record",
+            if (!is.null(trajectory_id)) paste0(" '", trajectory_id, "'"),
+            " found. Run RunSampleTrajectory() first.",
             call. = FALSE)
     }
     ordering <- trajectory$artifacts$pseudotime
@@ -156,7 +167,20 @@ SampleTrajectoryAssociation <- function(object,
         stop("The `sample_trajectory` record carries no pseudotime.", call. = FALSE)
     }
 
-    embedding <- get_sample_embedding(object, id = trajectory$embedding_id)
+    # The embedding the trajectory was fitted to is recorded under `inputs`.
+    # Falling back to the ACTIVE embedding when it is missing would read the
+    # sample column of a different run without saying so.
+    embedding_id <- trajectory$inputs$embedding_id
+    if (is.null(embedding_id)) {
+        stop("The `sample_trajectory` record '", trajectory$id, "' does not say ",
+            "which embedding it was fitted to (inputs$embedding_id). ",
+            "Re-run RunSampleTrajectory().", call. = FALSE)
+    }
+    embedding <- get_sample_embedding(sce, id = embedding_id)
+    if (is.null(embedding)) {
+        stop("The `sample_embedding` record '", embedding_id, "' that trajectory '",
+            trajectory$id, "' was fitted to is not on this object.", call. = FALSE)
+    }
     sample_col <- embedding$inputs$sample_col %||% "sample"
     samples <- as.character(ordering$sample)
 
@@ -171,14 +195,14 @@ SampleTrajectoryAssociation <- function(object,
         pseudotime <- pseudotime[usable]
     }
 
-    response <- sclet_sample_variable(object, variable, samples, sample_col,
+    response <- sclet_sample_variable(sce, variable, samples, sample_col,
         what = "variable")
 
     covariate_matrix <- NULL
     if (!is.null(covariates) && length(covariates)) {
         if (is.character(covariates)) {
             covariate_matrix <- vapply(covariates, function(cv) {
-                sclet_sample_variable(object, cv, samples, sample_col, what = "covariate")
+                sclet_sample_variable(sce, cv, samples, sample_col, what = "covariate")
             }, numeric(length(samples)))
             colnames(covariate_matrix) <- covariates
             rownames(covariate_matrix) <- samples
@@ -261,23 +285,16 @@ SampleTrajectoryAssociation <- function(object,
         stringsAsFactors = FALSE
     )
 
-    object <- sclet_set_analysis(
-        object,
-        "sample_trajectory_association",
-        list(
-            id = name,
-            trajectory_id = trajectory$id,
-            association = association
-        )
-    )
-    object <- sclet_set_analysis_state(
-        object = object,
+    sce <- sclet_set_analysis_state(
+        object = sce,
         type = "sample_trajectory_association",
         id = name,
         method = paste0("partial.", method, ".correlation"),
         inputs = list(
             source = "sample_trajectory",
             trajectory_id = trajectory$id,
+            embedding_id = embedding_id,
+            milo_id = embedding$inputs$milo_id,
             variable = if (is.character(variable)) variable else NULL,
             covariates = if (is.character(covariates)) covariates else NULL
         ),
@@ -300,9 +317,9 @@ SampleTrajectoryAssociation <- function(object,
         ),
         active = TRUE
     )
-    object <- sclet_log_command(
-        object,
-        "SampleTrajectoryAssociation",
+    sce <- sclet_log_command(
+        sce,
+        "RunSampleTrajectoryAssociation",
         params = list(
             trajectory_id = trajectory$id,
             method = method,
@@ -316,5 +333,5 @@ SampleTrajectoryAssociation <- function(object,
         )
     )
 
-    object
+    sce
 }

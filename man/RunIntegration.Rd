@@ -28,7 +28,7 @@ RunIntegration(
 
 \item{layer}{Layer to use for expression-based integration (e.g. fastMNN). If NULL, uses DefaultLayer.}
 
-\item{reduction}{Reduction to use for reduction-based integration (e.g. Harmony). If NULL, uses DefaultReduction.}
+\item{reduction}{Reduction to use for reduction-based integration (e.g. Harmony). If NULL, the computation space is used (PCA or an integrated embedding; never a UMAP/tSNE display embedding).}
 
 \item{name}{Integration record id. Defaults to the method name.}
 

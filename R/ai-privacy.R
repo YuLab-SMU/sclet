@@ -119,6 +119,18 @@ sclet_ai_payload_scan <- function(
             add_redacted(path, "unconfirmed metadata values", consent = TRUE)
             return(NULL)
         }
+        # A count-named field (n_donors, subject_count) escapes the deny rules
+        # because it names a NUMBER. Where the exemption is what saved the name
+        # (it WOULD be denied as `n_donors_text`), a string, factor or list
+        # under it is not a count and gets no such pass. Schema-like fields such
+        # as `input_schema$n_top = "integer"` do not hit a deny rule and are
+        # unaffected.
+        if (identical(kind, "aggregate") && sclet_ai_name_is_count(name) &&
+            !is.null(value) && !(is.numeric(value) || is.logical(value)) &&
+            !is.null(sclet_ai_privacy_deny_rule(name, ignore_count = TRUE))) {
+            add_redacted(path, "count-named field holds a non-numeric value")
+            return(NULL)
+        }
         if (identical(kind, "unknown") &&
             depth >= 2L &&
             (identical(parent_kind, "aggregate") || identical(parent_kind, "container")) &&
@@ -351,6 +363,65 @@ sclet_ai_payload_atomic <- function(
     result
 }
 
+# A field NAME of the form n_<what>, <what>_count or num_<what> is an aggregate
+# count: `n_donors` says how many donors there were, not who they were. These
+# are classified BEFORE the deny rules, so a count of a sensitive thing is
+# allowed while the thing itself (`donor`, `donor_id`, `patient`) stays denied.
+# `donor_n` is deliberately NOT a count form: use `n_donors` or `donor_count`.
+# Values under a count-named field must still be numeric or logical (see
+# `sclet_ai_payload_scan()`): a count name never lets a string through.
+sclet_ai_name_is_count <- function(name) {
+    grepl("^n_[a-z0-9_]+$|_count$|^num_[a-z0-9_]+$", tolower(name), perl = TRUE)
+}
+
+# The deny rules, in the order they are reported. Each is a label plus a regex
+# on the lower-cased name; `note` is matched as a WORD (`note`, `notes`,
+# `note_text`, `release_note`, camelCase `noteText`/`releaseNote`), so
+# `noted_fraction` and `denoted` are not refused. Explanatory text belongs in a
+# field named `guidance`, not `note`. With `evidence = TRUE` the path/file rule
+# is a substring match (the evidence gate has always been stricter there) and
+# the prompt/instruction rule does not apply.
+sclet_ai_privacy_deny_rules <- function(evidence = FALSE) {
+    list(
+        credential_or_secret = "token|api[_-]?key|secret|password|credential|authorization|private[_-]?key|access[_-]?key",
+        prompt_or_instruction = if (!evidence) "prompt|instruction|local[_-]?summary",
+        local_path_or_file = if (evidence) "path|file" else
+            "(^|[_-])path($|[_-])|(^|[_-])file($|[_-])",
+        raw_identifier = "barcode|cell[_-]?(id|name)|gene[_-]?(id|name)|patient|subject|donor|sample[_-]?id",
+        clinical = "clinical",
+        free_text_note_or_comment = "(^|[_.-])notes?($|[_.-])|comment"
+    )
+}
+
+# The deny rule that matches a field name, or NULL. Returns list(rule, token):
+# the rule label and the substring that matched, so a refusal can say WHY.
+# Counts (`sclet_ai_name_is_count()`) are never denied by name, unless
+# `ignore_count = TRUE` asks what the name WOULD match without that exemption.
+sclet_ai_privacy_deny_rule <- function(name, evidence = FALSE, ignore_count = FALSE) {
+    if (is.null(name) || length(name) != 1L || is.na(name) || !nzchar(name)) {
+        return(NULL)
+    }
+    field <- tolower(name)
+    if (!isTRUE(ignore_count) && sclet_ai_name_is_count(field)) {
+        return(NULL)
+    }
+    rules <- sclet_ai_privacy_deny_rules(evidence)
+    for (rule in names(rules)) {
+        pattern <- rules[[rule]]
+        if (is.null(pattern)) next
+        m <- regexpr(pattern, field, perl = TRUE)
+        if (m > 0L) {
+            token <- gsub("^[_.-]+|[_.-]+$", "", regmatches(field, m))
+            return(list(rule = rule, token = token))
+        }
+    }
+    # camelCase note (`noteText`, `releaseNote`) is invisible after tolower().
+    if (grepl("^notes?(?=[A-Z])|(?<=[a-z0-9])Notes?(?=$|[A-Z])", name, perl = TRUE)) {
+        return(list(rule = "free_text_note_or_comment", token = "note"))
+    }
+    NULL
+}
+
 sclet_ai_payload_field_kind <- function(name, path) {
     field <- tolower(if (nzchar(name)) name else path)
     if (!nzchar(field)) {
@@ -361,6 +432,7 @@ sclet_ai_payload_field_kind <- function(name, path) {
     # and as a group label n_clusters = 4 looked like a group too small to
     # report. They must be classified before both checks.
     if (grepl("_included$|_required$|^requires_user_consent$", field, perl = TRUE) ||
+        sclet_ai_name_is_count(field) ||
         grepl(
             "^n_(clusters?|levels?|steps?|omitted|columns?|rows?|genes?|features?|cells?|samples?)$",
             field,
@@ -380,11 +452,7 @@ sclet_ai_payload_field_kind <- function(name, path) {
     if (grepl("(^|\\.)design\\.[^.]+$", path, perl = TRUE)) {
         return("aggregate")
     }
-    if (grepl(
-        "token|api[_-]?key|secret|password|credential|authorization|private[_-]?key|access[_-]?key|prompt|instruction|local[_-]?summary|(^|[_-])path($|[_-])|(^|[_-])file($|[_-])|barcode|cell[_-]?(id|name)|gene[_-]?(id|name)|patient|subject|donor|sample[_-]?id|clinical|note|comment",
-        field,
-        perl = TRUE
-    )) {
+    if (!is.null(sclet_ai_privacy_deny_rule(if (nzchar(name)) name else path))) {
         return("deny")
     }
     if (grepl("coldata|metadata[_-]?values|raw[_-]?metadata", field, perl = TRUE)) {
@@ -424,21 +492,23 @@ sclet_ai_payload_field_kind <- function(name, path) {
     "unknown"
 }
 
+# One sentence naming the rule that denied a field and the substring it matched,
+# e.g. `credential or secret field (rule 'credential_or_secret' matched 'token')`.
 sclet_ai_payload_deny_reason <- function(name, path) {
-    field <- tolower(if (nzchar(name)) name else path)
-    if (grepl("token|api[_-]?key|secret|password|credential|authorization|private[_-]?key|access[_-]?key", field, perl = TRUE)) {
-        return("credential or secret field")
+    hit <- sclet_ai_privacy_deny_rule(if (nzchar(name)) name else path)
+    if (is.null(hit)) {
+        return("sensitive field")
     }
-    if (grepl("prompt|instruction", field, perl = TRUE)) {
-        return("prompt or instruction text")
-    }
-    if (grepl("path|file", field, perl = TRUE)) {
-        return("local path or file reference")
-    }
-    if (grepl("barcode|cell|gene|patient|subject|donor|sample", field, perl = TRUE)) {
-        return("raw identifier field")
-    }
-    "sensitive field"
+    label <- switch(hit$rule,
+        credential_or_secret = "credential or secret field",
+        prompt_or_instruction = "prompt or instruction text",
+        local_path_or_file = "local path or file reference",
+        raw_identifier = "raw identifier field",
+        clinical = "clinical field",
+        free_text_note_or_comment = "free-text note or comment field (put explanatory text in `guidance`)",
+        "sensitive field"
+    )
+    paste0(label, " (rule '", hit$rule, "' matched '", hit$token, "')")
 }
 
 sclet_ai_payload_is_count_field <- function(name) {

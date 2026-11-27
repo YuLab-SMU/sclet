@@ -4,10 +4,12 @@
 \alias{has_perturbation}
 \title{has_perturbation}
 \usage{
-has_perturbation(object)
+has_perturbation(object, id = NULL)
 }
 \arguments{
 \item{object}{a SingleCellExperiment object}
+
+\item{id}{optional perturbation record id}
 }
 \value{
 logical

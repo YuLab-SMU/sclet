@@ -21,11 +21,20 @@ ExecuteAIPlan(
 
 \item{registry}{An \code{AIExecutionRegistry}.}
 
-\item{validation}{Optional result from \code{ValidateAIPlan()}.}
+\item{validation}{Optional result from \code{ValidateAIPlan()}. Non-dry
+execution requires one made against an object (\code{object_bound}): a
+validation made with \code{object = NULL} is a review and is refused, as is a
+validation that carries no registry fingerprint. When \code{NULL}, the plan is
+validated strictly against \code{object}.}
 
 \item{dry_run}{Logical. If \code{TRUE}, do not invoke handlers or modify the object.}
 
-\item{confirmation}{Confirmation token returned by \code{ValidateAIPlan()}.}
+\item{confirmation}{Confirmation token returned by the SAME
+\code{ValidateAIPlan()} call whose result is passed as \code{validation}. Passing a
+token without \code{validation} is an error (\code{sclet_ai_confirmation_without_validation}).
+Each step's prerequisites are re-checked against the live object just
+before it runs; a step whose gate fails is reported as \code{failed} with
+\code{error_class = "sclet_ai_prerequisite_not_met"} and nothing later runs.}
 
 \item{record}{Logical. Record execution results in the analysis ledger.}
 }

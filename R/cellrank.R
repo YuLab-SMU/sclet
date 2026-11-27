@@ -983,10 +983,7 @@ plot_fate_probability <- function(
     }
 
     if (is.null(reduction)) {
-        reduction <- cellrank$inputs$reduction
-    }
-    if (is.null(reduction)) {
-        reduction <- DefaultReduction(object)
+        reduction <- sclet_plot_default_reduction(object, cellrank$inputs$reduction)
     }
     if (is.null(reduction) || !reduction %in% SingleCellExperiment::reducedDimNames(object)) {
         stop("A valid reduction is required for plotting fate probabilities.")
@@ -1071,10 +1068,7 @@ plot_fate_terminal_states <- function(
     }
 
     if (is.null(reduction)) {
-        reduction <- cellrank$inputs$reduction
-    }
-    if (is.null(reduction)) {
-        reduction <- DefaultReduction(object)
+        reduction <- sclet_plot_default_reduction(object, cellrank$inputs$reduction)
     }
     if (is.null(reduction) || !reduction %in% SingleCellExperiment::reducedDimNames(object)) {
         stop("A valid reduction is required for plotting terminal states.")

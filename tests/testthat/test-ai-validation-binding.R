@@ -90,10 +90,14 @@ test_that("a validation made without an object mints no confirmation token", {
     # happening to pass something: `identical(as.character(NULL),
     # as.character(NULL))` is TRUE, so a NULL token used to match a NULL
     # confirmation and the execution went through.
+    # The refusal is now its own class (a validation made without an object is
+    # marked `object_bound = FALSE`), instead of falling out of the token
+    # comparison -- which a read-only plan, needing no token, never reached.
+    expect_false(validation$object_bound)
     expect_error(
         ExecuteAIPlan(sce, plan, registry = reg, validation = validation,
                       confirmation = validation$confirmation_token, dry_run = FALSE),
-        "confirmation token"
+        class = "sclet_ai_validation_not_object_bound"
     )
 })
 

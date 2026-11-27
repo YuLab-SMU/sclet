@@ -5,7 +5,13 @@ NULL
 #'
 #' @title RunDoubletFinder
 #' @param sce a SingleCellExperiment object
-#' @param ... additional parameters passed to \code{scDblFinder::scDblFinder}
+#' @param seed integer seed for the scDblFinder run, or `NULL` to leave it
+#' unseeded. scDblFinder simulates artificial doublets and trains a classifier
+#' with R's random numbers, so without a seed the same object gets different
+#' scores on each call (scores differed by up to 0.32 between seeds); the seed
+#' is recorded in the `doublet_finder` record's `params`, and the caller's RNG
+#' stream is restored afterwards.
+#' @param ... additional parameters passed to `scDblFinder::scDblFinder()`
 #' @return an updated SingleCellExperiment object with doublet scores and classes
 #' @export
 #' @importFrom SummarizedExperiment colData colData<- assayNames
@@ -16,7 +22,7 @@ NULL
 #' sce <- RunDoubletFinder(sce)
 #' head(colData(sce)$scDblFinder.class)
 #' }
-RunDoubletFinder <- function(sce, ...) {
+RunDoubletFinder <- function(sce, seed = 1L, ...) {
     if (!requireNamespace("scDblFinder", quietly = TRUE)) {
         stop("Please install the 'scDblFinder' package to use RunDoubletFinder.")
     }
@@ -31,7 +37,7 @@ RunDoubletFinder <- function(sce, ...) {
     # Run scDblFinder
     # scDblFinder::scDblFinder returns a SCE with several colData columns:
     # scDblFinder.class, scDblFinder.score, scDblFinder.weighted, etc.
-    res <- scDblFinder::scDblFinder(sce, ...)
+    res <- sclet_with_seed(seed, scDblFinder::scDblFinder(sce, ...))
     
     # Transfer the required columns to the original sce object
     cd <- SummarizedExperiment::colData(res)
@@ -44,7 +50,7 @@ RunDoubletFinder <- function(sce, ...) {
     sce <- sclet_log_command(
         sce,
         "RunDoubletFinder",
-        params = list(...)
+        params = c(list(seed = seed), list(...))
     )
     
     doublet_count <- sum(cd$scDblFinder.class == "doublet", na.rm = TRUE)
@@ -59,7 +65,7 @@ RunDoubletFinder <- function(sce, ...) {
         artifacts = list(
             colData = c("scDblFinder.score", "scDblFinder.class")
         ),
-        params = list(...),
+        params = c(list(seed = seed), list(...)),
         summary = list(
             doublet_count = doublet_count,
             singlet_count = singlet_count
@@ -67,6 +73,26 @@ RunDoubletFinder <- function(sce, ...) {
     )
     
     return(sce)
+}
+
+# Can `celda::decontX()` actually run here?
+#
+# celda 1.30 (Bioconductor 3.23) moved the algorithm into the separate
+# `decontX` package: `celda::decontX()` became a stub that calls
+# `decontX::decontX()` and stops when that package is absent. Checking only
+# `requireNamespace("celda")` therefore reported "ready" and then failed at run
+# time (2026-11-26: celda was upgraded to 1.30.0 on the dev machine, and six
+# tests plus the `run_decontx` action began failing). Older celda still carries
+# the implementation itself. The call site stays `celda::decontX()`, which is
+# correct for both; only the availability question changed.
+sclet_decontx_available <- function() {
+    if (!requireNamespace("celda", quietly = TRUE)) {
+        return(FALSE)
+    }
+    if (requireNamespace("decontX", quietly = TRUE)) {
+        return(TRUE)
+    }
+    utils::packageVersion("celda") < "1.30.0"
 }
 
 #' Run decontX to remove ambient RNA contamination
@@ -81,13 +107,18 @@ RunDoubletFinder <- function(sce, ...) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
-#' # needs the 'celda' Suggests package
+#' # needs the 'celda' and 'decontX' Suggests packages
 #' sce <- RunDecontX(sce)
 #' SummarizedExperiment::assayNames(sce)
 #' }
 RunDecontX <- function(sce, assay = "counts", ...) {
-    if (!requireNamespace("celda", quietly = TRUE)) {
-        stop("Please install the 'celda' package to use RunDecontX.")
+    if (!sclet_decontx_available()) {
+        stop(
+            "RunDecontX needs a working decontX backend. ",
+            "Install it with BiocManager::install('decontX'); celda >= 1.30 ",
+            "only forwards to that package.",
+            call. = FALSE
+        )
     }
     
     if (!assay %in% SummarizedExperiment::assayNames(sce)) {

@@ -485,9 +485,14 @@ scletAI <- function(object, goal, model = NULL, confirm = "ask", ...) {
 #'   file: the ledger is the source of truth and a report can be re-rendered at
 #'   any time. Set to `FALSE` only for callers that will render explicitly.
 #' @param verify_before_continue Logical. When `TRUE` (the default), a round
-#'   whose report fails its own self-check gets `report$continue_blocked` set
-#'   with the reason, so a caller cannot mistake "the analysis ran" for "the
-#'   numbers can be carried into the next round".
+#'   whose report fails its own self-check, or whose execution did not complete
+#'   cleanly (status other than `"completed"`, any step not completed, or no step
+#'   executed), gets `report$continue_blocked` set to the reason (a character
+#'   string; `NULL` when the round is not blocked), so a caller cannot mistake
+#'   "the analysis ran" for "the numbers can be carried into the next round". An
+#'   unclean execution also sets `report$verification_passed` to `FALSE`
+#'   whatever this flag says, and `report$execution_ok` / `report$execution_problem`
+#'   record why.
 #' @param ... Additional arguments passed to `AIPlanAnalysis()`.
 #' @return An object of class `sclet_ai_analysis` containing the original or
 #'   updated object, plan, validation, dry-run preview, execution, and report.
@@ -720,13 +725,36 @@ RunAIAnalysis <- function(
     # but the round carries an explicit flag so the caller cannot mistake the
     # two, which is the whole point of the reliability definition: a failure
     # must be visible, and "ran fine" is not "the numbers can be trusted".
-    report$verification_passed <- isTRUE(rendered$status %in% c("passed", "not_recorded", "disabled"))
+    #
+    # The self-check covers the REPORT. It says nothing about whether the
+    # EXECUTION was clean: a round whose step failed can still render a report
+    # that resolves its citations, and `verification_passed` was then TRUE
+    # (audit F8, 2026-11-27). Execution failure is therefore checked on its own
+    # and vetoes `verification_passed`.
+    execution_problem <- sclet_ai_execution_problem(execution)
+    report$execution_ok <- is.null(execution_problem)
+    report$execution_problem <- execution_problem
+    report_passed <- isTRUE(rendered$status %in% c("passed", "not_recorded", "disabled"))
+    report$verification_passed <- report_passed && is.null(execution_problem)
+    # `verification_status` stays the REPORT's self-check; the execution verdict
+    # is `execution_ok` / `execution_problem`.
     report$verification_status <- rendered$status
     if (isTRUE(verify_before_continue) && !isTRUE(report$verification_passed)) {
+        reasons <- character()
+        if (!is.null(execution_problem)) {
+            reasons <- c(reasons, paste0("execution did not complete cleanly: ", execution_problem))
+        }
+        if (!report_passed) {
+            reasons <- c(reasons, paste0(
+                "the report for this round did not pass its own self-check (",
+                rendered$status, "); ", rendered$message %||% "see report$rendered"
+            ))
+        }
+        # A string, not TRUE: it has always been the reason itself, and
+        # `!is.null(report$continue_blocked)` is how callers and print() read it.
         report$continue_blocked <- paste0(
-            "the report for this round did not pass its own self-check (",
-            rendered$status, "); do not treat this round as finished -- ",
-            rendered$message %||% "see report$rendered"
+            paste(reasons, collapse = "; also, "),
+            "; do not treat this round as finished."
         )
     }
     # M13-b: dimension 3 of plan quality, computed against the round before this
@@ -807,6 +835,32 @@ RunAIAnalysis <- function(
         ),
         class = c("sclet_ai_analysis", "list")
     )
+}
+
+# Why an execution did not complete cleanly, or NULL when it did. "Cleanly"
+# means: status is "completed" (not "completed_with_errors", "failed" or
+# "stopped_by_condition"), no step result is anything but "completed", and at
+# least one step actually executed -- an empty execution can report
+# status = "completed" with no results (AGENTS.md: empty plans can complete
+# suspiciously), which reads as a finished analysis.
+sclet_ai_execution_problem <- function(execution) {
+    status <- as.character(execution$status %||% "")
+    results <- execution$results %||% list()
+    step_status <- vapply(results, function(r) as.character(r$status %||% ""), character(1L))
+    failed <- if (length(results)) vapply(results, function(r) as.character(r$id %||% "?"), character(1L))[step_status != "completed"] else character()
+    if (!identical(status, "completed")) {
+        return(paste0(
+            "execution status is '", if (nzchar(status)) status else "missing", "', not 'completed'",
+            if (length(failed)) paste0(" (steps not completed: ", paste(failed, collapse = ", "), ")") else ""
+        ))
+    }
+    if (length(failed)) {
+        return(paste0("steps not completed: ", paste(failed, collapse = ", ")))
+    }
+    if (!any(step_status == "completed")) {
+        return("no action was executed (status 'completed' with zero executed steps)")
+    }
+    NULL
 }
 
 #' Render this round's report and report its self-check (M12-e)
@@ -1432,7 +1486,10 @@ sclet_ai_record_clarification_response <- function(object, question_id, answer, 
         claim_level = "observed",
         summary = public$text
     )
-    RecordAIEvidence(object, evidence, source = NULL, parents = character(), scope = NULL)
+    # `answer_column_index` is NA exactly when the answer is not a colData column
+    # (`answer_column_present` is then FALSE): a legitimate absence, declared.
+    RecordAIEvidence(object, evidence, source = NULL, parents = character(), scope = NULL,
+        optional = "answer_column_index")
 }
 
 # The evidence id for one clarification answer, made unique by observation.

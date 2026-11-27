@@ -5,8 +5,9 @@
 \title{Embed samples from Milo's neighbourhood counts}
 \usage{
 RunSampleEmbedding(
-  object,
+  sce,
   milo = NULL,
+  milo_id = NULL,
   sample_col = NULL,
   normalization = c("nb_residual", "log_cpm", "chi_square"),
   method = c("pca", "diffusionmap"),
@@ -16,14 +17,21 @@ RunSampleEmbedding(
 )
 }
 \arguments{
-\item{object}{A \code{SingleCellExperiment} that carries the Milo run, used to
+\item{sce}{A \code{SingleCellExperiment} that carries the Milo run, used to
 write the analysis record.}
 
 \item{milo}{The Milo object returned by \code{\link[=RunMilo]{RunMilo()}} (\code{res$milo}), or \code{NULL}
-to read the neighbourhood counts that \code{\link[=RunMilo]{RunMilo()}} stores in its record.}
+to read the neighbourhood counts that \code{\link[=RunMilo]{RunMilo()}} stores in its record.
+When both a Milo object and a Milo record are present they must be the
+same run: the object's neighbourhood counts have to equal the ones the
+record stored, otherwise the call stops with a condition of class
+\code{sclet_sample_milo_mismatch}.}
 
-\item{sample_col}{Column in \code{colData(object)} naming the sample. When
-\code{NULL}, taken from the active Milo record.}
+\item{milo_id}{Id of the Milo record to read (the \code{name} given to
+\code{\link[=RunMilo]{RunMilo()}}). Defaults to the active Milo record.}
+
+\item{sample_col}{Column in \code{colData(sce)} naming the sample. When
+\code{NULL}, taken from the Milo record.}
 
 \item{normalization}{One of \code{"nb_residual"} (default), \code{"log_cpm"} or
 \code{"chi_square"}. See Details.}
@@ -33,12 +41,19 @@ to read the neighbourhood counts that \code{\link[=RunMilo]{RunMilo()}} stores i
 \item{ncomponents}{Number of coordinates to keep, capped at
 \code{n_samples - 1}.}
 
-\item{adjust}{Optional data.frame or matrix with one row per sample, holding
-sample-level covariates to regress out of the residuals before embedding
-(e.g. the number of cells per sample). Rows must follow
-\code{colnames(miloR::nhoodCounts(milo))}.}
+\item{adjust}{Optional data.frame or matrix of sample-level covariates to
+regress out of the residuals before embedding (e.g. the number of cells
+per sample), one row per sample. Rows are matched to samples \strong{by row
+name}, so the order does not matter; a row name that is not a sample, a
+sample without a row, or a duplicated row name is an error of class
+\code{sclet_sample_adjust_misaligned} that names the offending rows. A table
+without row names (or with the automatic \code{"1"}, \code{"2"}, ... of an inline
+\code{data.frame()}) is taken to follow \code{colnames(miloR::nhoodCounts(milo))}
+and a message says so; the record notes which alignment was used in
+\code{inputs$adjust_alignment}.}
 
-\item{name}{Record id. Defaults to \code{"sample_embedding"}.}
+\item{name}{Record id of the OUTPUT record. Defaults to
+\code{"sample_embedding"}.}
 }
 \value{
 The \code{SingleCellExperiment} with a \code{sample_embedding} record. Read it
@@ -64,6 +79,8 @@ the PC1 of two runs differing only in seed correlated at 0.24, while
 \code{testNhoods()} reported no significant neighbourhood. Read the coordinates
 next to the Milo result from the same object, and treat a coordinate with
 no significant neighbourhood as a picture of noise.
+
+The record stores the Milo record it was built from as \code{inputs$milo_id}.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 200, ngenes = 100)
@@ -81,5 +98,12 @@ get_sample_embedding(sce)$artifacts$embedding
 
 }
 \seealso{
-\code{\link[=RunMilo]{RunMilo()}}, \code{\link[=get_sample_embedding]{get_sample_embedding()}}
+\code{\link[=RunMilo]{RunMilo()}}, \code{\link[=get_sample_embedding]{get_sample_embedding()}},
+\code{\link[=RunSampleEmbeddingStability]{RunSampleEmbeddingStability()}}, \code{\link[=RunSampleTrajectory]{RunSampleTrajectory()}}
+
+Other sample-level analysis:
+\code{\link[=RunSampleEmbeddingStability]{RunSampleEmbeddingStability()}},
+\code{\link[=RunSampleTrajectory]{RunSampleTrajectory()}},
+\code{\link[=RunSampleTrajectoryAssociation]{RunSampleTrajectoryAssociation()}}
 }
+\concept{sample-level analysis}

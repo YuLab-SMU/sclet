@@ -11,7 +11,8 @@ get_malignancy(object, element = NULL, id = NULL)
 
 \item{element}{optional element name to extract from the selected record}
 
-\item{id}{optional record id. If NULL, the most recent one.}
+\item{id}{optional record id. If NULL, the active malignancy record. An id
+that does not exist gives \code{NULL}.}
 }
 \value{
 the full record, a selected element, or \code{NULL}
@@ -21,7 +22,11 @@ Access malignant-cell call records
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-record <- list(id = "malignant", method = "four-state malignant-cell call")
-S4Vectors::metadata(sce)$sclet <- list(analyses = list(malignancy = list(malignant = record)))
+record <- list(id = "malignant", type = "malignancy",
+    method = "four-state malignant-cell call", summary = list(n_malignant = 3L))
+state <- list(states = list(active = list(malignancy = "malignant"),
+    records = list(malignancy = list(malignant = record))))
+S4Vectors::metadata(sce)$sclet <- state
 get_malignancy(sce)$method
+get_malignancy(sce, element = "n_malignant")
 }

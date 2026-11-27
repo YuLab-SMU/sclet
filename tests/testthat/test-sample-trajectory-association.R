@@ -30,7 +30,10 @@ make_trajectory_sce <- function(pseudotime, sample, extra = NULL) {
             sample_trajectory = list(tr = list(
                 id = "tr", type = "sample_trajectory",
                 method = "slingshot::slingshot",
-                embedding_id = "se",
+                # Where RunSampleTrajectory() really records it. The fixture
+                # used to put it at the top level -- the shape the legacy slot
+                # produced and the association function (wrongly) read.
+                inputs = list(embedding_id = "se"),
                 artifacts = list(pseudotime = ordering)
             )),
             sample_embedding = list(se = list(
@@ -55,7 +58,7 @@ make_trajectory_sce <- function(pseudotime, sample, extra = NULL) {
 test_that("the raw coefficient is reported when nothing is adjusted", {
     pt <- seq_len(10)
     sce <- make_trajectory_sce(pt, paste0("s", pt))
-    out <- SampleTrajectoryAssociation(sce, variable = rev(pt))
+    out <- RunSampleTrajectoryAssociation(sce, variable = rev(pt))
 
     expect_true(has_sample_trajectory_association(out))
     association <- get_sample_trajectory_association(out)$artifacts$association
@@ -74,8 +77,8 @@ test_that("a correlation carried by a covariate collapses when adjusted", {
     samples <- paste0("s", pt)
     sce <- make_trajectory_sce(pt, samples)
 
-    raw <- SampleTrajectoryAssociation(sce, variable = variable)
-    adjusted <- SampleTrajectoryAssociation(sce, variable = variable,
+    raw <- RunSampleTrajectoryAssociation(sce, variable = variable)
+    adjusted <- RunSampleTrajectoryAssociation(sce, variable = variable,
         covariates = data.frame(cells = covariate))
 
     a_raw <- get_sample_trajectory_association(raw)$artifacts$association
@@ -95,7 +98,7 @@ test_that("a variable carried by colData is read once per sample", {
     sce <- make_trajectory_sce(pt, samples,
         extra = list(sample = rep(samples, each = cells),
                      score = rep(pt * 2, each = cells)))
-    out <- SampleTrajectoryAssociation(sce, variable = "score")
+    out <- RunSampleTrajectoryAssociation(sce, variable = "score")
     association <- get_sample_trajectory_association(out)$artifacts$association
     expect_equal(association$raw_correlation, 1, tolerance = 1e-8)
     expect_equal(
@@ -111,7 +114,7 @@ test_that("a variable that varies within a sample is refused", {
         extra = list(sample = rep(samples, each = cells),
                      score = stats::rnorm(length(samples) * cells)))
     expect_error(
-        SampleTrajectoryAssociation(sce, variable = "score"),
+        RunSampleTrajectoryAssociation(sce, variable = "score"),
         "varies within a sample"
     )
 })
@@ -120,7 +123,7 @@ test_that("a covariate with no spread is refused", {
     pt <- seq_len(8)
     sce <- make_trajectory_sce(pt, paste0("s", pt))
     expect_error(
-        SampleTrajectoryAssociation(sce, variable = pt,
+        RunSampleTrajectoryAssociation(sce, variable = pt,
             covariates = data.frame(flat = rep(1, 8))),
         "no spread"
     )
@@ -128,17 +131,17 @@ test_that("a covariate with no spread is refused", {
 
 test_that("the association refuses what it cannot honour", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-    expect_error(SampleTrajectoryAssociation(sce, variable = 1:5),
+    expect_error(RunSampleTrajectoryAssociation(sce, variable = 1:5),
         "Run RunSampleTrajectory\\(\\) first")
 
     pt <- seq_len(6)
     with_trajectory <- make_trajectory_sce(pt, paste0("s", pt))
     expect_error(
-        SampleTrajectoryAssociation(with_trajectory, variable = 1:3),
+        RunSampleTrajectoryAssociation(with_trajectory, variable = 1:3),
         "one value per sample"
     )
     expect_error(
-        SampleTrajectoryAssociation(with_trajectory, variable = "nope"),
+        RunSampleTrajectoryAssociation(with_trajectory, variable = "nope"),
         "not in colData"
     )
 })

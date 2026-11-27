@@ -149,7 +149,7 @@ test_that("RunTrajectoryWorkflow validates group and reduction inputs", {
     SummarizedExperiment::colData(bare)$cluster <- factor(rep(c("A", "B"), 3))
     expect_error(
         RunTrajectoryWorkflow(bare, group = "cluster"),
-        regexp = "No active reduction found"
+        regexp = "no computation space found"  # was "No active reduction found" (message now names the computation-space rule)
     )
 
     no_ident <- make_workflow_sce()

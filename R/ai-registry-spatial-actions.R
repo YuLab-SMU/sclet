@@ -47,9 +47,8 @@ sclet_ai_registry_spatial_actions <- function(object, include) {
                         kind = "deterministic_summary",
                         claim_level = "measured",
                         values = list(
-                            n_common_genes = sclet_ai_mainline_number(
-                                record$inputs$n_common_genes
-                            ),
+                            n_common_genes = sclet_ai_require_number(record$inputs,
+                                "n_common_genes", "the spatial deconvolution record's inputs"),
                             n_columns = length(columns),
                             n_cells = ncol(result)
                         )
@@ -159,14 +158,20 @@ sclet_ai_registry_spatial_actions <- function(object, include) {
                         # promotion flag under `artifacts`; reading them off the
                         # top level yields NA and a silent zero (measured).
                         values = list(
-                            n_features = sclet_ai_mainline_number(record$summary$n_features),
+                            n_features = sclet_ai_require_number(record$summary,
+                                "n_features", "the colocalization record's summary"),
                             n_spots = as.integer(ncol(result)),
-                            n_samples = sclet_ai_mainline_number(record$summary$n_samples, 1),
+                            n_samples = sclet_ai_require_number(record$summary,
+                                "n_samples", "the colocalization record's summary"),
+                            # Absent when the caller did not set it and the
+                            # engine's own default ran: a legitimate NA,
+                            # declared `optional` below.
                             permutation = sclet_ai_mainline_number(params$permutation),
                             features_promoted = isTRUE(record$artifacts$features_promoted)
                         )
                     ),
-                    source = name
+                    source = name,
+                    optional = "permutation"
                 )
             },
             input_schema = list(
@@ -224,9 +229,11 @@ sclet_ai_registry_spatial_actions <- function(object, include) {
                         kind = "deterministic_summary",
                         claim_level = "associated",
                         values = list(
-                            n_features = sclet_ai_mainline_number(record$summary$n_features),
+                            n_features = sclet_ai_require_number(record$summary,
+                                "n_features", "the niche record's summary"),
                             n_spots = as.integer(ncol(result)),
-                            n_samples = sclet_ai_mainline_number(record$summary$n_samples, 1),
+                            n_samples = sclet_ai_require_number(record$summary,
+                                "n_samples", "the niche record's summary"),
                             features_promoted = isTRUE(record$artifacts$features_promoted)
                         )
                     ),

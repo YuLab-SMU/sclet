@@ -274,6 +274,11 @@ RunMilo <- function(
             design_df = design_df,
             formula = deparse(fml),
             contrasts = contrasts,
+            # The contrasts as the model needs them (coefficient names). The
+            # sample-level code (RunSampleEmbeddingStability()) re-tests with
+            # exactly these, and reads them from this record rather than from
+            # the legacy `analyses` slot.
+            contrasts_model = contrasts_model,
             # The neighbourhood x sample counts are kept so that downstream
             # sample-level work (RunSampleEmbedding(), and the AI action that
             # calls it) does not need the Milo object itself in hand -- the

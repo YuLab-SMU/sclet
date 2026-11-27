@@ -30,6 +30,14 @@ ElbowPlot <- function(object) {
 #' get or set the default dimensional reduction
 #'
 #' @title DefaultReduction
+#' @details The default (active) reduction is the embedding sclet *shows*:
+#' [RunUMAP()] and [RunDiffusionMap()] make their output the active reduction,
+#' and with no recorded state a UMAP is preferred over PCA. It is **not** the
+#' default input of computations: [FindNeighbors()], [RunIntegration()],
+#' [RunUMAP()], [RunDiffusionMap()] and [RunTrajectoryWorkflow()] default to a
+#' *computation space* -- PCA or an integrated embedding such as `HARMONY` --
+#' and never to UMAP, tSNE or a diffusion map unless you pass `reduction =`
+#' explicitly.
 #' @param object a SingleCellExperiment object
 #' @param value reduction name
 #' @return current default reduction or updated object
@@ -41,21 +49,7 @@ ElbowPlot <- function(object) {
 #' DefaultReduction(sce) <- "PCA"
 #' DefaultReduction(sce)
 DefaultReduction <- function(object) {
-    state <- S4Vectors::metadata(object)$sclet
-    reduction <- state$active$reduction
-    if (!is.null(reduction)) {
-        return(reduction)
-    }
-    rd_names <- SingleCellExperiment::reducedDimNames(object)
-    for (candidate in c("UMAP", "PCA", "tSNE")) {
-        if (candidate %in% rd_names) {
-            return(candidate)
-        }
-    }
-    if (length(rd_names) > 0) {
-        return(rd_names[[1]])
-    }
-    NULL
+    sclet_get_active_reduction(object)
 }
 
 #' @rdname DefaultReduction
@@ -65,6 +59,125 @@ DefaultReduction <- function(object) {
         stop("Reduction '", value, "' not found in reducedDims(object).")
     }
     sclet_set_active_reduction(object, value)
+}
+
+# --- computation space vs display embedding ------------------------------
+#
+# `DefaultReduction()` answers "which embedding do I plot?" and is the active
+# reduction that RunUMAP()/RunDiffusionMap() set. It must NOT be the default
+# input of a computation: after PCA(10) -> UMAP, a default Harmony integrated
+# the 2-D UMAP and FindNeighbors(dims = 1:2) silently built the graph on it.
+# Computing functions use `sclet_default_compute_reduction()` instead.
+
+# Names/methods of embeddings that exist to be looked at, never to be computed
+# on by default.
+sclet_display_reduction_pattern <- function() {
+    "^(x_)?(umap|t-?sne|pacmap|dm|diffmap|diffusion_?map|phate|trimap|densmap)$"
+}
+
+sclet_display_reduction_method <- function(method) {
+    is.character(method) && length(method) == 1L && !is.na(method) &&
+        grepl("runUMAP|runTSNE|PaCMAP|DiffusionMap|phate|trimap|densmap|umap::|tsne",
+              method, ignore.case = TRUE)
+}
+
+# The state record that produced reducedDim `name`: a "reduction" record whose
+# artifact is `name` (or whose id is `tolower(name)`), else NULL.
+sclet_reduction_record <- function(object, name) {
+    records <- sclet_get_state_records(object, "reduction")
+    for (rec in records) {
+        if (identical(rec$artifacts$reduction, name)) {
+            return(rec)
+        }
+    }
+    records[[tolower(name)]]
+}
+
+# "display" (UMAP/tSNE/PaCMAP/diffusion map), "compute" (PCA, or an integrated /
+# corrected embedding recorded by RunIntegration()/BatchRemover()), or "other"
+# (a user-supplied reducedDim sclet knows nothing about).
+sclet_reduction_kind <- function(object, name) {
+    rec <- sclet_reduction_record(object, name)
+    if (grepl(sclet_display_reduction_pattern(), name, ignore.case = TRUE) ||
+        (!is.null(rec) && sclet_display_reduction_method(rec$method))) {
+        return("display")
+    }
+    if (grepl("^(x_)?pca$", name, ignore.case = TRUE) || !is.null(rec)) {
+        return("compute")
+    }
+    for (rec in sclet_get_state_records(object, "integration")) {
+        if (identical(rec$artifacts$reduction, name)) {
+            return("compute")
+        }
+    }
+    "other"
+}
+
+# The embedding a PLOT should use by default for an analysis that recorded
+# `recorded` as its input. Analyses now run on a computation space (PCA), but a
+# plot of PC1 vs PC2 is rarely what the user wants: when the recorded input is
+# not itself a display embedding and the active reduction is one (UMAP, ...),
+# plot on that; otherwise keep the recorded reduction.
+sclet_plot_default_reduction <- function(object, recorded = NULL) {
+    available <- SingleCellExperiment::reducedDimNames(object)
+    if (!is.null(recorded) && recorded %in% available &&
+        identical(sclet_reduction_kind(object, recorded), "display")) {
+        return(recorded)
+    }
+    active <- sclet_get_active_reduction(object)
+    if (!is.null(active) && active %in% available &&
+        identical(sclet_reduction_kind(object, active), "display")) {
+        return(active)
+    }
+    if (!is.null(recorded)) {
+        return(recorded)
+    }
+    active
+}
+
+# The reduction a computation should use when the caller did not name one.
+#
+# 1. the ACTIVE reduction, if it is a computation space (PCA or an integrated
+#    embedding) -- or a user-chosen embedding sclet cannot classify;
+# 2. if the active reduction is a display embedding (UMAP, ...), the space it
+#    was computed FROM (the record's `inputs$reduction`), e.g. HARMONY after
+#    PCA -> Harmony -> UMAP;
+# 3. "PCA", when present; then any other computation-space reduction;
+# 4. an informative error (or NULL when `error = FALSE`).
+# An explicit `reduction =` argument never reaches this function.
+sclet_default_compute_reduction <- function(object, context = NULL, error = TRUE) {
+    available <- SingleCellExperiment::reducedDimNames(object)
+    candidate <- sclet_get_state(object)$active$reduction
+    hops <- 0L
+    while (is.character(candidate) && length(candidate) == 1L &&
+           candidate %in% available && hops < 8L) {
+        if (!identical(sclet_reduction_kind(object, candidate), "display")) {
+            return(candidate)
+        }
+        rec <- sclet_reduction_record(object, candidate)
+        candidate <- rec$inputs$reduction
+        hops <- hops + 1L
+    }
+    if ("PCA" %in% available) {
+        return("PCA")
+    }
+    for (nm in available) {
+        if (identical(sclet_reduction_kind(object, nm), "compute")) {
+            return(nm)
+        }
+    }
+    if (!isTRUE(error)) {
+        return(NULL)
+    }
+    stop(
+        if (!is.null(context)) paste0(context, ": ") else "",
+        "no computation space found. The default input must be PCA or an ",
+        "integrated embedding (e.g. HARMONY); display embeddings such as UMAP ",
+        "or tSNE are never used by default. Run RunPCA() first or pass ",
+        "`reduction =` explicitly. Available reductions: ",
+        if (length(available)) paste(available, collapse = ", ") else "none", ".",
+        call. = FALSE
+    )
 }
 
 #' get or set the default assay
@@ -160,15 +273,7 @@ DefaultGraph <- function(object) {
 #' ActiveIdent(sce) <- "Cell_Cycle"
 #' ActiveIdent(sce)
 ActiveIdent <- function(object) {
-    state <- S4Vectors::metadata(object)$sclet
-    ident <- state$active$ident
-    if (!is.null(ident)) {
-        return(ident)
-    }
-    if (!is.null(SingleCellExperiment::colLabels(object))) {
-        return("colLabels")
-    }
-    NULL
+    sclet_get_active_ident(object)
 }
 
 #' @rdname ActiveIdent
@@ -323,8 +428,10 @@ RunPCA <- function(object, subset_row = NULL, exprs_values = NULL, layer = NULL,
 #' @param object a SingleCellExperiment object
 #' @param dims dimensions used in UMAP. If NULL, use all dimensions from the
 #' selected source reduction.
-#' @param reduction source reduction used to build UMAP. If NULL, sclet first
-#' tries `DefaultReduction(object)`, then falls back to a non-UMAP reduction.
+#' @param reduction source reduction used to build UMAP. If NULL, the
+#' computation space is used: the active reduction when it is PCA or an
+#' integrated embedding, the space the active display embedding was computed
+#' from, else `"PCA"` (never a UMAP/tSNE/diffusion map).
 #' @param layer source layer annotation used for provenance. If NULL, sclet
 #' tries to infer it from the source reduction state, then falls back to
 #' `DefaultLayer(object)`.
@@ -345,7 +452,7 @@ RunUMAP <- function(object, dims = NULL, reduction = NULL, layer = NULL, seed = 
     prev_state <- sclet_get_state(object)
     available_reductions <- SingleCellExperiment::reducedDimNames(object)
     if (is.null(reduction)) {
-        reduction <- DefaultReduction(object)
+        reduction <- sclet_default_compute_reduction(object, error = FALSE)
     }
     if (is.null(reduction) || identical(reduction, "UMAP")) {
         fallback <- setdiff(c("PCA", available_reductions), "UMAP")
@@ -435,7 +542,7 @@ RunUMAP <- function(object, dims = NULL, reduction = NULL, layer = NULL, seed = 
 #' @title RunDiffusionMap
 #' @param sce a SingleCellExperiment object
 #' @param n_components number of diffusion components to compute. Defaults to 50.
-#' @param reduction the name of the dimensional reduction to use as input (e.g. 'PCA'). Defaults to NULL (uses the active reduction).
+#' @param reduction the name of the dimensional reduction to use as input (e.g. 'PCA'). Defaults to NULL (uses the computation space: PCA or an integrated embedding, never a UMAP/tSNE).
 #' @param ... additional arguments passed to \code{destiny::DiffusionMap}
 #' @return an updated SingleCellExperiment object with a 'DM' reduction
 #' @export
@@ -455,7 +562,7 @@ RunDiffusionMap <- function(sce, n_components = 50, reduction = NULL, ...) {
     }
     
     if (is.null(reduction)) {
-        reduction <- sclet_get_active_reduction(sce)
+        reduction <- sclet_default_compute_reduction(sce, context = "RunDiffusionMap", error = FALSE)
     }
     if (is.null(reduction) || !reduction %in% SingleCellExperiment::reducedDimNames(sce)) {
         stop("No valid reduction found for DiffusionMap. Please run RunPCA first or specify a valid 'reduction'.")
@@ -483,6 +590,22 @@ RunDiffusionMap <- function(sce, n_components = 50, reduction = NULL, ...) {
         params = list(n_components = n_components, reduction = reduction, ...)
     )
     
+    # A record, so the diffusion map's source space is traceable (and the
+    # compute resolver can walk back from the active DM to it).
+    source_record <- sclet_reduction_record(sce, reduction)
+    sce <- sclet_set_analysis_state(
+        object = sce,
+        type = "reduction",
+        id = "dm",
+        method = "destiny::DiffusionMap",
+        inputs = list(
+            reduction = reduction,
+            layer = source_record$inputs$layer,
+            integration = source_record$inputs$integration
+        ),
+        artifacts = list(reduction = "DM"),
+        summary = list(n_components = ncol(dm_coords))
+    )
     sce <- sclet_set_active_reduction(sce, "DM")
     
     return(sce)

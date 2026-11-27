@@ -407,7 +407,14 @@ sclet_ai_registry_annotation <- function(object, include) {
                         evidence,
                         source = name,
                         parents = if (!is.null(ann_rec$id)) as.character(ann_rec$id) else character(),
-                        scope = NULL
+                        scope = NULL,
+                        # Fixed-length slots (15 top labels, 30 cluster rows) are
+                        # padded with NA past the real entries, and the score
+                        # summaries are NA when no cell has a score: padding and
+                        # absence are legitimate, so these keys are declared.
+                        optional = c("top_label_fractions", "cluster_summary_group_index",
+                            "cluster_summary_fractions", "mean_score",
+                            "score_quantile_25", "score_quantile_50", "score_quantile_75")
                     )
                 }
                 # The output schema only requires that *some* annotation
@@ -580,10 +587,11 @@ sclet_ai_registry_annotation <- function(object, include) {
                         kind = "deterministic_summary",
                         claim_level = "measured",
                         values = list(
-                            n_labels = sclet_ai_mainline_number(summary$n_labels),
-                            n_reference_labels = sclet_ai_mainline_number(
-                                summary$n_reference_labels
-                            ),
+                            # RunKNNPredict always writes both under `summary`.
+                            n_labels = sclet_ai_require_number(summary,
+                                "n_labels", "the KNN mapping record's summary"),
+                            n_reference_labels = sclet_ai_require_number(summary,
+                                "n_reference_labels", "the KNN mapping record's summary"),
                             n_cells = ncol(result)
                         )
                     ),
@@ -651,8 +659,10 @@ sclet_ai_registry_annotation <- function(object, include) {
                         kind = "deterministic_summary",
                         claim_level = "measured",
                         values = list(
-                            n_query_cells = sclet_ai_mainline_number(summary$n_query_cells),
-                            n_ref_cells = sclet_ai_mainline_number(summary$n_ref_cells),
+                            n_query_cells = sclet_ai_require_number(summary,
+                                "n_query_cells", "the Symphony mapping record's summary"),
+                            n_ref_cells = sclet_ai_require_number(summary,
+                                "n_ref_cells", "the Symphony mapping record's summary"),
                             n_cells = ncol(result)
                         )
                     ),

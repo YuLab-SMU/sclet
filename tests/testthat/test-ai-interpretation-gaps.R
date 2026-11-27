@@ -138,13 +138,25 @@ test_that("a second doublet run refuses loudly instead of citing the first run's
     ## describing the FIRST run while colData describes the second. That is a
     ## stale citation, not idempotence -- so the recorder now refuses, and a
     ## caller who wants the refresh asks for it.
+    ##
+    ## RunDoubletFinder() is now seeded (seed = 1L), so a second run under the
+    ## SAME seed is identical -- idempotent, not stale (asserted below). The
+    ## stale-citation case is a run under a DIFFERENT seed, which is what the
+    ## "second run" here is.
     object <- sclet_ai_test_gap_object()
     once <- sclet:::sclet_ai_record_doublet_evidence(
         suppressMessages(suppressWarnings(RunDoubletFinder(object))), name = "doublet_finder")
     ids_after_one <- names(sclet:::sclet_ai_evidence_get_all(once))
     expect_equal(sum(grepl("^ev:doublet_", ids_after_one)), 1L)
 
-    rescored <- suppressMessages(suppressWarnings(RunDoubletFinder(once)))
+    same <- suppressMessages(suppressWarnings(RunDoubletFinder(once)))
+    expect_identical(same$scDblFinder.score, once$scDblFinder.score)
+    expect_no_error(
+        sclet:::sclet_ai_record_doublet_evidence(same, name = "doublet_finder")
+    )
+
+    rescored <- suppressMessages(suppressWarnings(RunDoubletFinder(once, seed = 2L)))
+    expect_false(identical(rescored$scDblFinder.score, once$scDblFinder.score))
     expect_error(
         sclet:::sclet_ai_record_doublet_evidence(rescored, name = "doublet_finder"),
         "evidence_id_conflict"

@@ -498,11 +498,15 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                         kind = "deterministic_summary",
                         claim_level = "measured",
                         values = list(
-                            n_targets = sclet_ai_mainline_number(grn$n_targets),
-                            n_regulators = sclet_ai_mainline_number(
-                                grn$n_regulators %||% record$summary$n_regulators
-                            ),
-                            n_edges = sclet_ai_mainline_number(grn$n_edges)
+                            # RunRegVelo writes the GRN counts under inputs$grn
+                            # (n_regulators is also mirrored under summary).
+                            n_targets = sclet_ai_require_number(grn,
+                                "n_targets", "the RegVelo record's inputs$grn"),
+                            n_regulators = sclet_ai_require_number(
+                                if (!is.null(grn$n_regulators)) grn else record$summary,
+                                "n_regulators", "the RegVelo record's inputs$grn or summary"),
+                            n_edges = sclet_ai_require_number(grn,
+                                "n_edges", "the RegVelo record's inputs$grn")
                         )
                     ),
                     source = name

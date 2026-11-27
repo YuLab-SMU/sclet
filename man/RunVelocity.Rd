@@ -19,7 +19,7 @@ RunVelocity(
 
 \item{mode}{String specifying the mode for velocity estimation. Can be "deterministic", "stochastic", or "dynamical".}
 
-\item{use.dimred}{String specifying the dimensionality reduction to use. If NULL, defaults to \code{DefaultReduction(sce)}.}
+\item{use.dimred}{String specifying the dimensionality reduction to use. If NULL, defaults to the computation space (PCA or an integrated embedding, never a UMAP/tSNE display embedding).}
 
 \item{subset.row}{Optional row subset passed to \code{velociraptor::scvelo()}.}
 

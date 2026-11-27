@@ -12,15 +12,27 @@ because it looks arbitrary.
 - **`packages` are pip-installed; `channels` is a no-op** (basilisk ≥ 1.24).
   Non-PyPI or conda-only packages go in `pip = c(...)`. Assert pins by
   introspecting `env@packages` rather than trusting the declaration.
-- sclet's basilisk envs live under
-  `~/.cache/R/basilisk/<ver>/<pkg>/<pkg-ver>/<envname>/` (declared in
-  `R/basilisk.R`; seven envs, see the pins there). They are built lazily — a
-  missing directory means "not built yet", not "broken".
-- **The path is keyed by the package version**, so any DESCRIPTION bump forces
-  a rebuild. Observed 2026-10-20: the 1.0.1 → 1.0.2 bump made the CellRank env
-  disappear and cost ~10 minutes to rebuild. Not a network failure.
-- `obtainEnvironmentPath()` **CREATES** the env. Prefer reading the path
-  directly when you only need to inspect it.
+- sclet's eight basilisk envs (declared in `R/basilisk.R`, listed once in
+  `sclet_env_registry()` together with the modules each must import) live under
+  `<root>/<envname>-<spec hash>/`; root is `SCLET_ENV_ROOT`, else
+  `BASILISK_EXTERNAL_DIR/sclet-envs`, else `R_user_dir("sclet","cache")/envs`.
+  They are built lazily on first use: `sclet_basilisk_run()` calls
+  `sclet_env_path(env, create = TRUE)` and hands the directory to
+  `basiliskStart()` as a plain path (basilisk's `obtainEnvironmentPath()` returns
+  a string unchanged — no lookup, no create). There is no `.onLoad` shim any
+  more; basilisk's namespace is never modified.
+- **"Built" = `<envdir>/.sclet-built` exists.** It is written only after
+  `setupBasiliskEnv()` AND the import check succeed, under basilisk's exported
+  `lockExternalDir()` (flock: no stale locks after a kill -9). A directory with
+  no marker is adopted if its modules import (this is how envs built before the
+  marker are picked up, nothing is rebuilt) and otherwise removed and rebuilt.
+  `sclet_env_check()` is the read-only report.
+- **The path is keyed on the env spec, not the package version** (see
+  AGENTS.md); a DESCRIPTION bump moves nothing. Changing a pin moves that env's
+  directory and rebuilds it once — e.g. dropping cell2location from
+  `sclet_gpu_env` (D3) orphans the old `sclet_gpu_env-<hash>` directory.
+- Every env must contain `pandas`: `sclet_basilisk_run()` runs
+  `sclet_pandas_compat()` in the worker before any callback.
 - Velocity tests execute in `velociraptor/1.22.0/env/`, not sclet's own env.
 
 ## Driving Python from R
@@ -76,7 +88,11 @@ download times out, apply the machine's global proxy rule
 
 ## Version bumps do not require a rebuild
 
-The env path is keyed by package version, and basilisk treats a missing
+**Historical (2026-10-21); superseded** — sclet's paths are now keyed on the env
+spec, so a version bump moves nothing and this symlink trick is not needed. Kept
+for the `cp -a` / baked-in-paths warnings, which still apply.
+
+The old env path was keyed by package version, and basilisk treats a missing
 directory as "not built yet" — so bumping DESCRIPTION *looks* like it demands
 a fresh ~10-minute build. It does not, when the bump carries no dependency
 change.

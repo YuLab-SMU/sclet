@@ -80,6 +80,7 @@ Suggests:
     circlize,
     clusterProfiler,
     ComplexHeatmap,
+    decontX,
     DESeq2,
     destiny,
     DelayedArray,

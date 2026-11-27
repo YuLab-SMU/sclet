@@ -75,19 +75,26 @@ test_that("each analysis's record keeps its own summary shape", {
     expect_setequal(rec$summary$independent_providers, c("yes_a", "yes_b"))
 })
 
-test_that("get_malignancy reads the analyses slot the markers also write", {
-    # `ClassifyMalignantEpithelium()` writes `metadata$malignancy[[name]]` and
-    # a state record; `CallMalignantCells()` writes the state record. The
-    # accessor reads the analyses slot, which is where the older path put its
-    # result -- so both are queryable, by their own channel.
+test_that("get_malignancy reads the malignancy state records, and only those", {
+    # Replaces a test that hand-built an id-keyed `analyses$malignancy` list --
+    # a shape no writer produces. ClassifyMalignantEpithelium() stores its whole
+    # result list in that slot (not keyed by id) and registers a state record;
+    # CallMalignantCells() registers only the state record. The accessor reads
+    # the state registry; the real runs of both writers are exercised in
+    # test-malignancy.R and test-malignancy-cnv.R. Here: bucket separation.
     skip_if_not_installed("scuttle")
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-    sce <- sclet_set_analysis(sce, "malignancy", list(
-        run_a = list(id = "run_a", method = "call-a"),
-        run_b = list(id = "run_b", method = "call-b")
-    ))
+    sce <- sclet_set_state_record(sce, "malignancy", id = "run_a",
+        value = list(method = "call-a", summary = list(n_malignant = 3L)))
+    sce <- sclet_set_state_record(sce, "malignancy", id = "run_b",
+        value = list(method = "call-b", summary = list(n_malignant = 5L)))
     expect_equal(get_malignancy(sce, id = "run_a")$method, "call-a")
-    expect_equal(get_malignancy(sce)$method, "call-b")
+    expect_equal(get_malignancy(sce)$method, "call-b")   # active = latest
+    expect_equal(get_malignancy(sce, element = "n_malignant"), 5L)
     expect_null(get_malignancy(sce, id = "run_c"))
+    expect_true(has_malignancy(sce))
+    expect_false(has_malignancy(sce, id = "run_c"))
     expect_null(get_malignancy(scuttle::mockSCE(ncells = 20, ngenes = 50)))
+    # the malignancy bucket does not leak into the annotation question
+    expect_null(get_annotation(sce))
 })

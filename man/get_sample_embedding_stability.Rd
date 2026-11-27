@@ -29,5 +29,5 @@ S4Vectors::metadata(sce)$sclet <- state
 get_sample_embedding_stability(sce)$method
 }
 \seealso{
-\code{\link[=SampleEmbeddingStability]{SampleEmbeddingStability()}}
+\code{\link[=RunSampleEmbeddingStability]{RunSampleEmbeddingStability()}}
 }

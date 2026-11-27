@@ -8,7 +8,7 @@
 #' @param batch The column name in colData representing the batch variable.
 #' @param features Features to use for integration. If NULL, automatically uses VariableFeatures.
 #' @param layer Layer to use for expression-based integration (e.g. fastMNN). If NULL, uses DefaultLayer.
-#' @param reduction Reduction to use for reduction-based integration (e.g. Harmony). If NULL, uses DefaultReduction.
+#' @param reduction Reduction to use for reduction-based integration (e.g. Harmony). If NULL, the computation space is used (PCA or an integrated embedding; never a UMAP/tSNE display embedding).
 #' @param name Integration record id. Defaults to the method name.
 #' @param seed integer seed for the stochastic backends. `harmony::RunHarmony()`
 #' @param device Which device the torch-backed methods use: `"cpu"` (the
@@ -75,7 +75,10 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
         }
         
         if (is.null(reduction)) {
-            reduction <- DefaultReduction(object)
+            # the computation space (PCA or an integrated embedding), never the
+            # active display embedding: after PCA -> UMAP this used to
+            # integrate the 2-D UMAP.
+            reduction <- sclet_default_compute_reduction(object, error = FALSE)
         }
         if (is.null(reduction) || !reduction %in% SingleCellExperiment::reducedDimNames(object)) {
             reduction <- "PCA"

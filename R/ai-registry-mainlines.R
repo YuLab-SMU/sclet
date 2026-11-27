@@ -93,17 +93,57 @@ sclet_ai_mainline_identity_column <- function(object, key = NULL) {
 }
 
 sclet_ai_record_mainline_evidence <- function(object, evidence, source,
-                                              replace = FALSE) {
+                                              replace = FALSE,
+                                              optional = character()) {
     sclet_ai_record_evidence_for_run(object, evidence, source = source,
-        replace = replace)
+        replace = replace, optional = optional)
 }
 
+# NA-TOLERANT read, for the cases where ABSENCE IS A LEGITIMATE STATE:
+#
+#   * a user parameter that was not supplied (`params$gamma` before the default
+#     is applied, `params$permutation` when the engine's own default ran);
+#   * a value with an explicit, non-NA `default` that is itself a measurement.
+#
+# It must NOT be used to read a field a recorder always writes: a wrong path
+# (`record$n_features` for `record$summary$n_features`) returns the default here
+# and the evidence node then reports it as measured. Use
+# `sclet_ai_require_number()` for those. An NA that this helper returns reaches
+# `RecordAIEvidence()`, which refuses it unless the key is declared `optional`.
 sclet_ai_mainline_number <- function(value, default = NA_real_) {
     if (is.null(value) || !length(value)) {
         return(default)
     }
     out <- suppressWarnings(as.numeric(value)[[1L]])
     if (is.na(out)) default else out
+}
+
+# STRICT read of `container[[field]]` (exact match: `$` would partial-match a
+# misspelled name). The field must exist and be a single number; otherwise the
+# error names the field, says where it was read and lists what IS there, because
+# the usual cause is a wrong read path (counts live under `summary` in one
+# record and under `artifacts` in another). The value may still be non-finite;
+# the evidence recorder checks that.
+sclet_ai_require_number <- function(container, field, where = "the record") {
+    value <- if (is.list(container)) container[[field]] else NULL
+    number <- if (is.null(value) || !length(value)) NA_real_ else
+        suppressWarnings(as.numeric(value)[[1L]])
+    if (is.null(value) || !length(value) || (is.na(number) && !is.na(value[[1L]]))) {
+        present <- if (is.list(container)) names(container) else character()
+        present <- utils::head(as.character(present %||% character()), 20L)
+        sclet_ai_error(
+            "sclet_ai_evidence_read_path",
+            paste0(
+                "field '", field, "' is ",
+                if (is.null(value) || !length(value)) "absent from " else "not numeric in ",
+                where, ". Check the read path: a handler that reads the wrong ",
+                "field gets NA or 0, not an error, and would record it as evidence. ",
+                "Fields present: ",
+                if (length(present)) paste(present, collapse = ", ") else "(none)", "."
+            )
+        )
+    }
+    number
 }
 
 sclet_ai_registry_mainlines <- function(object, include) {
@@ -380,10 +420,15 @@ sclet_ai_registry_mainlines <- function(object, include) {
                         kind = "deterministic_summary",
                         claim_level = "measured",
                         values = list(
-                            n_metacells = sclet_ai_mainline_number(record$summary$n_metacells),
-                            n_cells = sclet_ai_mainline_number(record$inputs$parent_n_cells),
-                            gamma = sclet_ai_mainline_number(record$params$gamma),
-                            k_knn = sclet_ai_mainline_number(record$params$k.knn)
+                            # RunSuperCell always writes all four (SuperCell.R).
+                            n_metacells = sclet_ai_require_number(record$summary,
+                                "n_metacells", "the supercell record's summary"),
+                            n_cells = sclet_ai_require_number(record$inputs,
+                                "parent_n_cells", "the supercell record's inputs"),
+                            gamma = sclet_ai_require_number(record$params,
+                                "gamma", "the supercell record's params"),
+                            k_knn = sclet_ai_require_number(record$params,
+                                "k.knn", "the supercell record's params")
                         )
                     ),
                     source = name
@@ -491,7 +536,9 @@ sclet_ai_registry_mainlines <- function(object, include) {
                         claim_level = "associated",
                         values = values
                     ),
-                    source = name
+                    source = name,
+                    # NA when no AUC is finite, with `n_cell_types` still real.
+                    optional = c("auc_min", "auc_median", "auc_max")
                 )
             },
             input_schema = list(
@@ -666,8 +713,11 @@ sclet_ai_registry_mainlines <- function(object, include) {
                         kind = "deterministic_summary",
                         claim_level = "measured",
                         values = list(
-                            n_regulons = sclet_ai_mainline_number(record$summary$n_regulons),
-                            n_cells = sclet_ai_mainline_number(record$summary$n_cells),
+                            # RunSCENIC writes both under `summary` (scenic.R).
+                            n_regulons = sclet_ai_require_number(record$summary,
+                                "n_regulons", "the SCENIC record's summary"),
+                            n_cells = sclet_ai_require_number(record$summary,
+                                "n_cells", "the SCENIC record's summary"),
                             python_backend = TRUE
                         )
                     ),

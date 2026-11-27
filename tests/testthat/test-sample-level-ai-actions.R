@@ -166,7 +166,48 @@ test_that("a categorical association variable is refused in words", {
     sce <- registry$run_sample_trajectory$handler(sce, list(n_clusters = 2L))
 
     expect_error(
-        SampleTrajectoryAssociation(sce, variable = "condition"),
+        RunSampleTrajectoryAssociation(sce, variable = "condition"),
         "belongs in `group`"
+    )
+})
+
+test_that("the actions pass input record selectors through and gate on them", {
+    skip_if_not_installed("miloR")
+    skip_if_not_installed("slingshot")
+    registry <- AIDefaultExecutionRegistry(
+        scuttle::mockSCE(ncells = 20, ngenes = 50), include = "milo"
+    )
+    sce <- with_milo_counts(n_samples = 6L, n_nhoods = 5L)
+    sce <- registry$run_sample_embedding$handler(
+        sce, list(name = "embA", milo_id = "milo", normalization = "log_cpm")
+    )
+    sce <- registry$run_sample_embedding$handler(
+        sce, list(name = "embB", normalization = "chi_square")
+    )
+    expect_identical(get_sample_embedding(sce, id = "embA")$inputs$milo_id, "milo")
+
+    # embB is the active embedding; the trajectory is asked for embA.
+    gate <- registry$run_sample_trajectory$prerequisites(
+        sce, list(embedding_id = "nope", n_clusters = 2L), planned = list()
+    )
+    expect_match(gate, "sample_embedding_missing")
+    sce <- registry$run_sample_trajectory$handler(
+        sce, list(embedding_id = "embA", n_clusters = 2L, name = "trA")
+    )
+    expect_identical(
+        get_sample_trajectory(sce, id = "trA")$inputs$embedding_id, "embA"
+    )
+    expect_match(
+        registry$run_sample_trajectory_association$prerequisites(
+            sce, list(variable = "severity", trajectory_id = "nope"),
+            planned = list()
+        ),
+        "sample_trajectory_missing"
+    )
+    sce <- registry$run_sample_trajectory_association$handler(
+        sce, list(variable = "severity", trajectory_id = "trA")
+    )
+    expect_identical(
+        get_sample_trajectory_association(sce)$inputs$embedding_id, "embA"
     )
 })

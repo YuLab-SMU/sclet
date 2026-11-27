@@ -4,12 +4,19 @@
 \alias{RunDoubletFinder}
 \title{RunDoubletFinder}
 \usage{
-RunDoubletFinder(sce, ...)
+RunDoubletFinder(sce, seed = 1L, ...)
 }
 \arguments{
 \item{sce}{a SingleCellExperiment object}
 
-\item{...}{additional parameters passed to \code{scDblFinder::scDblFinder}}
+\item{seed}{integer seed for the scDblFinder run, or \code{NULL} to leave it
+unseeded. scDblFinder simulates artificial doublets and trains a classifier
+with R's random numbers, so without a seed the same object gets different
+scores on each call (scores differed by up to 0.32 between seeds); the seed
+is recorded in the \code{doublet_finder} record's \code{params}, and the caller's RNG
+stream is restored afterwards.}
+
+\item{...}{additional parameters passed to \code{scDblFinder::scDblFinder()}}
 }
 \value{
 an updated SingleCellExperiment object with doublet scores and classes

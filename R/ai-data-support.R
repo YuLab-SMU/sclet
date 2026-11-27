@@ -276,7 +276,7 @@ sclet_ai_data_support_supports <- function(object, shapes, records = list()) {
     # the profile from and the celda backend is installed. When the screen says
     # the data carries ambient pressure, this is the route that acts on it.
     has_integer_counts <- isTRUE(shapes$counts_are_integer)
-    if (has_integer_counts && base::requireNamespace("celda", quietly = TRUE)) {
+    if (has_integer_counts && sclet_decontx_available()) {
         supports[[length(supports) + 1L]] <- entry("ambient_cleaning", TRUE)
     } else if (!has_integer_counts) {
         supports[[length(supports) + 1L]] <- entry(
@@ -286,7 +286,7 @@ sclet_ai_data_support_supports <- function(object, shapes, records = list()) {
     } else {
         supports[[length(supports) + 1L]] <- entry(
             "ambient_cleaning", FALSE, "optional_package_missing",
-            "install celda to run decontX"
+            "install decontX to run it (celda >= 1.30 only forwards to that package)"
         )
     }
 

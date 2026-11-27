@@ -10,7 +10,7 @@
 
 test_that("an environment path carries no package version", {
     skip_if_not_installed("basilisk")
-    for (envname in sclet_env_shim_names()) {
+    for (envname in sclet_env_names()) {
         path <- sclet_env_path(envname)
         expect_type(path, "character")
         version <- as.character(utils::packageVersion("sclet"))
@@ -57,37 +57,72 @@ test_that("the path is a function of the environment specification", {
     ))
 })
 
-test_that("the basilisk lookup is shimmed once and passes others through", {
+test_that("sclet no longer modifies basilisk's namespace", {
     skip_if_not_installed("basilisk")
-    expect_true(sclet_env_shim_installed())
-
+    # The version-free path used to be installed by rebinding
+    # `basilisk:::obtainEnvironmentPath` in .onLoad. It is now passed to
+    # basiliskStart() as a plain directory, so basilisk's own function must be
+    # basilisk's own, and a string must resolve to itself.
     ns <- asNamespace("basilisk")
     lookup <- get("obtainEnvironmentPath", envir = ns)
-    expect_true(isTRUE(attr(lookup, "sclet_shim")))
+    expect_null(attr(lookup, "sclet_shim"))
+    expect_identical(environmentName(environment(lookup)), "basilisk")
+    expect_true(bindingIsLocked("obtainEnvironmentPath", ns))
+    path <- sclet_env_path("sclet_scvi_env")
+    expect_identical(lookup(path), path)
+})
 
-    # sclet's own environments resolve to the version-free path ...
-    expect_identical(
-        lookup(sclet_scvi_env),
-        sclet_env_path("sclet_scvi_env")
+test_that("the environment names are one list that every declaration is in", {
+    skip_if_not_installed("basilisk")
+    registry <- sclet_env_registry()
+    expect_identical(sclet_env_names(), names(registry))
+    expect_length(sclet_env_names(), 8L)
+    for (nm in names(registry)) {
+        expect_identical(registry[[nm]]$env@envname, nm)
+        expect_true(is.character(registry[[nm]]$modules) &&
+            length(registry[[nm]]$modules) >= 1L)
+    }
+    # A declared BasiliskEnvironment that is missing from the table could never
+    # be resolved by name, so the table must cover every one in the namespace.
+    ns <- asNamespace("sclet")
+    declared <- Filter(
+        function(nm) methods::is(get(nm, envir = ns), "BasiliskEnvironment"),
+        ls(ns, pattern = "^sclet_.*_env$")
     )
+    expect_setequal(declared, names(registry))
+})
 
-    # ... and installing the shim twice is a no-op rather than a double wrap.
-    before <- get("obtainEnvironmentPath", envir = ns)
-    sclet_install_env_shim()
-    expect_identical(
-        attr(get("obtainEnvironmentPath", envir = ns), "sclet_shim"),
-        attr(before, "sclet_shim")
-    )
+test_that("the GPU environment does not pin cell2location (decision D3)", {
+    skip_if_not_installed("basilisk")
+    gpu_pins <- sclet_gpu_env@packages
+    expect_false(any(grepl("^cell2location", gpu_pins)))
+    # The one environment that does run cell2location still pins it.
+    expect_true(any(grepl("^cell2location=", sclet_cell2location_env@packages)))
+    expect_true(all(c("torch", "scvi", "scvelo", "cellrank") %in%
+        sclet_env_modules("sclet_gpu_env")))
 })
 
 test_that("the sandboxed python runner clears the inherited loader path", {
-    skip_if_not_installed("basilisk")
+    skip_on_os("windows")
     # Regression: a child python inherited R's LD_LIBRARY_PATH and resolved the
     # system libpython, failing with `_ctypes ... undefined symbol:
-    # _PyErr_SetLocaleString`. `sclet_env_run()` must pass a cleared
-    # environment. Asserted on the constructed argument rather than by running
-    # python, so the test needs no interpreter.
-    expect_true(is.function(sclet_env_run))
-    body_text <- paste(deparse(body(sclet_env_run)), collapse = "\n")
-    expect_match(body_text, "LD_LIBRARY_PATH=", fixed = TRUE)
+    # _PyErr_SetLocaleString`. Run a stand-in interpreter (a shell script) that
+    # records the loader variables it was started with.
+    root <- withr::local_tempdir()
+    withr::local_envvar(
+        SCLET_ENV_ROOT = root,
+        BASILISK_USE_SYSTEM_DIR = NA,
+        LD_LIBRARY_PATH = "/poisoned/lib",
+        PYTHONHOME = "/poisoned/home",
+        PYTHONPATH = "/poisoned/path"
+    )
+    local_mocked_bindings(sclet_env_registry = fake_env_registry())
+    path <- sclet_env_path("sclet_fake_env")
+    fake_env_python(path)
+    file.create(file.path(path, ".sclet-built"))
+    script <- file.path(root, "noop.py")
+    writeLines("pass", script)
+
+    sclet_env_run("sclet_fake_env", script)
+    expect_identical(readLines(file.path(path, "seen.txt"), warn = FALSE), "||")
 })

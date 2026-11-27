@@ -6,7 +6,7 @@
 #'
 #' @param sce A SingleCellExperiment object.
 #' @param mode String specifying the mode for velocity estimation. Can be "deterministic", "stochastic", or "dynamical".
-#' @param use.dimred String specifying the dimensionality reduction to use. If NULL, defaults to `DefaultReduction(sce)`.
+#' @param use.dimred String specifying the dimensionality reduction to use. If NULL, defaults to the computation space (PCA or an integrated embedding, never a UMAP/tSNE display embedding).
 #' @param subset.row Optional row subset passed to `velociraptor::scvelo()`.
 #' @param subset_row Legacy alias of `subset.row`, kept for compatibility.
 #' @param name velocity record id. Defaults to `"velocity"`.
@@ -31,7 +31,7 @@ RunVelocity <- function(sce, mode = c("deterministic", "stochastic", "dynamical"
     mode <- match.arg(mode)
     
     if (is.null(use.dimred)) {
-        use.dimred <- DefaultReduction(sce)
+        use.dimred <- sclet_default_compute_reduction(sce, context = "RunVelocity", error = FALSE)
     }
     
     if (is.null(use.dimred) || !use.dimred %in% reducedDimNames(sce)) {
@@ -188,10 +188,7 @@ VelocityPlot <- function(sce, reduction = NULL, group.by = NULL, id = NULL, ...)
     
     # Basic implementation using velociraptor::gridVectors
     if (is.null(reduction)) {
-        reduction <- vel_state$inputs$reduction
-    }
-    if (is.null(reduction)) {
-        reduction <- DefaultReduction(sce)
+        reduction <- sclet_plot_default_reduction(sce, vel_state$inputs$reduction)
     }
     if (is.null(reduction) || !reduction %in% reducedDimNames(sce)) {
         stop(sprintf("Reduction %s not found in sce.", reduction))
@@ -302,13 +299,9 @@ plot_velocity_latent_time <- function(object, reduction = NULL, id = NULL,
     }
 
     if (is.null(reduction)) {
-        reduction <- vel$artifacts$reduction
-    }
-    if (is.null(reduction)) {
-        reduction <- vel$reduction
-    }
-    if (is.null(reduction)) {
-        reduction <- DefaultReduction(object)
+        reduction <- sclet_plot_default_reduction(
+            object, vel$artifacts$reduction %||% vel$inputs$reduction %||% vel$reduction
+        )
     }
     if (is.null(reduction) || !reduction %in% SingleCellExperiment::reducedDimNames(object)) {
         stop("A valid dimensional reduction is required.")
@@ -473,11 +466,8 @@ plot_velocity_magnitude <- function(object, reduction = NULL, id = NULL,
     }
 
     vel <- get_velocity(object, id = id)
-    if (is.null(reduction) && !is.null(vel)) {
-        reduction <- vel$inputs$reduction
-    }
     if (is.null(reduction)) {
-        reduction <- DefaultReduction(object)
+        reduction <- sclet_plot_default_reduction(object, vel$inputs$reduction)
     }
     if (is.null(reduction) || !reduction %in% SingleCellExperiment::reducedDimNames(object)) {
         stop("A valid dimensional reduction is required.")

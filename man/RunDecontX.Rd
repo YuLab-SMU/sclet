@@ -22,7 +22,7 @@ Run decontX to remove ambient RNA contamination
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 \dontrun{
-# needs the 'celda' Suggests package
+# needs the 'celda' and 'decontX' Suggests packages
 sce <- RunDecontX(sce)
 SummarizedExperiment::assayNames(sce)
 }

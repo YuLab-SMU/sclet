@@ -9,7 +9,7 @@
 ## 0.96. A single run cannot tell the two apart, so the number to report next
 ## to a sample embedding is how far it moves when the sampler moves.
 ##
-## `SampleEmbeddingStability()` rebuilds the neighbourhoods over a small grid of
+## `RunSampleEmbeddingStability()` rebuilds the neighbourhoods over a small grid of
 ## seeds / `prop` / `k`, re-embeds each time, and reports how much the sample
 ## geometry and the top coordinate moved, alongside the number of significant
 ## neighbourhoods each run produced.
@@ -28,6 +28,49 @@ sclet_embedding_distance_correlation <- function(a, b) {
     stats::cor(as.vector(da), as.vector(db), method = "spearman")
 }
 
+# Where the design of a recorded Milo run lives, read from the STATE record.
+#
+# `RunMilo()` keeps the design table, the formula and the contrasts under
+# `artifacts`, not at the top level of the record -- the top level only
+# existed in the legacy `analyses` slot. This reads the real place, and says
+# why a design is unusable instead of returning NULLs that later turn into
+# `tested = FALSE`.
+sclet_sample_milo_design <- function(record) {
+    if (is.null(record)) {
+        return(list(usable = FALSE, reason = "there is no Milo record on this object"))
+    }
+    artifacts <- record$artifacts %||% list()
+    design_df <- artifacts$design_df
+    formula <- artifacts$formula
+    condition_col <- record$inputs$condition_col
+    contrasts_model <- artifacts$contrasts_model
+    if (is.null(contrasts_model) && !is.null(artifacts$contrasts) &&
+            !is.null(design_df) && !is.null(condition_col) &&
+            condition_col %in% colnames(design_df)) {
+        # A record written before `contrasts_model` was kept: translate the
+        # contrast the caller wrote, exactly as RunMilo() does.
+        contrasts_model <- unname(vapply(artifacts$contrasts, function(ct) {
+            sclet_milo_translate_contrast(ct, design_df[[condition_col]], condition_col)
+        }, character(1L)))
+    }
+    reason <- NULL
+    if (isTRUE(record$params$glmm)) {
+        reason <- paste0("Milo record '", record$id, "' was fitted with a GLMM; ",
+            "the stability grid re-tests with the fixed-effect design only")
+    } else if (is.null(design_df) || is.null(formula)) {
+        reason <- paste0("Milo record '", record$id, "' carries no design table ",
+            "or formula (artifacts$design_df / artifacts$formula)")
+    } else if (is.null(condition_col) || !condition_col %in% colnames(design_df)) {
+        reason <- paste0("Milo record '", record$id, "' does not name a condition ",
+            "column that is in its design table")
+    }
+    list(
+        usable = is.null(reason), reason = reason,
+        design_df = design_df, formula = formula,
+        condition_col = condition_col, contrasts_model = contrasts_model
+    )
+}
+
 #' Test how stable a sample-level embedding is
 #'
 #' `RunMilo()` places its neighbourhood centres by random sampling, so a
@@ -41,8 +84,8 @@ sclet_embedding_distance_correlation <- function(a, b) {
 #'   sample distances of the first `ncomponents` coordinates). Distances rather
 #'   than coordinates, because PCA axes may rotate or swap between runs without
 #'   the sample geometry changing.
-#' * the number of **significant neighbourhoods** each run reports, when
-#'   `contrasts` is given.
+#' * the number of **significant neighbourhoods** each run reports, when a
+#'   contrast is available.
 #'
 #' On a dataset with no real difference between conditions, the distance
 #' correlation across seeds collapses (measured: PC1 correlated at 0.24 between
@@ -50,9 +93,21 @@ sclet_embedding_distance_correlation <- function(a, b) {
 #' numbers falling together means the coordinate is a picture of noise; both
 #' surviving means the coordinate is worth reading.
 #'
-#' @param object A `SingleCellExperiment` carrying the Milo run.
+#' The design the neighbourhoods are re-tested against (design table, formula,
+#' contrast) is read from the Milo record selected by `milo_id`, so the `milo`
+#' object has to be that record's run; a mismatch is an error of class
+#' `sclet_sample_milo_mismatch`. A contrast that is **supplied but cannot be
+#' tested** (no Milo record, a record without a design, a GLMM record) is an
+#' error of class `sclet_sample_contrast_untestable`, never a silent
+#' `tested = FALSE`. Without a `contrasts` argument and without a contrast on
+#' the record, no test is run, a message says so, and the record carries
+#' `params$tested = FALSE` and the reason in `params$test_skipped_reason`.
+#'
+#' @param sce A `SingleCellExperiment` carrying the Milo run.
 #' @param milo The Milo object returned by [RunMilo()] (`res$milo`). Its graph
 #'   is reused; only the neighbourhood sampling is redrawn.
+#' @param milo_id Id of the Milo record the design is read from (the `name`
+#'   given to [RunMilo()]). Defaults to the active Milo record.
 #' @param sample_col Column naming the sample. Taken from the Milo record when
 #'   `NULL`.
 #' @param seeds Integer vector of seeds, one per run.
@@ -68,13 +123,15 @@ sclet_embedding_distance_correlation <- function(a, b) {
 #' @param normalization Passed to [RunSampleEmbedding()].
 #' @param ncomponents Number of coordinates compared.
 #' @param adjust Optional sample-level covariates, as in
-#'   [RunSampleEmbedding()].
-#' @param name Record id.
+#'   [RunSampleEmbedding()] (rows matched to samples by row name).
+#' @param name Record id of the OUTPUT record. Defaults to
+#'   `"sample_embedding_stability"`.
 #'
 #' @return The `SingleCellExperiment` with a `sample_embedding_stability`
 #'   record. Read it with [get_sample_embedding_stability()].
 #'
 #' @seealso [RunSampleEmbedding()], [RunMilo()]
+#' @family sample-level analysis
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 200, ngenes = 100)
 #' SummarizedExperiment::colData(sce)$sample <- rep(c("s1", "s2", "s3"), length.out = 200)
@@ -83,31 +140,25 @@ sclet_embedding_distance_correlation <- function(a, b) {
 #' # needs the miloR package
 #' res <- RunMilo(sce, sample_col = "sample", condition_col = "condition",
 #'                contrasts = "b - a")
-#' sce <- SampleEmbeddingStability(res$sce, milo = res$milo, seeds = 1:5)
+#' sce <- RunSampleEmbeddingStability(res$sce, milo = res$milo, seeds = 1:5)
 #' get_sample_embedding_stability(sce)$artifacts$runs
 #' }
 #'
 #' @export
-SampleEmbeddingStability <- function(object,
-                                     milo,
-                                     sample_col = NULL,
-                                     seeds = 1:5,
-                                     prop = NULL,
-                                     k = NULL,
-                                     contrasts = NULL,
-                                     normalization = c("nb_residual", "log_cpm", "chi_square"),
-                                     ncomponents = 5L,
-                                     adjust = NULL,
-                                     name = "sample_embedding_stability") {
-    if (!is(object, "SingleCellExperiment")) {
-        stop("The input `object` must be a SingleCellExperiment.", call. = FALSE)
-    }
-    if (!requireNamespace("miloR", quietly = TRUE)) {
-        stop("Package 'miloR' is needed for this function to work. Please install it.",
-            call. = FALSE)
-    }
-    if (!is(milo, "Milo")) {
-        stop("`milo` must be a Milo object, e.g. `RunMilo(...)$milo`.", call. = FALSE)
+RunSampleEmbeddingStability <- function(sce,
+                                        milo,
+                                        milo_id = NULL,
+                                        sample_col = NULL,
+                                        seeds = 1:5,
+                                        prop = NULL,
+                                        k = NULL,
+                                        contrasts = NULL,
+                                        normalization = c("nb_residual", "log_cpm", "chi_square"),
+                                        ncomponents = 5L,
+                                        adjust = NULL,
+                                        name = "sample_embedding_stability") {
+    if (!is(sce, "SingleCellExperiment")) {
+        stop("The input `sce` must be a SingleCellExperiment.", call. = FALSE)
     }
     normalization <- match.arg(normalization)
 
@@ -118,8 +169,16 @@ SampleEmbeddingStability <- function(object,
         stop("`seeds` must contain at least two values: a stability estimate ",
             "needs two runs to compare.", call. = FALSE)
     }
+    if (!requireNamespace("miloR", quietly = TRUE)) {
+        stop("Package 'miloR' is needed for this function to work. Please install it.",
+            call. = FALSE)
+    }
+    if (!is(milo, "Milo")) {
+        stop("`milo` must be a Milo object, e.g. `RunMilo(...)$milo`.", call. = FALSE)
+    }
 
-    milo_record <- get_milo(object)
+    # The record the design is read from, and proof that `milo` is its run.
+    milo_record <- sclet_sample_resolve_milo(sce, milo = milo, milo_id = milo_id)
     record_params <- milo_record$params %||% list()
 
     if (is.null(sample_col)) {
@@ -129,8 +188,8 @@ SampleEmbeddingStability <- function(object,
                 "to take it from.", call. = FALSE)
         }
     }
-    if (!sample_col %in% colnames(colData(object))) {
-        stop("`sample_col` '", sample_col, "' not found in colData(object).",
+    if (!sample_col %in% colnames(colData(sce))) {
+        stop("`sample_col` '", sample_col, "' not found in colData(sce).",
             call. = FALSE)
     }
 
@@ -145,35 +204,58 @@ SampleEmbeddingStability <- function(object,
         KEEP.OUT.ATTRS = FALSE, stringsAsFactors = FALSE
     )
 
+    # Covariates are matched to samples once, here, against the samples of the
+    # Milo object -- not per run, where a misaligned table would be reported
+    # (or not) once per grid cell.
+    adjust <- sclet_align_sample_adjust(adjust, colnames(miloR::nhoodCounts(milo)))
+    adjust_alignment <- attr(adjust, "alignment")
+
     # The design the recorded Milo run already validated. Its absence only
     # means significance is not reported -- the stability of the coordinates
-    # does not need it.
-    design_df <- milo_record$design_df
-    formula <- milo_record$formula
-
+    # does not need it -- UNLESS the caller asked for a contrast, which must
+    # then be testable.
+    #
     # `testNhoods()` parses a contrast against the coefficients of the design
     # RunMilo builds (`~ 0 + condition`), so it needs `conditioncase -
     # conditionctrl`, not the level names the caller writes. The record keeps
     # the translated form; a contrast supplied here goes through the same
     # translation, once, next to the design that decides it.
-    condition_col <- milo_record$inputs$condition_col
-    if (is.null(contrasts)) {
-        contrasts_model <- milo_record$contrasts_model
-    } else if (!is.null(condition_col) && !is.null(design_df)) {
+    design <- sclet_sample_milo_design(milo_record)
+    contrasts_supplied <- !is.null(contrasts) && length(contrasts) > 0L
+    contrasts_model <- NULL
+    skipped_reason <- NULL
+    if (contrasts_supplied) {
+        if (!design$usable) {
+            sclet_sample_error("sclet_sample_contrast_untestable",
+                paste0("`contrasts` was supplied (",
+                    paste(contrasts, collapse = ", "),
+                    ") but cannot be tested: ", design$reason, ". ",
+                    "Run RunMilo() on this object, select its record with ",
+                    "`milo_id =`, or drop `contrasts` to compare the ",
+                    "coordinates only."),
+                contrasts = contrasts, reason = design$reason)
+        }
         contrasts_model <- unname(vapply(contrasts, function(ct) {
             sclet_milo_translate_contrast(
-                ct, design_df[[condition_col]], condition_col
+                ct, design$design_df[[design$condition_col]], design$condition_col
             )
         }, character(1L)))
+    } else if (design$usable && length(design$contrasts_model)) {
+        contrasts_model <- design$contrasts_model
     } else {
-        contrasts_model <- NULL
+        skipped_reason <- if (!design$usable) design$reason else
+            paste0("Milo record '", milo_record$id, "' carries no contrast")
+        message("RunSampleEmbeddingStability: significant neighbourhoods are not ",
+            "counted (", skipped_reason, "); pass `contrasts` to count them.")
     }
     if (length(contrasts_model)) {
         # One contrast keeps the grid readable; the per-neighbourhood FDR is
         # not what this function compares across runs.
         contrasts_model <- contrasts_model[[1L]]
     }
-    can_test <- !is.null(contrasts_model) && !is.null(design_df) && !is.null(formula)
+    can_test <- length(contrasts_model) > 0L
+    design_df <- design$design_df
+    formula <- design$formula
 
     runs <- vector("list", nrow(grid))
     coords_list <- vector("list", nrow(grid))
@@ -197,7 +279,7 @@ SampleEmbeddingStability <- function(object,
 
         residuals <- sclet_sample_residuals(counts, normalization = normalization)
         n_dropped <- as.integer(attr(residuals, "n_dropped_empty") %||% 0L)
-        residuals <- sclet_adjust_sample_residuals(residuals, adjust)
+        residuals <- sclet_adjust_sample_residuals(residuals, adjust, quiet = TRUE)
         embedded <- sclet_sample_coordinates(
             residuals,
             method = "pca", ncomponents = ncomponents
@@ -241,26 +323,21 @@ SampleEmbeddingStability <- function(object,
         numeric(1)
     )
 
-    object <- sclet_set_analysis(
-        object,
-        "sample_embedding_stability",
-        list(
-            id = name,
-            runs = runs,
-            reference_seed = grid$seed[[1L]],
-            normalization = normalization
-        )
-    )
-    object <- sclet_set_analysis_state(
-        object = object,
+    sce <- sclet_set_analysis_state(
+        object = sce,
         type = "sample_embedding_stability",
         id = name,
         method = "miloR::makeNhoods/resample",
         inputs = list(
             source = "milo",
+            milo_id = milo_record$id,
             sample_col = sample_col,
             normalization = normalization,
-            contrasts = contrasts_model
+            contrasts = contrasts_model,
+            contrasts_source = if (contrasts_supplied) "supplied" else
+                if (can_test) "milo_record" else NULL,
+            adjust = if (is.null(adjust)) NULL else colnames(adjust),
+            adjust_alignment = adjust_alignment
         ),
         artifacts = list(
             analysis_key = "sample_embedding_stability",
@@ -269,11 +346,13 @@ SampleEmbeddingStability <- function(object,
         params = list(
             n_runs = nrow(runs),
             seeds = as.integer(seeds),
+            reference_seed = grid$seed[[1L]],
             prop = props,
             k = ks,
             ncomponents = as.integer(ncomponents),
             adjusted = !is.null(adjust),
-            tested = can_test
+            tested = can_test,
+            test_skipped_reason = skipped_reason
         ),
         summary = list(
             n_runs = as.integer(nrow(runs)),
@@ -288,10 +367,11 @@ SampleEmbeddingStability <- function(object,
         ),
         active = TRUE
     )
-    object <- sclet_log_command(
-        object,
-        "SampleEmbeddingStability",
+    sce <- sclet_log_command(
+        sce,
+        "RunSampleEmbeddingStability",
         params = list(
+            milo_id = milo_record$id,
             n_runs = nrow(runs),
             normalization = normalization,
             tested = can_test,
@@ -303,5 +383,5 @@ SampleEmbeddingStability <- function(object,
         )
     )
 
-    object
+    sce
 }

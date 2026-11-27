@@ -650,6 +650,12 @@ sclet_ai_record_integration_comparison <- function(object, name = "integration_c
         values = values,
         claim_level = "associated"
     )
+    # A route whose metric could not be computed carries NA by design (the table
+    # says "not available", never a fabricated number), so every per-route
+    # metric and the verdicts derived from them are declared optional.
     sclet_ai_record_evidence_for_run(object, evidence, source = name,
-        parents = as.character(ids), scope = list(route_family = "route_1"))
+        parents = as.character(ids), scope = list(route_family = "route_1"),
+        optional = c("batch_mixing_per_route", "biological_preservation_per_route",
+            "runtime_sec_per_route", "best_batch_mixing_route_index",
+            "biological_preservation_retained", "tradeoff_detected"))
 }

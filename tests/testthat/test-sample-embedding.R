@@ -271,12 +271,12 @@ test_that("distance correlation is rotation invariant and bounded", {
     )))
 })
 
-test_that("SampleEmbeddingStability records one row per run", {
+test_that("RunSampleEmbeddingStability records one row per run", {
     skip_if_not_installed("miloR")
     skip_if_not_installed("edgeR")
 
     fx <- test_milo_fixture()
-    out <- SampleEmbeddingStability(fx$sce, milo = fx$milo,
+    out <- RunSampleEmbeddingStability(fx$sce, milo = fx$milo,
         sample_col = "sample", seeds = c(11, 22, 33))
 
     expect_true(has_sample_embedding_stability(out))
@@ -294,14 +294,14 @@ test_that("SampleEmbeddingStability records one row per run", {
     expect_identical(record$params$tested, FALSE)
 })
 
-test_that("SampleEmbeddingStability is deterministic for fixed seeds", {
+test_that("RunSampleEmbeddingStability is deterministic for fixed seeds", {
     skip_if_not_installed("miloR")
     skip_if_not_installed("edgeR")
 
     fx <- test_milo_fixture()
-    a <- SampleEmbeddingStability(fx$sce, milo = fx$milo,
+    a <- RunSampleEmbeddingStability(fx$sce, milo = fx$milo,
         sample_col = "sample", seeds = c(5, 6))
-    b <- SampleEmbeddingStability(fx$sce, milo = fx$milo,
+    b <- RunSampleEmbeddingStability(fx$sce, milo = fx$milo,
         sample_col = "sample", seeds = c(5, 6))
 
     expect_identical(
@@ -310,12 +310,12 @@ test_that("SampleEmbeddingStability is deterministic for fixed seeds", {
     )
 })
 
-test_that("SampleEmbeddingStability sweeps prop and k", {
+test_that("RunSampleEmbeddingStability sweeps prop and k", {
     skip_if_not_installed("miloR")
     skip_if_not_installed("edgeR")
 
     fx <- test_milo_fixture()
-    out <- SampleEmbeddingStability(fx$sce, milo = fx$milo,
+    out <- RunSampleEmbeddingStability(fx$sce, milo = fx$milo,
         sample_col = "sample", seeds = c(1, 2), prop = c(0.2, 0.4), k = 8L)
     runs <- get_sample_embedding_stability(out)$artifacts$runs
 
@@ -324,10 +324,17 @@ test_that("SampleEmbeddingStability sweeps prop and k", {
     expect_true(all(runs$k == 8L))
 })
 
-test_that("SampleEmbeddingStability refuses a single seed", {
+test_that("RunSampleEmbeddingStability refuses a single seed", {
+    # This test used to pass `milo = NULL` and assert "must be a Milo object",
+    # so it never exercised the seed check its title names. The seed check now
+    # runs before the Milo check, and the Milo check has its own assertion.
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
     expect_error(
-        SampleEmbeddingStability(sce, milo = NULL, seeds = 1),
+        RunSampleEmbeddingStability(sce, milo = NULL, seeds = 1),
+        "at least two values"
+    )
+    expect_error(
+        RunSampleEmbeddingStability(sce, milo = NULL, seeds = 1:2),
         "must be a Milo object"
     )
 })
@@ -347,6 +354,8 @@ test_that("an element can be read without knowing the record layout", {
         get_sample_embedding(sce, element = "embedding"), embedding
     )
     expect_identical(get_sample_embedding(sce, element = "n_samples"), 4L)
-    # A name that is nowhere in the record is still NULL, not an error.
-    expect_null(get_sample_embedding(sce, element = "nope"))
+    # A name that is nowhere in the record is an error that names what IS
+    # there (extract_analysis_element() no longer answers a typo with NULL).
+    expect_error(get_sample_embedding(sce, element = "nope"),
+        "not found in this record")
 })

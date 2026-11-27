@@ -1,6 +1,8 @@
 #' Run standard single-cell analysis workflow
 #' 
-#' @description **Deprecated.** Use [RunBasicWorkflow()] instead.
+#' @description **Deprecated.** Use [RunBasicWorkflow()] instead. A call prints
+#' a one-time-per-session message saying so (a message, not a warning, so
+#' existing scripts, vignettes and examples keep running clean).
 #'
 #' This is the same seven-step sequence -- NormalizeData, FindVariableFeatures,
 #' ScaleData, RunPCA, FindNeighbors, FindClusters, RunUMAP -- that
@@ -37,6 +39,14 @@
 #' # The supported spelling of the same pipeline:
 #' sce <- RunBasicWorkflow(sce, n_features = 20, n_pcs = 5, verbose = FALSE)
 RunStandardPipeline <- function(object, nfeatures = 2000, npcs = 50, dims = 1:30, resolution = 0.8, ...) {
+    cli::cli_inform(
+        c(
+            "{.fn RunStandardPipeline} is deprecated; use {.fn RunBasicWorkflow} instead.",
+            "i" = "{.code RunBasicWorkflow(n_features =, n_pcs =)} derives the dimensions from {.arg n_pcs}; there is no separate {.arg dims}."
+        ),
+        .frequency = "once",
+        .frequency_id = "sclet_RunStandardPipeline_deprecated"
+    )
     object <- NormalizeData(object)
     object <- FindVariableFeatures(object, nfeatures = nfeatures)
     object <- ScaleData(object)

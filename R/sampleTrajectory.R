@@ -9,7 +9,7 @@
 ## trajectory is a biological claim supplied by the caller, and a pseudotime is
 ## only meaningful relative to that root; the package records which root was
 ## used so the claim travels with the number. Read it next to
-## `get_sample_embedding()` and `SampleEmbeddingStability()`: an ordering built
+## `get_sample_embedding()` and `RunSampleEmbeddingStability()`: an ordering built
 ## on unstable coordinates is an ordering of noise.
 
 # Which cluster each sample belongs to, from a supplied column, a supplied
@@ -116,11 +116,15 @@ sclet_cluster_geometry_note <- function(coords, labels) {
 #' attributed to the caller.
 #'
 #' Read the ordering next to the embedding it was built on. A trajectory fitted
-#' to coordinates that [SampleEmbeddingStability()] shows to be noise is an
+#' to coordinates that [RunSampleEmbeddingStability()] shows to be noise is an
 #' ordering of noise.
 #'
-#' @param object A `SingleCellExperiment` carrying a `sample_embedding` record.
-#' @param id Optional `sample_embedding` record id. Defaults to the active one.
+#' The record stores the embedding it was fitted to as `inputs$embedding_id`
+#' (and the Milo record behind that embedding as `inputs$milo_id`).
+#'
+#' @param sce A `SingleCellExperiment` carrying a `sample_embedding` record.
+#' @param embedding_id Optional `sample_embedding` record id (the `name` given
+#'   to [RunSampleEmbedding()]). Defaults to the active one.
 #' @param group Either sample-level cluster labels (one per sample), or the
 #'   name of a column in the embedding record's sample design. When `NULL`,
 #'   `n_clusters` is required.
@@ -129,13 +133,16 @@ sclet_cluster_geometry_note <- function(coords, labels) {
 #'   how many branches the trajectory may have.
 #' @param start_cluster Cluster the trajectory starts from. When `NULL`,
 #'   `slingshot` chooses and the record says so.
-#' @param name Record id.
+#' @param name Record id of the OUTPUT record. Defaults to
+#'   `"sample_trajectory"`.
 #' @param ... Passed to `slingshot::slingshot()` (e.g. `omega`, `extend`).
 #'
 #' @return The `SingleCellExperiment` with a `sample_trajectory` record. Read
 #'   it with [get_sample_trajectory()].
 #'
-#' @seealso [RunSampleEmbedding()], [SampleEmbeddingStability()]
+#' @seealso [RunSampleEmbedding()], [RunSampleEmbeddingStability()],
+#'   [RunSampleTrajectoryAssociation()]
+#' @family sample-level analysis
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 30, ngenes = 50)
 #' embedding <- data.frame(sample = paste0("s", 1:6), PC1 = seq_len(6))
@@ -151,24 +158,26 @@ sclet_cluster_geometry_note <- function(coords, labels) {
 #' }
 #'
 #' @export
-RunSampleTrajectory <- function(object,
-                                id = NULL,
+RunSampleTrajectory <- function(sce,
+                                embedding_id = NULL,
                                 group = NULL,
                                 n_clusters = NULL,
                                 start_cluster = NULL,
                                 name = "sample_trajectory",
                                 ...) {
-    if (!is(object, "SingleCellExperiment")) {
-        stop("The input `object` must be a SingleCellExperiment.", call. = FALSE)
+    if (!is(sce, "SingleCellExperiment")) {
+        stop("The input `sce` must be a SingleCellExperiment.", call. = FALSE)
     }
     if (!requireNamespace("slingshot", quietly = TRUE)) {
         stop("Package 'slingshot' is needed for this function to work. ",
             "Please install it.", call. = FALSE)
     }
 
-    embedding_record <- get_sample_embedding(object, id = id)
+    embedding_record <- get_sample_embedding(sce, id = embedding_id)
     if (is.null(embedding_record)) {
-        stop("No `sample_embedding` record found. Run RunSampleEmbedding() first.",
+        stop("No `sample_embedding` record",
+            if (!is.null(embedding_id)) paste0(" '", embedding_id, "'"),
+            " found. Run RunSampleEmbedding() first.",
             call. = FALSE)
     }
     embedding <- embedding_record$artifacts$embedding
@@ -275,27 +284,15 @@ RunSampleTrajectory <- function(object,
         by_lineage[[paste0("lineage", i)]] <- pseudotime[, i]
     }
 
-    object <- sclet_set_analysis(
-        object,
-        "sample_trajectory",
-        list(
-            id = name,
-            embedding_id = embedding_record$id,
-            pseudotime = ordering,
-            pseudotime_by_lineage = by_lineage,
-            lineages = lineages,
-            start_cluster = start_cluster,
-            root_source = root_source
-        )
-    )
-    object <- sclet_set_analysis_state(
-        object = object,
+    sce <- sclet_set_analysis_state(
+        object = sce,
         type = "sample_trajectory",
         id = name,
         method = "slingshot::slingshot",
         inputs = list(
             source = "sample_embedding",
             embedding_id = embedding_record$id,
+            milo_id = embedding_record$inputs$milo_id,
             group = if (is.character(group) && length(group) == 1L) group else NULL,
             n_clusters = if (is.null(group)) as.integer(n_clusters) else NULL,
             start_cluster = start_cluster
@@ -322,8 +319,8 @@ RunSampleTrajectory <- function(object,
         ),
         active = TRUE
     )
-    object <- sclet_log_command(
-        object,
+    sce <- sclet_log_command(
+        sce,
         "RunSampleTrajectory",
         params = list(
             embedding_id = embedding_record$id,
@@ -338,5 +335,5 @@ RunSampleTrajectory <- function(object,
         )
     )
 
-    object
+    sce
 }

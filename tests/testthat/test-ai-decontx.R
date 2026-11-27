@@ -79,8 +79,8 @@ test_that("a missing assay is refused by name", {
 })
 
 test_that("run_decontx writes a cleaned assay, keeps the counts, and removes no cell", {
-    skip_if_not(requireNamespace("celda", quietly = TRUE),
-        "celda is not installed")
+    skip_if_not(sclet_decontx_available(),
+        "no working decontX backend (celda < 1.30, or the decontX package)")
     sce <- m13a_sce()
     n_before <- ncol(sce)
     registry <- AIDefaultExecutionRegistry(sce, include = "preprocess")
@@ -104,8 +104,8 @@ test_that("run_decontx writes a cleaned assay, keeps the counts, and removes no 
 })
 
 test_that("the evidence node records a distribution, not per-cell values", {
-    skip_if_not(requireNamespace("celda", quietly = TRUE),
-        "celda is not installed")
+    skip_if_not(sclet_decontx_available(),
+        "no working decontX backend (celda < 1.30, or the decontX package)")
     sce <- m13a_sce()
     registry <- AIDefaultExecutionRegistry(sce, include = "preprocess")
     out <- registry[["run_decontx"]]$handler(sce,
@@ -136,8 +136,8 @@ test_that("the evidence node records a distribution, not per-cell values", {
 })
 
 test_that("the node is not redacted by the privacy layer", {
-    skip_if_not(requireNamespace("celda", quietly = TRUE),
-        "celda is not installed")
+    skip_if_not(sclet_decontx_available(),
+        "no working decontX backend (celda < 1.30, or the decontX package)")
     sce <- m13a_sce()
     registry <- AIDefaultExecutionRegistry(sce, include = "preprocess")
     out <- registry[["run_decontx"]]$handler(sce,
@@ -151,8 +151,8 @@ test_that("the node is not redacted by the privacy layer", {
 })
 
 test_that("decontX is deterministic, so an identical re-run is an idempotent no-op", {
-    skip_if_not(requireNamespace("celda", quietly = TRUE),
-        "celda is not installed")
+    skip_if_not(sclet_decontx_available(),
+        "no working decontX backend (celda < 1.30, or the decontX package)")
     # Measured 2026-10-21 on the GSE158055 sample: two runs on the same input
     # gave identical contamination vectors (max abs diff 0). celda's decontX has
     # no random initialisation by default, so "same input, same numbers" is the
@@ -175,8 +175,8 @@ test_that("decontX is deterministic, so an identical re-run is an idempotent no-
 })
 
 test_that("a changed input under the same node name is a conflict, not a silent overwrite", {
-    skip_if_not(requireNamespace("celda", quietly = TRUE),
-        "celda is not installed")
+    skip_if_not(sclet_decontx_available(),
+        "no working decontX backend (celda < 1.30, or the decontX package)")
     # The complement of the test above: when the numbers DO differ, the recorder
     # must refuse rather than leave the earlier node silently describing a
     # different run. This is the B23 defect class.

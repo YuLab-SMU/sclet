@@ -4,10 +4,12 @@
 \alias{has_spatial}
 \title{has_spatial}
 \usage{
-has_spatial(object)
+has_spatial(object, id = NULL)
 }
 \arguments{
 \item{object}{a SingleCellExperiment object}
+
+\item{id}{optional spatial record id}
 }
 \value{
 logical

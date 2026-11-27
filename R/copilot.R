@@ -24,34 +24,51 @@ SummarizeContextForLLM <- function(sce) {
     )
 }
 
-#' sclet AI Copilot compatibility facade
+# Once-per-session flag for the sclet_copilot() deprecation message.
+.sclet_copilot_state <- new.env(parent = emptyenv())
+
+#' sclet AI Copilot compatibility facade (deprecated)
+#'
+#' `sclet_copilot()` is the earlier spelling of [AskAI()] and is deprecated.
+#' It forwards to `AskAI(sce, question, ...)` and returns the answer text, so
+#' the question reaches the model exactly as it does through `AskAI()`. (Before
+#' this forwarding the old implementation built its own prompt and never
+#' included `question` in the model call.) The deprecation warning is raised once
+#' per R session, not on every call.
 #'
 #' @param sce A `SingleCellExperiment` object.
 #' @param question Character string containing the user task.
 #' @param model Optional aisdk model identifier or model object.
 #' @param structured_output Logical. Use the tool-loop plus structured-output
 #'   summary stage. Defaults to `TRUE`.
-#' @param ... Additional arguments passed to the AI adapter.
-#' @return A character response from the structured sclet AI adapter.
+#' @param ... Additional arguments passed to [AskAI()].
+#' @return A character response (the `answer` of the [AskAI()] result; `""` when
+#'   the adapter returns no answer).
+#' @seealso [AskAI()]
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
-#' # needs a provider API key
+#' # needs a provider API key; prefer AskAI() in new code
 #' sclet_copilot(sce, "What has been analysed so far?")
 #' }
 sclet_copilot <- function(sce, question, model = NULL, structured_output = TRUE, ...) {
-    result <- sclet_ai_call(
-        task = "copilot",
-        context = GetAnalysisLedger(sce, detail = "full"),
-        tools = sclet_ai_tool_registry(sce),
+    if (!isTRUE(.sclet_copilot_state$warned)) {
+        .sclet_copilot_state$warned <- TRUE
+        .Deprecated(
+            new = "AskAI",
+            package = "sclet",
+            msg = paste(
+                "`sclet_copilot()` is deprecated; use `AskAI(sce, question)`,",
+                "which it now forwards to. This message is shown once per session."
+            )
+        )
+    }
+    result <- AskAI(
+        sce,
+        question,
         model = model,
         structured_output = structured_output,
-        system_prompt = paste(
-            "Answer the user's question using only the ledger and read-only",
-            "tools. Explain evidence and limitations explicitly.",
-            sep = "\n"
-        ),
         ...
     )
     result$answer %||% ""

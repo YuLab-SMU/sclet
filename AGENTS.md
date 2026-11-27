@@ -87,17 +87,20 @@ failed before reading the tests.
 ```bash
 # 1) ~15 s, after every edit
 Rscript -e 'devtools::load_all(".", quiet=TRUE); testthat::test_file("tests/testthat/test-x.R")'
-# 2) ~8 min, when a change is done (filter = "^ai-" is 463 s for one area)
+# 2) ~22 min, when a change is done (filter = "^ai-" is ~8 min for one area)
 Rscript -e 'devtools::test()'
-# 3) ~16 min, milestone close-out / before commit only
+# 3) ~16 min+, milestone close-out / before commit only
 make check
 ```
 
-No single test file dominates: all 87 files sum to ~8 min, the slowest is 57 s
-(`test-ai-execution.R`; measured 2026-10-21, 58 s), and
-`test-malignancy-cnv.R` is 29 s (its cases mock `inferCNV`; nothing runs
-JAGS). Do not add `SLOW_TESTS` gates — filter by area if you need it faster.
-**A timing claim in a doc is a claim: re-measure it before repeating it.**
+No single test file dominates: all 128 files (1169 `test_that` blocks) take
+**22 min 12 s wall** for `devtools::test()` (measured 2026-11-27, `time -v`; the
+earlier "~8 min" was measured on 87 files on 2026-10-21 and is stale), the
+slowest are `test-ai-execution.R` (~58 s) and `test-ai-execution-gates.R` (a
+real fastMNN run), and `test-malignancy-cnv.R` is ~29 s (its cases mock
+`inferCNV`; nothing runs JAGS). Do not add `SLOW_TESTS` gates — filter by area
+if you need it faster. **A timing claim in a doc is a claim: re-measure it
+before repeating it.**
 
 - **Long runs go through the job system, not `nohup ... &`** — the shell returns
   in seconds, the harness watches that dead shell, and the completion notice
@@ -184,8 +187,13 @@ script in it with `LD_LIBRARY_PATH` cleared (R's own loader path makes a venv
 python resolve the system `libpython`, which fails as an obscure `_ctypes`
 import error). Root is `SCLET_ENV_ROOT`, else
 `BASILISK_EXTERNAL_DIR/sclet-envs`, else `R_user_dir("sclet","cache")/envs`.
-A shim installed in `.onLoad` redirects basilisk's own lookup for sclet's seven
-environments and passes every other package through.
+There is no `.onLoad` shim: `sclet_basilisk_run()` calls
+`sclet_env_path(envname, create = TRUE)` and passes that directory to
+`basiliskStart()` as a plain path. `create = TRUE` builds lazily under a lock
+and writes `<envdir>/.sclet-built` only after the build AND an import of the
+modules listed for that env in `sclet_env_registry()` (the one table of the
+eight environments) succeed; a directory without the marker is adopted if it
+imports, otherwise rebuilt. `sclet_env_check()` reports without building.
 
 ## AI-layer rules
 
@@ -326,6 +334,42 @@ The pin plants sentinel strings in a record's `summary` and asserts they reach
 **none** of the tool results, that the bounded numeric summary survives, and
 that `sclet.ai.enforce_privacy = FALSE` still returns the raw record.
 
+### Naming for new functions (decision D1, 2026-11-27)
+
+The package has `object`/`sce`, `name`/`id`, five spellings of the assay and six
+of the grouping column (audit 2.2–2.5); do not add to the pile. For any new
+function that writes an analysis record: name it `Run*`, take `sce` first, call
+the OUTPUT record `name`, and call every INPUT record selector `<type>_id`
+(`milo_id`, `embedding_id`, `trajectory_id`) — never a bare `id`, which means
+"the output" in the getters. Existing drift is tracked in the 1.2.0 plan §6.4;
+it needs a deprecation cycle, so it is not fixed piecemeal.
+
+### Execution is re-gated; a validation is bound to an object (2026-11-27)
+
+`ExecuteAIPlan()` re-runs each step's prerequisites against the LIVE object
+before the step runs (promises from earlier steps have, by then, actually been
+fulfilled), and reports a refusal as a failed step with
+`error_class = "sclet_ai_prerequisite_not_met"` and the `gate` name. A validation
+made with `object = NULL` has `object_bound = FALSE`, mints no token and cannot
+authorise a non-dry run; a validation without a registry fingerprint is refused.
+A design promise is a role→column map, not a boolean — confirming some other
+column does not satisfy `batch = "Treatment"`. Two gates must agree through
+`sclet_ai_design_confirmed()`, not by each reading the object.
+
+Evidence values must be finite: a non-finite value on a key not declared
+`optional =` raises `sclet_ai_evidence_nonfinite` naming the node and key.
+Declare `optional` only where absence is a legitimate state (an empty quantile),
+and read counts with `sclet_ai_require_number()` so a wrong path is an error.
+
+### Optional-package gates must test what runs, not what is installed (2026-11-27)
+
+`requireNamespace("celda")` said "ready" for `run_decontx` while `celda::decontX`
+had become a stub forwarding to the separate `decontX` package (celda 1.30,
+upgraded on the dev machine the day before): six tests errored and the action
+would have failed at run time. When a gate guards a call, ask the same question
+the call will ask — `sclet_decontx_available()` — and when the dev library is
+upgraded, rerun the offline execution sweep before trusting an old result.
+
 ### Count the registry, do not grep it (2026-10-24)
 
 Twice in one session a "the registry has N actions" claim was wrong because it
@@ -346,8 +390,9 @@ root when the registry changes.
 ### Python env: "it built" is not "it works" (2026-10-24)
 
 Building `sclet_cell2location_env` took four attempts, and **every one of them
-reported success until the environment was imported**. `sclet_env_path(create =
-TRUE)` only says the packages installed; it never imports them.
+reported success until the environment was imported**. (That was before
+`sclet_env_path(create = TRUE)` ran the import check; `sclet_env_check()` is how
+to ask the question now.)
 
 The four layers, in the order they surfaced — each hidden behind the previous:
 
@@ -368,10 +413,11 @@ package's real `requires_dist` (`pypi.org/pypi/<pkg>/<ver>/json`) before writing
 it, and iterate in a throwaway `uv venv` — seconds per round instead of the ten
 minutes a basilisk rebuild costs.
 
-Related fact worth not rediscovering: `sclet_gpu_env` **does** list
-`cell2location=0.1.5` and has it on disk, but it fails to import on the same
-pyro conflict. "The package is in the environment" and "the package runs" are
-different claims.
+Related fact worth not rediscovering: `sclet_gpu_env` used to list
+`cell2location=0.1.5` and had it on disk, but it failed to import on the same
+pyro conflict; the pin was removed (decision D3) because nothing runs
+cell2location there. "The package is in the environment" and "the package runs"
+are different claims.
 
 ### When a callee indexes assay rows, promote instead of wrapping the caller (2026-10-24)
 

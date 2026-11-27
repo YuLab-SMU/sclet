@@ -1,0 +1,84 @@
+## Small run-time contracts (plan R2.3, R2.7, R2.8).
+
+test_that("RunDoubletFinder is reproducible under its seed and records it", {
+    skip_if_not_installed("scDblFinder")
+    set.seed(2)
+    sce <- scuttle::mockSCE(ncells = 120, ngenes = 200)
+    quiet <- function(x) suppressMessages(suppressWarnings(x))
+    a <- quiet(RunDoubletFinder(sce, seed = 7L))
+    b <- quiet(RunDoubletFinder(sce, seed = 7L))
+    expect_identical(a$scDblFinder.score, b$scDblFinder.score)
+    expect_identical(a$scDblFinder.class, b$scDblFinder.class)
+    # default seed is deterministic too
+    expect_identical(quiet(RunDoubletFinder(sce))$scDblFinder.score,
+                     quiet(RunDoubletFinder(sce))$scDblFinder.score)
+    # a different seed gives a different simulation
+    d <- quiet(RunDoubletFinder(sce, seed = 99L))
+    expect_false(identical(a$scDblFinder.score, d$scDblFinder.score))
+
+    rec <- getFromNamespace("sclet_get_state_record", "sclet")(a, "preprocess", "doublet_finder")
+    expect_equal(rec$params$seed, 7L)
+    expect_equal(rec$summary$doublet_count + rec$summary$singlet_count, ncol(sce))
+    cmd <- Filter(function(x) identical(x$command, "RunDoubletFinder"),
+                  getFromNamespace("sclet_get_commands", "sclet")(a))[[1]]
+    expect_equal(cmd$params$seed, 7L)
+    expect_equal(formals(RunDoubletFinder)$seed, 1L)
+})
+
+test_that("RunDoubletFinder leaves the caller's RNG stream alone", {
+    skip_if_not_installed("scDblFinder")
+    sce <- scuttle::mockSCE(ncells = 120, ngenes = 200)
+    set.seed(5); expected <- runif(1)
+    set.seed(5)
+    suppressMessages(suppressWarnings(RunDoubletFinder(sce, seed = 3L)))
+    expect_equal(runif(1), expected)
+})
+
+test_that("RunCCI refuses keep_object = TRUE for backends that cannot keep one", {
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+    expect_error(RunCCI(sce, method = "NicheNet", keep_object = TRUE),
+                 "only supported for method = \"CellChat\".*NicheNet")
+    expect_error(RunCCI(sce, method = "CellPhoneDB", keep_object = TRUE),
+                 "only supported for method = \"CellChat\".*CellPhoneDB")
+    # the default (FALSE) is not an error: the failure here is the backend's own
+    err <- tryCatch(RunCCI(sce, method = "NicheNet"), error = function(e) conditionMessage(e))
+    expect_false(grepl("keep_object", err))
+})
+
+test_that("RunCCI passes keep_object to CellChat", {
+    seen <- NULL
+    testthat::local_mocked_bindings(
+        RunCellChat = function(sce, keep_object = FALSE, ...) { seen <<- keep_object; sce },
+        .package = "sclet"
+    )
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+    RunCCI(sce, method = "CellChat", keep_object = TRUE)
+    expect_true(seen)
+    RunCCI(sce, method = "CellChat")
+    expect_false(seen)
+})
+
+test_that("RunStandardPipeline announces its deprecation once and still works", {
+    set.seed(1)
+    sce <- scuttle::mockSCE(ncells = 40, ngenes = 100)
+    msgs <- character()
+    out <- withCallingHandlers(
+        RunStandardPipeline(sce, nfeatures = 30, npcs = 5, dims = 1:5),
+        message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") },
+        warning = function(w) stop("deprecation must be a message, not a warning: ", conditionMessage(w))
+    )
+    # once-per-session: the first call in the process may have been earlier
+    # (another test); when it fires it points at the replacement.
+    if (length(msgs)) {
+        expect_match(paste(msgs, collapse = " "), "RunBasicWorkflow")
+        expect_match(paste(msgs, collapse = " "), "deprecated")
+    }
+    expect_true(all(c("PCA", "UMAP") %in% SingleCellExperiment::reducedDimNames(out)))
+    # second call in the same session is silent
+    msgs2 <- character()
+    withCallingHandlers(
+        RunStandardPipeline(sce, nfeatures = 30, npcs = 5, dims = 1:5),
+        message = function(m) { msgs2 <<- c(msgs2, conditionMessage(m)); invokeRestart("muffleMessage") }
+    )
+    expect_false(any(grepl("deprecated", msgs2)))
+})

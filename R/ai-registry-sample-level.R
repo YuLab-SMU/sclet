@@ -30,6 +30,7 @@ sclet_ai_registry_sample_level <- function(object, include) {
                 before_created <- before$created_at %||% NA_character_
                 result <- RunSampleEmbedding(
                     object,
+                    milo_id = params$milo_id,
                     sample_col = params$sample_col,
                     normalization = params$normalization %||% "nb_residual",
                     method = params$method %||% "pca",
@@ -48,6 +49,7 @@ sclet_ai_registry_sample_level <- function(object, include) {
                 sclet_ai_record_sample_embedding_evidence(result, name = name)
             },
             input_schema = list(
+                milo_id = "character",
                 sample_col = "character",
                 normalization = "character",
                 method = "character",
@@ -61,7 +63,7 @@ sclet_ai_registry_sample_level <- function(object, include) {
                         "install it via BiocManager::install('miloR')."
                     ))
                 }
-                record <- get_milo(object)
+                record <- get_milo(object, id = params$milo_id)
                 promised <- length(planned$state_records[["milo"]] %||% character()) > 0L
                 if (is.null(record)) {
                     # Deferred projection: run_milo earlier in this plan has
@@ -129,6 +131,7 @@ sclet_ai_registry_sample_level <- function(object, include) {
                 before_created <- before$created_at %||% NA_character_
                 result <- RunSampleTrajectory(
                     object,
+                    embedding_id = params$embedding_id,
                     group = params$group,
                     n_clusters = params$n_clusters,
                     start_cluster = params$start_cluster,
@@ -146,6 +149,7 @@ sclet_ai_registry_sample_level <- function(object, include) {
                 sclet_ai_record_sample_trajectory_evidence(result, name = name)
             },
             input_schema = list(
+                embedding_id = "character",
                 group = "character",
                 n_clusters = "integer",
                 start_cluster = "character",
@@ -161,7 +165,7 @@ sclet_ai_registry_sample_level <- function(object, include) {
                 promised <- length(
                     planned$state_records[["sample_embedding"]] %||% character()
                 ) > 0L
-                if (is.null(get_sample_embedding(object)) && !promised) {
+                if (is.null(get_sample_embedding(object, id = params$embedding_id)) && !promised) {
                     return(paste0(
                         "sample_embedding_missing: run_sample_trajectory fits a curve through ",
                         "the sample embedding; run run_sample_embedding first, or put it ",
@@ -209,11 +213,12 @@ sclet_ai_registry_sample_level <- function(object, include) {
                 name <- params$name %||% "sample_trajectory_association"
                 before <- sclet_get_state_record(object, "sample_trajectory_association", name)
                 before_created <- before$created_at %||% NA_character_
-                result <- SampleTrajectoryAssociation(
+                result <- RunSampleTrajectoryAssociation(
                     object,
                     variable = params$variable,
                     covariates = params$covariates,
                     method = params$method %||% "spearman",
+                    trajectory_id = params$trajectory_id,
                     name = name
                 )
                 after <- sclet_get_state_record(result, "sample_trajectory_association", name)
@@ -231,13 +236,14 @@ sclet_ai_registry_sample_level <- function(object, include) {
                 variable = list(type = "character", required = TRUE),
                 covariates = "character_vector",
                 method = "character",
+                trajectory_id = "character",
                 name = "character"
             ),
             prerequisites = function(object, params, planned = NULL) {
                 promised <- length(
                     planned$state_records[["sample_trajectory"]] %||% character()
                 ) > 0L
-                if (is.null(get_sample_trajectory(object)) && !promised) {
+                if (is.null(get_sample_trajectory(object, id = params$trajectory_id)) && !promised) {
                     return(paste0(
                         "sample_trajectory_missing: run_sample_trajectory_association correlates ",
                         "the pseudotime; run run_sample_trajectory first, or put it earlier in ",
@@ -297,8 +303,10 @@ sclet_ai_number_or_na <- function(value) {
 # Sample-level nodes share the Milo dependency group: they are built from one
 # neighbourhood graph over one design, so a second normalisation, a second root
 # or a second endpoint is not a second independent line of support.
-sclet_ai_sample_level_dependency_group <- function(object) {
-    record <- get_milo(object)
+sclet_ai_sample_level_dependency_group <- function(object, milo_id = NULL) {
+    # The Milo record the sample-level record was built from (`inputs$milo_id`),
+    # not whichever Milo record happens to be active now.
+    record <- get_milo(object, id = milo_id)
     if (is.null(record)) return("sample_level")
     roles <- sclet_ai_milo_design_roles(object,
         sample_col = record$inputs$sample_col,
@@ -327,10 +335,15 @@ sclet_ai_record_sample_embedding_evidence <- function(object, name, replace = FA
             raw_values_included = FALSE
         ),
         claim_level = "associated",
-        dependency_group = sclet_ai_sample_level_dependency_group(object)
+        dependency_group = sclet_ai_sample_level_dependency_group(
+            object, milo_id = record$inputs$milo_id
+        )
     )
+    # `diffusionmap` has no variance fraction: NA is that method's legitimate
+    # answer. Every count stays required, so a wrong read path still errors.
     sclet_ai_record_evidence_for_run(object, evidence, source = name,
-        parents = character(), scope = NULL, replace = replace)
+        parents = character(), scope = NULL, replace = replace,
+        optional = "variance_explained_pc1")
 }
 
 sclet_ai_record_sample_trajectory_evidence <- function(object, name, replace = FALSE) {
@@ -353,7 +366,9 @@ sclet_ai_record_sample_trajectory_evidence <- function(object, name, replace = F
             raw_values_included = FALSE
         ),
         claim_level = "associated",
-        dependency_group = sclet_ai_sample_level_dependency_group(object)
+        dependency_group = sclet_ai_sample_level_dependency_group(
+            object, milo_id = record$inputs$milo_id
+        )
     )
     sclet_ai_record_evidence_for_run(object, evidence, source = name,
         parents = character(), scope = NULL, replace = replace)
@@ -380,8 +395,14 @@ sclet_ai_record_sample_association_evidence <- function(object, name, replace = 
             raw_values_included = FALSE
         ),
         claim_level = "associated",
-        dependency_group = sclet_ai_sample_level_dependency_group(object)
+        dependency_group = sclet_ai_sample_level_dependency_group(
+            object, milo_id = record$inputs$milo_id
+        )
     )
+    # Without covariates there is no adjusted coefficient (so no attenuation),
+    # and the p-value is undefined for a perfect correlation: NA is the honest
+    # value there. The raw coefficient and the counts stay required.
     sclet_ai_record_evidence_for_run(object, evidence, source = name,
-        parents = character(), scope = NULL, replace = replace)
+        parents = character(), scope = NULL, replace = replace,
+        optional = c("adjusted_correlation", "attenuation", "p_value"))
 }

@@ -6,9 +6,13 @@
 #'
 #' @title RunCCI
 #' @param object A SingleCellExperiment object.
-#' @param method Character, the CCI method to use. Currently supports `"CellChat"`.
+#' @param method Character, the CCI method to use: `"CellChat"`, `"CellPhoneDB"`
+#' or `"NicheNet"`.
 #' @param keep_object Logical, whether to store the original backend object (e.g., CellChat object) 
 #' in the metadata. Defaults to `FALSE` to prevent the `SingleCellExperiment` object from becoming too large.
+#' Only the CellChat backend keeps a backend object; `keep_object = TRUE` with
+#' `method = "CellPhoneDB"` or `"NicheNet"` is an error rather than being
+#' silently ignored.
 #' @param ... Arguments passed to the specific backend (e.g., `RunCellChat`).
 #' @return A SingleCellExperiment object with CCI results stored in the metadata.
 #' @export
@@ -20,6 +24,14 @@
 #' }
 RunCCI <- function(object, method = c("CellChat", "CellPhoneDB", "NicheNet"), keep_object = FALSE, ...) {
     method <- match.arg(method)
+    if (isTRUE(keep_object) && method != "CellChat") {
+        stop(
+            "`keep_object = TRUE` is only supported for method = \"CellChat\"; ",
+            method, " does not keep a backend object. Use `keep_object = FALSE`, ",
+            "or call the backend function directly.",
+            call. = FALSE
+        )
+    }
     if (method == "CellChat") {
         # Force return="sce" for RunCCI to maintain standard SCE workflow
         args <- list(...)

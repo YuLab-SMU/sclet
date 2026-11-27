@@ -74,17 +74,16 @@ sclet_ai_registry_integration <- function(object, include) {
                 if (!batch %in% cd_names) {
                     return(paste0("batch column is not available in colData: ", batch))
                 }
-                confirmation <- sclet_ai_find_design_confirmation(object, batch = batch)
-                # A `confirm_design` step earlier in the SAME plan will
-                # write the confirmation at execution time; validation must
-                # accept that promise (deferred projection), otherwise an
-                # integration plan can never validate on an unconfirmed
-                # object. Execution re-checks against the real state.
-                planned_design <- isTRUE(planned$design_confirmed)
-                if (is.null(confirmation) && !planned_design) {
+                # One shared gate (sclet_ai_design_confirmed): the batch role
+                # on THIS column must be confirmed on the object, or promised
+                # by an earlier `confirm_design` step of the same plan, which
+                # writes it at execution time. Execution re-checks against the
+                # live object with no promise credited.
+                if (!sclet_ai_design_confirmed(object, list(batch = batch), planned)) {
                     return(paste0(
                         "design_semantics_not_confirmed: call ConfirmAIDesignSemantics(object, design = list(batch = '",
-                        batch, "', ...)) before running integration"
+                        batch, "', ...)) before running integration, or put a `confirm_design` step ",
+                        "naming batch = '", batch, "' earlier in the same plan"
                     ))
                 }
                 if (identical(method, "Harmony")) {

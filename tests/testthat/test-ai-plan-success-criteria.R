@@ -139,7 +139,7 @@ test_that("executed plan with existing output criterion returns met", {
             field = "n_cells"
         ))
     )
-    v <- ValidateAIPlan(plan, registry = registry)
+    v <- ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
     expect_equal(exec$status, "completed")
@@ -173,7 +173,7 @@ test_that("failed step produces not_available criterion and status remains faile
             check = "exists"
         ))
     )
-    v <- ValidateAIPlan(plan, registry = registry)
+    v <- ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
     expect_equal(exec$status, "failed")
@@ -207,7 +207,7 @@ test_that("evidence criterion with unwritten evidence_id returns not_available",
             check = "exists"
         ))
     )
-    v <- ValidateAIPlan(plan, registry = registry)
+    v <- ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
     expect_equal(exec$status, "completed")
@@ -244,7 +244,7 @@ test_that("success criterion with check equals met when values match", {
             value = 4L
         ))
     )
-    v <- ValidateAIPlan(plan, registry = registry)
+    v <- ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
     expect_equal(exec$status, "completed")
@@ -279,7 +279,7 @@ test_that("success criterion with check gte not_met when value is below threshol
             value = 100
         ))
     )
-    v <- ValidateAIPlan(plan, registry = registry)
+    v <- ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
     expect_equal(exec$status, "completed")
@@ -330,7 +330,7 @@ test_that("failed step not_available reason reports the step did not complete", 
             check = "exists"
         ))
     )
-    v <- ValidateAIPlan(plan, registry = registry)
+    v <- ValidateAIPlan(plan, object = sce, registry = registry)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
     expect_equal(exec$success_assessment[[1L]]$status, "not_available")
     expect_true(grepl("did not complete", exec$success_assessment[[1L]]$reason))
@@ -362,7 +362,7 @@ test_that("success criterion with check in is met and not_met correctly", {
             value = c(4L, 5L, 6L)
         ))
     )
-    v_met <- ValidateAIPlan(plan_met, registry = registry)
+    v_met <- ValidateAIPlan(plan_met, object = sce, registry = registry)
     expect_true(v_met$valid)
     exec_met <- ExecuteAIPlan(sce, plan_met, registry, validation = v_met, dry_run = FALSE, record = FALSE)
     expect_equal(exec_met$success_assessment[[1L]]$status, "met")
@@ -380,7 +380,7 @@ test_that("success criterion with check in is met and not_met correctly", {
             value = c(100L, 200L)
         ))
     )
-    v_not_met <- ValidateAIPlan(plan_not_met, registry = registry)
+    v_not_met <- ValidateAIPlan(plan_not_met, object = sce, registry = registry)
     exec_not_met <- ExecuteAIPlan(sce, plan_not_met, registry, validation = v_not_met, dry_run = FALSE, record = FALSE)
     expect_equal(exec_not_met$success_assessment[[1L]]$status, "not_met")
 })
@@ -413,7 +413,7 @@ test_that("NA-containing comparisons degrade to not_available instead of errorin
             value = 1
         ))
     )
-    v <- ValidateAIPlan(plan, registry = registry)
+    v <- ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     exec <- expect_no_error(
         ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)

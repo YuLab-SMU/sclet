@@ -4,10 +4,12 @@
 \alias{has_cellrank}
 \title{has_cellrank}
 \usage{
-has_cellrank(object)
+has_cellrank(object, id = NULL)
 }
 \arguments{
 \item{object}{a SingleCellExperiment object}
+
+\item{id}{optional cellrank record id}
 }
 \value{
 logical

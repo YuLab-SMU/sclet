@@ -229,7 +229,10 @@ it never guesses:
   ordering relative to a root, not a time and not an effect, and
   `run_sample_trajectory_association` reports the correlation before and after
   adjusting for a covariate: a coefficient that collapses under adjustment was
-  carried by the covariate, and that is the finding to report.
+  carried by the covariate, and that is the finding to report. Each step
+  reads the active record of the previous one; to use another, name it with
+  `milo_id` (embedding), `embedding_id` (trajectory) or `trajectory_id`
+  (association) -- the id of that record, never a guess.
 - `run_trajectory` requires `start_cluster` to be named explicitly.
 - `run_perturbation_priority` requires `condition_col` naming an existing
   colData column with the two conditions. The contrast is the user's design;

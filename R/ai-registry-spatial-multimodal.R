@@ -364,8 +364,9 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                             kind = "deterministic_summary",
                             claim_level = "observed",
                             values = list(
-                                n_features = as.integer(sclet_ai_mainline_number(
-                                    record$artifacts$n_features, 0)),
+                                n_features = as.integer(sclet_ai_require_number(
+                                    record$artifacts, "n_features",
+                                    "the multimodal record's artifacts")),
                                 n_cells = as.integer(ncol(result))
                             )
                         ),

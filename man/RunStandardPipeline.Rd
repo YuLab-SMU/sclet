@@ -30,7 +30,9 @@ RunStandardPipeline(
 an updated SingleCellExperiment object
 }
 \description{
-\strong{Deprecated.} Use \code{\link[=RunBasicWorkflow]{RunBasicWorkflow()}} instead.
+\strong{Deprecated.} Use \code{\link[=RunBasicWorkflow]{RunBasicWorkflow()}} instead. A call prints
+a one-time-per-session message saying so (a message, not a warning, so
+existing scripts, vignettes and examples keep running clean).
 
 This is the same seven-step sequence -- NormalizeData, FindVariableFeatures,
 ScaleData, RunPCA, FindNeighbors, FindClusters, RunUMAP -- that

@@ -1,23 +1,109 @@
+# Is this evidence field name refused? The rules are the privacy layer's
+# (`sclet_ai_privacy_deny_rule()`), with one evidence-specific difference: the
+# substring "path"/"file" is refused outright (`n_pathways` was refused for
+# years; the counts below are classified first, so it passes now).
 sclet_ai_evidence_bad_field <- function(name) {
-    grepl(
-        "token|api[_-]?key|secret|password|credential|authorization|path|file|barcode|cell[_-]?(id|name)|gene[_-]?(id|name)|patient|subject|donor|sample[_-]?id|clinical|note|comment",
-        tolower(name),
-        perl = TRUE
-    )
+    !is.null(sclet_ai_privacy_deny_rule(name, evidence = TRUE))
+}
+
+# The FIRST reason an evidence value tree is refused, as one sentence naming the
+# field path and the rule -- or NULL when it is acceptable. Values are never
+# echoed: a refused string may itself be the barcode or patient id.
+sclet_ai_evidence_value_problem <- function(value, path = "values") {
+    if (is.null(value) || !length(value)) return(NULL)
+    if (is.matrix(value) || inherits(value, "Matrix") || isS4(value) ||
+        is.environment(value) || is.function(value)) {
+        return(paste0("'", path, "' is a matrix, object or function; only bounded aggregates are accepted"))
+    }
+    if (is.list(value)) {
+        if (is.null(names(value)) || any(!nzchar(names(value)))) {
+            return(paste0("'", path, "' is an unnamed list; every element needs a field name"))
+        }
+        for (i in seq_along(value)) {
+            nm <- names(value)[i]
+            child <- paste(path, nm, sep = ".")
+            hit <- sclet_ai_privacy_deny_rule(nm, evidence = TRUE)
+            if (!is.null(hit)) {
+                return(paste0(
+                    "field '", child, "' is refused by the rule '", hit$rule,
+                    "' (the name contains '", hit$token, "'). Aggregate counts named ",
+                    "n_*, *_count or num_* are classified before the deny rules."
+                ))
+            }
+            problem <- sclet_ai_evidence_value_problem(value[[i]], child)
+            if (!is.null(problem)) return(problem)
+        }
+        return(NULL)
+    }
+    if (is.character(value)) {
+        if (all(grepl("^(group|cluster|condition|sample|route)_[0-9]+$", value))) return(NULL)
+        return(paste0(
+            "'", path, "' holds free-text or identifier strings; only coded labels ",
+            "(group_N, cluster_N, condition_N, sample_N, route_N) are accepted"
+        ))
+    }
+    if (is.numeric(value) || is.logical(value)) return(NULL)
+    paste0("'", path, "' has an unsupported type (", class(value)[[1L]], ")")
 }
 
 sclet_ai_evidence_value_ok <- function(value, path = "values") {
-    if (is.null(value) || !length(value)) return(TRUE)
-    if (is.matrix(value) || inherits(value, "Matrix") || isS4(value) || is.environment(value) || is.function(value)) return(FALSE)
+    is.null(sclet_ai_evidence_value_problem(value, path))
+}
+
+# Dotted paths of every numeric/logical leaf that is not finite. NA and NaN are
+# "missing"; +-Inf is never a measurement.
+sclet_ai_evidence_nonfinite <- function(value, path = "") {
+    if (is.null(value) || !length(value)) return(character())
     if (is.list(value)) {
-        if (is.null(names(value)) || any(!nzchar(names(value)))) return(FALSE)
-        if (any(vapply(names(value), sclet_ai_evidence_bad_field, logical(1L)))) return(FALSE)
-        return(all(vapply(seq_along(value), function(i) sclet_ai_evidence_value_ok(value[[i]], paste(path, names(value)[i], sep = ".")), logical(1L))))
+        nms <- names(value) %||% rep("", length(value))
+        out <- lapply(seq_along(value), function(i) {
+            child <- if (nzchar(path)) paste(path, nms[i], sep = ".") else nms[i]
+            sclet_ai_evidence_nonfinite(value[[i]], child)
+        })
+        return(unlist(out, use.names = FALSE) %||% character())
     }
-    if (is.character(value)) {
-        return(all(grepl("^(group|cluster|condition|sample|route)_[0-9]+$", value)))
+    if (is.numeric(value) || is.logical(value)) {
+        bad <- if (is.logical(value)) is.na(value) else !is.finite(value)
+        if (any(bad)) return(path)
     }
-    is.numeric(value) || is.logical(value)
+    character()
+}
+
+# Refuse non-finite evidence values unless the key is declared optional.
+#
+# Measured 2026-11-27 (probe4): a handler that read the wrong field passed
+# `NA` and `RecordAIEvidence()` recorded it as a measured value. A missing
+# number is not a measurement. `optional` names the keys (a top-level key of
+# `values`, or its dotted path) where NA/NaN is a legitimate state -- a test
+# that was not run, a quantile of an empty set. Infinity is refused even then.
+sclet_ai_evidence_assert_finite <- function(evidence, optional = character()) {
+    values <- evidence$values %||% list()
+    bad <- sclet_ai_evidence_nonfinite(values)
+    if (!length(bad)) return(invisible(TRUE))
+    optional <- as.character(optional %||% character())
+    top <- sub("\\..*$", "", bad)
+    # Infinity is never optional.
+    inf_paths <- bad[vapply(bad, function(p) {
+        v <- tryCatch(Reduce(function(x, n) x[[n]], strsplit(p, ".", fixed = TRUE)[[1L]],
+            values), error = function(e) NULL)
+        is.numeric(v) && any(is.infinite(v))
+    }, logical(1L))]
+    declared <- bad %in% optional | top %in% optional
+    offending <- unique(c(bad[!declared], inf_paths))
+    if (!length(offending)) return(invisible(TRUE))
+    sclet_ai_error(
+        "sclet_ai_evidence_nonfinite",
+        paste0(
+            "evidence node '", as.character(evidence$id %||% "<no id>"),
+            "': value", if (length(offending) > 1L) "s " else " ",
+            paste0("'", offending, "'", collapse = ", "),
+            if (length(offending) > 1L) " are " else " is ",
+            "not finite (NA, NaN or Inf). A measured value must be a finite number: ",
+            "check the read path -- a handler that reads the wrong field returns NA, ",
+            "not an error. If the quantity is legitimately undefined (a test not run, ",
+            "an empty set), declare it with `optional = c(\"", offending[[1L]], "\")`."
+        )
+    )
 }
 
 sclet_ai_evidence_source <- function(object, source) {
@@ -85,12 +171,16 @@ sclet_ai_evidence_scope_string <- function(scope) {
 # Never silently keep the old values.
 sclet_ai_record_evidence_for_run <- function(object, evidence, source = NULL,
                                              parents = NULL, scope = NULL,
-                                             replace = FALSE) {
+                                             replace = FALSE,
+                                             optional = character()) {
     id <- as.character(evidence$id %||% "")
+    # Refuse a non-finite value BEFORE the idempotence comparison below: an
+    # NA that equals an earlier NA must not slip through as "the same run".
+    sclet_ai_evidence_assert_finite(evidence, optional)
     existing <- tryCatch(sclet_ai_evidence_get_all(object)[[id]], error = function(e) NULL)
     if (is.null(existing)) {
         return(RecordAIEvidence(object, evidence, source = source,
-            parents = parents, scope = scope))
+            parents = parents, scope = scope, optional = optional))
     }
     same <- isTRUE(all.equal(existing$values %||% list(), evidence$values %||% list(),
         tolerance = 1e-8))
@@ -109,7 +199,7 @@ sclet_ai_record_evidence_for_run <- function(object, evidence, source = NULL,
         ), call. = FALSE)
     }
     RecordAIEvidence(object, evidence, source = source, parents = parents,
-        scope = scope, replace = TRUE)
+        scope = scope, replace = TRUE, optional = optional)
 }
 
 #' Record a bounded deterministic evidence node in the analysis ledger
@@ -131,6 +221,14 @@ sclet_ai_record_evidence_for_run <- function(object, evidence, source = NULL,
 #'   refusing it, for a DERIVED node whose summary changed (the node id and its
 #'   source record stay the same, so citations keep working). Defaults to
 #'   `FALSE`, which keeps the write-once refusal.
+#' @param optional Character vector of keys in `evidence$values` (top-level
+#'   names, or dotted paths for nested values) for which `NA`/`NaN` is a
+#'   legitimate state, such as a test that was not run or a quantile of an empty
+#'   set. Every other numeric or logical value must be finite: a non-finite
+#'   value raises an error of class `sclet_ai_evidence_nonfinite` naming the
+#'   node and the key, because a handler that reads the wrong field returns `NA`
+#'   rather than failing. `Inf` is refused even for an optional key. Defaults to
+#'   none.
 #' @return The SCE with an `ai_evidence` state record, plus a deterministic
 #'   `dependency_group` derived from `parents` + `scope`.
 #' @examples
@@ -143,7 +241,8 @@ sclet_ai_record_evidence_for_run <- function(object, evidence, source = NULL,
 #' names(GetAnalysisLedger(sce)$state_records$ai_evidence)
 #' @export
 RecordAIEvidence <- function(object, evidence, source = NULL, parents = NULL,
-                             scope = NULL, replace = FALSE) {
+                             scope = NULL, replace = FALSE,
+                             optional = character()) {
     if (!inherits(object, "SingleCellExperiment")) stop("object must be a SingleCellExperiment", call. = FALSE)
     if (!is.list(evidence) || length(evidence) == 0L) stop("evidence must be a non-empty list", call. = FALSE)
     id <- evidence$id %||% ""
@@ -170,9 +269,16 @@ RecordAIEvidence <- function(object, evidence, source = NULL, parents = NULL,
     # that merely want idempotence keep the default and the refusal.
     source_record <- sclet_ai_evidence_source(object, source)
     if (!is.null(source) && is.null(source_record)) stop("source must identify a completed analysis", call. = FALSE)
-    if (!sclet_ai_evidence_value_ok(evidence$values %||% list())) stop("evidence$values contains unbounded or private values", call. = FALSE)
+    problem <- sclet_ai_evidence_value_problem(evidence$values %||% list(), "values")
+    if (!is.null(problem)) {
+        stop("evidence$values contains unbounded or private values: ", problem, call. = FALSE)
+    }
+    sclet_ai_evidence_assert_finite(evidence, optional)
     scope <- scope %||% evidence$scope %||% list()
-    if (!sclet_ai_evidence_value_ok(scope, "scope")) stop("scope contains unbounded or private values", call. = FALSE)
+    problem <- sclet_ai_evidence_value_problem(scope, "scope")
+    if (!is.null(problem)) {
+        stop("scope contains unbounded or private values: ", problem, call. = FALSE)
+    }
     parents <- as.character(parents %||% evidence$parents %||% character())
     node <- evidence
     node$source <- source %||% node$source %||% NULL

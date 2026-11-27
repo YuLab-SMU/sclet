@@ -82,15 +82,9 @@ sclet_ai_registry_cluster_design <- function(object, include) {
                 "batch = \"batch\", condition = \"condition\", individual = \"donor\"."
             ),
             handler = function(object, params) {
-                roles <- list()
-                exposed <- c(batch = "batch", condition = "condition",
-                    individual = "subject", specimen = "sample")
-                for (key in names(exposed)) {
-                    if (!is.null(params[[key]])) {
-                        roles[[exposed[[key]]]] <-
-                            sclet_ai_vector_param(params[[key]], "character")[[1L]]
-                    }
-                }
+                # The role vocabulary is shared with the planner's promise of
+                # this record (sclet_ai_design_roles_from_params()).
+                roles <- sclet_ai_design_roles_from_params(params)
                 if (!length(roles)) {
                     stop("confirm_design needs at least one role column")
                 }

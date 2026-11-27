@@ -14,10 +14,14 @@ RunCCI(
 \arguments{
 \item{object}{A SingleCellExperiment object.}
 
-\item{method}{Character, the CCI method to use. Currently supports \code{"CellChat"}.}
+\item{method}{Character, the CCI method to use: \code{"CellChat"}, \code{"CellPhoneDB"}
+or \code{"NicheNet"}.}
 
 \item{keep_object}{Logical, whether to store the original backend object (e.g., CellChat object)
-in the metadata. Defaults to \code{FALSE} to prevent the \code{SingleCellExperiment} object from becoming too large.}
+in the metadata. Defaults to \code{FALSE} to prevent the \code{SingleCellExperiment} object from becoming too large.
+Only the CellChat backend keeps a backend object; \code{keep_object = TRUE} with
+\code{method = "CellPhoneDB"} or \code{"NicheNet"} is an error rather than being
+silently ignored.}
 
 \item{...}{Arguments passed to the specific backend (e.g., \code{RunCellChat}).}
 }

@@ -714,3 +714,50 @@ nichenet）× 15 个用例（无 id / 正确 id / typo id / element 提取）
 （legacy analysis 的 method），不是 `"CellChat"`；只有显式给 id 才接受
 state record。这不是 bug，是既有语义——但如果有人以为「无 id 拿 active
 record」，会读错。pin 里写明了。
+
+## 发版前审计登记（2026-11-27，计划 `.dev/plan-2026-11-validate-and-release-1.2.0.md` R3.5）
+
+三条。只有 F8 残留已修；F4 与 F5/F6 残留**未修**，这里只是登记，不是承诺。
+
+### F4 object fingerprint 不含数据，且只是 31 位加法校验和 · `claim`（未修）
+`GetAnalysisLedger(x)$fingerprint` 是对账本投影（去掉 `artifacts`、向量 `values`、`dataset$data`）
+`serialize()` 之后做加权求和再 `%% 2147483647`（`R/ai-context.R:1156-1164`
+`sclet_ai_fingerprint()`）——31 位，加法型，且投影里没有表达矩阵。
+- 现象（2026-11-27 复测，`mockSCE(ncells = 40, ngenes = 30)`）：原对象、**打乱细胞顺序的副本**、
+  **打乱 counts 列的副本**三者 fingerprint 相同（`sclet-ai-0e527294`）。
+- 影响：`ValidateAIPlan()` 的 `context_fingerprint` 绑定、`confirmation_token`、「上一轮计划被拒是因为
+  fingerprint 变了」这套设计，**只保证"账本状态没变"，不保证"这是同一份数据"**。
+  把一个计划用在换了数据的同形对象上不会被拒。
+- 证据位置：`R/ai-context.R:1139-1164`；`.dev/review-probes-2026-11-27/ai/` 里 fingerprint 相关 probe；
+  计划 §6.6。
+- 回访触发：**在把 fingerprint 当作对象身份（identity）使用之前**——例如缓存键、跨会话复用 validation、
+  对外宣称"计划只能作用于确认过的那份数据"。发版后按计划 §6.6 定语义：改成基于数据的 hash，
+  或在文档与 `ValidateAIPlan()` 里明确写"它只描述账本状态"。
+
+### F5/F6 残留：由聚类派生的更粗标注仍会进入 `contrast_levels` · `claim`（未修）
+`sclet_ai_build_contrast_levels()` 已经按**划分相同**排除聚类本身及其改名副本
+（`sclet_ai_same_partition()`，`R/ai-context.R` ~907 起）。但**更粗**的派生标注
+（把若干群合并成 `cell_type`）不是相同划分，会照常列出 levels——而它正是"聚类结果经人命名后的注释"，
+属于分析要发现的结果，不是设计列。
+- 根因不在 `contrast_levels` 一处：隐私扫描器**看不到 object**——`sclet_ai_payload_scan()` 开头是
+  `invisible(object)`（`R/ai-privacy.R:67`），工具包装 `sclet_ai_tool()` 和 `sclet_ai_call()` 都传
+  `object = NULL`（`R/ai-tools.R:16`、`R/ai-adapter.R:422`），所以扫描时无从判断某列是否由聚类派生。
+- 证据位置：`R/ai-privacy.R:67`；`R/ai-context.R` `sclet_ai_build_contrast_levels()`；计划 §6.7。
+- 回访触发：要让 `cell_type`（注释结果）与 `condition`（设计）在隐私层可区分时；或有用户报告
+  "注释列的 level 文本出现在发给模型的上下文里"。需要设计（扫描器拿到 object，或 record 里标记
+  列的来源），不是一行修。
+
+### F8 残留：失败的那一轮仍可能 `verification_passed = TRUE` · `claim`（2026-11-27 关闭：R2.6）
+`RunAIAnalysis()` 的 `verification_passed` / `continue_blocked` 只来自**报告**自检
+（`rendered$status`），与执行是否干净无关；一个 step 失败、`completed_with_errors`、或「`completed` 但
+零个 action 执行」的一轮，只要报告能渲染并通过引用自检，就返回 `verification_passed = TRUE`。
+- 修复：新增 `sclet_ai_execution_problem()`（`R/ai-functions.R`）。执行 status 不是 `completed`、任一
+  step 不是 `completed`、或没有任何 step 执行，都会让 `report$verification_passed = FALSE`，并设
+  `report$execution_ok = FALSE` / `report$execution_problem`；`continue_blocked`（仍是 reason 字符串，
+  非 NULL 即阻塞）写明 "execution did not complete cleanly: …"。`verification_status` 仍是**报告**自检的
+  状态，不改义。`verify_before_continue = FALSE` 只关闭 `continue_blocked`，不改 `verification_passed`。
+- pin：`tests/testthat/test-ai-verification-execution.R`（真实 schema key 的 mock execution：
+  failed / completed_with_errors / stopped_by_condition / 零 step / 一个 step 非 completed；
+  经 `RunAIAnalysis()` 的端到端；真实 handler 报错的一轮）。
+- 回访触发：`stop_conditions` 触发（`stopped_by_condition`）现在**也**阻塞下一轮——它是设计上的提前
+  结束，若有调用方认为这应当放行，在这里改。

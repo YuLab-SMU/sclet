@@ -11,7 +11,7 @@ RunDiffusionMap(sce, n_components = 50, reduction = NULL, ...)
 
 \item{n_components}{number of diffusion components to compute. Defaults to 50.}
 
-\item{reduction}{the name of the dimensional reduction to use as input (e.g. 'PCA'). Defaults to NULL (uses the active reduction).}
+\item{reduction}{the name of the dimensional reduction to use as input (e.g. 'PCA'). Defaults to NULL (uses the computation space: PCA or an integrated embedding, never a UMAP/tSNE).}
 
 \item{...}{additional arguments passed to \code{destiny::DiffusionMap}}
 }

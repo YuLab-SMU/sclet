@@ -12,8 +12,10 @@ RunUMAP(object, dims = NULL, reduction = NULL, layer = NULL, seed = 1L)
 \item{dims}{dimensions used in UMAP. If NULL, use all dimensions from the
 selected source reduction.}
 
-\item{reduction}{source reduction used to build UMAP. If NULL, sclet first
-tries \code{DefaultReduction(object)}, then falls back to a non-UMAP reduction.}
+\item{reduction}{source reduction used to build UMAP. If NULL, the
+computation space is used: the active reduction when it is PCA or an
+integrated embedding, the space the active display embedding was computed
+from, else \code{"PCA"} (never a UMAP/tSNE/diffusion map).}
 
 \item{layer}{source layer annotation used for provenance. If NULL, sclet
 tries to infer it from the source reduction state, then falls back to

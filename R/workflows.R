@@ -10,7 +10,8 @@
 #'   `ActiveIdent(sce)`. The special value `"colLabels"` is materialized to a
 #'   stable `colData` column for downstream methods that require a column name.
 #' @param reduction Reduction used by Slingshot/velocity/fate. If `NULL`, uses
-#'   `DefaultReduction(sce)` and falls back to `"PCA"` when available.
+#'   the computation space (PCA or an integrated embedding; never a UMAP/tSNE
+#'   display embedding).
 #' @param run_diffusion_map Logical. Whether to compute `RunDiffusionMap()`.
 #' @param run_slingshot Logical. Whether to run `RunSlingshot()`.
 #' @param run_velocity One of `"auto"`, `"never"`, or `"always"`.
@@ -416,7 +417,7 @@ plot_trajectory_overview <- function(
         stop("Trajectory workflow id '", id, "' not found in object.")
     }
 
-    reduction <- reduction %||% workflow$inputs$reduction
+    reduction <- reduction %||% sclet_plot_default_reduction(object, workflow$inputs$reduction)
     group <- group %||% workflow$inputs$group
     panels <- match.arg(
         panels,
@@ -487,14 +488,8 @@ sclet_workflow_resolve_reduction <- function(object, reduction = NULL) {
     if (!is.null(reduction)) {
         return(reduction)
     }
-    reduction <- DefaultReduction(object)
-    if (!is.null(reduction)) {
-        return(reduction)
-    }
-    if ("PCA" %in% SingleCellExperiment::reducedDimNames(object)) {
-        return("PCA")
-    }
-    stop("No active reduction found. Please provide `reduction` or run RunPCA()/RunUMAP() first.")
+    # computation space (PCA / integrated), not the active display embedding
+    sclet_default_compute_reduction(object, context = "workflow")
 }
 
 sclet_workflow_resolve_group <- function(object, group = NULL, prefix = "workflow") {

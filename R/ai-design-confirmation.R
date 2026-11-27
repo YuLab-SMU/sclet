@@ -58,10 +58,7 @@ ConfirmAIDesignSemantics <- function(object, design) {
         }
     }
     design_sorted <- design[order(roles)]
-    id <- paste(
-        c("design", paste(sprintf("%s=%s", names(design_sorted), design_sorted), collapse = ",")),
-        collapse = ";"
-    )
+    id <- sclet_ai_design_confirmation_id(design_sorted)
     value_key <- sclet_ai_design_value_key(object, design_sorted)
     design_fp <- as.character(sclet_ai_design_fingerprint(object))
     ledger_fp_pre <- as.character(GetAnalysisLedger(object, detail = "summary", include_artifacts = FALSE, include_data = FALSE)$fingerprint)
@@ -81,6 +78,89 @@ ConfirmAIDesignSemantics <- function(object, design) {
         ),
         active = FALSE
     )
+}
+
+# The role vocabulary of `confirm_design`, in ONE place.
+#
+# The planner-facing parameter names avoid "subject"/"sample" (the privacy
+# sanitizer redacts schema keys that look like identifiers), so the action
+# exposes `individual` and `specimen` and maps them onto the roles
+# ConfirmAIDesignSemantics() writes. The handler, the planner's promise of the
+# record it will write, and the gates that consume the promise all read this
+# vector. Before it existed the planner had its own copy that knew only the
+# four exposed names and produced `design;=` for
+# `confirm_design(individual = "donor")` while the writer produced
+# `design;subject=donor` (measured 2026-11-27).
+sclet_ai_design_param_roles <- function() {
+    c(batch = "batch", condition = "condition",
+      individual = "subject", specimen = "sample")
+}
+
+# The role -> column map a `confirm_design` step declares, from its params.
+# Roles come out under the names ConfirmAIDesignSemantics() uses, in the order
+# of `sclet_ai_design_param_roles()`. Values are coerced like every other
+# character parameter; an absent or empty parameter declares nothing.
+sclet_ai_design_roles_from_params <- function(params) {
+    mapping <- sclet_ai_design_param_roles()
+    roles <- list()
+    for (key in names(mapping)) {
+        value <- params[[key]]
+        if (is.null(value)) next
+        value <- sclet_ai_vector_param(value, "character")
+        if (!length(value)) next
+        roles[[mapping[[key]]]] <- value[[1L]]
+    }
+    roles
+}
+
+# The record id ConfirmAIDesignSemantics() writes for a role -> column map.
+# The planner calls this to promise the id, so promise and writer cannot drift.
+sclet_ai_design_confirmation_id <- function(design) {
+    design <- design[order(names(design))]
+    paste(
+        c("design", paste(sprintf("%s=%s", names(design), unlist(design)), collapse = ",")),
+        collapse = ";"
+    )
+}
+
+# The one question every design gate asks: is role X on column Y confirmed?
+#
+# TRUE when the object already carries a confirmation that covers every
+# (role, column) pair in `design` (see sclet_ai_find_design_confirmation()), or
+# when an EARLIER step of the same plan declared them. The plan-level promise is
+# a list of role -> column maps in `planned$design_confirmations`, one per
+# `confirm_design` step, and is only ever consulted at validation time:
+# execution re-runs the gate against the live object with `planned = NULL`, so
+# by then a promise has either been kept (the record exists) or it has not.
+#
+# A promise is matched PAIR BY PAIR. It used to be a boolean, so
+# `confirm_design(condition = "Cell_Cycle")` satisfied `run_integration(batch =
+# "Treatment")` -- a different role on a different column -- and the plan ran to
+# `completed` with Treatment never confirmed as a batch (probe6, 2026-11-27).
+sclet_ai_design_confirmed <- function(object, design, planned = NULL) {
+    if (!is.list(design) || is.null(names(design)) || !length(design) ||
+            !all(nzchar(names(design)))) {
+        return(FALSE)
+    }
+    usable <- vapply(design, function(col) {
+        is.character(col) && length(col) == 1L && !is.na(col) && nzchar(col)
+    }, logical(1L))
+    if (!all(usable)) {
+        return(FALSE)
+    }
+    if (!is.null(sclet_ai_find_design_confirmation(object, design = design))) {
+        return(TRUE)
+    }
+    for (promised in planned$design_confirmations %||% list()) {
+        covered <- vapply(names(design), function(role) {
+            identical(as.character(promised[[role]] %||% NA_character_),
+                as.character(design[[role]]))
+        }, logical(1L))
+        if (all(covered)) {
+            return(TRUE)
+        }
+    }
+    FALSE
 }
 
 sclet_ai_design_value_key <- function(object, design_role_map) {

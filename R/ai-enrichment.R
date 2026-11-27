@@ -336,9 +336,12 @@ sclet_ai_record_enrichment_evidence <- function(object, name, detest_id = NULL) 
         values = values,
         claim_level = "consistent_with"
     )
+    # The adjusted-p summaries are NA when no row has a finite adjusted p-value:
+    # a legitimate absence, declared per key.
     sclet_ai_record_evidence_for_run(object, evidence,
         source = as.character(record$id %||% name),
-        parents = parents, scope = NULL)
+        parents = parents, scope = NULL,
+        optional = c("padj_quantile_25", "padj_median", "padj_quantile_75"))
 }
 
 #' Summarize recorded enrichment evidence without claiming a result

@@ -250,3 +250,51 @@ test_that("bulk seed input errors name what to fix", {
     thin <- do.call(rbind, lapply(split(b$info, b$info$condition), function(x) x[1:2, ]))
     expect_error(FindMalignantSeedGenes(b$expr, thin, min_samples = 3), "at least")
 })
+
+## ---- accessors read what the run really wrote (plan R0.4) ------------------
+##
+## ClassifyMalignantEpithelium() writes the WHOLE result list into the legacy
+## `analyses$malignancy` slot (not keyed by id) plus a state record. The
+## accessors used to read that slot as if id-keyed: get_malignancy(out) returned
+## the `warnings` text and get_malignancy(out, id = "malignant") returned NULL.
+## These tests RUN the classifier and assert values, not just non-NULL.
+
+test_that("get_malignancy returns the state record of a real ClassifyMalignantEpithelium run", {
+    sce <- sclet_mal_test_sce(n_per = 30L)
+    res <- suppressWarnings(
+        ClassifyMalignantEpithelium(sce, seed = sclet_mal_test_seed(), verbose = FALSE)
+    )
+    n_mal <- sum(SummarizedExperiment::colData(res)$malignant_classification == "malignant")
+
+    rec <- get_malignancy(res)
+    expect_type(rec, "list")
+    expect_equal(rec$id, "malignant")
+    expect_equal(rec$type, "malignancy")
+    expect_match(rec$method, "AddModuleScore")
+    expect_equal(rec$summary$n_malignant, n_mal)
+    expect_equal(rec$summary$n_malignant + rec$summary$n_non_malignant, ncol(res))
+
+    # By id, and by element (a count out of `summary`).
+    expect_identical(get_malignancy(res, id = "malignant")$id, "malignant")
+    expect_equal(get_malignancy(res, element = "n_malignant"), n_mal)
+    expect_true(has_malignancy(res))
+    expect_true(has_malignancy(res, id = "malignant"))
+
+    # No such id is "no such record", and the legacy result is never returned
+    # as though it were the record.
+    expect_null(get_malignancy(res, id = "typo"))
+    expect_false(has_malignancy(res, id = "typo"))
+    expect_false(is.character(rec))
+})
+
+test_that("get_malignancy selects between two named runs by id", {
+    sce <- sclet_mal_test_sce(n_per = 30L)
+    sce <- suppressWarnings(ClassifyMalignantEpithelium(
+        sce, seed = sclet_mal_test_seed(), name = "run1", verbose = FALSE))
+    sce <- suppressWarnings(ClassifyMalignantEpithelium(
+        sce, seed = sclet_mal_test_seed(), name = "run2", verbose = FALSE))
+    expect_equal(get_malignancy(sce, id = "run1")$id, "run1")
+    expect_equal(get_malignancy(sce, id = "run2")$id, "run2")
+    expect_equal(get_malignancy(sce)$id, "run2")      # the active (latest) run
+    expect_null(get_malignancy(sce, id = "malignant"))
+})

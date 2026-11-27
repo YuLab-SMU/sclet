@@ -343,8 +343,13 @@ sclet_ai_record_communication_evidence <- function(object, name, method = NULL) 
         claim_level = "consistent_with",
         dependency_group = dependency_group
     )
+    # Probability / p-value summaries are NA for an empty interaction table (no
+    # pair passed): a legitimate absence, declared per key.
     sclet_ai_record_evidence_for_run(object, evidence, source = name,
-        parents = character(), scope = NULL)
+        parents = character(), scope = NULL,
+        optional = c("probability_quantile_25", "probability_median",
+            "probability_quantile_75", "probability_max", "p_value_quantile_25",
+            "p_value_median", "p_value_quantile_75", "p_value_max"))
 }
 
 #' Summarize CCI results in bounded form without claiming a conclusion

@@ -83,8 +83,12 @@ sclet_ai_record_doublet_evidence <- function(object, name = "doublet_finder",
     # same object reproduces the node id, and swallowing the duplicate-id error
     # left the FIRST run's counts in the ledger while colData showed the second
     # (measured 2026-10-21: colData 0 doublets, node still 150).
+    # The score summaries are NA when no cell has a finite score (the class
+    # calls exist, the scores do not): a legitimate absence, declared.
     sclet_ai_record_evidence_for_run(object, evidence, source = name,
-        parents = character(), scope = NULL, replace = replace)
+        parents = character(), scope = NULL, replace = replace,
+        optional = c("score_quantile_25", "score_median", "score_quantile_75",
+            "score_max"))
 }
 
 # Facts for the ambient-RNA (decontX) evidence node.
@@ -636,8 +640,12 @@ sclet_ai_record_milo_evidence <- function(object, name, replace = FALSE) {
     )
     # Same stale-node trap as the doublet recorder: route the re-run through
     # the shared recorder, which refreshes on request and otherwise refuses.
+    # NA is the honest value, declared per key: FDR/p-value summaries of an empty
+    # or all-NA table, and the design counts when the record omits the role.
     sclet_ai_record_evidence_for_run(object, evidence, source = name,
-        parents = character(), scope = NULL, replace = replace)
+        parents = character(), scope = NULL, replace = replace,
+        optional = c("fdr_quantile_25", "fdr_median", "fdr_quantile_75",
+            "p_value_median", "n_samples", "n_conditions"))
 }
 
 #' Summarize Milo results in bounded form without claiming a conclusion

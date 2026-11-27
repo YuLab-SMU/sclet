@@ -2,8 +2,14 @@
 #' 
 #' @title FindNeighbors
 #' @param object a SingleCellExperiment object
-#' @param dims number of dimensions to be used to build the KNN graph
-#' @param reduction reduction to use. If NULL, use `DefaultReduction(object)` or fallback to "PCA".
+#' @param dims integer vector of dimensions (columns) of the reduction used to
+#' build the KNN graph.
+#' @param reduction reduction to use. If NULL, the computation space is used:
+#' the active reduction when it is PCA or an integrated embedding (e.g.
+#' `HARMONY`), the space the active display embedding was computed from, else
+#' `"PCA"`. A display embedding (UMAP, tSNE, ...) is never the default; pass
+#' `reduction =` explicitly to build the graph on one. The reduction used is
+#' recorded in the graph record.
 #' @param k number of neighbors
 #' @return updated SingleCellExperiment object with KNN graph
 #' @importFrom bluster makeSNNGraph
@@ -15,10 +21,18 @@
 #' DefaultGraph(sce)
 FindNeighbors <- function(object, dims, reduction = NULL, k = 10) {
     if (is.null(reduction)) {
-        reduction <- DefaultReduction(object)
+        reduction <- sclet_default_compute_reduction(object, context = "FindNeighbors")
     }
-    if (is.null(reduction)) {
-        reduction <- "PCA"
+    if (!reduction %in% SingleCellExperiment::reducedDimNames(object)) {
+        stop("FindNeighbors: reduction '", reduction, "' not found in reducedDims(object).", call. = FALSE)
+    }
+    n_dims <- ncol(SingleCellExperiment::reducedDim(object, reduction))
+    if (is.numeric(dims) && length(dims) > 0 && max(dims) > n_dims) {
+        stop(
+            "FindNeighbors: `dims` asks for dimension ", max(dims), " but reduction '",
+            reduction, "' has only ", n_dims, " dimension(s). Pass `reduction =` ",
+            "explicitly or lower `dims`.", call. = FALSE
+        )
     }
     source_reduction <- reduction
     reduction_id <- tolower(reduction)
@@ -195,7 +209,11 @@ Idents <- function(object) {
 #' 
 #' @title RenameIdents
 #' @param object a SingleCellExperiment object
-#' @param new_ids new ID labels
+#' @param new_ids new ID labels: a named vector mapping old to new levels
+#'   (unmatched levels are kept), a single label, or one label per level.
+#' @details The levels of the **active identity** (`ActiveIdent(object)`, the
+#' column [Idents()] reads) are renamed, and the active identity is left
+#' unchanged. Levels mapped to the same new label are merged.
 #' @return updated SingleCellExperiment object
 #' @importFrom SingleCellExperiment colLabels
 #' @importFrom SingleCellExperiment "colLabels<-"
@@ -206,12 +224,21 @@ Idents <- function(object) {
 #' sce <- RenameIdents(sce, c(c1 = "TypeA", c2 = "TypeB"))
 #' levels(SingleCellExperiment::colLabels(sce))
 RenameIdents <- function(object, new_ids) {
-    old_ids <- colLabels(object)
-    lv <- levels(old_ids)
-
+    # Rename the levels of the column that Idents() actually reads -- the
+    # ACTIVE identity -- and leave the active identity where it was. (It used
+    # to rename colLabels unconditionally and then reset the active identity to
+    # colLabels, so a user who had switched to e.g. `celltype` saw nothing
+    # change and silently lost their active identity.)
+    active_ident <- ActiveIdent(object)
+    old_ids <- if (is.null(active_ident)) NULL else Idents(object)
     if (is.null(old_ids)) {
-        stop("No identities found in 'object'. Please run FindClusters() first.")
+        stop("No identities found in 'object'. Please run FindClusters() first or set `ActiveIdent(object)`.")
     }
+    old_ids <- unname(old_ids)
+    if (!is.factor(old_ids)) {
+        old_ids <- factor(old_ids)
+    }
+    lv <- levels(old_ids)
 
     if (is.null(names(new_ids))) {
         if (length(new_ids) == 1) {
@@ -228,12 +255,16 @@ RenameIdents <- function(object, new_ids) {
         labels[match(matched, lv)] <- unname(new_ids[matched])
     }
 
-    colLabels(object) <- factor(
-        old_ids, 
-        levels = lv, 
+    renamed <- factor(
+        old_ids,
+        levels = lv,
         labels = labels
     )
-    object <- sclet_set_active_ident(object, "colLabels")
-    
+    if (identical(active_ident, "colLabels")) {
+        colLabels(object) <- renamed
+    } else {
+        SummarizedExperiment::colData(object)[[active_ident]] <- renamed
+    }
+
     return(object)
 }

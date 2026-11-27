@@ -5,8 +5,8 @@
 \title{Order samples along a trajectory}
 \usage{
 RunSampleTrajectory(
-  object,
-  id = NULL,
+  sce,
+  embedding_id = NULL,
   group = NULL,
   n_clusters = NULL,
   start_cluster = NULL,
@@ -15,9 +15,10 @@ RunSampleTrajectory(
 )
 }
 \arguments{
-\item{object}{A \code{SingleCellExperiment} carrying a \code{sample_embedding} record.}
+\item{sce}{A \code{SingleCellExperiment} carrying a \code{sample_embedding} record.}
 
-\item{id}{Optional \code{sample_embedding} record id. Defaults to the active one.}
+\item{embedding_id}{Optional \code{sample_embedding} record id (the \code{name} given
+to \code{\link[=RunSampleEmbedding]{RunSampleEmbedding()}}). Defaults to the active one.}
 
 \item{group}{Either sample-level cluster labels (one per sample), or the
 name of a column in the embedding record's sample design. When \code{NULL},
@@ -30,7 +31,8 @@ how many branches the trajectory may have.}
 \item{start_cluster}{Cluster the trajectory starts from. When \code{NULL},
 \code{slingshot} chooses and the record says so.}
 
-\item{name}{Record id.}
+\item{name}{Record id of the OUTPUT record. Defaults to
+\code{"sample_trajectory"}.}
 
 \item{...}{Passed to \code{slingshot::slingshot()} (e.g. \code{omega}, \code{extend}).}
 }
@@ -52,8 +54,11 @@ the record marks \code{root_source = "automatic"} so the claim is not silently
 attributed to the caller.
 
 Read the ordering next to the embedding it was built on. A trajectory fitted
-to coordinates that \code{\link[=SampleEmbeddingStability]{SampleEmbeddingStability()}} shows to be noise is an
+to coordinates that \code{\link[=RunSampleEmbeddingStability]{RunSampleEmbeddingStability()}} shows to be noise is an
 ordering of noise.
+
+The record stores the embedding it was fitted to as \code{inputs$embedding_id}
+(and the Milo record behind that embedding as \code{inputs$milo_id}).
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 30, ngenes = 50)
@@ -71,5 +76,12 @@ get_sample_trajectory(sce)$artifacts$pseudotime
 
 }
 \seealso{
-\code{\link[=RunSampleEmbedding]{RunSampleEmbedding()}}, \code{\link[=SampleEmbeddingStability]{SampleEmbeddingStability()}}
+\code{\link[=RunSampleEmbedding]{RunSampleEmbedding()}}, \code{\link[=RunSampleEmbeddingStability]{RunSampleEmbeddingStability()}},
+\code{\link[=RunSampleTrajectoryAssociation]{RunSampleTrajectoryAssociation()}}
+
+Other sample-level analysis:
+\code{\link[=RunSampleEmbedding]{RunSampleEmbedding()}},
+\code{\link[=RunSampleEmbeddingStability]{RunSampleEmbeddingStability()}},
+\code{\link[=RunSampleTrajectoryAssociation]{RunSampleTrajectoryAssociation()}}
 }
+\concept{sample-level analysis}

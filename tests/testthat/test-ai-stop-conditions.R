@@ -98,7 +98,8 @@ test_that("an evidence stop condition fires when the node appears", {
         stop_conditions = list(list(
             id = "stop_if_decontx_recorded", source = "evidence",
             evidence_id = "ev:decontx_decontX", check = "exists")))
-    testthat::skip_if_not_installed("celda")
+    testthat::skip_if_not(sclet_decontx_available(),
+        "no working decontX backend (celda < 1.30, or the decontX package)")
     out <- pin_run(sce, plan)
     if (!out$valid) {
         testthat::skip("validation refused; decontx fixture not met on this machine")

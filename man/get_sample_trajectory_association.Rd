@@ -29,5 +29,5 @@ S4Vectors::metadata(sce)$sclet <- state
 get_sample_trajectory_association(sce)$method
 }
 \seealso{
-\code{\link[=SampleTrajectoryAssociation]{SampleTrajectoryAssociation()}}
+\code{\link[=RunSampleTrajectoryAssociation]{RunSampleTrajectoryAssociation()}}
 }

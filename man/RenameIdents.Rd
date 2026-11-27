@@ -9,13 +9,19 @@ RenameIdents(object, new_ids)
 \arguments{
 \item{object}{a SingleCellExperiment object}
 
-\item{new_ids}{new ID labels}
+\item{new_ids}{new ID labels: a named vector mapping old to new levels
+(unmatched levels are kept), a single label, or one label per level.}
 }
 \value{
 updated SingleCellExperiment object
 }
 \description{
 rename cluster ids
+}
+\details{
+The levels of the \strong{active identity} (\code{ActiveIdent(object)}, the
+column \code{\link[=Idents]{Idents()}} reads) are renamed, and the active identity is left
+unchanged. Levels mapped to the same new label are merged.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)

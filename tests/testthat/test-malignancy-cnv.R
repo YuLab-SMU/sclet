@@ -400,3 +400,30 @@ test_that("readiness notes when the reference shares no cell-type label", {
     r2 <- check_cnv_readiness(sce, reference_col = "reference")
     expect_false(any(grepl("share no", r2$notes)))
 })
+
+## ---- accessors see the CallMalignantCells record (plan R0.4) ----------------
+## has_malignancy() was FALSE after CallMalignantCells() because the accessor
+## read the legacy analyses slot, which this path never writes.
+test_that("get_malignancy / has_malignancy see a real CallMalignantCells record", {
+    sce <- sclet_cnv_test_sce()
+    n <- ncol(sce)
+    burden <- c(rep(0.120, 30), rep(0.052, n - 30))
+    sce <- sclet_cnv_test_record(sce, burden)
+    expect_false(has_malignancy(sce))
+
+    res <- suppressWarnings(
+        CallMalignantCells(sce, signature = sclet_cnv_test_signature())
+    )
+    states <- SummarizedExperiment::colData(res)$malignant_call_state
+    n_mal <- sum(states == "malignant", na.rm = TRUE)
+
+    expect_true(has_malignancy(res))
+    rec <- get_malignancy(res)
+    expect_equal(rec$type, "malignancy")
+    expect_match(rec$method, "four-state")
+    expect_equal(rec$summary$n_malignant, n_mal)
+    expect_equal(get_malignancy(res, element = "n_malignant"), n_mal)
+    expect_equal(rec$id, "malignant_call")
+    expect_true(has_malignancy(res, id = rec$id))
+    expect_false(has_malignancy(res, id = "typo"))
+})

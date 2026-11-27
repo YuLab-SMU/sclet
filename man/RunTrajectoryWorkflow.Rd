@@ -27,7 +27,8 @@ RunTrajectoryWorkflow(
 stable \code{colData} column for downstream methods that require a column name.}
 
 \item{reduction}{Reduction used by Slingshot/velocity/fate. If \code{NULL}, uses
-\code{DefaultReduction(sce)} and falls back to \code{"PCA"} when available.}
+the computation space (PCA or an integrated embedding; never a UMAP/tSNE
+display embedding).}
 
 \item{run_diffusion_map}{Logical. Whether to compute \code{RunDiffusionMap()}.}
 

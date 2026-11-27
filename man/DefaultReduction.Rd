@@ -20,6 +20,16 @@ current default reduction or updated object
 \description{
 get or set the default dimensional reduction
 }
+\details{
+The default (active) reduction is the embedding sclet \emph{shows}:
+\code{\link[=RunUMAP]{RunUMAP()}} and \code{\link[=RunDiffusionMap]{RunDiffusionMap()}} make their output the active reduction,
+and with no recorded state a UMAP is preferred over PCA. It is \strong{not} the
+default input of computations: \code{\link[=FindNeighbors]{FindNeighbors()}}, \code{\link[=RunIntegration]{RunIntegration()}},
+\code{\link[=RunUMAP]{RunUMAP()}}, \code{\link[=RunDiffusionMap]{RunDiffusionMap()}} and \code{\link[=RunTrajectoryWorkflow]{RunTrajectoryWorkflow()}} default to a
+\emph{computation space} -- PCA or an integrated embedding such as \code{HARMONY} --
+and never to UMAP, tSNE or a diffusion map unless you pass \verb{reduction =}
+explicitly.
+}
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 sce <- RunPCA(sce, ncomponents = 5)

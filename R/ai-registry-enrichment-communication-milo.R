@@ -538,20 +538,16 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                 # Design semantics gate, shared with run_integration rather
                 # than forked: the user's own declaration must cover both
                 # roles, mapped onto the role names Milo uses.
-                confirmation <- tryCatch(sclet_ai_find_design_confirmation(object, design = list(
+                # Same shared gate as run_integration: sample AND condition on
+                # these columns must be confirmed on the object, or promised by
+                # an earlier `confirm_design` step in this plan (which writes
+                # them at execution time; `confirm_design -> run_milo` was
+                # refused before either step could run, measured 2026-10-26).
+                # Execution re-checks against the live object, no promise.
+                if (!sclet_ai_design_confirmed(object, list(
                     sample = params$sample_col,
                     condition = params$condition_col
-                )), error = function(e) NULL)
-                # Same rule as run_integration: a confirm_design step EARLIER
-                # IN THIS PLAN writes the confirmation at execution time, and
-                # validation must accept that promise or no
-                # confirm-then-analyse round can ever validate on an
-                # unconfirmed object. The integration gate reads this flag;
-                # milo's gate did not, so a plan of the form
-                # `confirm_design -> run_milo` was refused before either step
-                # could run (measured 2026-10-26, the offline execution sweep).
-                planned_design <- isTRUE((planned %||% list())$design_confirmed)
-                if (is.null(confirmation) && !planned_design) {
+                ), planned)) {
                     return(paste0(
                         "design_semantics_not_confirmed: call ConfirmAIDesignSemantics(object, ",
                         "design = list(sample = '", params$sample_col,

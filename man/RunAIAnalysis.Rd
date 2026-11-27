@@ -61,9 +61,14 @@ file: the ledger is the source of truth and a report can be re-rendered at
 any time. Set to \code{FALSE} only for callers that will render explicitly.}
 
 \item{verify_before_continue}{Logical. When \code{TRUE} (the default), a round
-whose report fails its own self-check gets \code{report$continue_blocked} set
-with the reason, so a caller cannot mistake "the analysis ran" for "the
-numbers can be carried into the next round".}
+whose report fails its own self-check, or whose execution did not complete
+cleanly (status other than \code{"completed"}, any step not completed, or no step
+executed), gets \code{report$continue_blocked} set to the reason (a character
+string; \code{NULL} when the round is not blocked), so a caller cannot mistake
+"the analysis ran" for "the numbers can be carried into the next round". An
+unclean execution also sets \code{report$verification_passed} to \code{FALSE}
+whatever this flag says, and \code{report$execution_ok} / \code{report$execution_problem}
+record why.}
 
 \item{...}{Additional arguments passed to \code{AIPlanAnalysis()}.}
 }

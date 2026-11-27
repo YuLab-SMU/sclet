@@ -9,9 +9,15 @@ FindNeighbors(object, dims, reduction = NULL, k = 10)
 \arguments{
 \item{object}{a SingleCellExperiment object}
 
-\item{dims}{number of dimensions to be used to build the KNN graph}
+\item{dims}{integer vector of dimensions (columns) of the reduction used to
+build the KNN graph.}
 
-\item{reduction}{reduction to use. If NULL, use \code{DefaultReduction(object)} or fallback to "PCA".}
+\item{reduction}{reduction to use. If NULL, the computation space is used:
+the active reduction when it is PCA or an integrated embedding (e.g.
+\code{HARMONY}), the space the active display embedding was computed from, else
+\code{"PCA"}. A display embedding (UMAP, tSNE, ...) is never the default; pass
+\verb{reduction =} explicitly to build the graph on one. The reduction used is
+recorded in the graph record.}
 
 \item{k}{number of neighbors}
 }
