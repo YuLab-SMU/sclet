@@ -1,12 +1,15 @@
 # Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
 # Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
+# Manual only (decided 2026-11-27). sclet is distributed on GitHub only, and the
+# release gate is local: `make release-check` runs the full check, the whole test
+# suite and the full book render on the maintainer's machine, which has every
+# backend and Python environment a hosted runner lacks. A run here takes 45+ min
+# and spends most of its failures on runner plumbing (JAGS on Windows, rjags 5,
+# Homebrew OpenSSL, apt stalls). Dispatch it by hand when the cross-platform
+# question matters -- e.g. after a dependency upgrade -- and read a red cell as
+# "a platform or dependency changed", not as a blocker.
 on:
-  push:
-    branches:
-      - devel
-  pull_request:
-    branches:
-      - devel
+  workflow_dispatch:
 
 name: R-CMD-check
 

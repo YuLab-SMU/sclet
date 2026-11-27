@@ -128,15 +128,16 @@ The layer is inert unless used: no model is called during normal analysis, and `
 
 ## Documentation
 
-The [online book](https://yulab-smu.top/sclet) covers these mainlines as chapters, organized into three parts:
+The [online book](https://yulab-smu.top/sclet) covers these mainlines as chapters, organized into four parts:
 
 - **Part I — How sclet Thinks** (2 chapters): the state contract and provenance-aware automation.
 - **Part II — From Data to Discovery** (11 chapters): the analysis mainlines in project order. QC, doublet/ambient cleanup and imputation share the core workflow chapter rather than having one of their own.
-- **Part III — Specialized Techniques** (7 chapters, plus a references appendix): visualization, metacells (SuperCell), differential abundance (Milo), phenotype association (scPAS), interactive exploration (iSEE), spatial variance (SVP), and AI-assisted analysis.
+- **Part III — Specialized Techniques** (6 chapters, plus a references appendix): visualization, metacells (SuperCell), differential abundance (Milo, including sample-level embedding and trajectories), phenotype association (scPAS), interactive exploration (iSEE), and spatial variance (SVP).
+- **Part IV — AI-Assisted Analysis** (5 chapters): a one-call quickstart, the foundations (state, privacy, evidence), driving sclet from an external agent, the in-package AI entry points, and evidence governance.
 
 Malignant/CNV inference is documented in the reference manual (`?RunCNVInference`, `?ClassifyMalignantEpithelium`) and does not yet have a book chapter.
 
-All mainline code chunks in the book run inside GitHub Actions, which builds the book on demand at a requested `devel` ref: the book acts as both a tutorial and a lightweight regression test suite. Pre-prepared demo data (PBMC, Hermann spermatogenesis, DLPFC Visium, SCENIC references) is generated from Bioconductor data packages and cached during the CI build.
+The book is rendered on the maintainer's machine, not by CI: the full render executes the mainline code chunks against real data and the Python environments, so it acts as both a tutorial and a regression suite, and every render writes a record of how many chunks each chapter ran. Pre-prepared demo data (PBMC, Hermann spermatogenesis, DLPFC Visium, SCENIC references) is built from Bioconductor data packages by the scripts in `bookdown/data-raw/`. sclet is distributed on GitHub; its release gate is a local `make release-check` (full `R CMD check`, the whole test suite and the full book render), and the GitHub check workflow is run by hand.
 
 ## :writing_hand: Authors
 
@@ -156,7 +157,7 @@ Get the development version from github:
 remotes::install_github("YuLab-SMU/sclet")
 ```
 
-`sclet` declares 54 packages in `Suggests` and 4 in `Enhances`, so the analysis verbs that wrap them are opt-in: `RunGeneSetScoring()` needs `UCell`/`AUCell`/`GSVA`, `RunPerturbationPriority()` needs `Augur`, `RunPhenotypeAssociation()` needs `scPAS`, `RunMilo()` needs `miloR`, and so on. Each one stops with a `Please install ...` message naming the package it needs, so nothing fails silently. Install the ones your project uses:
+`sclet` declares 60 packages in `Suggests` and 1 in `Enhances`, so the analysis verbs that wrap them are opt-in: `RunGeneSetScoring()` needs `UCell`/`AUCell`/`GSVA`, `RunPerturbationPriority()` needs `Augur`, `RunPhenotypeAssociation()` needs `scPAS`, `RunMilo()` needs `miloR`, and so on. Each one stops with a `Please install ...` message naming the package it needs, so nothing fails silently. Install the ones your project uses:
 
 ```r
 BiocManager::install(c("scDblFinder", "miloR", "SingleR", "slingshot", "infercnv"))

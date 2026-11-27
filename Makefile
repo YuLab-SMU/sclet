@@ -37,6 +37,11 @@ check:
 	# regeneration is `make rd`, and `make all` already runs rd before check.
 	Rscript -e 'devtools::check(document = FALSE)'
 
+# The release gate (CI is manual-only; this is the one that counts): clean tree,
+# roxygen in sync, make check 0/0/0, install, full book render. See the script.
+release-check:
+	bash .dev/release-check.sh
+
 check2: build
 	cd ..;\
 	R CMD check $(PKGNAME)_$(PKGVERS).tar.gz

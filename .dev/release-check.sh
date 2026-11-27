@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Local release gate for sclet (`make release-check`).
+#
+# sclet is distributed on GitHub only and CI is manual (see
+# .github/workflows/R-CMD-check.yaml). This machine has every backend and the
+# Python environments, so the gate is here: one command, run before pushing a
+# release, that refuses to call the tree releasable unless
+#
+#   1. the tracked tree is clean (what is checked is what gets pushed);
+#   2. roxygen output is in sync (`make rd` changes nothing);
+#   3. `make check` is 0 errors / 0 warnings / 0 notes (it runs the whole suite);
+#   4. the package installs into ~/Rlib, so the book renders against THIS tree;
+#   5. the full book renders (bookdown/ `make gitbook`) with no `## Error` chunk
+#      and no stray top-level chapter.
+#
+# It prints a summary and exits non-zero at the first failure. It does not push
+# and does not publish the book (`make publish` in bookdown/ does the latter).
+# About an hour: ~30 min check, ~8 min book (warm caches), plus install.
+
+set -uo pipefail
+export R_LIBS_USER="${R_LIBS_USER:-$HOME/Rlib}"
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+log_dir="${TMPDIR:-/tmp}/sclet-release-check"
+mkdir -p "$log_dir"
+commit="$(git rev-parse --short HEAD)"
+
+say()  { printf '\n== %s\n' "$*"; }
+fail() { printf '\nRELEASE CHECK FAILED at %s (commit %s). Log: %s\n' "$1" "$commit" "$2"; exit 1; }
+
+say "1/5 tracked tree is clean ($commit)"
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    git status --short --untracked-files=no
+    fail "clean tree" "-"
+fi
+
+say "2/5 roxygen output in sync"
+Rscript -e 'roxygen2::roxygenise(".")' > "$log_dir/rd.log" 2>&1 || fail "roxygenise" "$log_dir/rd.log"
+if [ -n "$(git status --porcelain)" ]; then
+    git status --short
+    echo "roxygenise changed files: commit the regenerated docs first."
+    fail "roxygen sync" "$log_dir/rd.log"
+fi
+
+say "3/5 make check (whole test suite inside)"
+make check > "$log_dir/check.log" 2>&1
+if ! grep -q "0 errors .* 0 warnings .* 0 notes" "$log_dir/check.log"; then
+    tail -40 "$log_dir/check.log"
+    fail "make check" "$log_dir/check.log"
+fi
+grep "errors .* warnings .* notes" "$log_dir/check.log"
+
+say "4/5 install into $R_LIBS_USER"
+R CMD INSTALL --no-docs . > "$log_dir/install.log" 2>&1 || fail "install" "$log_dir/install.log"
+
+say "5/5 full book render"
+if [ -d bookdown ]; then
+    book_out="$root/bookdown/_book_full"
+    case "$book_out" in
+        "$root"/bookdown/_book_full) rm -rf "${book_out:?}" ;;
+        *) fail "book output path guard" "-" ;;
+    esac
+    (cd bookdown && make gitbook) > "$log_dir/book.log" 2>&1 || fail "book render" "$log_dir/book.log"
+    bad="$(grep -l '## Error' bookdown/_book_full/*.html 2>/dev/null || true)"
+    [ -z "$bad" ] || { echo "$bad"; fail "book error chunks" "$log_dir/book.log"; }
+    stray="$(ls bookdown/_book_full | grep -E '^an-explicit-id|collides-with' || true)"
+    [ -z "$stray" ] || { echo "$stray"; fail "stray book chapters" "$log_dir/book.log"; }
+    echo "pages: $(ls bookdown/_book_full/*.html | wc -l)"
+else
+    echo "bookdown/ checkout not present; book step skipped"
+fi
+
+printf '\nRELEASE CHECK PASSED: sclet %s at %s. Logs: %s\n' \
+    "$(sed -n 's/^Version: *//p' DESCRIPTION)" "$commit" "$log_dir"
+echo "Next: git push; in bookdown/: make publish && git -C docs push origin gh-pages"

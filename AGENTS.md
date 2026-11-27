@@ -77,11 +77,31 @@ blaming the build.
 
 `make check` (full), `make check2` (tarball), `make clean` (`*.Rcheck/`).
 
-### CI (`R-CMD-check.yaml`)
+### Release gate: local `make release-check`; CI is manual
+
+sclet is distributed **on GitHub only** (no Bioconductor/CRAN submission;
+decided 2026-11-27). The gate before a release push is local:
+`make release-check` (`.dev/release-check.sh`) refuses unless the tracked tree
+is clean, `roxygenise()` changes nothing, `make check` is 0/0/0, the package
+installs into `~/Rlib`, and the full book renders with no `## Error` chunk.
+About an hour. This machine has every backend and Python environment.
+
+What local cannot see, and why the CI workflow still exists (manual dispatch
+only): other platforms (a macOS-only `/var` vs `/private/var` test failure was
+caught there on 2026-11-27) and **dependency drift** — `~/Rlib` is a frozen,
+curated library, so a new upstream release that breaks a fresh install (rjags
+5-5 requires JAGS 5; the runners have JAGS 4) is invisible locally. Dispatch the
+workflow after a dependency upgrade or before announcing a release, and read a
+red cell as "a platform or dependency changed", not as a blocker.
+
+### CI (`R-CMD-check.yaml`, `workflow_dispatch` only)
 
 Four cells: ubuntu release/devel, macOS and Windows, R release + Bioc release.
 **A red cell is usually a platform gap, not a code bug** — read which step
-failed before reading the tests.
+failed before reading the tests. rjags is pinned to 4-18 for the Linux cells;
+on Windows the archived 4-18 has no binary and its source build cannot find
+the JAGS headers in the extracted installer (unresolved; infercnv is the only
+consumer and its tests mock it).
 
 - **`BiocManager::install(version =)` takes a number or `"devel"` only.**
   `"release"` is not a value and throws `invalid version specification`; the
