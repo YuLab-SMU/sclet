@@ -288,23 +288,23 @@ R1 合计约 1 天。验收：每一条都有用真实 `RunMilo` 结果做的测
 
 | 编号 | 状态 | commit / 结果文件 |
 |---|---|---|
-| R0.1 Python 环境懒构建 + import 验收 | **完成** | R-commit；`test-env-lazy-build.R`、`test-env-check.R`；空根目录首次使用、并发、kill -9 三个真实运行见下 |
-| R0.2 执行时复查 prerequisite / design gate | **完成** | R-commit；`test-ai-execution-gates.R`；probe6、probe8 均已变成拒绝 |
-| R0.3 计算空间默认值（D2） | **完成** | R-commit；`test-compute-reduction.R` |
-| R0.4 get_malignancy | **完成** | R-commit；`test-malignancy.R`、`test-malignancy-cnv.R` 用真实运行 |
-| R0.5 sclet_copilot | **完成** | R-commit；`test-ai-copilot-forward.R` |
-| R0.6 NA 证据 | **完成** | R-commit；`test-ai-evidence-finite.R` |
-| R1 Milo sample-level 定型（D1） | **完成** | R-commit；`test-sample-level-records.R`（真实 RunMilo） |
-| R2.1–R2.8 | **完成** | R-commit；`test-run-defaults.R`、`test-accessor-elements.R` 等 |
+| R0.1 Python 环境懒构建 + import 验收 | **完成** | aadee04；`test-env-lazy-build.R`、`test-env-check.R`；空根目录首次使用、并发、kill -9 三个真实运行见下 |
+| R0.2 执行时复查 prerequisite / design gate | **完成** | aadee04；`test-ai-execution-gates.R`；probe6、probe8 均已变成拒绝 |
+| R0.3 计算空间默认值（D2） | **完成** | aadee04；`test-compute-reduction.R` |
+| R0.4 get_malignancy | **完成** | aadee04；`test-malignancy.R`、`test-malignancy-cnv.R` 用真实运行 |
+| R0.5 sclet_copilot | **完成** | aadee04；`test-ai-copilot-forward.R` |
+| R0.6 NA 证据 | **完成** | aadee04；`test-ai-evidence-finite.R` |
+| R1 Milo sample-level 定型（D1） | **完成** | aadee04；`test-sample-level-records.R`（真实 RunMilo） |
+| R2.1–R2.8 | **完成** | aadee04；`test-run-defaults.R`、`test-accessor-elements.R` 等 |
 | R3.1 覆盖表 + 检查脚本 | **完成** | `sclet-benchmark-ai` 12bbbe8（正反方向各测一次） |
 | R3.2 goal map / skill 反向完整性检查 | **未做**（顺延到 A 阶段前，见 §9） | |
 | R3.3 源码文本断言改成测行为 | **部分**：env 那条已改；recorder 的 8 条和 `test-ai-simple-entry.R:31` 未改 | |
-| R3.4 registry fingerprint | **完成** | R-commit；`test-ai-execution-gates.R` (e) |
-| R3.5 backlog 登记 F4/F5/F6/F8 | **完成** | R-commit；`notes/backlog-ai-layer.md` |
-| 全量 `devtools::test()` | 128 文件 / 1169 块：1 失败 + 5 错误，全部是 decontX（见 §9.1，已修） | `/tmp/full-test.log` |
+| R3.4 registry fingerprint | **完成** | aadee04；`test-ai-execution-gates.R` (e) |
+| R3.5 backlog 登记 F4/F5/F6/F8 | **完成** | aadee04；`notes/backlog-ai-layer.md` |
+| 全量 `devtools::test()` | 128 文件 / 1169 块：1 失败 + 5 错误，全部是 decontX（见 §9.1，已修并复测通过） | `/tmp/full-test.log` |
 | A1 NEWS 1.2.0 | 未开始 | |
 | A2 书 | 未开始 | |
-| A3 make check | 进行中（R 阶段收尾那一次） | |
+| A3 make check | R 阶段收尾那一次已过：0 errors / 0 warnings / 0 notes（30 分 10 秒）；发版前还要再跑一次 | `/tmp/make-check.log` |
 | B-1 离线全覆盖（含 B31） | 未开始（必须在 R0.2 之后，已满足） | |
 | B-2 计费抽样 | 未开始 | |
 | B-3 B18 决定 | 未开始 | |
