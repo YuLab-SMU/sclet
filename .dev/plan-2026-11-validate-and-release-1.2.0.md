@@ -367,3 +367,16 @@ CI 渲染太久，而且 CI 上没有 Python 环境和缓存数据，只能构�
   已发布的网站上就有标题为 "An explicit id: the auto-generated visualization collides with the" 的页面。改成 HTML 注释。
 - `data-raw/build-bookdown-data.R` 的脚本清单里有一个不存在的 `pbmc-3k-sce.R`，第一个脚本就会失败；已去掉，并让它在缺文件时给出明确报错。
 - 书里十几处把“CI / GitHub Actions”写成渲染环境的句子（读者可见的 7 处、注释 6 处）都改成了实际情况。
+
+**首次完整的本地发布流程（同日实测）**
+- `make gitbook` 7 分 24 秒（缓存已热；之前估的 25 分钟是冷缓存），29 页，没有 `## Error`，没有 "Duplicate identifier"。
+- `make publish` 把它提交成 gh-pages 检出里的 `3f49803`（`docs/` 比 `origin/gh-pages` 领先 1 个提交，**没有推送**）。
+  发布树里已经没有那三个垃圾页面；`render_book` 不会清理旧输出，所以渲染前先删了 `_book_full/`
+  （`publish-book.R` 不依赖这一点，因为它整体替换已发布的树）。
+- 顺手修了 `record-render.R`：它把**书的**最新提交写成 "sclet commit"，并把库路径写成 `/home/wang`。
+  现在分别写包仓库的提交（和工作区是否有未提交修改）与书的提交。
+- 渲染前重新安装了包：之前装的那份比源码旧（缺环境 pin 修复），书应该跑将要发布的那份。
+- **仍待你决定**：`git -C bookdown/docs push origin gh-pages`；以及 `update-data-*.yaml` 是否也删除。
+- `data-ingress-interoperability.Rmd` 里的 `# Recommended usage` 和 `# Developer design notes` 是书里的独立章节
+  （同一个文件里三个一级标题）。我没有动，因为不确定是不是有意的。
+
