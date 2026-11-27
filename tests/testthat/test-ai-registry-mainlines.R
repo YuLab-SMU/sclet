@@ -447,11 +447,30 @@ test_that("a user-owned input is refused by validation, not silently defaulted",
     expect_true(any(grepl("gene_sets", unlist(validation$errors), fixed = TRUE)))
 })
 
-test_that("the default round still includes only the basic groups", {
-    expect_identical(
-        eval(formals(RunAIAnalysis)$include),
-        c("read", "preprocess", "dimred", "graph", "cluster")
-    )
+test_that("the default round carries the basic groups and annotation, and no group that needs user input", {
+    # `annotation` joined the default on 2026-11-27: it holds run_de_test, and
+    # without it the documented goal "cluster the cells and find markers" could
+    # not be planned (1 of 12 real runs completed). What this test exists to
+    # stop is the other direction -- a default that quietly grows groups whose
+    # actions need an input only the user can supply (a gene set, a reference, a
+    # GRN prior), which the planner would then propose and be refused.
+    default <- eval(formals(RunAIAnalysis)$include)
+    expect_identical(default,
+        c("read", "preprocess", "dimred", "graph", "cluster", "annotation"))
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
+    offered <- names(AIDefaultExecutionRegistry(sce, include = default))
+    hidden <- Filter(function(a) {
+        isFALSE(AIDefaultExecutionRegistry(sce, include = "all")[[a]]$planner_visible)
+    }, offered)
+    # Planner-hidden actions that the default registry still carries: the two
+    # reference-mapping actions (they need a second reference object; they came
+    # with the `annotation` group) and `run_diffusion_map` (driver-only, already
+    # in the old default). Hidden means the planner is not shown them, so the
+    # group does not OFFER them.
+    expect_setequal(hidden, c("map_reference_knn", "map_reference_symphony",
+        "run_diffusion_map"))
+    expect_false(any(c("run_geneset_scoring", "run_supercell", "run_scenic",
+        "run_in_silico_perturbation", "run_regvelo") %in% offered))
 })
 
 test_that("the skill tells the planner which actions are not in its catalog", {
