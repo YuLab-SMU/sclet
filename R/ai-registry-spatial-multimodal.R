@@ -9,6 +9,40 @@
 # exported. `include` is already validated and normalised by the caller, and
 # each block keeps its original `%in% include` guard, so group selection
 # (including the composite confirm_design predicate) behaves as before.
+# The one gate the three read-only multimodal actions share: a multimodal state
+# record must exist on the object, OR an earlier step of the same plan must be
+# about to write one. Validation runs BEFORE execution, so
+# `run_multimodal_registration -> <read-only action>` -- the only way these
+# actions can first fire -- has no record on the object yet; the planned
+# projection (`planned$state_records$multimodal`, set from the registration step's
+# own id rule) carries that promise (measured 2026-10-24 for readiness and
+# compare; summarize alone did not credit it). Execution re-gates with
+# planned = NULL against the live object, where the step has really run.
+#
+# `name`, when given, must be one of the recorded or promised ids. Returns TRUE
+# or the refusal message, so a caller returns it as its gate verdict.
+sclet_ai_multimodal_record_gate <- function(object, planned = NULL, name = NULL) {
+    records <- sclet_get_state_records(object, "multimodal")
+    known <- unique(c(names(records),
+        as.character((planned %||% list())$state_records$multimodal %||% character())))
+    if (!length(known)) {
+        return(paste0(
+            "no_multimodal_record: no multimodal state record is available on this object; ",
+            "no multimodal analysis has been recorded yet. Run ",
+            "run_multimodal_registration first (it only registers that a ",
+            "modality EXISTS; it does not analyse it)."
+        ))
+    }
+    if (!is.null(name) && !name %in% known) {
+        return(paste0(
+            "analysis_not_available: multimodal analysis '", name,
+            "' is not a recorded multimodal analysis. Available multimodal records: ",
+            paste(known, collapse = ", ")
+        ))
+    }
+    TRUE
+}
+
 sclet_ai_registry_spatial_multimodal <- function(object, include) {
     actions <- list()
     # Blocks are mutually exclusive by construction, so appending to an
@@ -163,28 +197,7 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                 modalities = "character_vector"
             ),
             prerequisites = function(object, params, planned = NULL) {
-                records <- sclet_get_state_records(object, "multimodal")
-                if (length(records)) {
-                    return(TRUE)
-                }
-                # Validation runs BEFORE execution, so a plan that registers a
-                # modality in an earlier step has no record on the object yet.
-                # The planned projection carries that promise: without reading
-                # it, `run_multimodal_registration -> check_multimodal_readiness`
-                # -- the only way this action can ever first fire -- is refused
-                # at validation (measured 2026-10-24). Same defect class as the
-                # identity gate in the mainline actions.
-                promised <- (planned %||% list())$state_records$multimodal %||%
-                    character()
-                if (length(promised)) {
-                    return(TRUE)
-                }
-                paste0(
-                    "no_multimodal_record: no multimodal state record is available on this object; ",
-                    "no multimodal analysis has been recorded yet. Run ",
-                    "run_multimodal_registration first (it only registers that a ",
-                    "modality EXISTS; it does not analyse it)."
-                )
+                sclet_ai_multimodal_record_gate(object, planned)
             },
             returns = "value",
             output_schema = list(
@@ -215,22 +228,7 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
                 name = "character"
             ),
             prerequisites = function(object, params, planned = NULL) {
-                records <- sclet_get_state_records(object, "multimodal")
-                if (!length(records)) {
-                    return(paste0(
-                        "no_multimodal_record: no multimodal state record is available on this object; ",
-                        "no multimodal analysis has been recorded yet."
-                    ))
-                }
-                name <- params$name
-                if (!is.null(name) && !name %in% names(records)) {
-                    return(paste0(
-                        "analysis_not_available: multimodal analysis '", name,
-                        "' is not a recorded multimodal analysis. Available multimodal records: ",
-                        paste(names(records), collapse = ", ")
-                    ))
-                }
-                TRUE
+                sclet_ai_multimodal_record_gate(object, planned, name = params$name)
             },
             returns = "value",
             output_schema = list(
@@ -260,28 +258,7 @@ sclet_ai_registry_spatial_multimodal <- function(object, include) {
             },
             input_schema = list(),
             prerequisites = function(object, params, planned = NULL) {
-                records <- sclet_get_state_records(object, "multimodal")
-                if (length(records)) {
-                    return(TRUE)
-                }
-                # Validation runs BEFORE execution, so a plan that registers a
-                # modality in an earlier step has no record on the object yet.
-                # The planned projection carries that promise: without reading
-                # it, `run_multimodal_registration -> check_multimodal_readiness`
-                # -- the only way this action can ever first fire -- is refused
-                # at validation (measured 2026-10-24). Same defect class as the
-                # identity gate in the mainline actions.
-                promised <- (planned %||% list())$state_records$multimodal %||%
-                    character()
-                if (length(promised)) {
-                    return(TRUE)
-                }
-                paste0(
-                    "no_multimodal_record: no multimodal state record is available on this object; ",
-                    "no multimodal analysis has been recorded yet. Run ",
-                    "run_multimodal_registration first (it only registers that a ",
-                    "modality EXISTS; it does not analyse it)."
-                )
+                sclet_ai_multimodal_record_gate(object, planned)
             },
             returns = "value",
             output_schema = list(

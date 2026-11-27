@@ -61,7 +61,10 @@ test_that("run_integration prerequisites rejects unconfirmed design", {
     expect_true(grepl("design_semantics_not_confirmed", result))
 
     sce_confirmed <- ConfirmAIDesignSemantics(sce, design = list(batch = "batch"))
-    result_ok <- action$prerequisites(sce_confirmed, list(batch = "batch", method = "fastMNN"))
+    ## `features` supplied: the fastMNN HVG-statistics gate is a separate
+    ## question (test-ai-gate-gaps.R); this test is about the design gate.
+    result_ok <- action$prerequisites(sce_confirmed, list(batch = "batch", method = "fastMNN",
+        features = c("1", "2")))
     expect_true(isTRUE(result_ok))
 })
 
@@ -1031,7 +1034,8 @@ test_that("run_milo accepts a PCA promised earlier in the same plan", {
             list(id = "g3", action = "scale_data", depends_on = "g2"),
             list(id = "g4", action = "run_pca", params = list(ncomponents = 2L), depends_on = "g3"),
             list(id = "g5", action = "run_milo",
-                params = list(sample_col = "s", condition_col = "c", contrasts = "a - b"),
+                params = list(sample_col = "s", condition_col = "c", contrasts = "a - b",
+                    d1 = 2L, d2 = 2L, d3 = 2L),
                 depends_on = "g4")
         )
     )

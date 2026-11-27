@@ -124,7 +124,8 @@ test_that("run_milo's gate uses the same pairs: sample AND condition must both b
     cd$donor <- rep(paste0("d", 1:3), each = 40)
     cd$condition <- rep(c("ctrl", "ctrl", "stim"), each = 40)
     SummarizedExperiment::colData(sce) <- cd
-    sce <- RunPCA(sce, ncomponents = 10)
+    ## At least run_milo's default d (30), or the PCA-width gate answers first.
+    sce <- RunPCA(sce, ncomponents = 30)
     reg <- AIDefaultExecutionRegistry(sce, include = "all")
     milo_plan <- function(id, design_params) {
         gate_plan(sce, id, list(

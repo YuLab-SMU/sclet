@@ -9,6 +9,20 @@
 # exported. `include` is already validated and normalised by the caller, and
 # each block keeps its original `%in% include` guard, so group selection
 # (including the composite confirm_design predicate) behaves as before.
+# The Milo dimension arguments, RESOLVED: what the caller supplied, else
+# RunMilo()'s own default (30 each; test-ai-gate-gaps.R pins this against
+# formals(RunMilo)). It is a constant here rather than read from the formals
+# because tests replace RunMilo with a `function(sce, ...)` mock, which has none.
+# The handler passes these on and the prerequisite gate checks them, so both look
+# at the same numbers. Milo takes `x[, seq_len(d)]` of the PCA in buildGraph (d1),
+# makeNhoods (d2) and calcNhoodDistance (d3): the PCA must be at least as wide as
+# the largest of the three.
+sclet_ai_milo_dims <- function(params) {
+    vapply(c("d1", "d2", "d3"), function(arg) {
+        sclet_ai_coerce_integer(params[[arg]], default = 30L)
+    }, integer(1L))
+}
+
 sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
     actions <- list()
     # Blocks are mutually exclusive by construction, so appending to an
@@ -436,6 +450,7 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                 before_created <- vapply(before, function(record) {
                     as.character(record$created_at %||% "")
                 }, character(1L))
+                dims <- sclet_ai_milo_dims(params)
                 milo_out <- RunMilo(
                     object,
                     sample_col = params$sample_col,
@@ -443,6 +458,9 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                     covariates = params$covariates,
                     contrasts = params$contrasts,
                     prop = params$prop %||% 0.1,
+                    d1 = dims[["d1"]],
+                    d2 = dims[["d2"]],
+                    d3 = dims[["d3"]],
                     name = name
                 )
                 # RunMilo() returns list(sce=, milo=, da_results=), not an
@@ -478,6 +496,11 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                 covariates = "character_vector",
                 contrasts = "character_vector",
                 prop = "number",
+                # RunMilo()'s own PCA-dimension arguments (graph, neighbourhood
+                # sampling, neighbourhood distances); default 30 each.
+                d1 = "integer",
+                d2 = "integer",
+                d3 = "integer",
                 name = "character"
             ),
             prerequisites = function(object, params, planned = NULL) {
@@ -504,6 +527,25 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                         "reduction_missing: run_milo builds its neighbourhood graph on a PCA ",
                         "embedding; run RunPCA() first. Available reductions: ",
                         paste(reductions, collapse = ", "), "."
+                    ))
+                }
+                # RunMilo() indexes the PCA as `x[, seq_len(d)]` with the
+                # RESOLVED d (default included), which fails as an opaque
+                # "subscript out of bounds" on a narrower PCA. The width is read
+                # from the planned view when an earlier run_pca step in this plan
+                # sets it, else from the object; execution re-checks the live one.
+                pca_width <- planned$reduction_dims$PCA %||% tryCatch(
+                    ncol(SingleCellExperiment::reducedDim(object, "PCA")),
+                    error = function(e) NULL)
+                dims <- sclet_ai_milo_dims(params)
+                if (!is.null(pca_width) && max(dims) > pca_width) {
+                    return(paste0(
+                        "pca_too_few_components: run_milo will use d = ", max(dims),
+                        " PCA dimensions (d1 = ", dims[["d1"]], ", d2 = ", dims[["d2"]],
+                        ", d3 = ", dims[["d3"]], "; each defaults to 30) but the PCA has only ",
+                        pca_width, " components. Either lower d1, d2 and d3 to at most ",
+                        pca_width, ", or recompute the PCA with ncomponents >= ", max(dims),
+                        " (run_pca) before run_milo."
                     ))
                 }
                 for (role in c("sample_col", "condition_col")) {

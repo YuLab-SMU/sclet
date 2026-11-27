@@ -302,8 +302,9 @@ sclet_ai_test_milo_object <- function(n_cells = 60L, n_genes = 200L, n_samples =
     sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = counts))
     sce$sample <- factor(rep(paste0("mouse", seq_len(n_samples)), length.out = n_cells))
     sce$condition <- factor(rep(c("ctrl", "trt"), each = n_cells / 2L))
+    ## As wide as run_milo's default d (30): the gate refuses a narrower PCA.
     SingleCellExperiment::reducedDim(sce, "PCA") <- matrix(
-        stats::rnorm(n_cells * 5L), nrow = n_cells, ncol = 5L,
+        stats::rnorm(n_cells * 30L), nrow = n_cells, ncol = 30L,
         dimnames = list(colnames(sce), NULL))
     sce
 }

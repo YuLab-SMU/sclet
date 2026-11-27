@@ -47,7 +47,10 @@ test_that("a plan that confirms the design can validate the integration step", {
         actions = list(
             list(id = "d1", action = "confirm_design", params = list(batch = "batch")),
             list(id = "i1", action = "run_integration",
-                params = list(method = "fastMNN", batch = "batch"))
+                ## `features` supplied: the HVG-statistics gate is a separate
+                ## question (test-ai-gate-gaps.R); this test is the design gate.
+                params = list(method = "fastMNN", batch = "batch",
+                    features = c("g1", "g2")))
         ))
     validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     expect_true(validation$valid)

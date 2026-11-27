@@ -9,6 +9,45 @@
 # exported. `include` is already validated and normalised by the caller, and
 # each block keeps its original `%in% include` guard, so group selection
 # (including the composite confirm_design predicate) behaves as before.
+# What RunIntegration(method = "fastMNN") needs and the validation gate used not
+# to ask: BatchRemover() chooses its genes from the object's own HVG statistics
+# unless `features` is supplied, and stops when it finds none. It resolves the
+# method with sclet_resolve_hvg_method(): scran (or nothing recorded) reads the
+# `bio`/`total` rowData columns, scrapper reads the `*hvg` indicator column, and
+# a seurat-only object resolves to NULL and so reaches the scran branch and
+# fails. Returns NULL when the step can run, else the refusal message.
+#
+# An earlier find_variable_features step of the SAME plan is credited through
+# `planned$hvg_method` (set by sclet_ai_apply_planned_output) -- only for scran
+# and scrapper, the two methods BatchRemover reads; a seurat promise is not
+# credited. Execution re-gates with planned = NULL against the live object.
+sclet_ai_fastmnn_hvg_problem <- function(object, params, planned = NULL) {
+    if (length(params$features)) {
+        return(NULL)
+    }
+    if ((planned$hvg_method %||% "") %in% c("scran", "scrapper")) {
+        return(NULL)
+    }
+    stats <- SummarizedExperiment::rowData(object)
+    method <- tryCatch(sclet_resolve_hvg_method(object), error = function(e) NULL)
+    ready <- if (is.null(method) || identical(method, "scran")) {
+        any(c("bio", "total") %in% colnames(stats))
+    } else if (identical(method, "scrapper")) {
+        nzchar(sclet_find_hvg_column(stats, "hvg", hvg_cols = sclet_get_hvg_cols(object)))
+    } else {
+        FALSE
+    }
+    if (isTRUE(ready)) {
+        return(NULL)
+    }
+    paste0(
+        "hvg_statistics_missing: run_integration with method fastMNN picks its genes from ",
+        "scran HVG statistics (the 'bio'/'total' rowData columns) and this object has none. ",
+        "Add a find_variable_features step with method = \"scran\" before run_integration, ",
+        "or supply `features` explicitly."
+    )
+}
+
 sclet_ai_registry_integration <- function(object, include) {
     actions <- list()
     # Blocks are mutually exclusive by construction, so appending to an
@@ -85,6 +124,12 @@ sclet_ai_registry_integration <- function(object, include) {
                         batch, "', ...)) before running integration, or put a `confirm_design` step ",
                         "naming batch = '", batch, "' earlier in the same plan"
                     ))
+                }
+                if (identical(method, "fastMNN")) {
+                    hvg_problem <- sclet_ai_fastmnn_hvg_problem(object, params, planned)
+                    if (!is.null(hvg_problem)) {
+                        return(hvg_problem)
+                    }
                 }
                 if (identical(method, "Harmony")) {
                     if (!requireNamespace("harmony", quietly = TRUE)) {

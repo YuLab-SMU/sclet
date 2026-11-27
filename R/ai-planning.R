@@ -369,7 +369,10 @@ sclet_ai_planned_state_records <- function(descriptor, params) {
             wanted <- c(
                 ADT = isTRUE(params$register_adt %||% TRUE),
                 ATAC = isTRUE(params$register_atac %||% TRUE))
-            list(multimodal = paste0(base, "_", names(wanted)[wanted]))
+            # `paste0(base, "_", character())` is "multimodal_", not character():
+            # a zero-length piece is recycled as "", so an explicit "register
+            # nothing" still promised a record id.
+            if (any(wanted)) list(multimodal = paste0(base, "_", names(wanted)[wanted])) else list()
         },
         run_perturbation_priority = single("priority", "augur"),
         # run_milo had no promise either, so `run_milo -> run_sample_embedding`
@@ -434,6 +437,12 @@ sclet_ai_apply_planned_output <- function(planned, descriptor, params) {
     if (identical(descriptor$name, "run_pca")) {
         planned$reduction_dims$PCA <- sclet_ai_coerce_integer(params$ncomponents, default = 50L)
         planned$active_reduction <- "PCA"
+    }
+    # The HVG method a find_variable_features step will leave statistics for;
+    # run_integration(fastMNN) reads it to decide whether its gene source exists.
+    if (identical(descriptor$name, "find_variable_features")) {
+        method <- as.character(params$method)
+        planned$hvg_method <- if (length(method)) method[[1L]] else "scran"
     }
     # `run_integration` registers its reduction under a method-dependent name,
     # so its schema cannot state one statically. Without this, the natural
