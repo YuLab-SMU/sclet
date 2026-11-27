@@ -1,0 +1,30 @@
+suppressMessages(devtools::load_all("/home/wang/data/source/omics/sclet", quiet = TRUE))
+set.seed(2)
+sce <- scuttle::mockSCE()
+sce <- NormalizeData(sce)
+rec <- sclet_get_state_records(sce, "preprocess")
+cat("preprocess records:", names(rec), "\n")
+src <- names(rec)[1]
+ev <- list(id = "ev:probe", kind = "deterministic_summary", claim_level = "measured",
+  values = list(n_programs = sclet_ai_mainline_number(rec[[1]]$summary$n_progams_typo), n_cells = 200))
+r <- tryCatch(RecordAIEvidence(sce, ev, source = src), error = function(e) paste("ERR:", conditionMessage(e)))
+if (is.character(r)) cat(r, "\n") else { e <- sclet_ai_evidence_get_all(r)[["ev:probe"]]; cat("recorded with values:", deparse(e$values), "\n") }
+ev2 <- ev; ev2$id <- "ev:probe2"; ev2$values <- list(n_donors = 3)
+r2 <- tryCatch(RecordAIEvidence(sce, ev2, source = src), error = function(e) paste("ERR:", conditionMessage(e)))
+cat("n_donors evidence:", if (is.character(r2)) r2 else "accepted", "\n")
+## validation=NULL + confirmation passed: always fails?
+reg <- AIDefaultExecutionRegistry(sce, include = "all")
+plan <- list(plan_id = "p1", task = "t", actions = list(list(id = "s1", action = "find_variable_features")))
+v <- ValidateAIPlan(plan, object = sce, registry = reg, strict = TRUE)
+x <- tryCatch(ExecuteAIPlan(sce, plan, reg, dry_run = FALSE, confirmation = v$confirmation_token), error = function(e) paste("ERR", class(e)[1], conditionMessage(e)))
+cat("ExecuteAIPlan(validation=NULL, confirmation=<token from a prior validate>):", if (is.character(x)) substr(x, 1, 120) else x$status, "\n")
+x2 <- RunAIPlan(sce, plan, reg, dry_run = FALSE, confirm = TRUE)
+cat("RunAIPlan(confirm=TRUE) self-confirms:", x2$status, "\n")
+## read-only plan validated with object = NULL then executed on another object, no prerequisites
+plan2 <- list(plan_id = "p2", task = "t", actions = list(list(id = "s1", action = "summarize_spatial_evidence")))
+v2 <- ValidateAIPlan(plan2, object = NULL, registry = reg)
+cat("object=NULL validation: valid", v2$valid, "requires_confirmation", v2$requires_confirmation, "ctx", is.null(v2$context_fingerprint), "\n")
+x3 <- tryCatch(ExecuteAIPlan(sce, plan2, reg, validation = v2, dry_run = FALSE), error = function(e) paste("ERR", conditionMessage(e)))
+cat("executed:", if (is.character(x3)) substr(x3,1,150) else paste(x3$status, x3$results[[1]]$status, substr(x3$results[[1]]$error %||% "", 1, 100)), "\n")
+v3 <- ValidateAIPlan(plan2, object = sce, registry = reg)
+cat("same plan validated WITH object: valid", v3$valid, substr(paste(unlist(v3$errors), collapse=";"),1,150), "\n")

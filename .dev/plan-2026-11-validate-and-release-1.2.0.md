@@ -1,0 +1,308 @@
+# 开发计划：先修设计缺陷，再验证，最后发 1.2.0（2026-11-26 起，11-27 修订）
+
+> 基线：`devel` @ `51f21df`（2026-11-17），版本 1.1.0.001，`v1.1.0` 已打 tag，
+> R-CMD-check 四个平台全绿，工作区干净。
+> 本文件是 [`ai-product-roadmap.md`](ai-product-roadmap.md) P0–P6 之后的下一份计划。
+> 积压条目编号沿用 [`notes/backlog-ai-layer.md`](../notes/backlog-ai-layer.md)（B*）。
+>
+> **11-27 修订**：在原来的 A（收尾）→ B（验证）→ C（发布）之前，加了一个**阶段 R：设计修复**。
+> 来源是 11-27 的三路只读设计审查（core/API、AI 层、工程），每条都用 `load_all`
+> 实际跑过，复现脚本放在 [`review-probes-2026-11-27/`](review-probes-2026-11-27/)。
+> 下文编号：`C-n` 来自 core 审查，`AI-n` 来自 AI 层审查，`E-n` 来自工程审查。
+> 其中 E-N1、AI-N1（probe6）和 C-4（`core/sclet_rev6.R`）由 lead 独立再跑过一遍，确认属实。
+
+## 0. 一句话
+
+路线图 P0–P6 已经落地，但审查发现了几处**会静默给出错误结果或绕过安全边界**的设计缺陷：
+
+- 在新机器上，所有 Python 后端第一次调用都会失败；
+- 跑过 UMAP 之后再做 Harmony 整合，实际用的是 2 维的 UMAP，而不是 PCA；
+- design 确认的 gate 可以被绕过；
+- `get_malignancy()` 返回的是 warning 文本，不是结果。
+
+这些必须在发版前修好，而且要在跑分**之前**修：执行时补上 prerequisite 复查之后，离线跑分的结果本身会变，先跑分就白跑了。
+
+顺序因此改为：**R（修设计，约 1.5–2 周）→ A（收尾）→ B（验证）→ C（发布）**。
+本计划期间**暂停新增领域 action**。
+
+## 1. 起点事实（实测）
+
+| 事实 | 怎么测的 |
+|---|---|
+| registry 有 54 个 action | `length(AIDefaultExecutionRegistry(scuttle::mockSCE(), include = "all"))` |
+| benchmark 覆盖表有 51 行，缺 3 个 `run_sample_*` | `check_registry_coverage()` 非零退出（第 4 次漂移） |
+| 覆盖表检查脚本独立运行报 `could not find function "load_sclet"` | 实测 |
+| `SCLET_ENV_ROOT` 指向空目录时，`sclet_basilisk_run(sclet_scvi_env, ...)` 报 `sclet_env_setup_failed`，而且不会自动建环境 | lead 实测 |
+| `confirm_design(condition = "Cell_Cycle") → run_integration(batch = "Treatment")` 能通过验证并执行完成，但 Treatment 从未被确认为 batch | lead 跑 `ai/probe6.R` |
+| 同时有 PCA 和 UMAP 时，`DefaultReduction()` 返回 `UMAP` | lead 跑 `core/sclet_rev6.R` |
+| `library(sclet)` 加载约 9.1 s，载入 129 个 namespace；Imports 有 27 个（之前说的 38 不对），Suggests 59 个 | 工程审查 |
+| 117 个测试文件，1058 个 `test_that`；285 处 `skip_if_not_installed`，其中 ≥108 处检查的是硬 Imports 的包，永远不会触发 | 工程审查 |
+| NEWS.md 有 96 KB；还开着的积压条目：B16、B18、B19、B20/B21、B26、B31 | 读文件 |
+
+## 2. 阶段 R：设计修复（发版前必须做）
+
+每条都写了位置、症状、修法、工作量和验收标准。**每个修复都要配一条用真实运行钉住的测试**，不许测试里手工构造期望的形状（C-2 的旧测试就是这样把 bug 当成了预期行为）。
+
+### R0 正确性和安全边界（阻塞发版，约 4 天）
+
+**R0.1 Python 环境第一次用就失败，而且建完从不 import 验证（E-N1 + E-N2）**
+- 位置：`R/zzz.R:47-73` 的 `.onLoad` shim 用 `sclet_env_path(envname)`（`create = FALSE`）替换了 basilisk 的 `obtainEnvironmentPath`。basilisk 原本会在第一次使用时加锁建环境，这一步被吞掉了。改任何一个 pin，路径的 hash 都会变，所以每次改 pin 之后也会失败。
+- 顺带的问题：
+  - 没有锁，两个进程会同时建同一个环境；
+  - 只用 `dir.exists()` 判断“建好了”，建到一半被中断也会被当成建好；
+  - 报错建议去设 `BASILISK_EXTERNAL_DIR`、去读 NEWS，从来不提 `sclet_env_path(create = TRUE)`；
+  - 环境名单在 `zzz.R:18-28` 和 `basilisk.R:191-201` 各维护一份（都是 8 个，AGENTS.md 写的是 7 个）；
+  - `sclet_gpu_env` 里的 cell2location 0.1.5 因为 pyro 冲突根本 import 不了。
+- 修法：
+  1. 在 `sclet_basilisk_run` 里直接把 `sclet_env_path(env@envname, create = TRUE)` 当作路径传给 `basiliskStart`（basilisk 1.26 接受路径字符串）；
+  2. 建环境时加文件锁，成功后才写完成标记；
+  3. 每个环境声明一份要 import 的模块清单，建完后用 `sclet_env_run` 的干净环境做一次 `python -c "import …"`，通过了才写标记；
+  4. 导出 `sclet_env_check()`；
+  5. **删掉 shim**，`unlockBinding` 的 NOTE 也随之消失；
+  6. 环境名单只留一份；
+  7. 修好或去掉 gpu env 里的 cell2location。
+- 工作量：约 1 天。
+- 验收：
+  - 新开一个空的 `SCLET_ENV_ROOT`，第一次调用能自动建成并跑通（至少测一个小环境）；
+  - 并发两个进程不会互相破坏；
+  - 建到一半 kill 掉，下次会重建；
+  - 故意写一个 import 不了的 pin，`sclet_env_check()` 能报出来；
+  - 改 `DESCRIPTION` 版本号，环境路径不变（`test-env-path-version-free.R` 照旧通过）。
+- 改之前先读 [`python-notes.md`](python-notes.md)。**不要动 pins。**
+
+**R0.2 AI 执行时不复查 prerequisite，design gate 可以绕过（AI-N1 + F2）**
+- 位置：
+  - `ExecuteAIPlan`（`ai-execution.R:1855-2166`）完全不调用 prerequisites；
+  - `planned$design_confirmed` 只是一个布尔值（`ai-planning.R:438-440`），确认任意角色、任意列都能让 gate 通过；
+  - `ai-planning.R:1236` 在没有 object 的情况下，只要有 `context_fingerprint` 就签发 token。
+- 复现：
+  - `ai/probe6.R`（绕过 design gate）；
+  - `ai/probe8.R`：用 `object = NULL` 验证，签发 token，再拿到真实对象上执行，结果是 completed。
+- 修法：
+  1. 执行每一步之前，用 live object 和已解析的参数重跑 `sclet_ai_call_prerequisites(..., planned = NULL)`，不通过就拒绝；
+  2. design 承诺改成带 role→column 的对应关系，两个 gate（`ai-registry-integration.R:83`、`ai-registry-enrichment-communication-milo.R:553`）共用一个 helper；
+  3. 删掉 `|| !is.null(plan$context_fingerprint)`。
+- 工作量：约 1 天，包括修测试。
+- 验收：probe6 和 probe8 都变成拒绝；现有 `confirm_design → run_milo / run_integration` 这类合法链路照旧能通过。
+- 注意：这一条会改变 B-1 离线跑分的结果，所以 B-1 必须排在它后面。
+
+**R0.3 同一个 active reduction 既用于画图又用于计算（C-1）**
+- 位置：`RunUMAP`（`dimred.R:388`）和 `RunDiffusionMap`（`:486`）会把自己设成 active reduction，之后 `FindNeighbors`（`clustering.R:18`）、Harmony（`integration.R:78`）、scenic、geneset、workflow 的默认值都会取到它。没有设置 state 时，`DefaultReduction` 也优先选 UMAP（`dimred.R:50`）。
+- 复现：PCA(10) → UMAP 之后：
+  - Harmony 静默输出 2 列的结果；
+  - `FindNeighbors(dims = 1:10)` 报 subscript out of bounds；
+  - `FindNeighbors(dims = 1:2)` 静默在 UMAP 上建图。
+- 修法：把“展示用的 embedding”和“计算用的空间”分成两个槽位；或者至少让计算类函数默认只取 PCA 或整合后的空间，永远不取 UMAP、tSNE、DM。**这会改变默认行为**，在 NEWS 里写明。
+- 工作量：0.5–1 天。
+- 验收：上面三种情况都改用 PCA，或者给出明确的报错。
+
+**R0.4 `get_malignancy` / `has_malignancy` 读错（C-2）**
+- 位置：`malignancy.R:734` 把结果 list 本身写进了 legacy 槽位，但 `analysis-accessors.R:590-601` 按“以 id 为键的 list”去读。
+- 症状：
+  - `get_malignancy(out)` 返回 warnings 文本；
+  - `get_malignancy(out, id = "malignant")` 返回 NULL；
+  - 走 `CallMalignantCells` 那种 state record 时，`has_malignancy` 返回 FALSE。
+- 修法：改成通过 `sclet_get_analysis_by_type(type = "malignancy")` 读取。`test-annotation-bucket-separation.R:78` 改成用真实运行的结果来测。
+- 工作量：1–2 小时。
+
+**R0.5 `sclet_copilot()` 把用户的问题丢掉了（AI-N2）**
+- 位置：`copilot.R:43-57` 是一份独立实现，最后发给模型的内容里根本没有 question（`ai/probe7.R`）。
+- 修法：改成转发给 `AskAI(sce, question, ...)$answer`，并标为 deprecated。
+- 工作量：15 分钟。
+
+**R0.6 读错字段路径时，NA 被当成 measured 证据写进去（AI-N4）**
+- 位置：`sclet_ai_mainline_number()` 默认返回 NA（`ai-registry-mainlines.R:101`），`RecordAIEvidence` 也接受 NA（`ai/probe4.R`）。
+- 修法：
+  - 证据值里出现非有限数时，除非事先声明为 optional，否则拒绝；
+  - 加一个严格读取函数，字段不存在就报错。
+- 工作量：半天。
+- 验收：probe4 里那个拼错的字段名会报错，并且报错里写出字段名。
+
+### R1 新的 Milo sample-level API 在发版前定型（尚未发布，现在改名不用付代价；约 1 天）
+
+**R1.1 依赖只存在于 legacy 槽位里的字段（C-3）**
+- 症状：
+  - `SampleEmbeddingStability` 从 milo record 顶层读 `design_df`、`formula`、`contrasts_model`（`sampleEmbeddingStability.R:151-161`）。前两个在 state record 里其实放在 `artifacts` 下，`contrasts_model` 根本没存（`runMilo.R:271-284`）。没有 legacy 槽位时，结果是 `tested = FALSE`、`n_significant = NA`，没有任何警告。
+  - `SampleTrajectoryAssociation` 读的是 `trajectory$embedding_id`（`:159`），但实际字段在 `inputs$embedding_id`，所以会静默退回到当前 active 的 embedding。
+- 修法：
+  - 改成读字段实际所在的位置；
+  - 把 `contrasts_model` 存进 record；
+  - 给了 contrast 却没法检验时，直接报错；
+  - 4 个新函数不再写 legacy 槽位。
+
+**R1.2 对齐方式和来源记录（C-5）**
+- 问题：
+  - `adjust` 按行的位置对齐，不看行名（`sampleEmbedding.R:124-141`）。行顺序打乱后结果完全不同（|cor(PC1)| = 0.861），而 association 函数是按名字对齐的，同一功能前后不一致；
+  - record 里只写了 `source = "milo"`，没有写 milo id；
+  - stability 函数没有检查传进来的 milo 对象和 active record 是不是同一个。
+- 修法：
+  - 按行名对齐；
+  - record 里存 `milo_id`；
+  - 检查两者一致。
+
+**R1.3 命名约定（C-6）**
+- 问题：
+  - 两个会写 record 的函数没有 `Run` 前缀；
+  - 新函数的第一个参数叫 `object`，而 `RunMilo` 叫 `sce`；
+  - `id` 表示输入的 record，`name` 表示输出的 record。
+- 定一个约定：**输出用 `name`，输入用 `<type>_id`**（`milo_id`、`embedding_id`、`trajectory_id`）。按这个约定把函数改名为 `RunSampleEmbeddingStability` / `RunSampleTrajectoryAssociation`（加不加前缀在 R1 开工时最后确认），同时改 AI registry 和 skill。
+- 这个约定写进 AGENTS.md，作为之后新增函数的规则（见 D1）。
+
+**R1.4 `confirm_design` 承诺的 record id 和实际写入的不一致（AI-N3 的局部修复）**
+- 症状：`confirm_design(individual = "donor")` 承诺的 id 是 `design;=`，实际写入的是 `design;subject=donor`，原因是两边的角色词汇不一样。
+- 修法：统一角色词汇。
+
+R1 合计约 1 天。验收：每一条都有用真实 `RunMilo` 结果做的测试，并且在去掉 legacy 槽位的对象上也能通过。
+
+### R2 小型正确性修复（约 1.5 天）
+
+| 编号 | 问题 | 修法 | 工作量 |
+|---|---|---|---|
+| R2.1（C-4） | `RenameIdents` 无视 active identity，改完还把 active 重置回 `colLabels`；`colLabels` 为空时，即使设了 identity 也报“run FindClusters() first” | 改 `Idents()` 实际用的那一列，并保留 active identity；`ActiveIdent` / `DefaultReduction` 改用 state.R 里的内部 getter，不再自己重新实现一遍 | 1–2 h |
+| R2.2（C-8，core 3.1 残留） | `get_annotation` / `get_mapping` 对拼错的 id 也会构造出一个 SingleR record；`has_cellrank` / `has_spatial` / `has_perturbation` 没有 `id` 参数；`extract_analysis_element` 遇到拼错的 element 返回 NULL，同名字段按各部分的查找顺序决定取哪个 | 修 id 回退；补上 `id` 参数（只增不删）；element 不存在或有歧义时报错 | 1–2 h |
+| R2.3（E-N3） | `RunDoubletFinder` 不能设 seed，也不记录 seed：换 seed 后 score 最多差 0.324，而这个分数会作为证据被引用 | 加 `seed = 1L`，用 `sclet_with_seed` 包起来，并写进 params（`RunGRN`、cell2location 留到发版后） | 1 h |
+| R2.4（AI-N6） | `ExecuteAIPlan(validation = NULL, confirmation = <token>)` 的报错说“没有 object”，诊断是错的 | 改成专门的报错：“请传入 `validation=`” | 1 h |
+| R2.5（AI-N5） | 隐私层拒绝时不说是哪个字段、哪条规则；`n_donors` 这类计数也被拒 | 报错里写出字段名和规则；`^n_` 开头的计数先归为聚合值；`note` 按单词边界匹配 | 半天 |
+| R2.6（F8） | 执行失败的那一轮仍然可能 `verification_passed = TRUE` | 执行状态不是 completed 时设置 `continue_blocked`（`ai-functions.R:723-730`） | 1–2 h |
+| R2.7（core 3.3） | `RunCCI(keep_object = )` 对 CellPhoneDB / NicheNet 静默不起作用 | 要么传下去，要么用了不支持的方法时报错 | 30 min |
+| R2.8（api #1） | `RunStandardPipeline` 只在文档里写了 deprecated | 加上运行时的 `.Deprecated()` 提示 | 15 min |
+
+### R3 防止复发的守卫（约 1 天；原 A1 并入这里）
+
+- **R3.1**（原 A1，AI-F1）：
+  - benchmark 覆盖表补 3 行，更新表头的数字；
+  - 让 `registry_snapshot_check.R` 能独立运行（自己 source `R/harness.R`）；
+  - 正向、反向各测一次。
+- **R3.2**（AI-N8）：两个测试里写死的 `54L` 换成反向完整性检查：每个 planner 能看到的 action，必须出现在 goal map 或某个 skill 里。现在 goal map 只覆盖了 18/54，有 18 个 action 不出现在任何 skill 里。这一条要先补齐 skill，再加检查。
+- **R3.3**（E-N5）：3 个对源码文本做断言的测试改成测行为。8 个 recorder 改成循环断言 `evidence_id_conflict`；`test-env-path-version-free.R:91` 和 `test-ai-simple-entry.R:31` 也一起改。
+- **R3.4**（AI-F3 的缺口）：`sclet_ai_registry_fingerprint` 把 `prerequisites`、`output_schema`、`allowed_state_types` 也算进去；不再接受“没有 fingerprint”的旧形式 validation。
+- **R3.5**：F4（object fingerprint 是 31 位加法校验和，打乱细胞顺序或 counts 后 fingerprint 不变）和 F8 写进 `backlog-ai-layer.md`。F4 的处理方案在发版后再定（见第 6 节）。
+
+### R 阶段的整体验收
+
+- `devtools::test()` 全绿，然后跑一次 `make check`（0 error / 0 warning）；
+- `ai/` 和 `core/` 两个目录下的 probe 全部重跑，原来的“静默错误”现在都变成正确结果或明确的报错；
+- **重新测一次** `devtools::test()` 的耗时，更新 AGENTS.md 里“~8 min / 87 files”的说法（现在已经 117 个文件）。
+
+## 3. 阶段 A：收尾（在 R 之后，约 1–2 天，零模型调用）
+
+### A1 NEWS 改写成面向用户的 1.2.0 版本（扩大范围，吸收 E-N4）
+- 把 1.1.0.001 一节改写为 **1.2.0：New / Changed / Deprecated / Fixed** 四类短条目，包括：
+  - sample-level 链路（按 R1 之后的新名字写）；
+  - 对外数据统一出口；
+  - fingerprint 修复；
+  - R 阶段的全部行为变化，**尤其是 R0.3 的默认值变化和 R1.3 的改名**。
+- 原来叙事性的长文移到 `.dev/`。
+- 环境修复步骤写进一个 Rd 或书里的页面，R0.1 的报错信息指向那里，不再指向 NEWS。
+- 验收：每条都对应一个 commit 或一个测试。
+
+### A2 书里加一节 sample-level（原 A3）
+- 依赖 R1 完成（用新的名字和参数）。
+- 放在 Milo 那一章，用真实的多样本数据，chunk 默认执行。注意 heading id 不能撞。
+- 在 `bookdown/` 下用 `SCLET_BOOKDOWN_EVAL=true R_BOOKDOWN_RENDER=1` 渲染到 `_book_full/`。
+- 另外，检查书里其他章节有没有用到 R0.3 / R2.1 改了行为的地方。
+
+### A3 外层检查（原 A4）
+- `make rd`，确认输出里没有 `Deleting '<name>.Rd'`；
+- `make check`，0 error / 0 warning，NOTE 不比 `51f21df` 多（R0.1 应该能去掉 `unlockBinding` 那条 NOTE）。
+
+## 4. 阶段 B：验证（约 1–2 周）
+
+### B-1 离线执行全覆盖（零调用；必须在 R0.2 之后）
+- 在 `offline_execution_sweep.R`（`eedda69`）的基础上，覆盖所有标 `none` / `none (driver-only)` 的行，以及 3 个 sample-level action。**判定看执行后的对象。**
+- 已经离线跑过的 7 个也要**在 R0.2 之后重跑**：执行时开始复查 prerequisite 以后，它们的结果可能变。
+- 不尝试的仍然在脚本头写明原因：scenic、in_silico_perturbation、phenotype_association、regvelo、两个 reference-mapping action。
+- 顺带关掉 B31（4 个 `summarize_*` / `compare_*`；`compare` 必须基于 ≥2 条真实记录）。
+- **新增一项**：在全新的 `SCLET_ENV_ROOT` 下，至少把一个 Python 后端的 action 端到端跑通，验证 R0.1 在真实使用中有效。
+- 验收：
+  - 覆盖表里除了明确说明不尝试的，不再有 `none`；
+  - 每行备注写明脚本名和结果文件名；
+  - 证据值里出现 NA 时，先怀疑读错了字段路径（R0.6 之后应该直接报错）。
+
+### B-2 计费抽样跑分（B26 的缩小版）
+- 只测离线跑不出来的部分：模型选 action、写参数、多轮之间衔接。
+- 预检按 AGENTS.md 的三条来；`ExecuteAIPlan()` 必须显式传 `validation =`（R2.4 之后传错会直接报错）。
+- 结果在覆盖表里记为 `run (billed)`，和 `run (offline driver)` 分开。零 action 的 completed 一律标为可疑。
+
+### B-3 决定 B18（D3：阶段递进）
+二选一：
+1. 实现“两轮 diff”判据（上一轮由 `ai_execution` 和 `ai_report` **两条**记录组成）；
+2. 明确声明 D3 只是技能层的要求。
+
+不允许既不实现也不声明。
+
+### B-4 B19：至少一份人工参照计划
+- pbmc3k，目标为 `"cluster the cells and find markers"`。人工写一份参照计划，和 agent 的计划按 D1–D4 逐条并列对比，结论写进一份 notes 文档。
+
+### B-5 B20/B21：动作有了，理由没跟上
+- 先改技能，要求 `run_decontx` 这类动作在 rationale 里交代原因；然后按 M13-c 的设置复测。
+
+### 不在本阶段做
+- B16（在全量细胞上跑 scVI）。
+
+## 5. 阶段 C：发布与方向
+
+### C1 发 1.2.0
+- 步骤：`DESCRIPTION` 改成 1.2.0 → `make check` → CI 四个平台全绿 → 打 `v1.2.0` tag → 渲染书并推到 gh-pages。
+- 改版本号不会触发 Python 环境重建（路径只跟环境 spec 有关）。R0.1 如果改了 pins，环境才会重建；那种情况必须先过 `sclet_env_check()`。
+
+### C2 下一条主线（需要维护者决定）
+
+| 选项 | 内容 | 前提 |
+|---|---|---|
+| 冻结功能，对外发表（**推荐**） | Bioconductor 投稿或写方法学论文，用阶段 B 的跑分做证据 | B 阶段验收 |
+| 外部 agent 驱动 | 加强 sclet-driver 和 Rho 插件路径，补齐导出函数的示例 | 无 |
+| 继续扩领域 | 更多空间、多模态 action | 必须先完成 6.1（`produces()`），否则每加一个 action 要改 10–21 处 |
+
+## 6. 发版之后的重构（已记录，不在 1.2.0 做）
+
+| 编号 | 内容 | 为什么不放进 1.2.0 | 工作量 |
+|---|---|---|---|
+| 6.1（AI-N3） | 给 `AIAction` 加 `produces(params)` 字段，把 `ai-planning.R` 里写死的 31 个 action 名的 switch 和散在 6 处的产出描述都收进 descriptor；用户自己构造的 `AIAction` 也能参与链式执行 | 改动面大，R0.2 和 R1.4 已经修好了眼下的症状 | 2–3 天 |
+| 6.2（AI-N7） | 拆分巨型函数：`ValidateAIPlan` 559 行、`ExecuteAIPlan` 315 行、`RunAIAnalysis` 310 行；把 domain 的 recorder 从 `ai-execution.R` 移出去 | 纯结构调整，等 6.1 定了再拆 | 2 天 |
+| 6.3（C-7） | 导出 `ListRecords()` / `ActiveRecord()` / `ActiveRecord<-` / `GetRecord(type, id, element)`，以后新增分析类型不必再写 45 行的 get/has 对 | 只增不删，不急 | 1 天 |
+| 6.4（core 2.2–2.8） | 全包参数命名统一（`object`/`sce`、`name`/`id`、5 种 assay 写法、6 种 group 写法、`RunVelocity` 的重复参数），走一个 deprecation 周期 | 破坏性变更，范围约 50 个函数，需要别名和一个过渡版本 | 3–5 天 |
+| 6.5（C-3 的全面版） | 对已经有 state record 的类型，退役 `sclet_legacy_analysis` 的合并逻辑 | 1–2 天，牵涉所有 getter | 1–2 天 |
+| 6.6（F4） | object fingerprint 改为基于数据的 hash（或者明确记录它只描述状态） | 先定语义，再改 | 半天–1 天 |
+| 6.7（F5/F6） | 隐私扫描器要能看到 object，才能识别由聚类派生出来的标注列 | 需要设计 | 1 天 |
+| 6.8（E-N5/N6） | 删除 ≥108 处永远不会触发的 skip guard；CI 加 skip 计数报告；给 `RunMilo`、`refit_milo`、`FindMarkers_pseudobulk`、`RunPhenotypeAssociation`、`RunSlingshot` 补测试 | 不影响发版 | 1.5 天 |
+| 6.9（E-N7/N8） | fanyi 和 tinytable 移到 Suggests；内部 `sclet_ai_*` Rd 的去留（`@noRd` 或改 AGENTS.md 的规定） | 收益小 | 1 h |
+| 6.10 | 拆成 core 包和 AI 包：**以后再说**。core → AI 只有 3 处引用，但 AI → core 用到了 27 个未导出的内部函数。等 6.3 让 AI 层只依赖导出的 accessor 之后，拆分就是机械工作 | 现在拆等于把还在变的内部 API 固定下来 | — |
+
+## 7. 已决定事项（2026-11-27，维护者：按建议）
+
+- **D1 命名约定**：输出 record 用 `name`，输入 record 用 `<type>_id`（`milo_id`、`embedding_id`、`trajectory_id`）；
+  会写 record 的函数一律加 `Run` 前缀；sample-level 新函数的第一个参数用 `sce`（与 `RunMilo` 和 28 个 `Run*` 一致）。
+  sample-level 的全部导出（`RunSampleEmbedding` 等）都在 `v1.1.0` 之后才出现，直接改名，不留别名。
+  `SampleEmbeddingStability` → `RunSampleEmbeddingStability`，`SampleTrajectoryAssociation` → `RunSampleTrajectoryAssociation`。
+  之后 6.4 的全包统一也按这个约定。
+- **D2 R0.3**：只改计算类函数的默认值（永不默认取 UMAP/tSNE/DM），不拆槽位；拆槽位放 6.x。
+- **D3 gpu env**：`sclet_gpu_env` 里的 `cell2location=0.1.5` 去掉。代码里只有 `sclet_cell2location_env` 在跑 cell2location（`R/spatial.R:282`），
+  gpu env 里那条从未被用到，而且 import 不了。去掉会改变 gpu env 的 spec hash（路径变化，需要重建一次）；NEWS 里写明。
+- **D4 主线**：冻结功能，对外发表。
+
+## 8. 进度跟踪
+
+| 编号 | 状态 | commit / 结果文件 |
+|---|---|---|
+| R0.1 Python 环境懒构建 + import 验收 | 未开始 | |
+| R0.2 执行时复查 prerequisite / design gate | 未开始 | |
+| R0.3 active reduction | 未开始（等 D2） | |
+| R0.4 get_malignancy | 未开始 | |
+| R0.5 sclet_copilot | 未开始 | |
+| R0.6 NA 证据 | 未开始 | |
+| R1 Milo sample-level 定型 | 未开始（等 D1） | |
+| R2.1–R2.8 | 未开始 | |
+| R3.1–R3.5 守卫 | 未开始 | |
+| A1 NEWS 1.2.0 | 未开始 | |
+| A2 书 | 未开始 | |
+| A3 make check | 未开始 | |
+| B-1 离线全覆盖（含 B31） | 未开始 | |
+| B-2 计费抽样 | 未开始 | |
+| B-3 B18 决定 | 未开始 | |
+| B-4 B19 参照计划 | 未开始 | |
+| B-5 B20/B21 | 未开始 | |
+| C1 1.2.0 | 未开始 | |
+| C2 方向 | 待决定 | |
+
+维护约定：每关掉一项，在这里填上 commit 和结果文件，并在 `backlog-ai-layer.md` 对应条目下写明用哪个测试或脚本钉住。运行结果和记录对不上时，按实际结果重新评级，不要改记录去迁就。R 阶段的每一个修复都必须有一条用真实运行钉住的测试。
