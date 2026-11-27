@@ -308,10 +308,10 @@ R1 合计约 1 天。验收：每一条都有用真实 `RunMilo` 结果做的测
 | A2 书（sample-level 一节） | **完成**：整本渲染（`_book_full/`，33 页）无报错块，新一节及四个子节锚点都在 | bookdown 286c179 |
 | A3 make check | **完成**：发版候选 `89f7303`（1.2.0，含三个门修复和两个环境 pin 修复）0 errors / 0 warnings / 0 notes，30 分 15 秒 | `/tmp/make-check3.log` |
 | B-1 离线全覆盖（含 B31） | **完成**（含一个真实环境从空目录建成：celloracle）：25/54 个 action 为 `run (offline driver)`，全部在干净树 `d1f55cf` 上 ok；不尝试的 7 项和原因在脚本头 | benchmark 5470178、9bd6318 |
-| B-2 计费抽样 | **阻塞：需要 `DEEPSEEK_API_KEY` 和 `SCLET_RUN_ONLINE_TESTS=true`（计费确认）** | 见 backlog |
+| B-2 计费抽样 | **部分**：B-4/B-5 已经是对“选 action、写参数”的在线抽样（共 9 份计划 + 18 次规划）；`scletAI()` 多轮衔接的抽样**未做** | 见 B-4、B-5 |
 | B-3 B18 决定 | **完成：只作为技能层要求，不进统计**（可逆） | d1f55cf（backlog） |
-| B-4 B19 参照计划 | **阻塞：需要一次在线调用** | |
-| B-5 B20/B21 | **阻塞：需要在线调用（约 12 次）** | |
+| B-4 B19 参照计划 | **完成**（在线 9 份计划 + 离线执行；n 小，见报告的局限）。发现并修了两个“验证通过却在错误数据上跑完”的形状 | `notes/b4-agent-vs-reference.md`；包 `0b5c944`；基准仓库 `results/b4_plans/` |
+| B-5 B20/B21 | **完成**（在线 18 次规划）：B21 成立（第二批 6/6 有理由，0 次沉默）；采纳率两批 5/6 与 2/6，不作验收数；修了仪器的 400 字符截断 | 基准 `4302ee0`；包 `de2d0b6`（backlog） |
 | C1 1.2.0 | `DESCRIPTION` 已改为 1.2.0 并安装到 `~/Rlib`；**不打 tag、不推送**（发布动作，留给维护者）。书只在本地构建和发布：`make gitbook` → `make publish`（提交到 `docs/`，不推送）→ 手动 `git -C docs push origin gh-pages`；`bookdown.yaml` 工作流已删除 | |
 | C2 方向 | D4 已定：冻结功能、对外发表 | |
 

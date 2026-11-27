@@ -829,3 +829,25 @@ pin：`tests/testthat/test-ai-gate-gaps.R`（断言 gate 名与执行后的对�
   `rationale_full` 都按全文记。**第一批的“沉默”判定因此作废**（按 repo 规矩：记录不删，重新评级；那 2 条记录仍在
   `results/m13c_data_support_adoption.jsonl` 的 19–30 行，没有全文，无法重判）。
 - 结论：B20（建议进入推理）和 B21（做了/不做都说得出理由）在这个 fixture 上成立；采纳率本身随机性大，不作为验收数。
+
+### B19 人工参照计划 vs agent 计划 · `product` · **完成（2026-11-27）**
+报告：`notes/b4-agent-vs-reference.md`；仪器与数据：`sclet-benchmark-ai/R/actions/b4_agent_vs_reference.R`、`results/b4_plans/`。
+一份人工参照 + 9 份模型计划（修复前 3、修复后 6），全部离线执行并按**对象**判定。
+- **发现并修复两个“验证通过、执行完成、结果却错”的形状**（`0b5c944`，`test-ai-plan-shape-traps.R`）：
+  `find_neighbors(dims = [1, 30])` 实际在 PC 1 和 PC 30 上建图（3 份里 2 份）；`stop_conditions` 写成了成功判据的极性，
+  在成功的那一步触发（3 份里 2 份）。修复前 0/3 完全正确，修复后 5/6。
+- **局限（不要说得比它多）**：n 是 3 和 6；参照是我读过前几份计划之后写的，参数一致不是独立证据；pbmc3k 的 `unexplored`
+  为空，D4 在这里是空判。
+
+### B43 没有任何计划能写“检验结果”的成功判据 · `product` · **未修（决定：不做）**
+步骤输出只带 `state`/`reduction`/`active_graph`/`n_cells` 等，`find_clusters` 不报簇数，`run_de_test` 不报行数，
+所以人工参照也只能写“记录存在”。想要“至少 2 个簇”得让相应 action 的输出带 `n_clusters`。
+- 不做的理由：D4（冻结功能、对外发表）；而且这是新增输出字段，会同时改 `output_schema`、registry fingerprint 与文档。
+- 回访触发：要把“计划能否验证结果”写进论文，或有用户要求“少于 2 个簇就停”。
+
+### B44 停止条件写反极性，提示修复后仍有 1/6 · `claim` · **部分修复**
+提示和技能现在写明“条件为真时触发，没有取反，写失败而不是成功”（`0b5c944`）。修复后 6 份计划里 1 份仍写了
+`exists detest_id`（最后一步），所有步骤都执行完、标记表也在，但整轮被记为 `stopped_by_condition`，并因此阻断下一轮
+（R2.6：`stopped_by_condition` 阻塞继续）。
+- 可选的引擎侧补救（未做，因为是语义变更）：最后一步触发的停止条件，若所有步骤都已完成，记为 `completed` 并在报告里注明。
+- 回访触发：下一次有真实计划因此被误阻断；或引擎加 `not_exists` / `not_equals` 之类的取反检查时一并重做。
