@@ -1,3 +1,21 @@
+# sclet 1.3.0
+
+## Changed -- clustering results will differ from 1.2.x
+
+- **The shared-nearest-neighbour graph is now Jaccard-weighted, not rank-weighted.**
+  `FindNeighbors()` builds its graph with `bluster::makeSNNGraph()`, whose `"rank"`
+  weighting runs from 0 to `k - 0.5`. That made `FindClusters(resolution =)` depend on
+  `k` as well: on pbmc3k the same `resolution = 0.8` returned 9 clusters at `k = 5`,
+  9 at `k = 10` and **5 at `k = 20`**, while Jaccard returned 11 / 9 / 9. Jaccard weights
+  are bounded in `[0, 1]`, so `resolution` means the same thing at any `k` and lands on
+  Seurat's scale (Jaccard + `igraph::cluster_louvain()` at 0.8 gives 9 clusters on
+  pbmc3k, where Seurat's own `FindClusters()` gives 9-10 at 0.5-0.8). Measured 2026-11-28
+  after an external agent's plan produced 5 clusters where the user expected 9.
+  `FindNeighbors(snn_type = "rank")` reproduces the old graph, and the type used is
+  recorded in the graph record either way. **Migration**: a clustering made with 1.2.x
+  will not be reproduced by 1.3.0 under the same parameters unless `snn_type = "rank"`
+  is passed; the analysis records say which type produced the labels.
+
 # sclet 1.2.3
 
 Everything here comes from preparing the package for an **external agent** (Claude Code,

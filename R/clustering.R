@@ -11,6 +11,15 @@
 #' `reduction =` explicitly to build the graph on one. The reduction used is
 #' recorded in the graph record.
 #' @param k number of neighbors
+#' @param snn_type how shared nearest neighbours are weighted:
+#'   `"jaccard"` (default) gives weights in `[0, 1]`, `"rank"` gives weights
+#'   that run from 0 to `k - 0.5`. Jaccard is the default because rank weights
+#'   make `resolution` depend on `k`: on pbmc3k, `resolution = 0.8` returned 9
+#'   clusters at `k = 5`, 9 at `k = 10` and 5 at `k = 20`, while Jaccard returned
+#'   11, 9 and 9 (measured 2026-11-28). Jaccard is also on Seurat's scale, so
+#'   `resolution` means roughly what a Seurat user expects. `"rank"` is kept for
+#'   reproducing a graph built before this default changed; the type used is
+#'   recorded in the graph record either way.
 #' @return updated SingleCellExperiment object with KNN graph
 #' @importFrom bluster makeSNNGraph
 #' @export
@@ -19,7 +28,9 @@
 #' sce <- RunPCA(sce, ncomponents = 5)
 #' sce <- FindNeighbors(sce, dims = 1:5)
 #' DefaultGraph(sce)
-FindNeighbors <- function(object, dims, reduction = NULL, k = 10) {
+FindNeighbors <- function(object, dims, reduction = NULL, k = 10,
+    snn_type = c("jaccard", "rank")) {
+    snn_type <- match.arg(snn_type)
     if (is.null(reduction)) {
         reduction <- sclet_default_compute_reduction(object, context = "FindNeighbors")
     }
@@ -50,16 +61,24 @@ FindNeighbors <- function(object, dims, reduction = NULL, k = 10) {
     # stray entry was an 11,769 x 30 duplicate of PCA[, 1:30], visible to every
     # later step that enumerates reductions. The subset is a local matrix.
     dimred <- SingleCellExperiment::reducedDim(object, source_reduction)[, dims, drop = FALSE]
+    # Jaccard weights, not rank weights. Rank weights run from 0 to k - 0.5, so
+    # `resolution` silently depends on `k`: on pbmc3k the same resolution 0.8
+    # returned 9 clusters at k = 5, 9 at k = 10 and 5 at k = 20 (measured
+    # 2026-11-28). Jaccard weights are bounded in [0, 1], which makes the
+    # resolution mean the same thing at any k and puts it on Seurat's scale --
+    # jaccard + igraph Louvain at 0.8 returns 9 clusters on pbmc3k, the same as
+    # Seurat's own FindClusters() at 0.5-0.8, where the rank graph returned 5.
+    # `rank` stays available for a graph that matches an older analysis.
     graph <- bluster::makeSNNGraph(
         dimred,
         k = k,
-        type = "rank"
+        type = snn_type
     )
     object <- sclet_set_graph(
         object,
         graph = graph,
         name = "knn_graph",
-        params = list(dims = dims, reduction = source_reduction, k = k, type = "rank")
+        params = list(dims = dims, reduction = source_reduction, k = k, type = snn_type)
     )
     object <- sclet_set_analysis_state(
         object = object,
@@ -77,7 +96,7 @@ FindNeighbors <- function(object, dims, reduction = NULL, k = 10) {
         ),
         params = list(
             k = k,
-            type = "rank"
+            type = snn_type
         ),
         summary = list(
             n_vertices = igraph::vcount(graph),

@@ -4,7 +4,13 @@
 \alias{FindNeighbors}
 \title{FindNeighbors}
 \usage{
-FindNeighbors(object, dims, reduction = NULL, k = 10)
+FindNeighbors(
+  object,
+  dims,
+  reduction = NULL,
+  k = 10,
+  snn_type = c("jaccard", "rank")
+)
 }
 \arguments{
 \item{object}{a SingleCellExperiment object}
@@ -20,6 +26,16 @@ the active reduction when it is PCA or an integrated embedding (e.g.
 recorded in the graph record.}
 
 \item{k}{number of neighbors}
+
+\item{snn_type}{how shared nearest neighbours are weighted:
+\code{"jaccard"} (default) gives weights in \verb{[0, 1]}, \code{"rank"} gives weights
+that run from 0 to \code{k - 0.5}. Jaccard is the default because rank weights
+make \code{resolution} depend on \code{k}: on pbmc3k, \code{resolution = 0.8} returned 9
+clusters at \code{k = 5}, 9 at \code{k = 10} and 5 at \code{k = 20}, while Jaccard returned
+11, 9 and 9 (measured 2026-11-28). Jaccard is also on Seurat's scale, so
+\code{resolution} means roughly what a Seurat user expects. \code{"rank"} is kept for
+reproducing a graph built before this default changed; the type used is
+recorded in the graph record either way.}
 }
 \value{
 updated SingleCellExperiment object with KNN graph

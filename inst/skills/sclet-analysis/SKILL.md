@@ -510,23 +510,32 @@ convenient.
 - Never invent a criterion unrelated to what the plan actually produces --
   `success_criteria` is a contract you will be graded against.
 
-## `resolution` is not Seurat's `resolution`
+## `resolution` and the graph weighting
 
-`find_clusters` passes its `resolution` to `igraph::cluster_louvain()`, whose
-scale is roughly three times coarser than Seurat's `FindClusters()`. Measured on
-pbmc3k (2,700 cells, 2,000 scran HVGs, SNN graph k = 20):
+`find_clusters` passes its `resolution` to `igraph::cluster_louvain()`. How much a
+resolution is worth depends on how the graph weights its edges, and the default
+was chosen so that it does NOT depend on `k`:
 
-| dims | res 0.5 | 0.88 | 1.2 | 1.6 | 2.0 | 3.0 |
-|---|---|---|---|---|---|---|
-| 1:10 | 6 | 7 | 7 | 9 | 12 | 17 |
-| 1:30 | 4 | 6 | 7 | 8 | 13 | 23 |
+- `find_neighbors` now builds a **Jaccard-weighted** SNN graph (weights in
+  `[0, 1]`). On pbmc3k the same `resolution = 0.8` returned 9 clusters at
+  `k = 5`, 9 at `k = 10` and 5 at `k = 20` under the old rank weighting, and
+  11 / 9 / 9 under Jaccard.
+- Jaccard is also on Seurat's scale: at 30 PCs and `k = 20`, `resolution = 0.8`
+  gives 9 clusters on pbmc3k, where Seurat's `FindClusters()` gives 9-10 at
+  0.5-0.8.
 
-Seurat returns 9-10 clusters on the same cells at 0.5-0.8, so a user who expects
-"about nine groups" needs roughly 1.6 here, not 0.8. Two rules follow:
+Measured on pbmc3k (2,700 cells, 2,000 scran HVGs, Jaccard SNN):
+
+| dims / k | res 0.5 | 0.8 | 1.2 | 1.6 |
+|---|---|---|---|---|
+| 1:10, k=10 | 8 | 9 | 9 | 12 |
+| 1:30, k=20 | 7 | 9 | 9 | 13 |
+
+Two rules follow:
 
 - Never promise a cluster count. Report the count **with** the parameters that
-  produced it (`resolution`, `seed`, PC count), and say the count is a property
-  of those choices.
+  produced it (`resolution`, `seed`, PC count, `k`), and say the count is a
+  property of those choices.
 - If the user names a granularity ("I expect around nine cell types"), do not
   silently pick a number: say what you would set and why, or sweep a couple of
   resolutions and show the counts.

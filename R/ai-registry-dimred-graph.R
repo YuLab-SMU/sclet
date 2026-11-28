@@ -211,12 +211,17 @@ sclet_ai_registry_dimred_graph <- function(object, include) {
                 object,
                 dims = sclet_ai_vector_param(params$dims, "integer"),
                 reduction = params$reduction %||% NULL,
-                k = params$k %||% 10
+                k = params$k %||% 10,
+                snn_type = params$snn_type %||% "jaccard"
             ),
             input_schema = list(
                 dims = list(type = "integer_vector", required = TRUE),
                 reduction = "character",
-                k = "integer"
+                k = "integer",
+                # Exposed so a plan can say which weighting it used: the type is
+                # recorded in the graph record, and "rank" reproduces a graph
+                # built before the default changed (see ?FindNeighbors).
+                snn_type = "character"
             ),
             prerequisites = function(object, params, planned = NULL) {
                 reduction <- params$reduction %||% planned$active_reduction %||% DefaultReduction(object) %||% "PCA"
