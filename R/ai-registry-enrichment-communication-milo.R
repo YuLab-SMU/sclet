@@ -421,7 +421,13 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                     "support. This action never chooses an engine, and removes or filters no cell."
                 )
             ),
-            allowed_state_types = c("communication", "ai_evidence"),
+            # `preprocess` is legitimate here: both handlers call NormalizeData()
+            # when "logcounts" is absent, and that writes a preprocess state. On a
+            # counts-only object the action therefore ran the whole CellPhoneDB
+            # computation and was THEN refused at the execution gate with
+            # "action registered unexpected state type(s): preprocess" (found
+            # 2026-11-28 by the first CellPhoneDB execution).
+            allowed_state_types = c("communication", "preprocess", "ai_evidence"),
             estimated_cost = "high",
             idempotent = TRUE
         )

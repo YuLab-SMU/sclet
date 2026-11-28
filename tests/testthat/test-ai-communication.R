@@ -284,3 +284,22 @@ test_that("communication is an opt-in group and run_cci is a mutating action", {
     expect_equal(descriptor$estimated_cost, "high")
     expect_true(all(c("communication", "ai_evidence") %in% descriptor$allowed_state_types))
 })
+
+test_that("run_cci may normalise a counts-only object and still pass the state contract", {
+    # Both handlers call NormalizeData() when logcounts is absent, which writes a
+    # `preprocess` state. The action's allowed_state_types did not list it, so on a
+    # counts-only object CellPhoneDB ran to completion and the step was then
+    # refused: "action registered unexpected state type(s): preprocess"
+    # (measured 2026-11-28 on the first CellPhoneDB execution).
+    sce <- scuttle::mockSCE(ncells = 60, ngenes = 200)
+    sce$group <- rep(c("a", "b"), length.out = ncol(sce))
+    # counts-only on purpose: no logcounts.
+    expect_false("logcounts" %in% SummarizedExperiment::assayNames(sce))
+    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    descriptor <- registry[["run_cci"]]
+    expect_true("preprocess" %in% descriptor$allowed_state_types)
+    # The gate accepts a normalised-only object, i.e. the state the handler will add.
+    ok <- descriptor$prerequisites(sce, list(method = "CellChat", group = "group"),
+        planned = NULL)
+    expect_true(isTRUE(ok), info = paste(ok, collapse = " "))
+})
