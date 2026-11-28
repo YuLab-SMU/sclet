@@ -43,7 +43,10 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 say "3/5 make check (whole test suite inside)"
-make check > "$log_dir/check.log" 2>&1
+# `_R_CHECK_SYSTEM_CLOCK_=false`: the clock check needs the network, and this
+# machine has none (a dead proxy), which otherwise adds a NOTE that has nothing
+# to do with the code. Documented in R-exts for exactly this situation.
+_R_CHECK_SYSTEM_CLOCK_=false make check > "$log_dir/check.log" 2>&1
 if ! grep -q "0 errors .* 0 warnings .* 0 notes" "$log_dir/check.log"; then
     tail -40 "$log_dir/check.log"
     fail "make check" "$log_dir/check.log"

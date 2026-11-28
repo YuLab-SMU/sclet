@@ -80,6 +80,30 @@ test_that("run_diffusion_map needs a source reduction, and says so", {
     expect_match(gate, "run_pca")
 })
 
+# RunKEGG downloads the pathway list from rest.kegg.jp. `skip_if_offline()` only
+# resolves the host name, so on a machine where DNS works and the route does not
+# (a dead proxy, 2026-11-28) it does NOT skip and the test fails on a network
+# error that says nothing about sclet. This probe actually opens a connection,
+# briefly, and skips when it cannot.
+kegg_reachable <- function(timeout = 10) {
+    if (requireNamespace("curl", quietly = TRUE)) {
+        ok <- tryCatch({
+            h <- curl::new_handle(timeout = timeout, connecttimeout = timeout)
+            curl::curl_fetch_memory("https://rest.kegg.jp/link/hsa/pathway", handle = h)
+            TRUE
+        }, error = function(e) FALSE)
+        return(isTRUE(ok))
+    }
+    old <- getOption("timeout")
+    options(timeout = timeout)
+    on.exit(options(timeout = old))
+    tryCatch({
+        con <- url("https://rest.kegg.jp/link/hsa/pathway", open = "rb")
+        on.exit(close(con), add = TRUE)
+        TRUE
+    }, error = function(e) FALSE, warning = function(w) FALSE)
+}
+
 test_that("run_kegg_scoring scores pathways and evidences counts, never names", {
     sce <- kegg_fixture()
     testthat::skip_if_not_installed("clusterProfiler")
@@ -88,7 +112,7 @@ test_that("run_kegg_scoring scores pathways and evidences counts, never names", 
     # (proxy down, offline machine) the action cannot run and the failure says
     # nothing about sclet. Measured 2026-11-28: both KEGG tests failed on
     # "Couldn't connect to server" while every other test passed.
-    testthat::skip_if_offline("rest.kegg.jp")
+    testthat::skip_if_not(kegg_reachable(), "rest.kegg.jp is unreachable from this machine")
     out <- new_run(sce, "run_kegg_scoring", list(species = "hsa", name = "kg"))
     expect_true(isTRUE(out$validation$valid))
     expect_identical(out$execution$status, "completed")
@@ -131,7 +155,7 @@ test_that("run_kegg_scoring handles the list RunKEGG returns", {
     sce <- kegg_fixture()
     testthat::skip_if_not_installed("clusterProfiler")
     testthat::skip_if_not_installed("org.Hs.eg.db")
-    testthat::skip_if_offline("rest.kegg.jp")
+    testthat::skip_if_not(kegg_reachable(), "rest.kegg.jp is unreachable from this machine")
     out <- new_run(sce, "run_kegg_scoring", list(species = "hsa", name = "kg2"))
     expect_identical(out$execution$status, "completed")
     expect_s4_class(out$execution$object, "SingleCellExperiment")
