@@ -83,25 +83,19 @@ test_that("run_diffusion_map needs a source reduction, and says so", {
 # RunKEGG downloads the pathway list from rest.kegg.jp. `skip_if_offline()` only
 # resolves the host name, so on a machine where DNS works and the route does not
 # (a dead proxy, 2026-11-28) it does NOT skip and the test fails on a network
-# error that says nothing about sclet. This probe actually opens a connection,
-# briefly, and skips when it cannot.
+# error that says nothing about sclet. This probe opens a connection with a short
+# timeout and skips when it cannot. Base R only: `curl::` would be a dependency
+# sclet does not declare.
 kegg_reachable <- function(timeout = 10) {
-    if (requireNamespace("curl", quietly = TRUE)) {
-        ok <- tryCatch({
-            h <- curl::new_handle(timeout = timeout, connecttimeout = timeout)
-            curl::curl_fetch_memory("https://rest.kegg.jp/link/hsa/pathway", handle = h)
-            TRUE
-        }, error = function(e) FALSE)
-        return(isTRUE(ok))
-    }
     old <- getOption("timeout")
     options(timeout = timeout)
     on.exit(options(timeout = old))
-    tryCatch({
+    ok <- tryCatch({
         con <- url("https://rest.kegg.jp/link/hsa/pathway", open = "rb")
         on.exit(close(con), add = TRUE)
         TRUE
     }, error = function(e) FALSE, warning = function(w) FALSE)
+    isTRUE(ok)
 }
 
 test_that("run_kegg_scoring scores pathways and evidences counts, never names", {
