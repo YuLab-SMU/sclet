@@ -339,7 +339,10 @@ test_that("run_de_test end-to-end via ValidateAIPlan + ExecuteAIPlan writes acti
     sce <- FindVariableFeatures(sce, nfeatures = 30L)
     sce <- RunPCA(sce, ncomponents = 10L)
     sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
-    sce <- FindClusters(sce, resolution = 1.2)
+    # 1.2 on a 40-cell Poisson fixture puts single cells in their own group under
+    # the Jaccard graph, and run_de_test refuses a group of one (measured
+    # 2026-11-28, when the graph default changed). 0.8 keeps every group at two.
+    sce <- FindClusters(sce, resolution = 0.8)
 
     registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- sclet:::new_sclet_ai_plan(
