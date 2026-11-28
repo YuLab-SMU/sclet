@@ -21,9 +21,12 @@ AIInvestigate(
 \item{question}{A single non-empty scientific question.}
 
 \item{design}{Optional named list describing sample, batch, condition or
-subject semantics supplied by the user.}
+subject semantics supplied by the user. It is passed to the checks that
+take a design (\code{integration}, \code{annotation}).}
 
-\item{scope}{Investigation scope.}
+\item{scope}{Investigation scope. It selects the default battery when the
+question matches no keyword (\code{"advanced"} adds the trajectory and rare-cell
+checks); \code{"diagnosis"} and \code{"report"} use the core battery.}
 
 \item{model}{Optional aisdk model; omitted uses the configured default.}
 
@@ -35,13 +38,69 @@ structured output is unavailable.}
 \item{...}{Additional adapter arguments.}
 }
 \value{
-A read-only \code{sclet_ai_result}.
+A read-only \code{sclet_ai_result}. Its \code{metadata} carries \code{interface},
+\code{scope}, \code{read_only}, \code{actions_executed}, \code{clarification_required},
+\code{diagnostics_run}, \code{diagnostics_basis} and \code{diagnostics_unavailable}.
 }
 \description{
-\code{AIInvestigate()} is a read-only facade for dataset-specific questions. It
-combines a bounded dataset profile, the analysis ledger, and deterministic
-readiness diagnostics. It never changes the \code{SingleCellExperiment} and never
-executes a proposed action.
+\code{AIInvestigate()} is the read-only, question-driven investigation of a
+dataset-specific scientific question; it is not a planner, it does not run
+or propose an executable plan, and it records nothing in the ledger. It
+combines a bounded dataset profile, the analysis ledger, and the deterministic
+\verb{check_*_readiness()} diagnostics that the question calls for, and it never
+changes the \code{SingleCellExperiment}. Use \code{\link[=AskAI]{AskAI()}} for a plain question about
+the ledger, \code{\link[=AIReviewQC]{AIReviewQC()}} for a QC review, \code{\link[=AIRecommendNextStep]{AIRecommendNextStep()}} for
+proposed actions, and \code{\link[=AIExplainAnalysis]{AIExplainAnalysis()}} to explain a recorded analysis;
+the decision table is in \link[=sclet-ai-entry-points]{the entry-point overview}.
+}
+\details{
+\subsection{Which diagnostics ground the answer}{
+
+The deterministic leg is chosen from the question, with no model call. Each
+exported \verb{check_<name>_readiness()} has a keyword pattern, matched
+case-insensitively against \code{question}; every check whose pattern matches is
+run, and its result is handed to the model under \verb{diagnostics$<name>_readiness}
+(the full list is \code{context$diagnostics_run}). The map, one line per check:\tabular{ll}{
+   check \tab matched by (English; Chinese equivalents are included) \cr
+   \code{integration} \tab batch, integrat-, harmony, fastMNN, ComBat, scVI, BBKNN, condition, sample, subject, patient, donor, design \cr
+   \code{annotation} \tab annotat-, cell type, label, reference, SingleR, celldex \cr
+   \code{de} \tab differential expression, DE, DEG, marker, contrast, up/down-regulat- \cr
+   \code{enrichment} \tab enrich-, pathway, gene set, GSEA, KEGG, GO \cr
+   \code{trajectory} \tab trajector-, pseudotime, lineage, differentiation, branch, Slingshot, Monocle, root \cr
+   \code{velocity} \tab velocit-, spliced, scVelo, RegVelo \cr
+   \code{fate} \tab fate, CellRank, terminal state, absorption \cr
+   \code{fate_drivers} \tab driver gene, fate driver, lineage driver \cr
+   \code{spatial} \tab spatial, Visium, Xenium, MERFISH, Slide-seq, spot, niche, colocalization, deconvolution \cr
+   \code{multimodal} \tab multimodal, modality, ADT, CITE-seq, ATAC, chromatin, multiome, WNN, surface protein \cr
+   \code{milo} \tab Milo, abundance, neighbourhood, composition, proportion \cr
+   \code{communication} \tab communication, cell-cell, ligand, receptor, CellChat, CellPhoneDB, NicheNet \cr
+   \code{cnv} \tab CNV, copy number, inferCNV, malignant, tumour, cancer, aneuploid \cr
+   \code{rare_cell} \tab rare, doublet, multiplet, small/minor population \cr
+}
+
+
+A user-supplied \code{design} always adds the \code{integration} check, so the design
+you state is checked whatever the question says. When no keyword matches,
+a default battery of the cheap, object-agnostic checks runs instead of
+nothing: \code{integration}, \code{annotation} and \code{de}, plus \code{trajectory} and
+\code{rare_cell} for \code{scope = "advanced"}. \code{check_cnv_readiness()} and
+\code{check_communication_readiness()} are never defaults (they probe optional
+packages and take seconds). There is no readiness check for ambient RNA or
+doublet decontamination, so such words route nowhere and a question about them
+gets the default battery.
+
+The checks that ran are reported in \code{result$metadata$diagnostics_run}
+(e.g. \code{"trajectory_readiness"}), why they were chosen in
+\code{result$metadata$diagnostics_basis} (\code{"keyword"}, \code{"design"} or
+\code{"default"}), and any that could not be evaluated in
+\code{result$metadata$diagnostics_unavailable}. A reader can therefore see what
+the answer was grounded on, and that a domain absent from \code{diagnostics_run}
+was not examined.
+
+Questions that name design semantics (the \code{integration} words above) and
+arrive without a \code{design} raise the \code{clarification_required} warning when the
+object's design is unresolved.
+}
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -50,3 +109,17 @@ sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 AIInvestigate(sce, "Which analyses are missing for this dataset?")
 }
 }
+\seealso{
+\link[=sclet-ai-entry-points]{the entry-point overview}
+
+Other AI entry points:
+\code{\link[=AIAuditAnalysisChain]{AIAuditAnalysisChain()}},
+\code{\link[=AIExplainAnalysis]{AIExplainAnalysis()}},
+\code{\link[=AIRecommendNextStep]{AIRecommendNextStep()}},
+\code{\link[=AIReviewQC]{AIReviewQC()}},
+\code{\link[=AIStatus]{AIStatus()}},
+\code{\link[=AskAI]{AskAI()}},
+\code{\link[=AuditAnalysisChain]{AuditAnalysisChain()}},
+\code{\link{sclet-ai-entry-points}}
+}
+\concept{AI entry points}

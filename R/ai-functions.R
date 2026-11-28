@@ -1,5 +1,15 @@
 #' Audit a feature analysis chain with the R-native AI adapter
 #'
+#' `AIAuditAnalysisChain()` audits whether named features hold up across the raw
+#' and the integrated expression layers; it is not a planner, it proposes no
+#' executable actions, and it records nothing in the ledger. It needs features
+#' and two layers: with neither, ask [AIReviewQC()] for a QC review or
+#' [AskAI()] a question instead. The model sees the full `report`-target ledger
+#' and the read-only tools, plus the requested audit. It returns the full
+#' `sclet_ai_result`; the older [AuditAnalysisChain()] is a deprecated wrapper
+#' that returns only the answer text. See
+#' [the entry-point overview][sclet-ai-entry-points].
+#'
 #' @param sce A `SingleCellExperiment` object.
 #' @param features Character vector of features to audit.
 #' @param raw_layer Raw assay name.
@@ -10,6 +20,8 @@
 #'   summary stage. Defaults to `TRUE`.
 #' @param ... Additional arguments passed to `sclet_ai_call()`.
 #' @return A structured `sclet_ai_result`.
+#' @family AI entry points
+#' @seealso [the entry-point overview][sclet-ai-entry-points]
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
@@ -298,9 +310,16 @@ RecordAIResult <- function(object, result, id = NULL, active = FALSE, audit_clai
 
 #' Ask the AI a bounded question about a sclet analysis
 #'
-#' `AskAI()` is the beginner-facing read-only conversational interface. It sends
-#' the question together with the bounded analysis ledger, never the complete
-#' expression matrix, and returns a structured `sclet_ai_result`.
+#' `AskAI()` is the beginner-facing, read-only answer to one free-form question
+#' about the analysis so far; it is not a planner and it records nothing, so its
+#' findings cannot be cited later (anything that must survive the session goes
+#' through [RunAIAnalysis()] or [RecordAIResult()]). It sends the question
+#' together with the full bounded analysis ledger (every record, `"full"`
+#' detail), never the complete expression matrix, and returns a structured
+#' `sclet_ai_result`. For a fixed-purpose review use [AIStatus()] or
+#' [AIReviewQC()]; for dataset-specific scientific questions that need
+#' deterministic readiness facts use [AIInvestigate()]; the decision table is in
+#' [the entry-point overview][sclet-ai-entry-points].
 #'
 #' @param object A `SingleCellExperiment` object.
 #' @param question A single natural-language question.
@@ -308,6 +327,8 @@ RecordAIResult <- function(object, result, id = NULL, active = FALSE, audit_clai
 #' @param structured_output Logical. Use structured output when available.
 #' @param ... Additional arguments passed to `sclet_ai_call()`.
 #' @return A structured `sclet_ai_result`.
+#' @family AI entry points
+#' @seealso [the entry-point overview][sclet-ai-entry-points]
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{

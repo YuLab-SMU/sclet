@@ -74,21 +74,37 @@ sclet_copilot <- function(sce, question, model = NULL, structured_output = TRUE,
     result$answer %||% ""
 }
 
-#' Audit an analysis chain through the R-native AI layer
+# Once-per-session flag for the AuditAnalysisChain() deprecation message.
+.sclet_audit_chain_state <- new.env(parent = emptyenv())
+
+#' Audit an analysis chain, returning the answer text (deprecated)
+#'
+#' `AuditAnalysisChain()` is the earlier, string-returning spelling of
+#' [AIAuditAnalysisChain()] and is deprecated; it is an audit of a chain of
+#' records for named features, not a planner, and it records nothing. It
+#' forwards to `AIAuditAnalysisChain()` and returns only the `answer` text of
+#' the result, so the model call is identical. New code should call
+#' [AIAuditAnalysisChain()], which returns the full `sclet_ai_result` (findings,
+#' evidence references, warnings). The deprecation warning is raised once per R
+#' session, not on every call. See [the entry-point overview][sclet-ai-entry-points].
 #'
 #' @param sce A `SingleCellExperiment` object.
 #' @param features Candidate features to audit.
 #' @param raw_layer Raw assay name.
 #' @param integrated_layer Corrected/integrated assay name. If `NULL`, infer it
 #'   from the integration state when possible.
-#' @param ... Additional arguments passed to `AIAuditAnalysisChain()`.
-#' @return A character report for backward compatibility.
+#' @param ... Additional arguments passed to [AIAuditAnalysisChain()].
+#' @return A character report for backward compatibility (the `answer` of the
+#'   [AIAuditAnalysisChain()] result; `""` when the adapter returns no answer).
+#' @family AI entry points
+#' @seealso [AIAuditAnalysisChain()], [the entry-point overview][sclet-ai-entry-points]
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' SummarizedExperiment::assay(sce, "corrected") <- SummarizedExperiment::assay(sce, "counts")
 #' \dontrun{
-#' # needs the aisdk package and a configured provider
+#' # needs the aisdk package and a configured provider; prefer
+#' # AIAuditAnalysisChain() in new code
 #' AuditAnalysisChain(sce, features = rownames(sce)[1:3], integrated_layer = "corrected")
 #' }
 AuditAnalysisChain <- function(
@@ -98,6 +114,18 @@ AuditAnalysisChain <- function(
     integrated_layer = NULL,
     ...
 ) {
+    if (!isTRUE(.sclet_audit_chain_state$warned)) {
+        .sclet_audit_chain_state$warned <- TRUE
+        .Deprecated(
+            new = "AIAuditAnalysisChain",
+            package = "sclet",
+            msg = paste(
+                "`AuditAnalysisChain()` is deprecated; use `AIAuditAnalysisChain(sce, features)`,",
+                "which it now forwards to (it returns the full result; this wrapper keeps",
+                "returning the answer text). This message is shown once per session."
+            )
+        )
+    }
     result <- AIAuditAnalysisChain(
         sce = sce,
         features = features,

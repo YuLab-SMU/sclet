@@ -313,6 +313,12 @@ sclet_seurat_join_split_layers <- function(object) {
 #' `nFeature_*`) are kept as `colData` columns.
 #' 
 #' @title as.SCE
+#'
+#' @details
+#' `Seurat` exports a generic of the same name, so this function is masked once
+#' `Seurat` is attached (`library(Seurat)`, or any package that attaches it at
+#' its first use -- `scPAS` does). Call `sclet::as.Seurat()` explicitly in that
+#' session, or attach `sclet` last.
 #' @param object A Seurat object
 #' @param ... Additional arguments passed to Seurat::as.SingleCellExperiment
 #'   (e.g. `assay`).

@@ -8,6 +8,30 @@
 #' matrices and other large objects are represented by size/type references;
 #' they are never copied into the ledger.
 #'
+#' @section The fingerprint:
+#' `ledger$fingerprint` (`sclet-ai-<16 hex>`, xxhash64) identifies the object a
+#' plan was validated against. It covers the ledger state -- which analyses,
+#' records and reductions exist, so recording a round changes it by design --
+#' **and** a data identity: a digest of the cell and feature names plus a
+#' *sampled*, position-sensitive digest of the main assay (`counts` if present,
+#' else the first assay). For a sparse matrix that is its dimensions and an
+#' evenly strided sample of at most 200,000 entries each of the non-zero values,
+#' their row indices and the column pointers; for a dense matrix a strided
+#' sample of its cells. A disk-backed or delayed matrix is **not** read: its
+#' `fingerprint_basis$data_digest` is `"unavailable: <class>"` and only its
+#' dimensions and names are covered. The components are listed in
+#' `ledger$fingerprint_basis`.
+#'
+#' The fingerprint is invariant to `include_artifacts` and `include_data` (they
+#' change what the ledger renders, not the object). It is an *identity check,
+#' not a tamper seal*: permuting cells, shuffling counts or swapping in another
+#' dataset of the same shape changes it, but an edit confined to positions the
+#' sample does not visit in a very large matrix is not guaranteed to. It also
+#' does not cover `colData` values or reduced dimensions beyond what the
+#' ledger records about them. Fingerprints made by earlier versions of sclet
+#' (an 8-hex checksum of the ledger state alone) never match, so a plan
+#' validated before upgrading must be validated again.
+#'
 #' @param object A `SingleCellExperiment` object.
 #' @param detail Detail level. One of `"summary"` or `"full"`.
 #' @param target Optional context target(s), such as `"status"`, `"qc"`,
@@ -145,7 +169,19 @@ sclet_ai_build_context <- function(
         available_actions = sclet_ai_describe_registry(registry),
         warnings = records$warnings
     )
-    result$fingerprint <- sclet_ai_fingerprint(sclet_ai_fingerprint_projection(result))
+    # The fingerprint is of the OBJECT: the ledger state (which analyses,
+    # records and reductions exist) AND a data identity (dimnames digest plus a
+    # sampled digest of the main assay, see `sclet_ai_object_identity()`). It is
+    # still view-invariant -- `include_artifacts`/`include_data` change what the
+    # ledger renders, not what the object is -- and a recorded round still
+    # changes it, through the state half. The identity's components are listed
+    # in `fingerprint_basis` so "why did this fingerprint change" is answerable.
+    identity <- sclet_ai_object_identity(object)
+    result$fingerprint <- sclet_ai_fingerprint(list(
+        ledger = sclet_ai_fingerprint_projection(result),
+        data = identity
+    ))
+    result$fingerprint_basis <- identity
     result
 }
 
@@ -1001,22 +1037,52 @@ sclet_ai_build_contrast_levels <- function(object, max_levels = 12L) {
     # `withheld` says so. Such a column cannot express a contrast the clusters
     # do not already express, so nothing is lost for planning -- but a user
     # should see that it happened rather than wonder where the column went.
+    #
+    # The same-partition rule above was too narrow (2026-11-28, backlog F5): a
+    # COARSER column derived from the clusters -- clusters 1+2 merged and named
+    # "T cell" by the user -- is not the same partition, so its levels were
+    # listed verbatim, reached the sanitized payload, and `run_de_test(group =
+    # "cell_type")` validated. What the clustering "determines" is the right
+    # test: every active-identity level maps to exactly ONE level of the column
+    # (see `sclet_ai_determined_by()`), which covers the same partition and every
+    # coarsening of it. Two more things are withheld, with the reason named:
+    #
+    # - a column sclet itself recorded as analysis OUTPUT (annotation, mapping,
+    #   malignancy call, doublet class, fate state): decided by PROVENANCE, from
+    #   the columns the records name (`sclet_ai_analysis_output_columns()`), not
+    #   by guessing from a column's look;
+    # - and, in the opposite direction, a column the user CONFIRMED as a design
+    #   column (`ConfirmAIDesignSemantics()`) is never withheld: an explicit
+    #   designation wins. That is also what resolves the false positive of a
+    #   design column (`condition`) that happens to be perfectly separated by
+    #   cluster -- hidden, it would make a contrast unplannable.
     ident_column <- tryCatch(ActiveIdent(object), error = function(e) NULL)
     if (is.null(ident_column) || !nzchar(ident_column)) ident_column <- NULL
     ident_values <- tryCatch(as.character(Idents(object)), error = function(e) NULL)
+    confirmed <- sclet_ai_confirmed_design_columns(object)
+    outputs <- sclet_ai_analysis_output_columns(object)
     withheld <- character()
+    withheld_reason <- character()
     entries <- list()
     for (column in colnames(coldata)) {
         values <- tryCatch(as.character(coldata[[column]]), error = function(e) NULL)
         if (is.null(values)) next
-        if (!is.null(ident_column) && identical(column, ident_column)) {
-            withheld <- c(withheld, column)
-            next
-        }
-        if (!is.null(ident_values) && length(ident_values) == length(values) &&
-            sclet_ai_same_partition(values, ident_values)) {
-            withheld <- c(withheld, column)
-            next
+        if (!column %in% confirmed) {
+            reason <- if (column %in% outputs) {
+                "analysis_output"
+            } else if (!is.null(ident_column) && identical(column, ident_column)) {
+                "determined_by_active_identity"
+            } else if (!is.null(ident_values) && length(ident_values) == length(values) &&
+                sclet_ai_determined_by(values, ident_values)) {
+                "determined_by_active_identity"
+            } else {
+                NULL
+            }
+            if (!is.null(reason)) {
+                withheld <- c(withheld, column)
+                withheld_reason <- c(withheld_reason, reason)
+                next
+            }
         }
         values <- values[!is.na(values)]
         levels <- sort(unique(values))
@@ -1040,20 +1106,117 @@ sclet_ai_build_contrast_levels <- function(object, max_levels = 12L) {
     list(
         columns = entries,
         max_levels = as.integer(max_levels),
-        # Named, not silent: a caller whose design column vanished because it
-        # partitions the cells exactly like the clustering can see that here.
+        # Named, not silent: a caller whose design column vanished because the
+        # clustering determines it (or because sclet recorded it as an analysis
+        # result) can see that here. Column NAMES are not results; their levels
+        # are. `withheld` stays a character vector of names; the reason for each
+        # is in `withheld_detail` (an unnamed list of `list(column, reason)`,
+        # the shape the privacy layer already passes), reasons being
+        # "determined_by_active_identity" or "analysis_output".
         withheld = withheld,
+        withheld_detail = lapply(seq_along(withheld), function(i) {
+            list(column = withheld[[i]], reason = withheld_reason[[i]])
+        }),
         guidance = paste(
             "Use these for `group` contrasts (run_de_test with group = <column>",
             "and ident.1 / ident.2 as two of that column's levels).",
             "`identity_levels` is the clustering identity and is NOT what a",
-            "condition contrast takes. `withheld` lists colData columns that",
-            "were not offered because they split the cells into the same groups",
-            "as the clustering; a contrast between those groups is a marker",
-            "test, not a condition contrast."
+            "condition contrast takes. `withheld` names colData columns that",
+            "were not offered because the clustering determines them (each",
+            "cluster falls inside one of their levels) or because they are the",
+            "recorded result of an analysis; their levels are analysis results,",
+            "not design. A contrast on a withheld column needs the user to",
+            "confirm it as a design column first (ConfirmAIDesignSemantics);",
+            "until then a contrast between its groups is a marker test, not a",
+            "condition contrast."
         ),
         raw_values_included = FALSE
     )
+}
+
+# Does the identity DETERMINE the column? TRUE when every active-identity level
+# maps to exactly one level of `values` (a coarsening of the clustering, or the
+# clustering itself under another name), ignoring cells where either is NA.
+#
+# Two guards keep this from over-firing: a single identity level determines
+# nothing (a constant "identity" is no clustering), and an identity with a
+# level per cell (no cluster holds two cells) would "determine" EVERY column.
+sclet_ai_determined_by <- function(values, ident) {
+    if (length(values) != length(ident) || !length(values)) return(FALSE)
+    keep <- !is.na(values) & !is.na(ident)
+    if (!any(keep)) return(FALSE)
+    values <- values[keep]
+    ident <- ident[keep]
+    n_ident <- length(unique(ident))
+    if (n_ident < 2L || n_ident >= length(ident)) return(FALSE)
+    if (length(unique(values)) < 2L) return(FALSE)
+    length(unique(paste(ident, values, sep = "\r"))) == n_ident
+}
+
+# The colData columns a user has confirmed as design columns and that the
+# confirmation still covers (it is void when the column's values were later
+# reassigned or the object's shape changed -- the same test the design gates
+# use). Explicit user designation is what separates `condition` from a
+# clustering-derived annotation when the two look alike.
+sclet_ai_confirmed_design_columns <- function(object) {
+    records <- tryCatch(
+        sclet_get_state_records(object, "ai_design_confirmation"),
+        error = function(e) list()
+    )
+    columns <- character()
+    for (record in records) {
+        design <- record$summary$design %||% list()
+        for (role in names(design)) {
+            column <- as.character(design[[role]])
+            if (length(column) != 1L || is.na(column) || column %in% columns) next
+            live <- tryCatch(
+                !is.null(sclet_ai_find_design_confirmation(
+                    object, design = stats::setNames(list(column), role)
+                )),
+                error = function(e) FALSE
+            )
+            if (live) columns <- c(columns, column)
+        }
+    }
+    columns
+}
+
+# The colData columns that sclet's own analyses WROTE, by provenance: the
+# records name them. Only artifact fields that declare an OUTPUT column are
+# read (the label/score/state/class columns of annotation, mapping, malignancy,
+# doublet, fate and trajectory records); a record's `inputs` -- `sample_col`,
+# `condition_col`, `group_col` -- are the user's design and are never read.
+# Legacy analyses that carry `label_col` / `labels_col` count too.
+sclet_ai_analysis_output_columns <- function(object) {
+    fields <- c(
+        "colData", "columns", "labels_col", "pruned_labels_col", "label_col",
+        "score_col", "confidence_col", "terminal_state_col",
+        "fate_probability_cols", "pseudotime_col"
+    )
+    pick <- function(container) {
+        found <- character()
+        if (!is.list(container)) return(found)
+        for (field in fields) {
+            value <- container[[field]]
+            if (is.character(value)) found <- c(found, value)
+        }
+        found
+    }
+    state <- tryCatch(sclet_get_state(object), error = function(e) list())
+    columns <- character()
+    for (type_records in state$states$records %||% list()) {
+        for (record in type_records) {
+            columns <- c(columns, pick(record$artifacts))
+        }
+    }
+    for (analysis in state$analyses %||% list()) {
+        columns <- c(columns, pick(analysis))
+    }
+    present <- tryCatch(
+        colnames(SummarizedExperiment::colData(object)),
+        error = function(e) character()
+    )
+    intersect(present, unique(columns[!is.na(columns) & nzchar(columns)]))
 }
 
 # Do two label vectors split the cells into the same groups?
@@ -1218,12 +1381,125 @@ sclet_ai_fingerprint_projection <- function(value) {
     value
 }
 
+# A hash of any R value, in the `sclet-ai-<16 hex>` shape.
+#
+# xxhash64 over the serialization with its 14-byte header removed: the header
+# of a version-2 serialization carries the WRITER's R version, so hashing it
+# made the same value fingerprint differently on R 4.4 and R 4.5. Until
+# 2026-11-28 this was a 31-bit additive checksum (`sum((raw + 1) * weights) %%
+# 2147483647`): two different objects collided at about one pair in two
+# billion, and a sum is not a hash. 64 bits are not a security claim -- nobody
+# is attacking this -- they are enough that an accidental collision between
+# two real objects is not a thing to plan around.
 sclet_ai_fingerprint <- function(value) {
+    paste0("sclet-ai-", sclet_ai_hash(value))
+}
+
+sclet_ai_hash <- function(value, algo = "xxhash64") {
     raw <- serialize(value, connection = NULL, version = 2)
-    if (!length(raw)) {
-        return("sclet-ai-00000000")
+    digest::digest(raw[-seq_len(14L)], algo = algo, serialize = FALSE)
+}
+
+# Entries sampled per vector when the object's data is fingerprinted. A fixed
+# budget keeps the cost independent of the object's size (measured on a
+# 30000 x 43000 sparse matrix with 38.7M non-zeros: see the F4 entry in
+# notes/backlog-ai-layer.md). Overridable with `options(sclet.ai.fingerprint_budget)`.
+sclet_ai_fingerprint_budget <- function() {
+    budget <- suppressWarnings(as.integer(getOption("sclet.ai.fingerprint_budget", 200000L)))
+    if (length(budget) != 1L || is.na(budget) || budget < 16L) 200000L else budget
+}
+
+# Evenly strided, position-fixed indices into a vector of length `n`: all of
+# them when `n` fits the budget, otherwise `budget` indices that always include
+# the first and last position. Distinct because the step is >= 1.
+sclet_ai_stride_index <- function(n, budget) {
+    if (n <= budget) {
+        return(seq_len(n))
     }
-    weights <- seq_along(raw) %% 100003
-    checksum <- sum((as.double(raw) + 1) * (weights + 1)) %% 2147483647
-    sprintf("sclet-ai-%08x", as.integer(checksum))
+    floor(seq(1, n, length.out = budget))
+}
+
+# What the OBJECT is, as opposed to what its ledger says: a digest of the cell
+# and feature names plus a sampled, position-sensitive digest of the main assay
+# (`counts` if present, else the first one).
+#
+# - `dgCMatrix` (the usual case): dims, `length(@x)`, an evenly strided sample of
+#   `@x` and `@i` (at most `budget` entries each), and `@p` (all of it when the
+#   cell count fits the budget -- it is the per-cell non-zero layout, so a
+#   permutation of cells always shows -- strided otherwise).
+# - base matrix: dims and a strided sample of its cells.
+# - anything else (DelayedArray, HDF5-backed, other sparse classes): the matrix
+#   is NOT read -- reading it could mean materialising a file -- and
+#   `data_digest` says so as `"unavailable: <class>"`; the identity then rests on
+#   the dims and the dimnames.
+#
+# This is an identity check, not a tamper seal: a change confined to positions
+# the sample does not visit (a single count in the unsampled ~99.5% of a
+# 40M-entry matrix) is not guaranteed to change the digest. It exists to tell
+# two different objects apart -- cells permuted, counts shuffled, another
+# dataset of the same shape -- not to prove that nobody touched one entry.
+sclet_ai_object_identity <- function(object, budget = sclet_ai_fingerprint_budget()) {
+    dimnames_digest <- tryCatch(
+        sclet_ai_hash(list(colnames(object), rownames(object))),
+        error = function(e) "unavailable"
+    )
+    assay_name <- tryCatch({
+        names_available <- SummarizedExperiment::assayNames(object)
+        if (!length(names_available)) {
+            NA_character_
+        } else if ("counts" %in% names_available) {
+            "counts"
+        } else {
+            names_available[[1L]]
+        }
+    }, error = function(e) NA_character_)
+    if (is.na(assay_name)) {
+        return(list(
+            dimnames_digest = dimnames_digest,
+            data_digest = "unavailable: no assay",
+            data_assay = NA_character_,
+            sample_budget = as.integer(budget)
+        ))
+    }
+    mat <- tryCatch(
+        SummarizedExperiment::assay(object, assay_name, withDimnames = FALSE),
+        error = function(e) NULL
+    )
+    data_digest <- if (is.null(mat)) {
+        "unavailable: unreadable assay"
+    } else {
+        tryCatch(
+            sclet_ai_matrix_digest(mat, budget),
+            error = function(e) paste0("unavailable: ", class(mat)[[1L]])
+        )
+    }
+    list(
+        dimnames_digest = dimnames_digest,
+        data_digest = data_digest,
+        data_assay = assay_name,
+        sample_budget = as.integer(budget)
+    )
+}
+
+sclet_ai_matrix_digest <- function(mat, budget) {
+    if (is.matrix(mat) && (is.numeric(mat) || is.logical(mat))) {
+        n <- length(mat)
+        return(sclet_ai_hash(list(
+            kind = "matrix", dim = dim(mat), n = n,
+            sample = as.vector(mat[sclet_ai_stride_index(n, budget)])
+        )))
+    }
+    if (methods::is(mat, "CsparseMatrix") && methods::.hasSlot(mat, "x")) {
+        x <- mat@x
+        i <- mat@i
+        p <- mat@p
+        nz <- length(x)
+        at <- sclet_ai_stride_index(nz, budget)
+        at_p <- sclet_ai_stride_index(length(p), budget)
+        return(sclet_ai_hash(list(
+            kind = "csparse", class = class(mat)[[1L]], dim = dim(mat), nnz = nz,
+            x = x[at], i = i[at], p = p[at_p]
+        )))
+    }
+    paste0("unavailable: ", class(mat)[[1L]])
 }

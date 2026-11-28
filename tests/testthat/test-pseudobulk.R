@@ -6,7 +6,7 @@ test_that("AggregateExpression works", {
     colData(sce)$sample <- rep(c("S1", "S2"), 5)
     
     # Test aggregation
-    pb <- AggregateExpression(sce, group_by = c("cluster", "sample"))
+    pb <- sclet::AggregateExpression(sce, group_by = c("cluster", "sample"))
     
     expect_s4_class(pb, "SummarizedExperiment")
     expect_equal(ncol(pb), 4) # 2 clusters * 2 samples
@@ -32,7 +32,7 @@ test_that("AggregateExpression sums counts, keeps one column per group and drops
     sce <- pseudobulk_mock()
     expect_true("sizeFactor" %in% colnames(SummarizedExperiment::colData(sce)))
 
-    pb <- AggregateExpression(sce, group_by = c("sample", "condition"))
+    pb <- sclet::AggregateExpression(sce, group_by = c("sample", "condition"))
     cd <- SummarizedExperiment::colData(pb)
 
     expect_identical(SummarizedExperiment::assayNames(pb)[[1]], "counts")
@@ -54,7 +54,7 @@ test_that("AggregateExpression sums counts, keeps one column per group and drops
 test_that("the scuttle fallback of AggregateExpression has the same shape", {
     sce <- pseudobulk_mock()
     pb <- testthat::with_mocked_bindings(
-        AggregateExpression(sce, group_by = c("sample", "condition")),
+        sclet::AggregateExpression(sce, group_by = c("sample", "condition")),
         requireNamespace = function(...) FALSE,
         .package = "base"
     )
@@ -68,7 +68,7 @@ test_that("the scuttle fallback of AggregateExpression has the same shape", {
 test_that("AggregateExpression -> FindMarkers_pseudobulk runs on a logNormCounts object (DESeq2)", {
     skip_if_not_installed("DESeq2")
     sce <- pseudobulk_mock()
-    pb <- AggregateExpression(sce, group_by = c("sample", "condition"))
+    pb <- sclet::AggregateExpression(sce, group_by = c("sample", "condition"))
     pb$condition <- factor(pb$condition, levels = c("ctrl", "treat"))
 
     res <- suppressMessages(FindMarkers_pseudobulk(
@@ -86,7 +86,7 @@ test_that("AggregateExpression -> FindMarkers_pseudobulk runs on a logNormCounts
 test_that("FindMarkers_pseudobulk ignores an NA sizeFactor column from another aggregator", {
     skip_if_not_installed("DESeq2")
     sce <- pseudobulk_mock()
-    pb <- AggregateExpression(sce, group_by = c("sample", "condition"))
+    pb <- sclet::AggregateExpression(sce, group_by = c("sample", "condition"))
     SummarizedExperiment::colData(pb)$sizeFactor <- NA_real_
     pb$condition <- factor(pb$condition, levels = c("ctrl", "treat"))
     res <- suppressMessages(FindMarkers_pseudobulk(

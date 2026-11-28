@@ -8,7 +8,12 @@
 #' A ledger or profile comes back as a bounded, allowlisted structure with the
 #' sanitizer's `policy` alongside it; redactions are listed in
 #' `policy$redacted_fields` and `policy$requires_user_consent` says whether the
-#' caller must ask the user first. A report is different: it is free-form prose
+#' caller must ask the user first. The sanitizer also sees the object: any
+#' string that equals a *result label* of it -- a level of the active identity,
+#' of a column the identity determines, or of a column sclet recorded as an
+#' analysis output -- is replaced by a placeholder, whatever field it sits in
+#' (exact whole-string match; levels of design columns are exempt), and the
+#' redaction names the path and the rule `result_label`, never the label. A report is different: it is free-form prose
 #' built from recorded findings, so it is not bounded or truncated here, and
 #' `policy$requires_user_consent` is always `TRUE` -- review it before sending
 #' it anywhere.
@@ -80,6 +85,8 @@ GetAIAgentPayload <- function(
             include_data = isTRUE(include_data)
         )
     }
-    sanitized <- sclet_ai_sanitize_context(NULL, surface, privacy, user_consent)
+    # The object goes in so the scanner can also redact strings that are result
+    # labels of it (rule 'result_label'), not only judge field names.
+    sanitized <- sclet_ai_sanitize_context(object, surface, privacy, user_consent)
     list(what = what, payload = sanitized$payload, policy = sanitized$policy)
 }

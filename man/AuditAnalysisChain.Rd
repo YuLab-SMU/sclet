@@ -2,7 +2,7 @@
 % Please edit documentation in R/copilot.R
 \name{AuditAnalysisChain}
 \alias{AuditAnalysisChain}
-\title{Audit an analysis chain through the R-native AI layer}
+\title{Audit an analysis chain, returning the answer text (deprecated)}
 \usage{
 AuditAnalysisChain(
   sce,
@@ -22,19 +22,42 @@ AuditAnalysisChain(
 \item{integrated_layer}{Corrected/integrated assay name. If \code{NULL}, infer it
 from the integration state when possible.}
 
-\item{...}{Additional arguments passed to \code{AIAuditAnalysisChain()}.}
+\item{...}{Additional arguments passed to \code{\link[=AIAuditAnalysisChain]{AIAuditAnalysisChain()}}.}
 }
 \value{
-A character report for backward compatibility.
+A character report for backward compatibility (the \code{answer} of the
+\code{\link[=AIAuditAnalysisChain]{AIAuditAnalysisChain()}} result; \code{""} when the adapter returns no answer).
 }
 \description{
-Audit an analysis chain through the R-native AI layer
+\code{AuditAnalysisChain()} is the earlier, string-returning spelling of
+\code{\link[=AIAuditAnalysisChain]{AIAuditAnalysisChain()}} and is deprecated; it is an audit of a chain of
+records for named features, not a planner, and it records nothing. It
+forwards to \code{AIAuditAnalysisChain()} and returns only the \code{answer} text of
+the result, so the model call is identical. New code should call
+\code{\link[=AIAuditAnalysisChain]{AIAuditAnalysisChain()}}, which returns the full \code{sclet_ai_result} (findings,
+evidence references, warnings). The deprecation warning is raised once per R
+session, not on every call. See \link[=sclet-ai-entry-points]{the entry-point overview}.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 SummarizedExperiment::assay(sce, "corrected") <- SummarizedExperiment::assay(sce, "counts")
 \dontrun{
-# needs the aisdk package and a configured provider
+# needs the aisdk package and a configured provider; prefer
+# AIAuditAnalysisChain() in new code
 AuditAnalysisChain(sce, features = rownames(sce)[1:3], integrated_layer = "corrected")
 }
 }
+\seealso{
+\code{\link[=AIAuditAnalysisChain]{AIAuditAnalysisChain()}}, \link[=sclet-ai-entry-points]{the entry-point overview}
+
+Other AI entry points:
+\code{\link[=AIAuditAnalysisChain]{AIAuditAnalysisChain()}},
+\code{\link[=AIExplainAnalysis]{AIExplainAnalysis()}},
+\code{\link[=AIInvestigate]{AIInvestigate()}},
+\code{\link[=AIRecommendNextStep]{AIRecommendNextStep()}},
+\code{\link[=AIReviewQC]{AIReviewQC()}},
+\code{\link[=AIStatus]{AIStatus()}},
+\code{\link[=AskAI]{AskAI()}},
+\code{\link{sclet-ai-entry-points}}
+}
+\concept{AI entry points}

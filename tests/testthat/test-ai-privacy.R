@@ -21,7 +21,7 @@ test_that("payload policy returns the privacy contract", {
     expect_identical(policy$aggregation_threshold, 10L)
     expect_true(is.integer(policy$estimated_tokens))
     expect_gte(policy$estimated_tokens, 1L)
-    expect_match(policy$payload_fingerprint, "^sclet-ai-payload-[0-9a-f]{8}$")
+    expect_match(policy$payload_fingerprint, "^sclet-ai-payload-[0-9a-f]{16}$")
 })
 
 test_that("secrets and private paths are redacted", {

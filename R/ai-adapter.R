@@ -408,6 +408,10 @@ sclet_ai_generate_object <- function(...) {
 #'   privacy level used for this call.
 #' @param enforce_privacy Logical. Refuse a call whose payload the privacy
 #'   layer cannot bound.
+#' @param object Optional `SingleCellExperiment` the context describes. With it
+#'   the sanitizer also redacts any string that equals a result label of the
+#'   object (cluster or annotation labels), whatever field it sits in. Defaults
+#'   to the object the `tools` registry was built from, if any.
 #' @param ... Additional adapter options, including `max_steps`.
 #' @return A `sclet_ai_result` object.
 sclet_ai_call <- function(
@@ -422,8 +426,15 @@ sclet_ai_call <- function(
     privacy = getOption("sclet.ai.privacy", "standard"),
     privacy_consent = FALSE,
     enforce_privacy = getOption("sclet.ai.enforce_privacy", TRUE),
+    object = NULL,
     ...
 ) {
+    # The object lets the sanitizer judge strings by what they ARE (value-level
+    # net, rule 'result_label'). When not passed it is taken from the tool
+    # registry, which `sclet_ai_tool_registry(object)` stamps with its object.
+    if (is.null(object)) {
+        object <- attr(tools, "sclet_object", exact = TRUE)
+    }
     if (!is.list(context)) {
         sclet_ai_error("sclet_ai_context_error", "`context` must be a structured list.")
     }
@@ -436,7 +447,7 @@ sclet_ai_call <- function(
     }
     if (isTRUE(enforce_privacy)) {
         sanitized <- sclet_ai_sanitize_context(
-            object = NULL,
+            object = object,
             context = context,
             privacy = privacy,
             user_consent = privacy_consent

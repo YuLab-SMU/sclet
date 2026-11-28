@@ -1,3 +1,81 @@
+# sclet 1.2.2
+
+Fixes from executing, for the first time anywhere, every registry action that had
+only ever run against stubs, and from the AI-layer completeness review. sclet is
+distributed on GitHub only; the release gate is the local `make release-check`.
+
+Behaviour changes that can alter an existing script are marked **Migration**.
+
+## Fixed
+
+- **`RunSymphonyMapping()` reported a confidence for no cell.** It read
+  `symphony_predicted_confidence`; symphony writes `symphony_predicted_prob`, so every
+  query cell got `symphony_confidence = NA` while the step completed and wrote its
+  evidence node. It now reads the real column, and stops with the columns it found if a
+  future symphony renames it.
+- **`RunSymphonyMapping()` dropped the query's genes.** The query was subset to the
+  reference's genes and that copy was returned, so a mapping also removed features
+  (pbmc4k 33,694 -> 30,205 in the measured run). The full query is kept; only the
+  matrices handed to symphony are subset.
+- **`RunInSilicoPerturbation()` could not run with celloracle 0.20.0**, for three
+  reasons, each found only by running it: it passed an `ndims=` argument that no longer
+  exists and omitted the required `embedding_name`; the AnnData it built had var_names
+  `"0","1",...` because `reticulate::r_to_py()` drops dimnames, so no base-GRN TF could
+  match a gene; and the perturbation condition was built with the literal key `"tgt"`
+  instead of the target gene's name. All three are fixed.
+- **`RunPhenotypeAssociation()` failed for every input**: scPAS defaults to
+  `assay = "RNA"` and `as.Seurat()` names the converted assay after the SCE's
+  (`"originalexp"`). It now passes the assay that exists. On scPAS 0.2.0 with Seurat 6
+  the call then fails inside scPAS (`GetAssayData(slot=)` is defunct; its KNN imputation
+  expects a graph nothing builds), and that is reported as a classed
+  `sclet_scpas_incompatible` error naming the cause and the way out, instead of a
+  `lifecycle_error_deprecated` from three call levels down.
+- **`as.Seurat()` / `AggregateExpression()` are masked once Seurat is attached** -- which
+  any scPAS call does (`library(Seurat)` inside the package). The roxygen now says so and
+  points at `sclet::as.Seurat()`; the tests call the qualified name.
+
+## Changed (AI layer)
+
+- **Migration: the object fingerprint is now a data identity, not a ledger checksum.**
+  `ledger$fingerprint` is `sclet-ai-<16 hex>` (xxhash64) over the ledger state **and** a
+  sampled digest of the object's dimnames and main assay, so a permuted or re-counted
+  copy of the same state is no longer the same object. Plans validated before this change
+  are refused as stale. `ledger$fingerprint_basis` says what went into it, including
+  `data_digest = "unavailable: <class>"` for matrix classes that are not read (a change
+  in an unsampled position of a very large matrix is not guaranteed to be caught).
+- **Columns derived from the clustering are no longer offered as design levels.**
+  `capabilities$contrast_levels` withholds any column determined by the active identity,
+  and any column an analysis record wrote as its output labels, unless the user confirmed
+  it as a design column; `contrast_levels$withheld` names what was withheld and why, and a
+  `guidance` line says a contrast on one needs the user to confirm it first.
+- **The privacy layer can see the object.** Result labels (identity levels, derived
+  annotation levels, analysis output labels) are redacted from any outbound string value,
+  naming the path and the rule -- while a level that is also a design level stays visible.
+- **`AIInvestigate()` runs the readiness checks its question needs.** It used to run only
+  `check_integration_readiness()` whatever was asked; it now selects among the readiness
+  checks from the question and `scope`, runs a documented default battery when nothing
+  matches, and reports `diagnostics_run`.
+- **The answer-style entry points have a stated division of labour.**
+  `?sclet-ai-entry-points` is a decision table (what you have -> what you get -> which
+  function) covering `scletAI()`, `RunAIAnalysis()`, `RunAIPlan()`,
+  `ValidateAIPlan()`/`ExecuteAIPlan()`, `AskAI()`, `AIStatus()`, `AIReviewQC()`,
+  `AIRecommendNextStep()`, `AIExplainAnalysis()` and `AIInvestigate()`; they share one
+  `@family`. **Migration: `AuditAnalysisChain()` is deprecated** in favour of
+  `AIAuditAnalysisChain()` (it warns once per session and still returns the answer text).
+- `run_de_test`, `run_umap`, `run_diffusion_map`, `find_neighbors`, `find_clusters`,
+  `scale_data`, `find_variable_features` and `run_integration` refuse with a named gate
+  (the engine's own vocabulary) like every other action.
+- `RenderAIReport()` renders CNV, malignancy, sample-level, preprocess, metacell and
+  Augur records, and its default id keeps selecting the analysis rather than the new
+  round record.
+
+## Tests
+
+- `RunSymphonyMapping()` and `RunPhenotypeAssociation()` have real-backend tests for the
+  first time (three planted populations for the mapping; the scPAS compatibility message).
+- Two KEGG tests skip when `rest.kegg.jp` is unreachable, with that reason, instead of
+  failing a suite on a machine with no route.
+
 # sclet 1.2.1
 
 Fixes found by the acceptance test of 1.2.0 and a completeness review of the

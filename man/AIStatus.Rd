@@ -20,7 +20,14 @@ summary stage. Defaults to \code{TRUE}.}
 A structured \code{sclet_ai_result}.
 }
 \description{
-Ask the AI to summarize current sclet status
+\code{AIStatus()} is a fixed-purpose, read-only summary of where the analysis
+stands (completed capabilities, missing prerequisites, warnings); it is not a
+planner, it takes no question and records nothing. It sees the \code{status}
+target of the ledger at \code{"summary"} detail: health, capabilities and recorded
+evidence, without the individual analysis records. To judge data quality use
+\code{\link[=AIReviewQC]{AIReviewQC()}}; to ask something specific use \code{\link[=AskAI]{AskAI()}}; to get actions to
+review use \code{\link[=AIRecommendNextStep]{AIRecommendNextStep()}}. See
+\link[=sclet-ai-entry-points]{the entry-point overview}.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -29,3 +36,17 @@ sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 AIStatus(sce)
 }
 }
+\seealso{
+\link[=sclet-ai-entry-points]{the entry-point overview}
+
+Other AI entry points:
+\code{\link[=AIAuditAnalysisChain]{AIAuditAnalysisChain()}},
+\code{\link[=AIExplainAnalysis]{AIExplainAnalysis()}},
+\code{\link[=AIInvestigate]{AIInvestigate()}},
+\code{\link[=AIRecommendNextStep]{AIRecommendNextStep()}},
+\code{\link[=AIReviewQC]{AIReviewQC()}},
+\code{\link[=AskAI]{AskAI()}},
+\code{\link[=AuditAnalysisChain]{AuditAnalysisChain()}},
+\code{\link{sclet-ai-entry-points}}
+}
+\concept{AI entry points}

@@ -21,9 +21,16 @@ AskAI(object, question, model = NULL, structured_output = TRUE, ...)
 A structured \code{sclet_ai_result}.
 }
 \description{
-\code{AskAI()} is the beginner-facing read-only conversational interface. It sends
-the question together with the bounded analysis ledger, never the complete
-expression matrix, and returns a structured \code{sclet_ai_result}.
+\code{AskAI()} is the beginner-facing, read-only answer to one free-form question
+about the analysis so far; it is not a planner and it records nothing, so its
+findings cannot be cited later (anything that must survive the session goes
+through \code{\link[=RunAIAnalysis]{RunAIAnalysis()}} or \code{\link[=RecordAIResult]{RecordAIResult()}}). It sends the question
+together with the full bounded analysis ledger (every record, \code{"full"}
+detail), never the complete expression matrix, and returns a structured
+\code{sclet_ai_result}. For a fixed-purpose review use \code{\link[=AIStatus]{AIStatus()}} or
+\code{\link[=AIReviewQC]{AIReviewQC()}}; for dataset-specific scientific questions that need
+deterministic readiness facts use \code{\link[=AIInvestigate]{AIInvestigate()}}; the decision table is in
+\link[=sclet-ai-entry-points]{the entry-point overview}.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -32,3 +39,17 @@ sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 AskAI(sce, "What has been analysed so far?")
 }
 }
+\seealso{
+\link[=sclet-ai-entry-points]{the entry-point overview}
+
+Other AI entry points:
+\code{\link[=AIAuditAnalysisChain]{AIAuditAnalysisChain()}},
+\code{\link[=AIExplainAnalysis]{AIExplainAnalysis()}},
+\code{\link[=AIInvestigate]{AIInvestigate()}},
+\code{\link[=AIRecommendNextStep]{AIRecommendNextStep()}},
+\code{\link[=AIReviewQC]{AIReviewQC()}},
+\code{\link[=AIStatus]{AIStatus()}},
+\code{\link[=AuditAnalysisChain]{AuditAnalysisChain()}},
+\code{\link{sclet-ai-entry-points}}
+}
+\concept{AI entry points}

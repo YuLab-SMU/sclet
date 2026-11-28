@@ -98,7 +98,7 @@ test_that("report payload is not truncated and always requires consent", {
 
     expect_true(out$policy$requires_user_consent)
     expect_true(any(grepl("review", out$policy$warnings, fixed = TRUE)))
-    expect_match(out$policy$payload_fingerprint, "^sclet-ai-payload-[0-9a-f]{8}$")
+    expect_match(out$policy$payload_fingerprint, "^sclet-ai-payload-[0-9a-f]{16}$")
 })
 
 test_that("an aggregate character value cannot carry a private path", {

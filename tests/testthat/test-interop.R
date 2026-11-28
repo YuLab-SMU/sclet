@@ -29,7 +29,7 @@ test_that("as.Seurat converts a log-normalized SCE with an unnormalized altExp: 
     expect_false("logcounts" %in% SummarizedExperiment::assayNames(SingleCellExperiment::altExp(sce)))
 
     # the Spikes altExp has counts only, so it converts with counts alone; no warning
-    so <- suppressMessages(as.Seurat(sce))
+    so <- suppressMessages(sclet::as.Seurat(sce))
 
     expect_s4_class(so, "Seurat")
     expect_identical(SeuratObject::DefaultAssay(so), "originalexp")
@@ -72,21 +72,21 @@ test_that("as.Seurat skips an altExp with none of the requested assays, and refu
     SummarizedExperiment::assayNames(spikes) <- "raw"
     SingleCellExperiment::altExp(sce, "Spikes") <- spikes
 
-    expect_warning(so <- suppressMessages(as.Seurat(sce)), "altExp 'Spikes'")
+    expect_warning(so <- suppressMessages(sclet::as.Seurat(sce)), "altExp 'Spikes'")
     expect_identical(SeuratObject::Assays(so), "originalexp")
     expect_identical(nrow(so), nrow(sce))
 
-    so_main <- suppressMessages(as.Seurat(sce, altexps = FALSE))
+    so_main <- suppressMessages(sclet::as.Seurat(sce, altexps = FALSE))
     expect_identical(SeuratObject::Assays(so_main), "originalexp")
 
-    expect_error(as.Seurat(sce, data = "normcounts"), "normcounts")
+    expect_error(sclet::as.Seurat(sce, data = "normcounts"), "normcounts")
 })
 
-test_that("as.SCE(as.Seurat(sce)) round-trips assays, reducedDims, colData, rowData, identity and sclet state", {
+test_that("sclet::as.SCE(sclet::as.Seurat(sce)) round-trips assays, reducedDims, colData, rowData, identity and sclet state", {
     skip_if_not_installed("Seurat")
     skip_if_not_installed("SeuratObject")
     sce <- interop_mock_sce()
-    back <- as.SCE(suppressMessages(as.Seurat(sce)))
+    back <- sclet::as.SCE(suppressMessages(sclet::as.Seurat(sce)))
 
     expect_s4_class(back, "SingleCellExperiment")
     expect_identical(dim(back), dim(sce))
@@ -127,10 +127,10 @@ test_that("as.SCE drops sclet state with one warning when cells changed in Seura
     skip_if_not_installed("Seurat")
     skip_if_not_installed("SeuratObject")
     sce <- interop_mock_sce()
-    so <- suppressMessages(as.Seurat(sce))
+    so <- suppressMessages(sclet::as.Seurat(sce))
 
     sub <- so[, SeuratObject::Cells(so)[1:60]]
-    expect_warning(back <- as.SCE(sub), "not restored")
+    expect_warning(back <- sclet::as.SCE(sub), "not restored")
     expect_identical(ncol(back), 60L)
     expect_null(S4Vectors::metadata(back)$user_note)
     expect_identical(rownames(back), rownames(sce))
@@ -138,7 +138,7 @@ test_that("as.SCE drops sclet state with one warning when cells changed in Seura
 
     so2 <- so
     SeuratObject::Idents(so2) <- factor(rep(c("a", "b"), length.out = ncol(so2)))
-    back2 <- as.SCE(so2)
+    back2 <- sclet::as.SCE(so2)
     expect_identical(ActiveIdent(back2), "ident")
     expect_identical(as.character(back2$ident), rep(c("a", "b"), length.out = ncol(so2)))
     expect_identical(S4Vectors::metadata(back2)$user_note, "kept")
@@ -152,7 +152,7 @@ test_that("as.SCE on a native Seurat object uses its identities as the active id
                      dimnames = list(paste0("G", 1:50), paste0("C", 1:30)))
     so <- SeuratObject::CreateSeuratObject(counts = methods::as(counts, "CsparseMatrix"))
     SeuratObject::Idents(so) <- factor(rep(c("x", "y", "z"), 10))
-    back <- as.SCE(so)
+    back <- sclet::as.SCE(so)
     expect_identical(dim(back), dim(counts))
     expect_equal(dense(SummarizedExperiment::assay(back, "counts")), counts)
     expect_identical(ActiveIdent(back), "ident")
@@ -170,7 +170,7 @@ test_that("as.SCE joins split Seurat v5 layers before converting", {
     )
     so[["RNA"]] <- split(so[["RNA"]], f = rep(c("b1", "b2"), 10))
     expect_true(length(SeuratObject::Layers(so[["RNA"]])) > 1)
-    back <- as.SCE(so)
+    back <- sclet::as.SCE(so)
     expect_identical(dim(back), dim(counts))
     expect_equal(dense(SummarizedExperiment::assay(back, "counts"))[, colnames(counts)], counts)
 })
@@ -194,9 +194,9 @@ test_that("Interop functions check dependencies", {
         expect_error(ReadH5AD("dummy.h5ad"), "zellkonverter")
     }
     if (!requireNamespace("Seurat", quietly = TRUE)) {
-        expect_error(as.Seurat(NULL), "Seurat")
+        expect_error(sclet::as.Seurat(NULL), "Seurat")
     }
     skip_if_not_installed("Seurat")
-    expect_error(as.Seurat(matrix(1)), "SingleCellExperiment")
-    expect_error(as.SCE(matrix(1)), "Seurat")
+    expect_error(sclet::as.Seurat(matrix(1)), "SingleCellExperiment")
+    expect_error(sclet::as.SCE(matrix(1)), "Seurat")
 })

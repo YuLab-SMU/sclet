@@ -84,6 +84,11 @@ test_that("run_kegg_scoring scores pathways and evidences counts, never names", 
     sce <- kegg_fixture()
     testthat::skip_if_not_installed("clusterProfiler")
     testthat::skip_if_not_installed("org.Hs.eg.db")
+    # RunKEGG downloads the pathway list from rest.kegg.jp; with no route to it
+    # (proxy down, offline machine) the action cannot run and the failure says
+    # nothing about sclet. Measured 2026-11-28: both KEGG tests failed on
+    # "Couldn't connect to server" while every other test passed.
+    testthat::skip_if_offline("rest.kegg.jp")
     out <- new_run(sce, "run_kegg_scoring", list(species = "hsa", name = "kg"))
     expect_true(isTRUE(out$validation$valid))
     expect_identical(out$execution$status, "completed")
@@ -126,6 +131,7 @@ test_that("run_kegg_scoring handles the list RunKEGG returns", {
     sce <- kegg_fixture()
     testthat::skip_if_not_installed("clusterProfiler")
     testthat::skip_if_not_installed("org.Hs.eg.db")
+    testthat::skip_if_offline("rest.kegg.jp")
     out <- new_run(sce, "run_kegg_scoring", list(species = "hsa", name = "kg2"))
     expect_identical(out$execution$status, "completed")
     expect_s4_class(out$execution$object, "SingleCellExperiment")

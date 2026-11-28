@@ -44,6 +44,11 @@ restore; its identities become the active identity (\code{ident}).
 
 Seurat's own additions to \code{meta.data} (\code{orig.ident}, \verb{nCount_*},
 \verb{nFeature_*}) are kept as \code{colData} columns.
+
+\code{Seurat} exports a generic of the same name, so this function is masked once
+\code{Seurat} is attached (\code{library(Seurat)}, or any package that attaches it at
+its first use -- \code{scPAS} does). Call \code{sclet::as.Seurat()} explicitly in that
+session, or attach \code{sclet} last.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)

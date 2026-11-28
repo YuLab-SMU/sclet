@@ -45,6 +45,32 @@ records, and conservative read-only capability information. Expression
 matrices and other large objects are represented by size/type references;
 they are never copied into the ledger.
 }
+\section{The fingerprint}{
+
+\code{ledger$fingerprint} (\verb{sclet-ai-<16 hex>}, xxhash64) identifies the object a
+plan was validated against. It covers the ledger state -- which analyses,
+records and reductions exist, so recording a round changes it by design --
+\strong{and} a data identity: a digest of the cell and feature names plus a
+\emph{sampled}, position-sensitive digest of the main assay (\code{counts} if present,
+else the first assay). For a sparse matrix that is its dimensions and an
+evenly strided sample of at most 200,000 entries each of the non-zero values,
+their row indices and the column pointers; for a dense matrix a strided
+sample of its cells. A disk-backed or delayed matrix is \strong{not} read: its
+\code{fingerprint_basis$data_digest} is \code{"unavailable: <class>"} and only its
+dimensions and names are covered. The components are listed in
+\code{ledger$fingerprint_basis}.
+
+The fingerprint is invariant to \code{include_artifacts} and \code{include_data} (they
+change what the ledger renders, not the object). It is an \emph{identity check,
+not a tamper seal}: permuting cells, shuffling counts or swapping in another
+dataset of the same shape changes it, but an edit confined to positions the
+sample does not visit in a very large matrix is not guaranteed to. It also
+does not cover \code{colData} values or reduced dimensions beyond what the
+ledger records about them. Fingerprints made by earlier versions of sclet
+(an 8-hex checksum of the ledger state alone) never match, so a plan
+validated before upgrading must be validated again.
+}
+
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 ledger <- GetAnalysisLedger(sce)

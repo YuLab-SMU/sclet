@@ -35,7 +35,15 @@ summary stage. Defaults to \code{TRUE}.}
 A structured \code{sclet_ai_result}.
 }
 \description{
-Audit a feature analysis chain with the R-native AI adapter
+\code{AIAuditAnalysisChain()} audits whether named features hold up across the raw
+and the integrated expression layers; it is not a planner, it proposes no
+executable actions, and it records nothing in the ledger. It needs features
+and two layers: with neither, ask \code{\link[=AIReviewQC]{AIReviewQC()}} for a QC review or
+\code{\link[=AskAI]{AskAI()}} a question instead. The model sees the full \code{report}-target ledger
+and the read-only tools, plus the requested audit. It returns the full
+\code{sclet_ai_result}; the older \code{\link[=AuditAnalysisChain]{AuditAnalysisChain()}} is a deprecated wrapper
+that returns only the answer text. See
+\link[=sclet-ai-entry-points]{the entry-point overview}.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -44,3 +52,17 @@ sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 AIAuditAnalysisChain(sce, features = rownames(sce)[1:2])
 }
 }
+\seealso{
+\link[=sclet-ai-entry-points]{the entry-point overview}
+
+Other AI entry points:
+\code{\link[=AIExplainAnalysis]{AIExplainAnalysis()}},
+\code{\link[=AIInvestigate]{AIInvestigate()}},
+\code{\link[=AIRecommendNextStep]{AIRecommendNextStep()}},
+\code{\link[=AIReviewQC]{AIReviewQC()}},
+\code{\link[=AIStatus]{AIStatus()}},
+\code{\link[=AskAI]{AskAI()}},
+\code{\link[=AuditAnalysisChain]{AuditAnalysisChain()}},
+\code{\link{sclet-ai-entry-points}}
+}
+\concept{AI entry points}

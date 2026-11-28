@@ -717,35 +717,96 @@ record」，会读错。pin 里写明了。
 
 ## 发版前审计登记（2026-11-27，计划 `.dev/plan-2026-11-validate-and-release-1.2.0.md` R3.5）
 
-三条。只有 F8 残留已修；F4 与 F5/F6 残留**未修**，这里只是登记，不是承诺。
+三条。F8 已修（2026-11-27）；**F4、F5/F6 于 2026-11-28 修复**（下面各条保留原始发现，再写修复与"仍不保证什么"）。
 
-### F4 object fingerprint 不含数据，且只是 31 位加法校验和 · `claim`（未修）
-`GetAnalysisLedger(x)$fingerprint` 是对账本投影（去掉 `artifacts`、向量 `values`、`dataset$data`）
-`serialize()` 之后做加权求和再 `%% 2147483647`（`R/ai-context.R:1156-1164`
-`sclet_ai_fingerprint()`）——31 位，加法型，且投影里没有表达矩阵。
-- 现象（2026-11-27 复测，`mockSCE(ncells = 40, ngenes = 30)`）：原对象、**打乱细胞顺序的副本**、
-  **打乱 counts 列的副本**三者 fingerprint 相同（`sclet-ai-0e527294`）。
-- 影响：`ValidateAIPlan()` 的 `context_fingerprint` 绑定、`confirmation_token`、「上一轮计划被拒是因为
-  fingerprint 变了」这套设计，**只保证"账本状态没变"，不保证"这是同一份数据"**。
-  把一个计划用在换了数据的同形对象上不会被拒。
-- 证据位置：`R/ai-context.R:1139-1164`；`.dev/review-probes-2026-11-27/ai/` 里 fingerprint 相关 probe；
-  计划 §6.6。
-- 回访触发：**在把 fingerprint 当作对象身份（identity）使用之前**——例如缓存键、跨会话复用 validation、
-  对外宣称"计划只能作用于确认过的那份数据"。发版后按计划 §6.6 定语义：改成基于数据的 hash，
-  或在文档与 `ValidateAIPlan()` 里明确写"它只描述账本状态"。
+### F4 object fingerprint 不含数据，且只是 31 位加法校验和 · `claim`（2026-11-28 关闭）
+原状：`GetAnalysisLedger(x)$fingerprint` 是对账本投影（去掉 `artifacts`、向量 `values`、`dataset$data`）
+`serialize()` 之后做加权求和再 `%% 2147483647`——31 位，加法型，投影里没有表达矩阵。
+2026-11-27 复测（`mockSCE(ncells = 40, ngenes = 30)`）：原对象、**打乱细胞顺序的副本**、**打乱 counts 列的副本**
+三者 fingerprint 相同（`sclet-ai-0e527294`）；一个在对象 A 上 validate 的计划能在同状态的对象 B 上执行。
 
-### F5/F6 残留：由聚类派生的更粗标注仍会进入 `contrast_levels` · `claim`（未修）
-`sclet_ai_build_contrast_levels()` 已经按**划分相同**排除聚类本身及其改名副本
-（`sclet_ai_same_partition()`，`R/ai-context.R` ~907 起）。但**更粗**的派生标注
-（把若干群合并成 `cell_type`）不是相同划分，会照常列出 levels——而它正是"聚类结果经人命名后的注释"，
-属于分析要发现的结果，不是设计列。
-- 根因不在 `contrast_levels` 一处：隐私扫描器**看不到 object**——`sclet_ai_payload_scan()` 开头是
-  `invisible(object)`（`R/ai-privacy.R:67`），工具包装 `sclet_ai_tool()` 和 `sclet_ai_call()` 都传
-  `object = NULL`（`R/ai-tools.R:16`、`R/ai-adapter.R:422`），所以扫描时无从判断某列是否由聚类派生。
-- 证据位置：`R/ai-privacy.R:67`；`R/ai-context.R` `sclet_ai_build_contrast_levels()`；计划 §6.7。
-- 回访触发：要让 `cell_type`（注释结果）与 `condition`（设计）在隐私层可区分时；或有用户报告
-  "注释列的 level 文本出现在发给模型的上下文里"。需要设计（扫描器拿到 object，或 record 里标记
-  列的来源），不是一行修。
+**修复**（`R/ai-context.R`）：
+- `sclet_ai_fingerprint()` 改为 `digest::digest(xxhash64)`，格式 `sclet-ai-<16 hex>`（原 8 hex）。哈希前去掉
+  序列化的 14 字节头——v2 头里带写入者的 R 版本，原实现同一状态在 R 4.4/4.5 下指纹不同。
+  `digest` 已在 Imports，无 DESCRIPTION 改动。
+- 新增 `sclet_ai_object_identity()`：dimnames 摘要（colnames + rownames）+ 主 assay（有 `counts` 用 `counts`，
+  否则第一个）的**抽样、位置敏感**摘要。`dgCMatrix`：dim、`length(@x)`、`@x`/`@i` 各等距抽样至多
+  200,000 个、`@p`（细胞数不超预算时全取）；稠密矩阵：等距抽样；其他类（DelayedArray / HDF5 / 其他稀疏类）
+  **不读矩阵**，`data_digest = "unavailable: <class>"`，只靠 dim + dimnames。预算可用
+  `options(sclet.ai.fingerprint_budget)` 调。
+- 指纹 = hash(账本状态投影, 数据身份)。仍然**视图不变**（`include_artifacts`/`include_data` 不影响），
+  写一条 record 仍然改变指纹（设计如此：上一轮计划随之被拒）。组成部分以 `ledger$fingerprint_basis`
+  暴露（隐私层按 `fingerprint` 归为聚合字段，不被脱敏）。
+
+**保证什么 / 不保证什么**：
+- 保证（pin 过）：细胞顺序被打乱、counts 被打乱、细胞/基因被改名、抽样位置上改一个 count、换成同形状的另一份数据——
+  指纹都会变；同一对象的拷贝、重复调用指纹相同；`ValidateAIPlan()` 在 B 上拒绝 A 的计划，
+  `ExecuteAIPlan()` 拿 A 的 validation 在 B 上报 `sclet_ai_stale_plan`。
+- **不保证**：这是**身份校验，不是防篡改封印**。巨大矩阵里**未被抽样的位置**上的单个改动不保证被发现
+  （40M 非零的矩阵每个向量只看 0.5%；测试里用小预算钉住了这条限制）。磁盘/延迟矩阵不读数据。
+  `colData` 的取值、降维坐标只有账本已经记录的那部分进指纹（设计列取值另有 `ai_design_confirmation` 的 value key）。
+  账本里 `analysis_story$data_support` 的几个数据派生统计量碰巧也会随数据变，但不能依赖它。
+- **兼容性**：旧版（8 hex）指纹永不匹配——升级前签发的 validation/plan 一律被当作过期拒绝，需重新 validate。
+  `ConfirmAIDesignSemantics()` 记录里的 `object_fingerprint`（设计指纹）也走同一个哈希，**旧对象上的设计确认
+  会失效，需重新确认**一次。`sclet_ai_profile_fingerprint()`（`R/ai-profile.R`）仍是旧 31 位校验和，未动。
+- 测得开销（本机，`GetAnalysisLedger()`，R_LIBS_USER=~/Rlib）：mockSCE 300×400：104→117 ms（最小值；中位数 114→120）；
+  稀疏 30000 基因 × 43000 细胞（38.7M 非零，`Matrix::rsparsematrix` 合成）：384→445–463 ms，
+  其中数据身份本身约 **55–60 ms**（dimnames 约 17 ms，矩阵抽样摘要约 34 ms），低于 100 ms 目标。
+  全量 `sum(@x)` 再多约 36 ms，没加。不缓存。
+- pin：`tests/testthat/test-ai-object-fingerprint.R`（格式；拷贝相同；置换细胞/打乱 counts/改名/改抽样位置的单个
+  count 都不同；小预算下未抽样位置不被发现的文档化限制；基础字段；延迟矩阵（1e5×1e5 的 `ConstantArray`）不被物化；
+  视图不变 + 写 record 仍变；**端到端：A 上 validate 的计划在同状态但 counts 不同的 B 上被拒**；旧格式指纹被拒）。
+  `test-ai-fingerprint-view-invariance.R` 未改，仍过。负对照：用 `assignInNamespace` 把
+  `sclet_ai_object_identity` 换成空实现后，端到端等 8 个用例失败。
+- 回访触发：要把指纹当作**防篡改**用时（需要全量/分块摘要，代价是读完整个矩阵）；或有 HDF5 后端用户需要
+  数据级绑定（需要读文件头/校验和，而不是物化矩阵）。
+
+### F5/F6 残留：由聚类派生的更粗标注仍会进入 `contrast_levels` · `claim`（2026-11-28 关闭）
+原状：`sclet_ai_build_contrast_levels()` 只按**划分相同**排除聚类本身及其改名副本；**更粗**的派生标注
+（把群 1、2 合并命名成 `cell_type`）照常列出 levels，进入脱敏后的载荷，且
+`run_de_test(group = "cell_type")` 能通过验证。根因另一半：`sclet_ai_payload_scan()` 开头是
+`invisible(object)`，`sclet_ai_tool()` 与 `sclet_ai_call()` 都传 `object = NULL`，扫描器只能按字段名和值形状判断，
+看不到"这个字符串是什么"。
+
+**修复 F5**（`R/ai-context.R`）：
+- 排除"**被活动 identity 决定**"的列（每个 identity level 只落在该列的一个 level 里，即聚类的任意粗化，含相同划分）
+  ——`sclet_ai_determined_by()`；两个护栏：单个 identity level 不决定任何东西；每细胞一个 level 的 identity 不会"决定"所有列。
+- 排除 sclet 自己**记录为分析输出**的列：按 provenance 读 record 的 `artifacts` 里声明输出列的字段
+  （`labels_col`/`pruned_labels_col`/`label_col`/`score_col`/`confidence_col`/`terminal_state_col`/
+  `fate_probability_cols`/`pseudotime_col`/`columns`/`colData`）及 legacy analysis 的 `label_col`——
+  `sclet_ai_analysis_output_columns()`；record 的 `inputs`（`sample_col`/`condition_col`…）从不读。
+- **用户确认的设计列例外**：`ConfirmAIDesignSemantics()` 且确认仍有效（列取值没被改过）的列永远不被扣留——
+  显式指定优先；这同时解决了"`condition` 恰好被聚类完全分开"的误伤。
+- `contrast_levels$withheld`（列名字符向量，**保持原形**以兼容旧用例）+ 新增
+  `withheld_detail`（`list(column, reason)` 的无名列表，reason 为 `"determined_by_active_identity"` / `"analysis_output"`）
+  + 更新的 `guidance`（不是 `note`）：对被扣留列做 contrast 需先由用户确认为设计列。`levels` 仍是字符向量，
+  `identity_levels` 仍匿名。
+
+**修复 F6**：
+- `sclet_ai_payload_scan()` 真正使用 object：`sclet_ai_result_labels(object)` = 活动 identity 的 levels ∪ 被扣留列的 levels，
+  **减去**其余所有 colData 列（设计列，含已确认的）的 levels（集合差，设计 level 与标签同名时保持可见）；
+  空串/NA 不算标签；**不设最小长度**（设最小长度会恰好放过单字母群名），**只做整串精确匹配**（无子串、不折叠大小写）。
+  载荷里任何叶子字符串等于其一，就换成占位符 `[REDACTED_RESULT_LABEL]`（向量保形），脱敏信息写
+  路径 + 规则 `result_label` + 个数，**不回显标签**；不需要用户 consent。
+- 接线：`GetAIAgentPayload()` 传 object；`sclet_ai_call(..., object = NULL)` 新增可选参数，缺省取
+  `attr(tools, "sclet_object")`（`sclet_ai_tool_registry(object)` 给返回的列表盖上 object，所以所有
+  `tools = sclet_ai_tool_registry(object)` 的调用点不用改）；工具包装器经 `sclet_ai_bind_tool_object()` 拿到 object。
+  没有 object（NULL）时行为与之前完全一致。读取标签出错时不阻断，在 policy `warnings` 里写明"筛查不可用"。
+- pin：`tests/testthat/test-ai-derived-labels.R`（F5：更粗派生列被扣留且 levels 不在脱敏载荷里；真设计列仍列出；
+  被聚类完全决定的设计列当且仅当确认才列出，改值后确认失效；真实 `RunKNNPredict` 写出的列按 provenance 扣留；
+  record 的 inputs 不算输出；`determined_by` 的关系与护栏）与
+  `tests/testthat/test-ai-privacy-result-labels.R`（F6：记录摘要里的哨兵标签在有 object 时被脱敏、无 object 时不变；
+  设计 level 保留且集合差生效；`values`/`findings` 叶子；子串不脱敏；工具结果路径；`sclet_ai_call` 显式/经 registry；
+  `GetAIAgentPayload`；已确认设计列即使是活动 identity 也可见；读取失败不阻断）。
+  负对照（`assignInNamespace`）：关掉 `sclet_ai_result_labels` → F6 的 6 个用例（18 条断言）失败；
+  换回旧的相同划分规则并关掉 provenance → F5 的 5 个用例（23 条断言）失败。
+- **仍不保证**：(1) 验证层没改——`run_de_test(group = <被扣留列>)` 仍会通过验证（规划者看不到 levels，但猜得到就能过），
+  而且 `contrast_invalid: ... must be levels of '<col>': <levels>` 错误信息（`R/ai-registry-annotation.R`）本身
+  会把该列 levels 写进验证错误，若这些错误回到修复提示里就是一条泄露路径；(2) 标签只在**整串相等**时被拦，
+  句子里夹带的标签（"cluster T_CELL_SECRET is..."）不在此规则内；(3) 扣留是"被 identity 决定"的启发式，
+  按样本聚类使聚类与样本一一对应时，真实的 `Sample` 列会被误扣——用 `ConfirmAIDesignSemantics()` 确认即可恢复；
+  (4) 自由文本字段（用户目标、报告）本来就不经此规则。
+- 回访触发：验证层要拒绝"对被扣留列做 contrast"时；或有用户报告设计列被误扣。
 
 ### F8 残留：失败的那一轮仍可能 `verification_passed = TRUE` · `claim`（2026-11-27 关闭：R2.6）
 `RunAIAnalysis()` 的 `verification_passed` / `continue_blocked` 只来自**报告**自检

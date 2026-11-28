@@ -16,6 +16,7 @@ sclet_ai_call(
   privacy = getOption("sclet.ai.privacy", "standard"),
   privacy_consent = FALSE,
   enforce_privacy = getOption("sclet.ai.enforce_privacy", TRUE),
+  object = NULL,
   ...
 )
 }
@@ -46,6 +47,11 @@ privacy level used for this call.}
 
 \item{enforce_privacy}{Logical. Refuse a call whose payload the privacy
 layer cannot bound.}
+
+\item{object}{Optional \code{SingleCellExperiment} the context describes. With it
+the sanitizer also redacts any string that equals a result label of the
+object (cluster or annotation labels), whatever field it sits in. Defaults
+to the object the \code{tools} registry was built from, if any.}
 
 \item{...}{Additional adapter options, including \code{max_steps}.}
 }

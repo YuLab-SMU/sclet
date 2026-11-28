@@ -58,7 +58,12 @@ layer, so a caller cannot forget to sanitize before handing it to a provider.
 A ledger or profile comes back as a bounded, allowlisted structure with the
 sanitizer's \code{policy} alongside it; redactions are listed in
 \code{policy$redacted_fields} and \code{policy$requires_user_consent} says whether the
-caller must ask the user first. A report is different: it is free-form prose
+caller must ask the user first. The sanitizer also sees the object: any
+string that equals a \emph{result label} of it -- a level of the active identity,
+of a column the identity determines, or of a column sclet recorded as an
+analysis output -- is replaced by a placeholder, whatever field it sits in
+(exact whole-string match; levels of design columns are exempt), and the
+redaction names the path and the rule \code{result_label}, never the label. A report is different: it is free-form prose
 built from recorded findings, so it is not bounded or truncated here, and
 \code{policy$requires_user_consent} is always \code{TRUE} -- review it before sending
 it anywhere.

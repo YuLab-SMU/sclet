@@ -63,13 +63,23 @@ RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, 
         sc <- reticulate::import("scanpy")
         sp <- reticulate::import("scipy.sparse")
 
+        # Names BEFORE conversion: reticulate::r_to_py() on a dgCMatrix drops
+        # dimnames, so both indexes have to be carried over explicitly. Without
+        # them AnnData's var_names are "0", "1", ... and CellOracle can never
+        # match a base GRN TF to a gene ("Found No overlap between TF info and
+        # your scRNA-seq data", 0 of 1094); reading rownames() after the
+        # conversion yields NULL, which makes the var frame empty (found
+        # 2026-11-28, first real execution of run_in_silico_perturbation).
+        cell_names <- rownames(counts)
+        gene_names <- colnames(counts)
         counts <- reticulate::r_to_py(counts)
         if (sp$issparse(counts)) {
             counts <- counts$tocsr()
         }
-        
-        obs <- pd$DataFrame(list(clusters = cluster_labels), index = rownames(counts))
-        adata <- ad$AnnData(X = counts, obs = obs)
+
+        obs <- pd$DataFrame(list(clusters = cluster_labels), index = cell_names)
+        var <- pd$DataFrame(index = gene_names)
+        adata <- ad$AnnData(X = counts, obs = obs, var = var)
         adata$obsm[paste0("X_", tolower(reduction_name))] <- emb
         
         # Preprocessing inside Python
@@ -82,7 +92,15 @@ RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, 
         
         # Oracle setup
         oracle <- co$Oracle()
-        oracle$import_anndata_as_raw_count(adata, cluster_column_name = "clusters", ndims = as.integer(ncol(emb)))
+        # celloracle 0.20.0: import_anndata_as_raw_count(adata, cluster_column_name,
+        # embedding_name, transform) -- there is no `ndims` argument, and
+        # `embedding_name` is required (it reads adata.obsm[embedding_name]).
+        # The call passed ndims and no embedding_name, so every run died with
+        # "unused argument (ndims = ...)" (found 2026-11-28, the first real
+        # execution of run_in_silico_perturbation). perform_PCA() computes its own
+        # pca attribute; the embedding names only the 2D coordinates.
+        oracle$import_anndata_as_raw_count(adata, cluster_column_name = "clusters",
+            embedding_name = paste0("X_", tolower(reduction_name)))
         oracle$import_TF_data(TF_info_matrix = base_grn)
         oracle$perform_PCA()
         oracle$knn_imputation(n_pca_dims = as.integer(ncol(emb)), k = 50L, balanced = TRUE, b_sight = 3000L, b_maxl = 1500L, n_jobs = 1L)
@@ -94,11 +112,21 @@ RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, 
         oracle$fit_GRN_for_simulation(alpha = 10L, use_cluster_specific_TFdict = TRUE)
         
         # Perturbation
-        oracle$simulate_shift(perturb_condition = reticulate::dict(tgt = pval), n_propagation = 3L)
+        # `reticulate::dict(tgt = pval)` builds a dict with the LITERAL key
+        # "tgt", so CellOracle was asked to perturb a gene named "tgt" and
+        # refused: "Gene tgt is not included in the Gene expression matrix"
+        # (found 2026-11-28). The key must be the target gene's name.
+        perturb <- list(pval)
+        names(perturb) <- tgt
+        oracle$simulate_shift(perturb_condition = reticulate::dict(perturb), n_propagation = 3L)
         oracle$estimate_transition_prob(n_neighbors = 200L, knn_random = TRUE, sampled_fraction = 1L)
         oracle$calculate_embedding_shift(sigma_corr = 0.05)
         
-        shift <- oracle$adata$obsm["delta_X"]
+        # celloracle 0.20.0 keeps the embedding shift in `oracle.delta_embedding`
+        # (cells x 2), not in adata.obsm["delta_X"]: that key was never written,
+        # so the read raised KeyError: 'delta_X' after the whole simulation had
+        # run (found 2026-11-28, the fourth round of the first real execution).
+        shift <- reticulate::py_to_r(oracle$delta_embedding)
         
         return(as.matrix(shift))
     },

@@ -32,7 +32,14 @@ registered action names rather than invented ones. Defaults to
 A structured \code{sclet_ai_result} containing recommendations and proposed actions.
 }
 \description{
-Ask the AI to recommend a conservative next analysis step
+\code{AIRecommendNextStep()} returns reviewable recommendations and proposed
+actions drawn from the action registry; it does not execute anything, it is
+not a validated plan (pass proposals through \code{\link[=ValidateAIPlan]{ValidateAIPlan()}} before
+running them), and it records nothing. It is the only question-style entry
+point that is given the registry (\code{context$available_actions}), together with
+the \code{planning} target of the ledger. For a review of the present state use
+\code{\link[=AIStatus]{AIStatus()}} or \code{\link[=AIReviewQC]{AIReviewQC()}}; to plan and run a goal use \code{\link[=scletAI]{scletAI()}}. See
+\link[=sclet-ai-entry-points]{the entry-point overview}.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -41,3 +48,17 @@ sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 AIRecommendNextStep(sce)
 }
 }
+\seealso{
+\link[=sclet-ai-entry-points]{the entry-point overview}
+
+Other AI entry points:
+\code{\link[=AIAuditAnalysisChain]{AIAuditAnalysisChain()}},
+\code{\link[=AIExplainAnalysis]{AIExplainAnalysis()}},
+\code{\link[=AIInvestigate]{AIInvestigate()}},
+\code{\link[=AIReviewQC]{AIReviewQC()}},
+\code{\link[=AIStatus]{AIStatus()}},
+\code{\link[=AskAI]{AskAI()}},
+\code{\link[=AuditAnalysisChain]{AuditAnalysisChain()}},
+\code{\link{sclet-ai-entry-points}}
+}
+\concept{AI entry points}

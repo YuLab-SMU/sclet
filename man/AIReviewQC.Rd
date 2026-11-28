@@ -20,7 +20,14 @@ summary stage. Defaults to \code{TRUE}.}
 A structured \code{sclet_ai_result}.
 }
 \description{
-Ask the AI to review deterministic QC and readiness information
+\code{AIReviewQC()} is a fixed-purpose, read-only review of the deterministic QC
+and readiness facts (it ranks risks and missing checks); it is not a planner,
+it never claims a population is real from QC alone, and it records nothing.
+It sees the \code{qc} target of the ledger at \code{"summary"} detail: the QC,
+preprocessing, cleaning, doublet and phenotype records plus recorded
+evidence. For an overall status use \code{\link[=AIStatus]{AIStatus()}}; for the actions to run
+next use \code{\link[=AIRecommendNextStep]{AIRecommendNextStep()}}. See
+\link[=sclet-ai-entry-points]{the entry-point overview}.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -29,3 +36,17 @@ sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 AIReviewQC(sce)
 }
 }
+\seealso{
+\link[=sclet-ai-entry-points]{the entry-point overview}
+
+Other AI entry points:
+\code{\link[=AIAuditAnalysisChain]{AIAuditAnalysisChain()}},
+\code{\link[=AIExplainAnalysis]{AIExplainAnalysis()}},
+\code{\link[=AIInvestigate]{AIInvestigate()}},
+\code{\link[=AIRecommendNextStep]{AIRecommendNextStep()}},
+\code{\link[=AIStatus]{AIStatus()}},
+\code{\link[=AskAI]{AskAI()}},
+\code{\link[=AuditAnalysisChain]{AuditAnalysisChain()}},
+\code{\link{sclet-ai-entry-points}}
+}
+\concept{AI entry points}

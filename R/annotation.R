@@ -559,6 +559,11 @@ RunSymphonyMapping <- function(object, ref, labels = NULL, vars = NULL,
     if (length(common_genes) == 0) {
         stop("No common genes between query and reference objects.")
     }
+    # Subset a WORKING copy, not `object`: the query used to be returned with
+    # only the reference's genes (pbmc4k 33,694 -> 30,205 in the 2026-11-28 run),
+    # silently dropping every gene the reference lacks. A mapping writes two
+    # columns; it must not change the feature space.
+    query_full <- object
     object <- object[common_genes, , drop = FALSE]
     ref <- ref[common_genes, , drop = FALSE]
 
@@ -636,8 +641,9 @@ RunSymphonyMapping <- function(object, ref, labels = NULL, vars = NULL,
         )
     }
 
-    object$symphony_predicted <- as.character(predicted_labels)
-    object$symphony_confidence <- as.numeric(pred_confidence)
+    query_full$symphony_predicted <- as.character(predicted_labels)
+    query_full$symphony_confidence <- as.numeric(pred_confidence)
+    object <- query_full
 
     object <- sclet_set_analysis(
         object,

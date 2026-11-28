@@ -98,7 +98,10 @@ GetAnalysisLedger(executed$object)    # the full audit trail
 
 `RunAIPlan(sce, plan, reg, dry_run = FALSE, confirm = TRUE)` collapses
 steps 4-5 (it validates internally); use it for the common case and
-`ExecuteAIPlan` when you need the validation object separately. A dry run
+`ExecuteAIPlan` when you need the validation object separately. (`scletAI`
+-> `RunAIAnalysis` -> `RunAIPlan` -> `ValidateAIPlan` + `ExecuteAIPlan` is one
+operation at four heights; the first two ask a model for the plan, the last two
+take yours.) A dry run
 (`dry_run = TRUE`, the default) returns what WOULD run, changing nothing.
 
 ## What the engine does for you (do not reimplement, do not bypass)
@@ -368,7 +371,12 @@ out$policy    # redacted fields, consent requirement, token estimate
 ## What still needs aisdk
 
 Only `AIPlanAnalysis()` (provider-written plans), the interpretive
-entry points that call a model (`AIStatus`, `AIReviewQC`,
-`AIExplainAnalysis`, `AskAI`, ...), and online tests. If the user later
+entry points that call a model (`AskAI`, `AIStatus`, `AIReviewQC`,
+`AIRecommendNextStep`, `AIExplainAnalysis`, `AIInvestigate`,
+`AIAuditAnalysisChain`; the deprecated `AuditAnalysisChain` and
+`sclet_copilot` forward to the last and to `AskAI`), and online tests.
+`AIInvestigate` runs its readiness checks (`check_*_readiness`, chosen from
+the question) without a model, so call those directly instead. The choice
+between all of these is the help topic `?"sclet-ai-entry-points"`. If the user later
 configures aisdk, the same plans you wrote by hand become the baseline the
 provider-written plans are compared against.

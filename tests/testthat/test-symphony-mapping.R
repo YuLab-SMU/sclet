@@ -34,6 +34,15 @@ test_that("RunSymphonyMapping writes a confidence score with spread, from the re
     skip_if_not_installed("harmony")
     ref <- symphony_pop_sce(seed = 1)
     query <- symphony_pop_sce(seed = 2)
+    # Give the query genes the reference does not have: the 2026-11-28 real run
+    # lost 3,489 of pbmc4k's genes this way (all genes absent from pbmc3k).
+    extra <- matrix(rpois(50 * ncol(query), 3), 50,
+        dimnames = list(paste0("query_only_", 1:50), colnames(query)))
+    cnt <- rbind(SummarizedExperiment::assay(query, "counts"), extra)
+    lc <- log1p(t(t(cnt) / colSums(cnt) * 1e4))
+    cd <- SummarizedExperiment::colData(query)
+    query <- SingleCellExperiment::SingleCellExperiment(
+        list(counts = cnt, logcounts = lc), colData = cd)
     query$celltype_true <- query$celltype
     query$celltype <- NULL
     out <- suppressWarnings(suppressMessages(
@@ -49,6 +58,10 @@ test_that("RunSymphonyMapping writes a confidence score with spread, from the re
     expect_true(all(conf > 0 & conf <= 1))
     # Planted populations are separable: most query cells map to their own type.
     expect_gt(mean(pred == query$celltype_true), 0.9)
+    # A mapping adds two columns; it must not drop the query's genes. The query
+    # here carries genes the reference does not, as two real datasets do.
+    expect_identical(rownames(out), rownames(query))
+    expect_gt(nrow(out), nrow(ref))
 })
 
 test_that("a symphony that stops writing the confidence column is an error, not an NA column", {

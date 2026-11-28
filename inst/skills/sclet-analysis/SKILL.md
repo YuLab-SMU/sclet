@@ -63,30 +63,51 @@ are worse, because they execute fine and answer nothing:
 
 ### Which entry point to use
 
-Six exported functions reach a model, and they are not interchangeable. Pick by
-what the caller already has and what they need back:
+Several exported functions reach a model, and they are not interchangeable.
+Pick by what the caller already has and what they need back (the same map is
+the help topic `?"sclet-ai-entry-points"`). "Records" is what the call writes
+to the ledger:
 
-| you have | you want | call |
-|---|---|---|
-| a goal in words, an object to work on | a plan + approval + execution | `scletAI(object, "...")` -- the one-call entry |
-| the same, plus explicit control of scope/model | the same | `RunAIAnalysis(object, goal, include = ...)` |
-| a plan you wrote yourself | validate + execute it | `ValidateAIPlan()` then `ExecuteAIPlan()` |
-| one question about the current state | a short answer, no plan | `AskAI(object, question)` |
-| "is anything wrong here?" | a bounded status/QC review | `AIStatus(obj)` / `AIReviewQC(obj)` |
-| "what should I do next?" | a ranked suggestion list | `AIRecommendNextStep(obj)` |
-| analysis already ran | an evidence-linked narrative | `AIExplainAnalysis(obj)` |
+| you have | you want | call | records |
+|---|---|---|---|
+| a goal in words, an object to work on | a plan + approval + execution | `scletAI(object, "...")` -- the one-call entry | execution, plan, report |
+| the same, plus explicit control of scope/model | the same | `RunAIAnalysis(object, goal, include = ...)` | execution, plan, report |
+| a plan you wrote yourself | validate + execute it in one call | `RunAIPlan(object, plan, registry)` | execution |
+| a plan you wrote yourself | validate, then execute separately | `ValidateAIPlan()` then `ExecuteAIPlan()` | execution only |
+| one question about the current state | a short answer, no plan | `AskAI(object, question)` | nothing |
+| "where does this stand?" | completed / missing / warnings | `AIStatus(obj)` | nothing |
+| "is anything wrong with the data?" | ranked QC risks | `AIReviewQC(obj)` | nothing |
+| "what should I do next?" | a ranked suggestion list | `AIRecommendNextStep(obj)` | nothing |
+| analysis already ran | an evidence-linked narrative | `AIExplainAnalysis(obj)` | nothing |
+| a dataset-specific scientific question | an answer grounded in the readiness checks the question calls for | `AIInvestigate(obj, question)` | nothing |
+| features and a raw + an integrated layer | an audit of the chain between them | `AIAuditAnalysisChain(obj, features)` | nothing |
 
-Three rules that follow from this table:
+Rules that follow from this table:
 
 - **Do not use `AIStatus()` or `AIReviewQC()` to plan.** They return a review,
   not actions; a plan built from their prose has no action ids and will be
   refused.
 - **`AskAI()` never records anything.** Its findings are not in the ledger, so
   it cannot be cited later. Anything that must survive the session goes
-  through `RunAIAnalysis()` / `ExecuteAIPlan()`.
+  through `RunAIAnalysis()` / `ExecuteAIPlan()`, or is stored with
+  `RecordAIResult()`.
 - **`AIAuditAnalysisChain()` is an audit of a chain of records**, not a planner.
   It takes features and layers; if you do not have those, you want
   `AIReviewQC()`.
+- **`AIInvestigate()` chooses its diagnostics from the question.** It runs the
+  `check_*_readiness()` functions the question's keywords call for (a
+  trajectory question runs `check_trajectory_readiness()`, not the integration
+  check), a default battery (`integration`, `annotation`, `de`) when nothing
+  matches, and always `integration` when you pass `design`. Read
+  `result$metadata$diagnostics_run` to see what the answer was grounded on: a
+  domain that is not listed there was not examined. It has no check for ambient
+  RNA, so a question about it gets the default battery.
+- **Deprecated spellings still work.** `AuditAnalysisChain()` forwards to
+  `AIAuditAnalysisChain()` (returning only the answer text) and `sclet_copilot()`
+  forwards to `AskAI()`; each warns once per session. Write the new name.
+- **`scletAI()` -> `RunAIAnalysis()` -> `RunAIPlan()` -> `ValidateAIPlan()` +
+  `ExecuteAIPlan()` are one operation at four heights**, not four features:
+  the first two ask a model for the plan, the last two take yours.
 
 
 Match the question to the analysis, not to the tool you reach for most

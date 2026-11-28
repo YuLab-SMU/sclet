@@ -13,8 +13,12 @@ sclet_ai_wrap_tool_handler <- function(handler) {
         if (!isTRUE(getOption("sclet.ai.enforce_privacy", TRUE))) {
             return(result)
         }
+        # `.object` is the SCE the registry was built from (bound by
+        # `sclet_ai_bind_tool_object()`), so the scanner can judge a tool
+        # result by what its strings ARE -- a cluster label in a record's
+        # summary -- and not only by field name. NULL for a bare tool.
         sanitized <- sclet_ai_sanitize_context(
-            object = NULL,
+            object = .object,
             context = result,
             privacy = getOption("sclet.ai.privacy", "standard"),
             user_consent = FALSE
@@ -24,7 +28,16 @@ sclet_ai_wrap_tool_handler <- function(handler) {
     wrapper <- eval(call("function", as.pairlist(formals(handler)), body))
     environment(wrapper) <- new.env(parent = environment(sclet_ai_tool))
     environment(wrapper)$.handler <- handler
+    assign(".object", NULL, envir = environment(wrapper))
     wrapper
+}
+
+# Give a tool's sanitizing wrapper the object its registry was built from.
+sclet_ai_bind_tool_object <- function(tool, object) {
+    if (is.function(tool$handler)) {
+        assign(".object", object, envir = environment(tool$handler))
+    }
+    tool
 }
 
 sclet_ai_tool <- function(name, description, handler, input_schema = list()) {
@@ -50,7 +63,7 @@ sclet_ai_tool_registry <- function(object, mode = c("read", "execute")) {
     if (identical(mode, "execute")) {
         return(list())
     }
-    list(
+    tools <- list(
         get_status = sclet_ai_tool(
             "get_status",
             "Return deterministic Status() and health information.",
@@ -100,6 +113,12 @@ sclet_ai_tool_registry <- function(object, mode = c("read", "execute")) {
             function() GetAnalysisLedger(object)$quality_checks
         )
     )
+    tools <- lapply(tools, sclet_ai_bind_tool_object, object = object)
+    # `sclet_ai_call()` reads the object from here when it is not passed one,
+    # so every `tools = sclet_ai_tool_registry(object)` call site gets the
+    # value-level net without being edited.
+    attr(tools, "sclet_object") <- object
+    tools
 }
 
 sclet_ai_call_tools <- function(tools, name, args = list()) {
@@ -115,12 +134,23 @@ sclet_ai_call_tools <- function(tools, name, args = list()) {
 
 #' Ask the AI to summarize current sclet status
 #'
+#' `AIStatus()` is a fixed-purpose, read-only summary of where the analysis
+#' stands (completed capabilities, missing prerequisites, warnings); it is not a
+#' planner, it takes no question and records nothing. It sees the `status`
+#' target of the ledger at `"summary"` detail: health, capabilities and recorded
+#' evidence, without the individual analysis records. To judge data quality use
+#' [AIReviewQC()]; to ask something specific use [AskAI()]; to get actions to
+#' review use [AIRecommendNextStep()]. See
+#' [the entry-point overview][sclet-ai-entry-points].
+#'
 #' @param object A `SingleCellExperiment` object.
 #' @param model Optional aisdk model.
 #' @param structured_output Logical. Use the tool-loop plus structured-output
 #'   summary stage. Defaults to `TRUE`.
 #' @param ... Additional arguments passed to `sclet_ai_call()`.
 #' @return A structured `sclet_ai_result`.
+#' @family AI entry points
+#' @seealso [the entry-point overview][sclet-ai-entry-points]
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
@@ -147,12 +177,23 @@ AIStatus <- function(object, model = NULL, structured_output = TRUE, ...) {
 
 #' Ask the AI to review deterministic QC and readiness information
 #'
+#' `AIReviewQC()` is a fixed-purpose, read-only review of the deterministic QC
+#' and readiness facts (it ranks risks and missing checks); it is not a planner,
+#' it never claims a population is real from QC alone, and it records nothing.
+#' It sees the `qc` target of the ledger at `"summary"` detail: the QC,
+#' preprocessing, cleaning, doublet and phenotype records plus recorded
+#' evidence. For an overall status use [AIStatus()]; for the actions to run
+#' next use [AIRecommendNextStep()]. See
+#' [the entry-point overview][sclet-ai-entry-points].
+#'
 #' @param object A `SingleCellExperiment` object.
 #' @param model Optional aisdk model.
 #' @param structured_output Logical. Use the tool-loop plus structured-output
 #'   summary stage. Defaults to `TRUE`.
 #' @param ... Additional arguments passed to `sclet_ai_call()`.
 #' @return A structured `sclet_ai_result`.
+#' @family AI entry points
+#' @seealso [the entry-point overview][sclet-ai-entry-points]
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
@@ -218,6 +259,18 @@ sclet_ai_annotate_result_ceiling <- function(object, result) {
 
 #' Ask the AI to explain a recorded analysis
 #'
+#' `AIExplainAnalysis()` is the evidence-linked narrative of analyses that have
+#' already run; it is not a planner and takes no question, and its result is
+#' not recorded unless you pass it to [RecordAIResult()] (or
+#' [RunAIAnalysis()] does so with `interpret = TRUE`). Every finding is asked to
+#' cite an evidence id from the ledger, with revision rounds when too few do; if
+#' fewer than half cite one, the uncited findings are published as hypotheses.
+#' It sees the full ledger (or the records matching `type`/`id`) at
+#' `"full"` detail, so with no filter its context is the same as [AskAI()]'s;
+#' the difference is the prompt and the citation checks, not the facts. For a
+#' free-form question use [AskAI()]. See
+#' [the entry-point overview][sclet-ai-entry-points].
+#'
 #' @param object A `SingleCellExperiment` object.
 #' @param type Optional analysis type filter.
 #' @param id Optional analysis id filter.
@@ -226,6 +279,8 @@ sclet_ai_annotate_result_ceiling <- function(object, result) {
 #'   summary stage. Defaults to `TRUE`.
 #' @param ... Additional arguments passed to `sclet_ai_call()`.
 #' @return A structured `sclet_ai_result`.
+#' @family AI entry points
+#' @seealso [the entry-point overview][sclet-ai-entry-points]
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
@@ -472,6 +527,15 @@ sclet_ai_attach_ref_coverage <- function(result) {
 
 #' Ask the AI to recommend a conservative next analysis step
 #'
+#' `AIRecommendNextStep()` returns reviewable recommendations and proposed
+#' actions drawn from the action registry; it does not execute anything, it is
+#' not a validated plan (pass proposals through [ValidateAIPlan()] before
+#' running them), and it records nothing. It is the only question-style entry
+#' point that is given the registry (`context$available_actions`), together with
+#' the `planning` target of the ledger. For a review of the present state use
+#' [AIStatus()] or [AIReviewQC()]; to plan and run a goal use [scletAI()]. See
+#' [the entry-point overview][sclet-ai-entry-points].
+#'
 #' @param object A `SingleCellExperiment` object.
 #' @param model Optional aisdk model.
 #' @param structured_output Logical. Use the tool-loop plus structured-output
@@ -483,6 +547,8 @@ sclet_ai_attach_ref_coverage <- function(result) {
 #'   `AIDefaultExecutionRegistry(object, include = "all")`.
 #' @param ... Additional arguments passed to `sclet_ai_call()`.
 #' @return A structured `sclet_ai_result` containing recommendations and proposed actions.
+#' @family AI entry points
+#' @seealso [the entry-point overview][sclet-ai-entry-points]
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{

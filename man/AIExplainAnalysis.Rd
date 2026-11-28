@@ -31,7 +31,17 @@ summary stage. Defaults to \code{TRUE}.}
 A structured \code{sclet_ai_result}.
 }
 \description{
-Ask the AI to explain a recorded analysis
+\code{AIExplainAnalysis()} is the evidence-linked narrative of analyses that have
+already run; it is not a planner and takes no question, and its result is
+not recorded unless you pass it to \code{\link[=RecordAIResult]{RecordAIResult()}} (or
+\code{\link[=RunAIAnalysis]{RunAIAnalysis()}} does so with \code{interpret = TRUE}). Every finding is asked to
+cite an evidence id from the ledger, with revision rounds when too few do; if
+fewer than half cite one, the uncited findings are published as hypotheses.
+It sees the full ledger (or the records matching \code{type}/\code{id}) at
+\code{"full"} detail, so with no filter its context is the same as \code{\link[=AskAI]{AskAI()}}'s;
+the difference is the prompt and the citation checks, not the facts. For a
+free-form question use \code{\link[=AskAI]{AskAI()}}. See
+\link[=sclet-ai-entry-points]{the entry-point overview}.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -40,3 +50,17 @@ sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 AIExplainAnalysis(sce)
 }
 }
+\seealso{
+\link[=sclet-ai-entry-points]{the entry-point overview}
+
+Other AI entry points:
+\code{\link[=AIAuditAnalysisChain]{AIAuditAnalysisChain()}},
+\code{\link[=AIInvestigate]{AIInvestigate()}},
+\code{\link[=AIRecommendNextStep]{AIRecommendNextStep()}},
+\code{\link[=AIReviewQC]{AIReviewQC()}},
+\code{\link[=AIStatus]{AIStatus()}},
+\code{\link[=AskAI]{AskAI()}},
+\code{\link[=AuditAnalysisChain]{AuditAnalysisChain()}},
+\code{\link{sclet-ai-entry-points}}
+}
+\concept{AI entry points}

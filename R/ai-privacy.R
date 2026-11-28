@@ -64,12 +64,29 @@ sclet_ai_payload_scan <- function(
     privacy,
     user_consent = FALSE
 ) {
-    invisible(object)
     state <- new.env(parent = emptyenv())
     state$allowed_fields <- character()
     state$redacted_fields <- character()
     state$warnings <- character()
     state$requires_user_consent <- FALSE
+
+    # The value-level net: with the object in hand the scanner can judge a
+    # string by what it IS, not only by the name of the field it sits in.
+    # Without an object (NULL) behaviour is exactly the name/shape scan.
+    result_labels <- character()
+    if (inherits(object, "SingleCellExperiment")) {
+        result_labels <- tryCatch(
+            sclet_ai_result_labels(object),
+            error = function(e) {
+                state$warnings <- c(state$warnings, paste0(
+                    "Result-label screening was unavailable (",
+                    conditionMessage(e), "); only field names and value ",
+                    "shapes were checked"
+                ))
+                character()
+            }
+        )
+    }
 
     add_allowed <- function(path) {
         if (nzchar(path)) {
@@ -251,7 +268,8 @@ sclet_ai_payload_scan <- function(
                 name = name,
                 path = path,
                 add_redacted = add_redacted,
-                add_allowed = add_allowed
+                add_allowed = add_allowed,
+                result_labels = result_labels
             )
             result
         } else {
@@ -276,13 +294,60 @@ sclet_ai_payload_scan <- function(
     )
 }
 
+# The strings that are analysis RESULTS of `object`, for the scanner to refuse
+# as leaf values: the levels of the active identity, of every column withheld
+# from `contrast_levels` (determined by the identity, or recorded as an analysis
+# output), MINUS every level of any other colData column -- design columns,
+# confirmed or ordinary. The subtraction is a set difference, so a design level
+# that coincides with a label stays visible: a planner that cannot read the
+# levels of `condition` has to invent them (AGENTS.md). Empty strings and NA are
+# not labels. A result column that is not character/factor/logical (scores,
+# pseudotime) carries no labels, while the identity is read whatever its type
+# (cluster ids are often integers) and a design column of any type protects the
+# levels it has. A column with more than `max_levels` distinct values
+# is not a label set and is skipped on both sides.
+sclet_ai_result_labels <- function(object, max_levels = 10000L) {
+    coldata <- SummarizedExperiment::colData(object)
+    ident_column <- tryCatch(ActiveIdent(object), error = function(e) NULL)
+    if (is.null(ident_column) || !nzchar(ident_column)) ident_column <- NULL
+    withheld <- sclet_ai_build_contrast_levels(object)$withheld
+    # A column the user confirmed as a design column is design even when it is
+    # the active identity (explicit designation wins, as in contrast_levels).
+    confirmed <- sclet_ai_confirmed_design_columns(object)
+    result_columns <- setdiff(
+        intersect(colnames(coldata), unique(c(ident_column, withheld))),
+        confirmed
+    )
+    levels_of <- function(column, always = FALSE) {
+        v <- coldata[[column]]
+        if (!always && !(is.character(v) || is.factor(v) || is.logical(v))) {
+            return(character())
+        }
+        u <- unique(as.character(v))
+        u <- u[!is.na(u) & nzchar(u)]
+        if (length(u) > max_levels) character() else u
+    }
+    labels <- unlist(lapply(result_columns, levels_of, always = FALSE), use.names = FALSE)
+    ident_values <- tryCatch(as.character(Idents(object)), error = function(e) NULL)
+    if (length(ident_values) && !isTRUE(ident_column %in% confirmed) &&
+        length(unique(ident_values)) <= max_levels) {
+        labels <- c(labels, ident_values[!is.na(ident_values) & nzchar(ident_values)])
+    }
+    design <- unlist(
+        lapply(setdiff(colnames(coldata), result_columns), levels_of, always = TRUE),
+        use.names = FALSE
+    )
+    setdiff(unique(labels), design)
+}
+
 sclet_ai_payload_atomic <- function(
     value,
     kind,
     name,
     path,
     add_redacted,
-    add_allowed
+    add_allowed,
+    result_labels = character()
 ) {
     if (identical(kind, "group")) {
         if (all(grepl("^group_[0-9]+$", as.character(value)))) {
@@ -326,6 +391,22 @@ sclet_ai_payload_atomic <- function(
         if (sclet_ai_payload_contains_secret_or_path(value)) {
             add_redacted(path, "secret or private path detected")
             return(NULL)
+        }
+        # A string that IS a result label of the object (a cluster name, an
+        # annotation, a malignancy call) is an analysis result whatever field
+        # it sits in. Exact whole-string match only: no substring, no case
+        # folding, no minimum length -- a rule that skipped "short" labels would
+        # hide exactly the one-letter cluster names. The label is never echoed;
+        # the element becomes a placeholder so the vector keeps its shape.
+        if (length(result_labels)) {
+            hit <- !is.na(value) & value %in% result_labels
+            if (any(hit)) {
+                value[hit] <- "[REDACTED_RESULT_LABEL]"
+                add_redacted(path, paste0(
+                    "string value equals a result label of the object ",
+                    "(rule 'result_label'; ", sum(hit), " element(s))"
+                ))
+            }
         }
         if (identical(kind, "text")) {
             result <- sclet_ai_payload_bound_text(value)
@@ -539,6 +620,13 @@ sclet_ai_payload_contains_secret_or_path <- function(value) {
 }
 
 sclet_ai_payload_bound_text <- function(value) {
+    # A zero-length value (e.g. `questions = character(0)` from a readiness check
+    # that is already ready) used to die here with "subscript out of bounds",
+    # which made AIInvestigate(design = ...) crash. The caller treats a zero-length
+    # result as "empty or unsafe text" and drops the field.
+    if (!length(value)) {
+        return(character())
+    }
     value <- as.character(value)[[1L]]
     value <- gsub("(?i)(DEEPSEEK_API_KEY|[A-Z][A-Z0-9_]*(API[_-]?KEY|TOKEN|SECRET))\\s*[:=]\\s*[^[:space:]]+", "[REDACTED]", value, perl = TRUE)
     value <- gsub("(^|[[:space:]])(~[/\\\\]|/home/|/Users/|/tmp/|[A-Za-z]:[/\\\\])[^[:space:]]+", "\\1[REDACTED_PATH]", value, perl = TRUE)

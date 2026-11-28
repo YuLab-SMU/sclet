@@ -123,7 +123,25 @@ sclet_regvelo_env <- basilisk::BasiliskEnvironment(
         # (2026-11-27, `uv pip install --dry-run`: "no version of pytorch==2.5.1";
         # with `torch==2.5.1` the whole set resolves). It was never built on the
         # dev machine, so nobody had paid for the failure yet.
-        "torch=2.5.1"
+        "torch=2.5.1",
+        # First real build, 2026-11-28 (pip resolved cleanly, `import regvelo`
+        # did not), two layers, each hidden behind the previous:
+        #   1. `ModuleNotFoundError: No module named 'pkg_resources'` from
+        #      lightning 2.1.4 (pulled by scvi-tools 1.1.6),
+        #      `lightning/fabric/__init__.py:40: __import__("pkg_resources")
+        #      .declare_namespace(...)`. The venv's default setuptools is 84.2.1
+        #      and setuptools >= 81 no longer ships pkg_resources: same cause and
+        #      same pin as `sclet_scenic_env`.
+        #   2. `No module named 'jaxlib.xla_extension'` from
+        #      `scvi/module/base/_base_module.py:16 (from jaxlib.xla_extension
+        #      import Device)`: unpinned, pip took jax/jaxlib 0.6.2, which
+        #      removed that module. scvi-tools 1.1.6 does not bound jax. jax
+        #      0.4.35 still has it; `uv pip install --dry-run` then selects the
+        #      matching flax 0.10.4 / optax 0.2.5 / orbax-checkpoint 0.11.5 on its
+        #      own, so only the pair jax/jaxlib needs holding.
+        "setuptools=80.9.0",
+        "jax=0.4.35",
+        "jaxlib=0.4.35"
     ),
     pip = c(
         "regvelo==0.4.2"
