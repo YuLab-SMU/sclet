@@ -9,7 +9,16 @@ FindClusters(object, resolution = 0.5, seed = 1L)
 \arguments{
 \item{object}{a SingleCellExperiment object}
 
-\item{resolution}{resolution in clustering}
+\item{resolution}{resolution for the Louvain modularity optimisation, passed
+to \code{igraph::cluster_louvain()}. \strong{This number is not Seurat's \code{resolution}
+and does not transfer.} Measured on pbmc3k (2,700 cells, 2,000 scran HVGs,
+SNN graph k = 20): at 10 PCs this returns 6 / 7 / 9 clusters at resolution
+0.5 / 0.88 / 1.6, where Seurat's own \code{FindClusters()} returns 9-10 at 0.5-0.8
+on the same cells; at 30 PCs it is 4 / 6 / 8. The scale is roughly three
+times coarser. A cluster count is a property of the graph, the number of PCs
+and this number together -- never of the dataset alone. Sweep a few values if
+the user has a granularity in mind, and report the count with the parameters
+that produced it.}
 
 \item{seed}{integer seed for the Louvain clustering. \code{igraph::cluster_louvain()}
 consumes random numbers, so the same graph and resolution otherwise return

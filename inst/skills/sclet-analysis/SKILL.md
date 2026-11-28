@@ -509,3 +509,24 @@ convenient.
   ladder exists so recorded claims carry only what the evidence supports.
 - Never invent a criterion unrelated to what the plan actually produces --
   `success_criteria` is a contract you will be graded against.
+
+## `resolution` is not Seurat's `resolution`
+
+`find_clusters` passes its `resolution` to `igraph::cluster_louvain()`, whose
+scale is roughly three times coarser than Seurat's `FindClusters()`. Measured on
+pbmc3k (2,700 cells, 2,000 scran HVGs, SNN graph k = 20):
+
+| dims | res 0.5 | 0.88 | 1.2 | 1.6 | 2.0 | 3.0 |
+|---|---|---|---|---|---|---|
+| 1:10 | 6 | 7 | 7 | 9 | 12 | 17 |
+| 1:30 | 4 | 6 | 7 | 8 | 13 | 23 |
+
+Seurat returns 9-10 clusters on the same cells at 0.5-0.8, so a user who expects
+"about nine groups" needs roughly 1.6 here, not 0.8. Two rules follow:
+
+- Never promise a cluster count. Report the count **with** the parameters that
+  produced it (`resolution`, `seed`, PC count), and say the count is a property
+  of those choices.
+- If the user names a granularity ("I expect around nine cell types"), do not
+  silently pick a number: say what you would set and why, or sweep a couple of
+  resolutions and show the counts.
