@@ -151,7 +151,7 @@ test_that("run_kegg_scoring handles the list RunKEGG returns", {
     sce <- kegg_fixture()
     testthat::skip_if_not_installed("clusterProfiler")
     testthat::skip_if_not_installed("org.Hs.eg.db")
-    testthat::skip_if_not(kegg_reachable(), "rest.kegg.jp is unreachable from this machine")
+    # see skip_if_kegg_unreachable()
     out <- new_run(sce, "run_kegg_scoring", list(species = "hsa", name = "kg2"))
     skip_if_kegg_unreachable(out)
     expect_identical(out$execution$status, "completed")
