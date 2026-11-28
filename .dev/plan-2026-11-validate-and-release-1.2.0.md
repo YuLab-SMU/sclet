@@ -406,3 +406,21 @@ CI 渲染太久，而且 CI 上没有 Python 环境和缓存数据，只能构�
   - `test-ai-planned-state-records.R` 仍靠读函数源码断言；
   - `data-ingress-interoperability.Rmd` 里三个一级标题是否有意，没有动。
 - 这个文件的这次修改在 tag 之后，所以 `devel` 比 `v1.2.0` 多这一个文档提交；tag 指向的树没有变。
+
+## 13. 2026-11-28：1.2.2（前 5 项遗留）
+
+1. **七个从未执行的 action 全部真实执行**（1.2.2 发布前）：
+   `map_reference_knn`（pbmc3k→pbmc4k 真实双数据集，粗粒度一致率 0.96）、`map_reference_symphony`（0.97，并修好了全 NA 置信度）、
+   `summarize_fate_drivers`（真实缓存 CellRank 记录 + 当日新鲜真实运行）、`run_scenic`（真实 pbmc3k 子集，26 regulon，192 s）、
+   `run_regvelo`（真实胰腺子集 + CellOracle base GRN 先验，1 epoch 预算，如实标注为管线验证）、
+   `run_in_silico_perturbation`（真实胰腺 3,696 细胞，Pdx1 敲除，四处包缺陷修完后跑通）、
+   `run_phenotype_association`（**尝试后仍被上游阻塞**：scPAS 0.2.0 与 SeuratObject 5 不兼容；新状态值
+   `blocked (upstream, attempted)`）。另有 `run_cci` 的 CellPhoneDB 支路首次真实执行（136 互作）。
+   首次执行共暴露 **8 个包缺陷**，全部修复并有真实运行钉住的测试。
+2. **四个环境真实建成**并 `sclet_env_check()` 验收（见 backlog）。
+3. **多轮在线抽样完成**：6 链 × 3 轮，见 backlog 与本轮报告。
+4. **问答入口整合完成**：`?sclet-ai-entry-points`、`@family`、`AuditAnalysisChain()` 弃用、`AIInvestigate()` 按问题选诊断。
+5. **F4/F5/F6 修复完成**（数据指纹、派生标注 withheld、隐私层看对象）。
+6. 发布门槛 `make release-check` 在这台断网机器上会遇到两类环境性告警（CRAN 索引不可达、时钟无法校验）；
+   门槛现在显式列出并忽略它们，其余任何 warning/note 仍然失败。
+

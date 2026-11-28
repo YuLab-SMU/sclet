@@ -950,3 +950,39 @@ README、`?scletAI`、快速上手一章都用 "cluster the cells and find marke
   `element=` 错误分类）见 NEWS 1.2.1。
 - **仍未做**：7 个 action 从未执行（多为缺 Python 环境或外部包）；regvelo/scenic/cellphonedb 环境未真实构建；
   多轮在线抽样；F4/F5/F6；6 个问答入口重叠；B43/B44。
+
+## 2026-11-28：七项“从未执行”的 action 与 AI 层三处缺陷
+
+### 环境：四个 Python 环境真实建成（B41 关闭）
+`sclet_celloracle_env`(1.7G)、`sclet_cellphonedb_env`(772M)、`sclet_regvelo_env`(6.2G)、`sclet_scenic_env`(1.0G)，
+全部 `sclet_env_check()` exists/built_marker/importable = TRUE。scpAS 也从 GitHub 装上了（本地打了两个补丁才编过：
+Rcpp 生成的 `Rf_error(CHAR(...))` 触发的 `-Werror=format-security`，以及 `GetAssayData(slot=)` 在 SeuratObject 5 下失效）。
+**教训**：`skip_if_not_installed()` 会加载命名空间；GSVA 的 `.onLoad` 会改 `Matrix.warnDeprecatedCoerce`，任何加载它的测试都可能影响同会话后面的测试。
+
+### 首次真实执行暴露的包缺陷（都已修，各配真实运行钉住的测试）
+- **D1 `summarize_fate_drivers` 拒绝一切真实记录**：gate 读 `record$artifacts$lineage_drivers`，`RunCellRank` 把表写在 record 顶层
+  （`artifacts` 里只有 `has_lineage_drivers`）。测试夹具手搓了 gate 读的形状，所以测试一直绿。改为共享读取器。
+- **D2 `RunSymphonyMapping` 写出全 NA 的置信度**：读 `symphony_predicted_confidence`，symphony 写 `_prob`。同时它把 query 裁到参考的基因
+  （pbmc4k 33,694→30,205）后返回——映射不该改特征空间。
+- **D3 `RunPhenotypeAssociation` 对任何输入都失败**：scPAS 默认 `assay="RNA"`，而 `as.Seurat()` 命名为 `originalexp`。修好后仍被
+  scPAS 0.2.0 自身挡住（`imputation_KNN` 读一个 scPAS 从不构建的图；`GetAssayData(slot=)` 已废）。现在翻译成 classed 错误。
+- **D4–D7 `RunInSilicoPerturbation` 四处**：celloracle 0.20.0 的 `import_anndata_as_raw_count` 没有 `ndims` 且必须给 `embedding_name`；
+  `r_to_py()` 丢 dimnames 导致 var_names 是 "0","1",…（1,094 个 TF 一个都对不上）；扰动条件写成字面量 key `"tgt"`；
+  位移读 `adata.obsm["delta_X"]` 而实际在 `oracle.delta_embedding`。修完真实跑通（3,696 细胞，Pdx1 敲除）。
+- **D8 `run_cci` 在 counts-only 对象上跑完才被拒**：handler 的 `NormalizeData()` 注册 `preprocess` 状态，而 `run_cci` 的
+  `allowed_state_types` 不含它。已补。
+
+### AI 层三项（F4/F5/F6，已修）
+见上文各条的 2026-11-28 段落：指纹改为 xxhash64 + 数据身份（抽样、位置敏感，超大矩阵未采样位置不保证）；派生标注与输出标注列
+不再作为设计水平下发，未确认的设计列会点名 withheld；隐私层拿到 object，按结果标签做值级脱敏。
+
+### 问答入口整合（非破坏）
+`?sclet-ai-entry-points` 决策表；六个问答函数加 `@family`；`AuditAnalysisChain()` 弃用（每会话提示一次）；
+`AIInvestigate()` 按问题选 14 个 readiness 检查之一，报告 `diagnostics_run`，无匹配时跑默认电池。
+
+### 多轮在线抽样（Continue 环节，首次有真实模型证据）
+6 条链 × 3 轮，`deepseek:deepseek-chat`，pbmc3k。**凡是前一轮写出了轮次记录的、后续轮次 6/6 都看到了上一轮**
+（progression 不再是 first_round；唯一例外是前一轮 `invalid_plan`，没有记录可比，符合预期）；
+3 次被阻断的轮次正确拒绝了下一轮（`sclet_ai_continue_blocked`）；重复步骤 0。
+平均警告 answered 0.5 / carried 3 / ignored 3 —— 计划会提到上一轮的警告，但多数是“带过”而非“处理掉”，这是下一步的改进点。
+记录：`sclet-benchmark-ai/results/multiround_chain.jsonl`，脚本 `R/actions/multiround_chain.R`。
