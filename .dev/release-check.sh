@@ -93,7 +93,12 @@ if [ -d bookdown ]; then
         "$root"/bookdown/_book_full) rm -rf "${book_out:?}" ;;
         *) fail "book output path guard" "-" ;;
     esac
-    (cd bookdown && make gitbook) > "$log_dir/book.log" 2>&1 || fail "book render" "$log_dir/book.log"
+    # SCLET_BOOKDOWN_OFFLINE=1 makes bookdown/.Rprofile keep ExperimentHub on its
+    # cache (milo.Rmd loads MouseThymusAgeing, whose hub refreshes its index over
+    # the network). This machine has no route, and a missing resource still fails
+    # loudly, so the book is rendered from the cache it already has.
+    (cd bookdown && SCLET_BOOKDOWN_OFFLINE=1 make gitbook) > "$log_dir/book.log" 2>&1 \
+        || fail "book render" "$log_dir/book.log"
     bad="$(grep -l '## Error' bookdown/_book_full/*.html 2>/dev/null || true)"
     [ -z "$bad" ] || { echo "$bad"; fail "book error chunks" "$log_dir/book.log"; }
     stray="$(ls bookdown/_book_full | grep -E '^an-explicit-id|collides-with' || true)"
