@@ -80,22 +80,23 @@ test_that("run_diffusion_map needs a source reduction, and says so", {
     expect_match(gate, "run_pca")
 })
 
-# RunKEGG downloads the pathway list from rest.kegg.jp. `skip_if_offline()` only
-# resolves the host name, so on a machine where DNS works and the route does not
-# (a dead proxy, 2026-11-28) it does NOT skip and the test fails on a network
-# error that says nothing about sclet. This probe opens a connection with a short
-# timeout and skips when it cannot. Base R only: `curl::` would be a dependency
-# sclet does not declare.
-kegg_reachable <- function(timeout = 10) {
-    old <- getOption("timeout")
-    options(timeout = timeout)
-    on.exit(options(timeout = old))
-    ok <- tryCatch({
-        con <- url("https://rest.kegg.jp/link/hsa/pathway", open = "rb")
-        on.exit(close(con), add = TRUE)
-        TRUE
-    }, error = function(e) FALSE, warning = function(w) FALSE)
-    isTRUE(ok)
+# RunKEGG downloads the pathway list from rest.kegg.jp, so these two tests need a
+# route to it. Neither `skip_if_offline()` (it only resolves the host name) nor a
+# `url()` probe is reliable here: measured 2026-11-28, on a machine whose proxy
+# was dead, the name resolved, a one-line read succeeded, and the real fetch
+# still failed. So the tests RUN and, when the step failed because of the
+# network, they skip with that reason instead of failing a suite on something
+# that says nothing about sclet. Any other failure is a failure.
+skip_if_kegg_unreachable <- function(out) {
+    if (identical(out$execution$status, "completed")) return(invisible(NULL))
+    steps <- out$execution$results %||% list()
+    msg <- paste(unlist(lapply(steps, function(r) c(r$error %||% ""))), collapse = " ")
+    if (grepl("connect|Couldn't connect|URL |download|internet|resolve", msg,
+        ignore.case = TRUE)) {
+        testthat::skip(paste0("rest.kegg.jp unreachable from this machine: ",
+            substr(msg, 1, 160)))
+    }
+    invisible(NULL)
 }
 
 test_that("run_kegg_scoring scores pathways and evidences counts, never names", {
@@ -106,8 +107,9 @@ test_that("run_kegg_scoring scores pathways and evidences counts, never names", 
     # (proxy down, offline machine) the action cannot run and the failure says
     # nothing about sclet. Measured 2026-11-28: both KEGG tests failed on
     # "Couldn't connect to server" while every other test passed.
-    testthat::skip_if_not(kegg_reachable(), "rest.kegg.jp is unreachable from this machine")
+    # see skip_if_kegg_unreachable()
     out <- new_run(sce, "run_kegg_scoring", list(species = "hsa", name = "kg"))
+    skip_if_kegg_unreachable(out)
     expect_true(isTRUE(out$validation$valid))
     expect_identical(out$execution$status, "completed")
     object <- out$execution$object
@@ -151,6 +153,7 @@ test_that("run_kegg_scoring handles the list RunKEGG returns", {
     testthat::skip_if_not_installed("org.Hs.eg.db")
     testthat::skip_if_not(kegg_reachable(), "rest.kegg.jp is unreachable from this machine")
     out <- new_run(sce, "run_kegg_scoring", list(species = "hsa", name = "kg2"))
+    skip_if_kegg_unreachable(out)
     expect_identical(out$execution$status, "completed")
     expect_s4_class(out$execution$object, "SingleCellExperiment")
 })
