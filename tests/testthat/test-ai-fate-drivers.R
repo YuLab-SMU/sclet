@@ -23,10 +23,14 @@
 ## driver computation did not run.
 ##
 ## The record mirrors what RunCellRank() writes (R/cellrank.R): a "trajectory"
-## state record with method "CellRank", the driver table under
-## artifacts$lineage_drivers, and the fate probability column names under
+## state record with method "CellRank", the driver table at the record's TOP
+## LEVEL (`record$lineage_drivers`; `artifacts` only carries the flag
+## `has_lineage_drivers`), and the fate probability column names under
 ## artifacts$fate_probability_names. `method` is what marks the record as
 ## CellRank -- the artifact's own `analysis_key` is only a secondary signal.
+## (Until 2026-11-28 this fixture put the table under artifacts$lineage_drivers,
+## which is where summarize_fate_drivers' gate looked and where RunCellRank never
+## wrote it -- so the gate passed here and refused every real record.)
 sclet_ai_test_drivers_object <- function(n_cells = 30L, n_drivers_per_lineage = 20L,
                                         n_lineages = 2L, with_drivers = TRUE) {
     set.seed(20251015L)
@@ -74,26 +78,27 @@ sclet_ai_test_drivers_object <- function(n_cells = 30L, n_drivers_per_lineage = 
         terminal_state_col = "cellrank_terminal_states",
         fate_probability_cols = fate_cols,
         fate_probability_names = lineage_labels,
-        lineage_drivers = drivers
+        has_lineage_drivers = !is.null(drivers)
     )
-    if (isTRUE(with_drivers)) {
-        artifacts$has_lineage_drivers <- TRUE
-    }
 
-    sclet_set_analysis_state(
+    sclet:::sclet_set_state_record(
         object = sce,
         type = "trajectory",
         id = "cr",
-        method = "CellRank",
-        inputs = list(reduction = "PCA", cluster_key = "cluster", velocity_id = "vel_fixture"),
-        artifacts = artifacts,
-        params = list(),
-        summary = list(
-            n_terminal_states = 2L,
-            n_fate_dimensions = as.integer(length(lineage_labels)),
-            n_lineage_drivers = if (is.null(drivers)) 0L else as.integer(nrow(drivers))
-        ),
-        active = TRUE
+        active = TRUE,
+        value = list(
+            method = "CellRank",
+            inputs = list(reduction = "PCA", cluster_key = "cluster", velocity_id = "vel_fixture"),
+            artifacts = artifacts,
+            params = list(),
+            summary = list(
+                n_terminal_states = 2L,
+                n_fate_dimensions = as.integer(length(lineage_labels)),
+                n_lineage_drivers = if (is.null(drivers)) 0L else as.integer(nrow(drivers))
+            ),
+            lineage_drivers = drivers,
+            created_at = Sys.time()
+        )
     )
 }
 
@@ -526,4 +531,21 @@ test_that("summarize_fate_drivers is registered as a read-only action needing no
     expect_equal(result$status, "available")
     expect_equal(result$n_drivers_summarized, 5L)
     expect_false(result$raw_values_included)
+})
+
+test_that("summarize_fate_drivers' gate accepts the record RunCellRank writes (table at the record's top level)", {
+    sce <- sclet_ai_test_drivers_object()
+    rec <- sclet:::sclet_get_state_records(sce, "trajectory")[["cr"]]
+    # The shape that matters: table at the top level, NOT under artifacts.
+    expect_true(is.data.frame(rec$lineage_drivers))
+    expect_null(rec$artifacts$lineage_drivers)
+    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    gate <- registry[["summarize_fate_drivers"]]$prerequisites(sce,
+        list(lineage = "L1"), planned = NULL)
+    expect_true(isTRUE(gate), info = paste(gate, collapse = " "))
+    # ...and still refuses, by name, a completed run with no driver table.
+    none <- sclet_ai_test_drivers_object(with_drivers = FALSE)
+    refused <- registry[["summarize_fate_drivers"]]$prerequisites(none,
+        list(lineage = "L1"), planned = NULL)
+    expect_match(refused, "^lineage_driver_table_missing:")
 })

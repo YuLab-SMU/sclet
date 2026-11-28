@@ -619,9 +619,21 @@ RunSymphonyMapping <- function(object, ref, labels = NULL, vars = NULL,
     )
 
     predicted_labels <- sym_query$meta_data$symphony_predicted
-    pred_confidence <- sym_query$meta_data$symphony_predicted_confidence
+    # symphony::knnPredict(save_as = "symphony_predicted", confidence = TRUE) writes
+    # the score to `<save_as>_prob` (symphony 0.1.3). This read used to ask for
+    # `<save_as>_confidence`, got NULL, fell through to NA, and every query cell
+    # got `symphony_confidence = NA` while the step still completed and wrote its
+    # evidence node (the node carries cell counts only, so it could not see it).
+    # Found 2026-11-28 by the first real execution of map_reference_symphony.
+    pred_confidence <- sym_query$meta_data$symphony_predicted_prob
     if (is.null(pred_confidence)) {
-        pred_confidence <- rep(NA_real_, length(predicted_labels))
+        stop(
+            "symphony::knnPredict did not return `symphony_predicted_prob`; ",
+            "found meta_data columns: ",
+            paste(colnames(sym_query$meta_data), collapse = ", "),
+            ". The symphony version may have renamed its confidence column.",
+            call. = FALSE
+        )
     }
 
     object$symphony_predicted <- as.character(predicted_labels)

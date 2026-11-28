@@ -437,7 +437,12 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
             prerequisites = function(object, params, planned = NULL) {
                 resolved <- sclet_ai_resolve_cellrank_record(object, params$cellrank_id)
                 if (!is.null(resolved$message)) return(resolved$message)
-                drivers <- resolved$record$artifacts$lineage_drivers
+                # RunCellRank stores the table at the record's top level and in the
+                # 'cellrank' analysis, with only `has_lineage_drivers` under
+                # `artifacts`; reading `artifacts$lineage_drivers` made this gate
+                # refuse every record the package itself writes (found 2026-11-28
+                # on a real run). One reader, shared with the handler.
+                drivers <- sclet_ai_fate_drivers_table(object, resolved$record)
                 if (is.null(drivers) || !is.data.frame(drivers) || !nrow(drivers)) {
                     return(paste0(
                         "lineage_driver_table_missing: the CellRank record '", resolved$id,
