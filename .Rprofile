@@ -48,3 +48,15 @@ local({
         try(knitr::opts_chunk$set(cache.path = "docs/sclet_cache/"), silent = TRUE)
     }
 })
+
+# Offline render: MouseThymusAgeing (milo.Rmd) and TENxPBMCData reach
+# ExperimentHub, which refreshes its index over the network. When
+# SCLET_BOOKDOWN_OFFLINE=1, use the cached hub only, so a machine with no route
+# (the proxy at 127.0.0.1:7897 was dead on 2026-11-28) can still render the whole
+# book from the cache it already has; a missing resource then fails loudly
+# instead of hanging on a download.
+if (identical(Sys.getenv("R_BOOKDOWN_RENDER"), "1") &&
+    identical(Sys.getenv("SCLET_BOOKDOWN_OFFLINE"), "1")) {
+    try(ExperimentHub::setExperimentHubOption("LOCAL", TRUE), silent = TRUE)
+    options(ExperimentHub.LOCAL = TRUE)
+}
