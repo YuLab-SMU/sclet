@@ -194,6 +194,7 @@ Collate:
     'ai-registry-trajectory-velocity-fate.R'
     'ai-report.R'
     'ai-result.R'
+    'ai-round.R'
     'ai-skills.R'
     'ai-spatial.R'
     'ai-tools.R'

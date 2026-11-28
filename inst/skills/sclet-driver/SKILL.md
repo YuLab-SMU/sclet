@@ -217,15 +217,30 @@ round, not a longer plan.
 
 ### End every round by rendering the report (and read its self-check)
 
-A round is not finished when execution returns. It is finished when the
-report has been rendered and its self-check has agreed with the ledger:
+A round is not finished when execution returns, and **execution alone does not
+leave a round record**: `ExecuteAIPlan()` writes the `ai_execution` record, but
+the `ai_report` record the next round reads is a second write. Skip it and
+`GetAIAgentPayload(what = "previous_round")` says `first_round` for ever, and
+`RenderAIReport()` has nothing to render (measured 2026-11-28 while writing this
+loop).
+
+`CloseAIRound()` does both, with the id the engine looks for
+(`ai_report_<plan_id>`):
 
 ```r
 executed <- ExecuteAIPlan(sce, plan, registry = reg, validation = validation,
     dry_run = FALSE, confirmation = validation$confirmation_token)
-sce <- executed$object
-report <- RenderAIReport(sce, id = <the record this round produced>)
+closed <- CloseAIRound(executed$object, plan, executed,
+    answer = "what this round established, in one or two sentences",
+    findings = list(list(id = "f1", statement = "...",
+        claim_level = "observed", evidence_ids = character())))
+sce <- closed$object
+report <- closed$report        # its verification section is the self-check
 ```
+
+If you record the round yourself (`RecordAIResult()`), name the id
+`ai_report_<plan_id>`: that is the key the next round pairs with this round's
+execution record.
 
 `RenderAIReport()` is not decoration. It re-derives every recorded claim
 level from the evidence and re-resolves every citation, and it prints any

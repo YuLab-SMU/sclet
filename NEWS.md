@@ -6,6 +6,13 @@ authority, and no provider key is needed anywhere.
 
 ## Added
 
+- **`CloseAIRound()`** -- ending a round is two writes, not one. `ExecuteAIPlan()` writes the
+  `ai_execution` record; the `ai_report` record the next round reads is separate, and an
+  agent that skips it sees `first_round` for ever while `RenderAIReport()` has nothing to
+  render (measured 2026-11-28, writing the external-agent loop: the skill said "render the
+  report" without saying how the record comes to exist). `CloseAIRound()` writes it with the
+  id the engine pairs on (`ai_report_<plan_id>`, `execution_id` carried through) and renders
+  the report; a round whose execution did not complete is refused.
 - **`ReadAIPlan()` / `WriteAIPlan()`** -- a plan travels as JSON. An agent is usually much
   better at emitting JSON than at writing nested R lists inside a shell command, and a file
   is easier to keep and re-run than a command line. The round trip keeps what the plan is
