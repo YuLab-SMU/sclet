@@ -65,3 +65,78 @@ WriteAISkills <- function(dir = NULL, skills = AISkills(), overwrite = FALSE) {
     message("No provider key is needed: the agent writes the plan, sclet validates and runs it.")
     invisible(written)
 }
+
+#' Tell an agent, in the project, that this project analyses single-cell data with sclet
+#'
+#' A skill only fires if the agent knows it is in play. Asked "analyse this
+#' single-cell data" with nothing else, an agent writes Seurat or scanpy code --
+#' the skill descriptions cannot help it, because it is not looking for a
+#' single-cell package at all. The missing piece is a line in the file the tool
+#' reads at start-up: `AGENTS.md` (Codex, this harness) or `CLAUDE.md`
+#' (Claude Code).
+#'
+#' `WriteAIAgentInstructions()` writes that block, between markers so a re-run
+#' updates it instead of appending a second copy, and leaves anything else in
+#' the file alone.
+#'
+#' @param dir Project directory. Defaults to the working directory.
+#' @param files Instruction files to write. Defaults to `AGENTS.md` and
+#'   `CLAUDE.md`; a file that already exists is edited in place.
+#' @param skills_dir Where [WriteAISkills()] put the skills, relative to `dir`.
+#' @return The paths written, invisibly.
+#' @seealso [WriteAISkills()], [AISkills()]
+#' @family AI entry points
+#' @examples
+#' dir <- file.path(tempdir(), "proj")
+#' dir.create(dir)
+#' WriteAIAgentInstructions(dir)
+#' readLines(file.path(dir, "AGENTS.md"))
+#' @export
+WriteAIAgentInstructions <- function(dir = ".", files = c("AGENTS.md", "CLAUDE.md"),
+    skills_dir = ".sclet/skills") {
+    if (!is.character(dir) || length(dir) != 1L || is.na(dir)) {
+        sclet_ai_error("sclet_ai_instructions_unwritable",
+            "`dir` must be a single directory path.")
+    }
+    if (!dir.exists(dir)) {
+        sclet_ai_error("sclet_ai_instructions_unwritable",
+            paste0("No such directory: ", dir))
+    }
+    block <- c(
+        "<!-- sclet:begin (written by sclet::WriteAIAgentInstructions(); edit outside the markers) -->",
+        "## Single-cell analysis in this project",
+        "",
+        "This project analyses single-cell data with the R package **sclet**",
+        "(`requireNamespace(\"sclet\")`).",
+        "",
+        "- Do NOT write an ad-hoc Seurat or scanpy pipeline for clustering,",
+        "  annotation, integration, trajectory, velocity, cell-cell communication,",
+        "  spatial or multimodal work.",
+        paste0("- Read the shipped instructions first: `", skills_dir,
+            "/sclet-driver/SKILL.md`, then `", skills_dir, "/sclet-analysis/SKILL.md`."),
+        "- Work in rounds: write a plan as JSON, validate it with",
+        "  `ValidateAIPlan()`, execute with `ExecuteAIPlan()`, close the round with",
+        "  `CloseAIRound()`. The driver skill has the exact recipe.",
+        "- When sclet cannot do a step it refuses and says why. Report the",
+        "  refusal; never substitute an unrecorded guess.",
+        "<!-- sclet:end -->"
+    )
+    written <- character()
+    for (file in files) {
+        path <- file.path(dir, file)
+        existing <- if (file.exists(path)) readLines(path, warn = FALSE) else
+            c(paste0("# ", tools::file_path_sans_ext(file), " instructions"), "")
+        begin <- grep("^<!-- sclet:begin", existing)
+        end <- grep("^<!-- sclet:end -->", existing)
+        out <- if (length(begin) && length(end) && begin[[1L]] < end[[1L]]) {
+            c(existing[seq_len(begin[[1L]] - 1L)], block,
+                existing[seq.int(end[[1L]] + 1L, length(existing))])
+        } else {
+            c(existing, if (length(existing) && nzchar(existing[[length(existing)]])) "", block)
+        }
+        writeLines(out, path)
+        written <- c(written, path)
+    }
+    message("Wrote the sclet block into: ", paste(written, collapse = ", "))
+    invisible(written)
+}

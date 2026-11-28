@@ -72,6 +72,7 @@ Other AI entry points:
 \code{\link[=AIStatus]{AIStatus()}},
 \code{\link[=AskAI]{AskAI()}},
 \code{\link[=AuditAnalysisChain]{AuditAnalysisChain()}},
+\code{\link[=WriteAIAgentInstructions]{WriteAIAgentInstructions()}},
 \code{\link[=WriteAIPlan]{WriteAIPlan()}},
 \code{\link[=WriteAISkills]{WriteAISkills()}},
 \code{\link{sclet-ai-entry-points}}

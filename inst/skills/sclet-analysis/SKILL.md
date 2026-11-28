@@ -1,6 +1,9 @@
 ---
 name: sclet-analysis
 description: >
+  Use together with sclet-driver for any single-cell analysis request: the
+  stage order, the parameters that are the user's modelling choice, and what a
+  conservative plan leaves out when the data cannot support it.
   Single-cell RNA-seq analysis guidelines for planning and ordering sclet
   AIAction plans: the stage order that must not be reordered (normalize ->
   HVG -> scale -> PCA -> neighbors -> clusters -> markers), which steps

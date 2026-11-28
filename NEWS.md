@@ -6,6 +6,14 @@ authority, and no provider key is needed anywhere.
 
 ## Added
 
+- **`WriteAIAgentInstructions()`** -- a skill only fires if the agent knows it is in play.
+  Asked "analyse this single-cell data" with nothing else, an agent writes its own
+  Seurat/scanpy pipeline: it is not looking for a single-cell package at all. The fix is a
+  line in the file the tool reads at start-up (`AGENTS.md`, `CLAUDE.md`), written between
+  markers so a re-run updates it and the user's own content survives.
+- **The two skills' descriptions now name the user's vocabulary** -- "single-cell RNA-seq",
+  "clustering", "annotation", "integration", "trajectory", "spatial" -- so a skill catalog
+  can match the request before the user has said the package's name.
 - **`CloseAIRound()`** -- ending a round is two writes, not one. `ExecuteAIPlan()` writes the
   `ai_execution` record; the `ai_report` record the next round reads is separate, and an
   agent that skips it sees `first_round` for ever while `RenderAIReport()` has nothing to

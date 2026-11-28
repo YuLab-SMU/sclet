@@ -1,6 +1,14 @@
 ---
 name: sclet-driver
 description: >
+  Use this whenever the user asks for single-cell RNA-seq analysis work --
+  QC, normalisation, clustering, marker genes, cell-type annotation,
+  integration or batch correction, trajectory, RNA velocity, cell-cell
+  communication, spatial, multimodal -- and the project uses the R package
+  sclet (check `requireNamespace("sclet")`). It also applies to any
+  SingleCellExperiment object handed to the agent for analysis. Without this
+  skill an agent writes ad-hoc Seurat/scanpy code; with it, the agent writes a
+  plan sclet validates and records.
   How an external AI agent drives sclet WITHOUT any AI package configured:
   read the shipped analysis skills, write the plan as an R list, validate it
   with ValidateAIPlan(), execute with ExecuteAIPlan() or RunAIPlan(), then
