@@ -108,6 +108,8 @@ Other AI entry points:
 \code{\link[=AIReviewQC]{AIReviewQC()}},
 \code{\link[=AIStatus]{AIStatus()}},
 \code{\link[=AskAI]{AskAI()}},
-\code{\link[=AuditAnalysisChain]{AuditAnalysisChain()}}
+\code{\link[=AuditAnalysisChain]{AuditAnalysisChain()}},
+\code{\link[=WriteAIPlan]{WriteAIPlan()}},
+\code{\link[=WriteAISkills]{WriteAISkills()}}
 }
 \concept{AI entry points}

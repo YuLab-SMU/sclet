@@ -740,6 +740,31 @@ new_sclet_ai_plan <- function(
     plan
 }
 
+# ", did you mean `normalize_data`?" plus the keys that do exist, for a misspelt
+# action. Bounded on purpose: the point is a next step, not a catalogue dump.
+sclet_ai_suggest_action <- function(action, registry) {
+    available <- names(registry)
+    if (!length(available)) {
+        return("")
+    }
+    distances <- utils::adist(tolower(action), tolower(available))
+    best <- which(distances == min(distances))
+    near <- min(distances) <= max(2L, floor(nchar(action) / 3))
+    suggestion <- if (near && length(best)) {
+        paste0("; did you mean ", shQuote(available[[best[[1L]]]]), "?")
+    } else {
+        ";"
+    }
+    shown <- utils::head(available, 20L)
+    more <- if (length(available) > length(shown)) {
+        paste0(" and ", length(available) - length(shown), " more")
+    } else {
+        ""
+    }
+    paste0(suggestion, " actions available on this object: ",
+        paste(shQuote(shown), collapse = ", "), more)
+}
+
 #' Validate an AI-generated analysis plan
 #'
 #' @param plan An `sclet_ai_plan` or compatible list.
@@ -899,9 +924,15 @@ ValidateAIPlan <- function(
                         " to `include` (or pass a registry that contains it)"
                     )
                 } else {
+                    # A misspelt action name is the most common first-attempt
+                    # failure for an external agent, and the old text named
+                    # neither a near match nor the keys that do exist (measured
+                    # 2026-11-28: `normlize_data` got "must be an exact registry
+                    # key" and nothing else).
                     paste0(
                         "action is not registered: ", step$action,
-                        "; the `action` field must be an exact registry key, and a",
+                        sclet_ai_suggest_action(step$action, registry),
+                        " The `action` field must be an exact registry key, and a",
                         " placeholder such as \"none\" is not a way to drop a step",
                         " -- remove the step from the plan instead"
                     )

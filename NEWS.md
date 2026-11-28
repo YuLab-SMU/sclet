@@ -1,3 +1,43 @@
+# sclet 1.2.3
+
+Everything here comes from preparing the package for an **external agent** (Claude Code,
+Codex, Cursor): the agent is the planner, `ValidateAIPlan()` / `ExecuteAIPlan()` are the
+authority, and no provider key is needed anywhere.
+
+## Added
+
+- **`ReadAIPlan()` / `WriteAIPlan()`** -- a plan travels as JSON. An agent is usually much
+  better at emitting JSON than at writing nested R lists inside a shell command, and a file
+  is easier to keep and re-run than a command line. The round trip keeps what the plan is
+  judged on (action names, `params` including `"${step_id.output.field}"` references,
+  `depends_on`, criteria, the context fingerprint) and drops the derived fields: a plan file
+  is a proposal, and the validation belongs to the object it runs against.
+- **`WriteAISkills()`** -- the four shipped skills written to a directory in the layout an
+  agent tool reads (`.claude/skills/<skill>/SKILL.md`, Cursor rules, or an `AGENTS.md`
+  paste), with the three target paths printed. Existing files are kept unless
+  `overwrite = TRUE`.
+- **`GetAIAgentPayload(what = "previous_round")`** -- the previous round is TWO records (an
+  `ai_execution` and an `ai_report`); pairing them is the engine's job, not the agent's. The
+  payload says `first_round` when there is nothing to compare against.
+- **`GetAIAgentPayload(what = "registry")`** -- the actions this object can run with the
+  parameter names each accepts, so an agent does not have to read the ledger to plan.
+
+## Changed
+
+- **A misspelt action name now gets a suggestion and the list of keys that exist.** Measured
+  2026-11-28: `normlize_data` was told only "must be an exact registry key" -- no near match,
+  no available names -- and an external agent burns a round on that. The error now says
+  "did you mean 'normalize_data'?" and names up to twenty actions available on this object.
+- The outbound privacy allowlist names the new structural fields (`actions`, `report_id`,
+  `execution_id`, `previous_round`, `blocked`, `unexplored_*`); record ids and action names
+  are structure, not results.
+
+## Fixed
+
+- A helper inserted between `ValidateAIPlan()`'s roxygen block and its definition hijacked
+  the block (the trap recorded in `AGENTS.md`): the export and its Rd vanished and
+  `roxygenise()` deleted `man/ValidateAIPlan.Rd`. The helper is above the block now.
+
 # sclet 1.2.2
 
 Fixes from executing, for the first time anywhere, every registry action that had

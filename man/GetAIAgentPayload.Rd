@@ -6,7 +6,7 @@
 \usage{
 GetAIAgentPayload(
   object,
-  what = c("ledger", "report", "profile"),
+  what = c("ledger", "report", "profile", "previous_round", "registry"),
   privacy = c("strict", "standard", "local"),
   detail = c("summary", "full"),
   include_artifacts = FALSE,

@@ -59,12 +59,12 @@
 不是猜测；按"哪一篇先需要"排序。每完成一项：配一条真实运行钉住的测试、进 NEWS，
 并在对应文章里保留"改之前/改之后"的对照——这本身就是系列的可信度来源。
 
-| # | 问题（实测证据） | 提升 | 解锁哪篇 | 工作量 |
+| # | 状态 | 问题（实测证据） | 提升 | 解锁哪篇 | 工作量 |
 |---|---|---|---|---|
-| A1 | **计划没有 JSON 读写**。外部 agent 必须在 `Rscript -e` 里手写嵌套 R list（`new_sclet_ai_plan(actions = list(list(...)))`）；模型写 JSON 远比在 shell 里写 R 字面量可靠。可用导出函数只有 `AIPlanAnalysis`/`ValidateAIPlan`/`ExecuteAIPlan`/`RunAIPlan`/`new_sclet_ai_plan`，没有 `ReadAIPlan`。 | `ReadAIPlan(path_or_json)` / `WriteAIPlan(plan, path)`：JSON → `sclet_ai_plan` → 直接验证；往返不丢字段（`${step.output.field}` 字符串原样保留）。 | 0、1（每篇都用） | 1 天 |
-| A2 | **未知动作名不提示正确拼写**。实测 `normlize_data` 只得到 "action is not registered: normlize_data; must be an exact registry key"，既不提示 `normalize_data`，也不列可用名；agent 白跑一轮。参数类型错的报错已经够好（会写 received "high"）。 | 未知动作给最近邻建议（编辑距离）+ 当前对象可用的动作名（截断）；其余错误文本不动。 | 8（也是每篇第一次失败） | 2–4 小时 |
-| A3 | **技能没有"一键交给 agent"**。只有 `AISkills()` 列名、`ReadAISkill()` 取全文；读者不知道放到 Claude Code / Cursor 的哪个目录。 | `WriteAISkills(dir)`：把四个技能写成 `<dir>/<skill>/SKILL.md`，打印三种 agent 的目标路径；加一页 `?sclet-ai-agent-kit` 说明"三步接上"。 | 0（开篇门槛） | 2 小时 |
-| A4 | **续跑要自己翻两条记录**。`GetAIAgentPayload(what=)` 只有 `ledger`/`report`/`profile`；上一轮是 `ai_execution` + `ai_report` 两条（AGENTS.md 的规则），外部 agent 得自己找。 | `what = "previous_round"`（上一轮状态、警告、未响应的 unexplored、执行 id，隐私边界同 ledger）；`what = "registry"`（当前对象可跑的动作 + schema 摘要）。 | 7（所有"第二轮"） | 半天 |
+| **done** | A1 | **计划没有 JSON 读写**。外部 agent 必须在 `Rscript -e` 里手写嵌套 R list（`new_sclet_ai_plan(actions = list(list(...)))`）；模型写 JSON 远比在 shell 里写 R 字面量可靠。可用导出函数只有 `AIPlanAnalysis`/`ValidateAIPlan`/`ExecuteAIPlan`/`RunAIPlan`/`new_sclet_ai_plan`，没有 `ReadAIPlan`。 | `ReadAIPlan(path_or_json)` / `WriteAIPlan(plan, path)`：JSON → `sclet_ai_plan` → 直接验证；往返不丢字段（`${step.output.field}` 字符串原样保留）。 | 0、1（每篇都用） | 1 天 |
+| **done** | A2 | **未知动作名不提示正确拼写**。实测 `normlize_data` 只得到 "action is not registered: normlize_data; must be an exact registry key"，既不提示 `normalize_data`，也不列可用名；agent 白跑一轮。参数类型错的报错已经够好（会写 received "high"）。 | 未知动作给最近邻建议（编辑距离）+ 当前对象可用的动作名（截断）；其余错误文本不动。 | 8（也是每篇第一次失败） | 2–4 小时 |
+| **done** | A3 | **技能没有"一键交给 agent"**。只有 `AISkills()` 列名、`ReadAISkill()` 取全文；读者不知道放到 Claude Code / Cursor 的哪个目录。 | `WriteAISkills(dir)`：把四个技能写成 `<dir>/<skill>/SKILL.md`，打印三种 agent 的目标路径；加一页 `?sclet-ai-agent-kit` 说明"三步接上"。 | 0（开篇门槛） | 2 小时 |
+| **done** | A4 | **续跑要自己翻两条记录**。`GetAIAgentPayload(what=)` 只有 `ledger`/`report`/`profile`；上一轮是 `ai_execution` + `ai_report` 两条（AGENTS.md 的规则），外部 agent 得自己找。 | `what = "previous_round"`（上一轮状态、警告、未响应的 unexplored、执行 id，隐私边界同 ledger）；`what = "registry"`（当前对象可跑的动作 + schema 摘要）。 | 7（所有"第二轮"） | 半天 |
 | A5 | **没有可复现的演示材料**。包里没有 demo；真实数据在 `~/data`（GSE158055 就 7.7 GB），读者拿不到。 | 独立 `sclet-demo` 仓库：每场景一目录（获取脚本 / 抽样对象 / agent 提示词 / 成品计划 / 期望产物）；包里只放 `inst/demo/README` 指过去。 | 1–6 | 2–3 天（随系列长） |
 | A6 | **几个场景太重，写文章等不起**。inferCNV 真实跑 66 分钟；cell2location 需要参考；RegVelo 本机只能 1 epoch。 | demo 仓库给预计算的小对象（记录是真的、数据抽样），文章写明产物来自哪次运行；跑不动的如实写。 | 4、5、6 | 1 天 |
 | A7 | **报告太长，截图放不下**。`RenderAIReport()` 是完整 Markdown。 | 只截"自检段 + 证据表"；`GetAIAgentPayload(what="report", detail="summary")` 已够用，不加新 API。 | 全部 | 写作约定 |

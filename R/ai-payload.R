@@ -46,7 +46,7 @@
 #' @export
 GetAIAgentPayload <- function(
     object,
-    what = c("ledger", "report", "profile"),
+    what = c("ledger", "report", "profile", "previous_round", "registry"),
     privacy = c("strict", "standard", "local"),
     detail = c("summary", "full"),
     include_artifacts = FALSE,
@@ -74,10 +74,46 @@ GetAIAgentPayload <- function(
         ))
         return(list(what = what, payload = list(report = text), policy = policy))
     }
-    surface <- if (identical(what, "profile")) {
-        GetAIProfile(object)
+    if (identical(what, "previous_round")) {
+        # The previous round is TWO records (an ai_execution record and an
+        # ai_report record); finding and pairing them is the engine's job, not
+        # the agent's. An agent that resumes a round should not have to know
+        # which key holds which half.
+        previous <- tryCatch(
+            sclet_ai_previous_round_summary(sclet_get_state(object)),
+            error = function(e) NULL)
+        # One shape either way: `previous_round` holds the summary or NULL, and
+        # `status` says which case this is, so a caller never has to guess from
+        # the absence of a key.
+        surface <- list(previous_round = previous,
+            status = if (is.null(previous)) "first_round"
+                     else as.character(previous$status %||% "unknown"))
+        if (is.null(previous)) {
+            # `status` (not `note`: `note` is on the privacy deny list).
+        }
+    } else if (identical(what, "registry")) {
+        # What can run on THIS object, with the parameter names each action
+        # accepts. Descriptions are clipped: the agent needs to choose, not read
+        # four hundred words per action.
+        registry <- AIDefaultExecutionRegistry(object, include = "all")
+        surface <- list(
+            fingerprint = GetAnalysisLedger(object)$fingerprint,
+            n_actions = length(registry),
+            actions = unname(lapply(names(registry), function(name) {
+                descriptor <- registry[[name]]
+                list(
+                    action = name,
+                    description = substr(
+                        as.character(descriptor$description %||% "")[[1L]], 1L, 160L),
+                    params = names(descriptor$input_schema %||% list()),
+                    returns = as.character(descriptor$returns %||% NA_character_)[[1L]]
+                )
+            }))
+        )
+    } else if (identical(what, "profile")) {
+        surface <- GetAIProfile(object)
     } else {
-        GetAnalysisLedger(
+        surface <- GetAnalysisLedger(
             object,
             detail = detail,
             target = target,

@@ -58,6 +58,8 @@ Other AI entry points:
 \code{\link[=AIReviewQC]{AIReviewQC()}},
 \code{\link[=AIStatus]{AIStatus()}},
 \code{\link[=AskAI]{AskAI()}},
+\code{\link[=WriteAIPlan]{WriteAIPlan()}},
+\code{\link[=WriteAISkills]{WriteAISkills()}},
 \code{\link{sclet-ai-entry-points}}
 }
 \concept{AI entry points}
