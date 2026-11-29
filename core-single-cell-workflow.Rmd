@@ -125,6 +125,10 @@ pbmc <- FindClusters(pbmc, resolution = 0.88)
 head(Idents(pbmc), 5)
 ```
 
+`FindNeighbors()` builds a shared-nearest-neighbour graph with Jaccard edge weights (`snn_type = "jaccard"`): an edge weight is the overlap between two cells' neighbour sets and lies between 0 and 1. That choice puts `resolution` on a scale comparable to Seurat's `FindClusters()` -- with `dims = 1:10` and `k = 10`, `resolution = 0.5` gives about six groups on this dataset, `0.88` about seven and `1.6` about nine. The number of groups is a property of the graph, the number of dimensions and this number together, so report it together with the parameters that produced it.
+
+`FindNeighbors(snn_type = "rank")` weights an edge by the ranks its two cells take in each other's neighbour lists; those weights run from 0 to `k - 0.5`, which makes `resolution` depend on `k` as well. The type used is recorded in the graph record either way.
+
 
 ## UMAP
 ```{r umap-pbmc, fig.width = 13, fig.height=7.5}
