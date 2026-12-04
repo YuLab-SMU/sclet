@@ -246,31 +246,6 @@ RunCellChat <- function(sce, group = NULL,
     return(cellchat_obj)
 }
 
-#' Run CellPhoneDB communication analysis
-#' 
-#' @title RunCellPhoneDB
-#' @param sce A SingleCellExperiment object.
-#' @param group Grouping variable used for communication analysis. If `NULL`,
-#' sclet resolves it from `ActiveIdent(sce)`.
-#' @param assay_name the name of assay. If NULL, sclet resolves it from the selected `layer`.
-#' @param layer layer used for communication analysis. If NULL, use `DefaultLayer(sce)`.
-#' @param species one of human, mouse. CellPhoneDB is primarily designed for human, but sclet can map mouse genes.
-#' @param name communication record id. Defaults to `"cellphonedb"`.
-#' @param threads Number of threads to use. Defaults to 4.
-#' @param iterations Number of iterations for statistical analysis. Defaults to 1000.
-#' @param pvalue P-value threshold. Defaults to 0.05.
-#' @param ... Additional parameters.
-#' @return A SingleCellExperiment object with updated CCI state.
-#' @importFrom SummarizedExperiment assay
-#' @importFrom SummarizedExperiment assayNames
-#' @importFrom basilisk basiliskStart basiliskRun basiliskStop
-#' @export
-#' @examples
-#' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' \dontrun{
-#' # needs the reticulate package and the CellPhoneDB Python environment
-#' sce <- RunCellPhoneDB(sce, group = "Treatment", iterations = 100)
-#' }
 # Gene names for CellPhoneDB. Returns the matrix (rows renamed, duplicates
 # summed when IDs had to be mapped) and the names to hand to Python.
 sclet_cci_gene_symbols <- function(sce, mat) {
@@ -299,6 +274,31 @@ sclet_cci_gene_symbols <- function(sce, mat) {
         n_collapsed = length(ids) - length(unique(symbols)))
 }
 
+#' Run CellPhoneDB communication analysis
+#' 
+#' @title RunCellPhoneDB
+#' @param sce A SingleCellExperiment object.
+#' @param group Grouping variable used for communication analysis. If `NULL`,
+#' sclet resolves it from `ActiveIdent(sce)`.
+#' @param assay_name the name of assay. If NULL, sclet resolves it from the selected `layer`.
+#' @param layer layer used for communication analysis. If NULL, use `DefaultLayer(sce)`.
+#' @param species one of human, mouse. CellPhoneDB is primarily designed for human, but sclet can map mouse genes.
+#' @param name communication record id. Defaults to `"cellphonedb"`.
+#' @param threads Number of threads to use. Defaults to 4.
+#' @param iterations Number of iterations for statistical analysis. Defaults to 1000.
+#' @param pvalue P-value threshold. Defaults to 0.05.
+#' @param ... Additional parameters.
+#' @return A SingleCellExperiment object with updated CCI state.
+#' @importFrom SummarizedExperiment assay
+#' @importFrom SummarizedExperiment assayNames
+#' @importFrom basilisk basiliskStart basiliskRun basiliskStop
+#' @export
+#' @examples
+#' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+#' \dontrun{
+#' # needs the reticulate package and the CellPhoneDB Python environment
+#' sce <- RunCellPhoneDB(sce, group = "Treatment", iterations = 100)
+#' }
 RunCellPhoneDB <- function(sce, group = NULL,
                            assay_name = NULL,
                            layer = NULL,
