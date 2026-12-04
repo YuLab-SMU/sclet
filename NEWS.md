@@ -23,6 +23,29 @@
   change the spec fingerprint and the download size without changing the speed, and
   `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
+## Added -- a design audit: is this contrast identifiable, and at which unit?
+
+Two experiments (2026-12-04, pseudoreplication and batch-vs-condition) showed that the
+judgements which decide whether an analysis means anything were left to the agent: both runs
+found the donor pairing, and each missed one thing the other caught (library confounding,
+normalisation dilution). Those judgements are contingency tables, so they are now computed:
+
+- **`AuditDesign(sce, group)`** answers the contrast's `verdict` (`identifiable`,
+  `identifiable_within`, `not_identifiable`), the `unit` the data offers (the replicate) and
+  its count per group, the `within` stratum when the contrast only exists inside one level of
+  another column, and the `confounders`. Recorded as a `design_audit` state, bound to the
+  fingerprint, read back with `GetDesignAudit()`.
+- A **declared design role outranks the heuristic**: `ConfirmAIDesignSemantics(subject =)` is
+  the unit even when another column happens to vary inside it.
+- **`RunDEtest()` now asks the audit before a cell-level test** and warns when the data has an
+  independent unit: "Cells are not replicates: the independent unit is `donor` (8/8). Pass
+  covariates ...". The warning does not change the numbers; it stops a cell-level p-value from
+  being read as if cells were independent.
+- The state type `design_audit` is registered, so the audit is a first-class ledger record.
+
+Tests: test-design-audit.R (5): paired design, a contrast only identifiable inside one batch,
+one sample per condition, the recorded audit, and the warning.
+
 ## Added -- a check for a contrast that is also a batch difference
 
 - **`CheckAnalysis()` gained `contrast_without_confounding`.** A contrast whose group column is

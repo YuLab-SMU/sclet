@@ -217,6 +217,7 @@ Collate:
     'copilot.R'
     'state.R'
     'data_cleaning.R'
+    'design-audit.R'
     'dimred.R'
     'env-provenance.R'
     'gene-summary-table.R'

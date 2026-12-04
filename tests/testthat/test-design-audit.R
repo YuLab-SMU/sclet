@@ -1,0 +1,90 @@
+# Who is the replicate, and can this contrast be identified at all?
+#
+# Found by two experiments on 2026-12-04: agents recovered the donor pairing and
+# the library confounding, but each missed what the other caught. The judgement
+# is a contingency-table computation, so it is pinned here.
+
+design_object <- function(colData) {
+    sce <- scuttle::mockSCE(ncells = nrow(colData), ngenes = 40)
+    # Replace mockSCE's own design columns: they are random, and a random binary
+    # column with both groups in every level would look like a replicate unit.
+    SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(colData)
+    NormalizeData(sce)
+}
+
+paired_design <- function(n = 10, donors = c("d1", "d2", "d3", "d4")) {
+    data.frame(
+        condition = factor(rep(c("ctrl", "stim"), each = length(donors) * n),
+            levels = c("ctrl", "stim")),
+        donor = rep(rep(donors, each = n), 2),
+        batch = rep(c("b1", "b2"), each = length(donors) * n),
+        stringsAsFactors = FALSE)
+}
+
+test_that("a paired design reports the donor as the unit, cells as not replicates", {
+    sce <- design_object(paired_design())
+    # mockSCE carries its own random design columns; declare which one is the
+    # subject so the fixture does not depend on column order.
+    sce <- ConfirmAIDesignSemantics(sce, design = list(subject = "donor",
+        condition = "condition", batch = "batch"))
+    sce <- AuditDesign(sce, group = "condition")
+    audit <- GetDesignAudit(sce)
+    expect_identical(audit$verdict, "identifiable")
+    expect_identical(audit$unit, "donor")
+    expect_identical(unname(audit$n_units), c(4L, 4L))
+    expect_true(audit$paired)
+    expect_match(paste(audit$notes, collapse = " "), "cells inside one unit are not replicates")
+})
+
+test_that("a contrast that only exists inside one batch is reported as such", {
+    # Kang IFNB: batch1 is control-only, batch2 carries both conditions.
+    cd <- data.frame(
+        condition = factor(c(rep("ctrl", 30), rep("ctrl", 20), rep("stim", 20)),
+            levels = c("ctrl", "stim")),
+        donor = c(rep(c("d5", "d6", "d7"), each = 10), rep(c("d1", "d2"), each = 10),
+            rep(c("d1", "d2"), each = 10)),
+        batch = c(rep("b1", 30), rep("b2", 40)),
+        stringsAsFactors = FALSE)
+    sce <- AuditDesign(design_object(cd), group = "condition", exclude = "Mutation_Status")
+    audit <- GetDesignAudit(sce)
+    expect_identical(audit$verdict, "identifiable_within")
+    expect_identical(audit$within, "batch")
+    expect_identical(audit$strata, "b2")
+    expect_identical(audit$unit, "donor")
+    expect_match(audit$notes[1], "only identifiable inside `batch`")
+})
+
+test_that("one sample per condition is not identifiable at all", {
+    cd <- data.frame(
+        condition = factor(rep(c("ctrl", "stim"), each = 15), levels = c("ctrl", "stim")),
+        sample = rep(c("s1", "s2"), each = 15), stringsAsFactors = FALSE)
+    sce <- AuditDesign(design_object(cd), group = "condition", exclude = "Mutation_Status")
+    audit <- GetDesignAudit(sce)
+    expect_identical(audit$verdict, "not_identifiable")
+    expect_true(is.na(audit$unit))
+    expect_match(audit$notes[1], "pseudoreplicated")
+})
+
+test_that("the audit is recorded and bound to the object", {
+    sce <- AuditDesign(design_object(paired_design()), group = "condition")
+    ledger <- GetAnalysisLedger(sce)
+    expect_true("design_audit::design_audit_condition" %in% names(ledger$analyses))
+    # The summary view of the ledger is for reading; the state record is the
+    # record. The declared role outranks the heuristic: `subject` is the unit
+    # even though the `batch` column varies inside it.
+    rec <- sclet_get_state(sce)$states$records$design_audit[["design_audit_condition"]]
+    expect_identical(as.character(rec$params$unit), "donor")
+    expect_identical(rec$summary$verdict, "identifiable")
+    expect_identical(GetDesignAudit(sce)$unit, "donor")
+})
+
+test_that("a cell-level test on a paired design warns and names the unit", {
+    sce <- design_object(paired_design(n = 15, donors = c("d1", "d2")))
+    expect_warning(
+        RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl"),
+        "Cells are not replicates")
+    # With the unit named, the test is the paired pseudobulk and does not warn.
+    expect_silent(
+        RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+            covariates = "donor", name = "paired"))
+})

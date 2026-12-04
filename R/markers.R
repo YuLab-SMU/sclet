@@ -465,9 +465,23 @@ sclet_run_condition_de <- function(object, group, ident.1, ident.2,
             "; both ident.1 and ident.2 must be among them.")
     }
 
+    # Who is the replicate? The audit is cheap (contingency tables) and the
+    # answer decides whether this test is a cell-level test of independent
+    # observations or a pseudoreplicated one. It does not change the numbers;
+    # it records what they are.
+    audit <- tryCatch(sclet_design_audit_compute(cd, group = group,
+        levels = c(ident.1, ident.2)), error = function(e) NULL)
+
     if (is.null(covariates) || !length(covariates)) {
         adjustment <- "none (cell-level test; donor/batch structure not adjusted)"
         design_label <- paste0("~ ", group)
+        if (!is.null(audit) && !is.na(audit$unit)) {
+            warning("Cells are not replicates: the independent unit is `",
+                audit$unit, "` (", paste(audit$n_units, collapse = "/"),
+                "). Pass covariates = \"", audit$unit,
+                "\" for a paired pseudobulk test; this result is cell-level and ",
+                "its p-values assume every cell is independent.", call. = FALSE)
+        }
         previous <- ActiveIdent(object)
         object <- `ActiveIdent<-`(object, group)
         res <- tryCatch(FindMarkers(object, ident.1 = ident.1,

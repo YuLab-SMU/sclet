@@ -773,7 +773,11 @@ sclet_state_types <- function() {
         "malignancy",
         "phenotype",
         "ai_evidence",
-        "ai_design_confirmation"
+        "ai_design_confirmation",
+        # The design audit answers "can this contrast be identified, and at
+        # which unit?" -- it is the record every DE analysis should be able to
+        # point back to (2026-12-04).
+        "design_audit"
     )
 }
 
