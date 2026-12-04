@@ -394,6 +394,66 @@ CheckAnalysis <- function(object) {
             "every file a step said it wrote exists"
         })
 
+    # A contrast whose group column is (nearly) collinear with another column
+    # cannot be separated from it: in Kang IFNB every stim cell came from one 10x
+    # library and 14,619 of the 14,932 control cells from another, so the
+    # treatment effect and the library effect are the same contrast, and pairing
+    # by donor does not remove it (2026-12-04: an agent reported the donor
+    # pairing but not this). Exact nesting misses it -- 313 controls sit in the
+    # "stim" library -- so the test is a minority-group fraction per level.
+    detest_records <- tryCatch(sclet_get_state(object)$states$records$detest,
+        error = function(e) NULL) %||% list()
+    confounded <- character()
+    cd <- SummarizedExperiment::colData(object)
+    for (rec in detest_records) {
+        group_col <- rec$params$group %||% rec$inputs$group %||% NULL
+        adjusted <- as.character(unlist(rec$inputs$covariates %||% rec$params$covariates %||%
+            character()))
+        if (is.null(group_col) || !nzchar(group_col) || !group_col %in% colnames(cd)) {
+            next
+        }
+        g <- as.character(cd[[group_col]])
+        used <- !is.na(g)
+        excluded <- sclet_mcp_split(rec$inputs$excluded_covariate_combinations %||% "")
+        if (length(excluded) && length(adjusted)) {
+            used <- used & !(as.character(cd[[adjusted[[1L]]]]) %in% excluded)
+        }
+        if (sum(used) < 2L) next
+        g <- g[used]
+        # Design columns, not results: a clustering or a cell-type label may
+        # correlate with the treatment because the treatment changed the cells,
+        # which is not a confounder.
+        candidates <- setdiff(colnames(cd), c(group_col, adjusted))
+        candidates <- candidates[!grepl("clust|cluster|label|annot|ident|cell_?type|type$",
+            candidates, ignore.case = TRUE)]
+        for (col in candidates) {
+            x <- as.character(cd[[col]])[used]
+            if (anyNA(x) || length(unique(x)) < 2L || length(unique(x)) > 50L) next
+            tab <- table(x, g)
+            if (ncol(tab) < 2L) next
+            share <- rowSums(tab) / sum(tab)
+            minority <- apply(tab, 1L, function(row) min(row) / sum(row))
+            hit <- which(share >= 0.02 & minority < 0.02)
+            if (length(hit)) {
+                confounded <- c(confounded, sprintf(
+                    "`%s` is confounded with `%s` (%s)", col, group_col,
+                    paste(sprintf("%s holds %d%% of the cells but only %d%% are %s",
+                        names(hit), round(share[hit] * 100),
+                        round(minority[hit] * 100),
+                        colnames(tab)[apply(tab[hit, , drop = FALSE], 1L, which.min)]),
+                        collapse = "; ")))
+            }
+        }
+    }
+    add("contrast_without_confounding",
+        if (length(confounded)) "warn" else "ok",
+        if (length(confounded)) {
+            paste0(paste(unique(confounded), collapse = "; "),
+                " -- the contrast is also a difference between those levels; say so, or compare within them")
+        } else {
+            "no design column is nested inside a tested contrast"
+        })
+
     failed <- Filter(function(r) identical(as.character(r$summary$status %||% ""), "failed"), steps)
     add("failed_steps", if (length(failed)) "warn" else "ok", if (length(failed)) {
         paste(vapply(failed, function(r) sprintf("%s: %s", r$id,

@@ -23,6 +23,20 @@
   change the spec fingerprint and the download size without changing the speed, and
   `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
+## Added -- a check for a contrast that is also a batch difference
+
+- **`CheckAnalysis()` gained `contrast_without_confounding`.** A contrast whose group column is
+  nearly collinear with another design column cannot be separated from it: in Kang IFNB every
+  `stim` cell came from one 10x library and almost every `control` from another, so the
+  treatment effect and the library effect are the same contrast, and pairing by donor does not
+  remove it. An agent reported the donor pairing and the excluded ctrl-only batch1 donors but
+  missed this (2026-12-04); the loss-of-significance direction was visible in the numbers it
+  reported (1,836 "down" genes against 850 "up").
+- **The `detest` record now says which column was contrasted.** The condition path kept
+  `group`/`covariates` in `inputs` and the simple path kept neither, so the record could say
+  "pseudobulk limma, paired by donor" without saying *what* was paired. The check reads both
+  places; the params table keeps `min.pct`/`logfc.threshold`/`min_cells`.
+
 ## Added -- which Python environment produced a number
 
 - **`sclet_env_provenance()`** reports an environment's directory (the spec fingerprint), its

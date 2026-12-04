@@ -115,3 +115,25 @@ test_that("a file a step said it wrote is checked, and a missing one is reported
     expect_identical(checks$status[checks$check == "declared_outputs_present"], "warn")
     expect_match(checks$detail[checks$check == "declared_outputs_present"], "never.csv")
 })
+
+test_that("a contrast that is collinear with a design column is reported", {
+    # Kang IFNB: every stim cell is in one 10x library and almost every control
+    # in another, so the treatment contrast is also a library contrast. An agent
+    # reported the donor pairing and missed this (2026-12-04).
+    sce <- scuttle::mockSCE(ncells = 80, ngenes = 60)
+    SummarizedExperiment::colData(sce)$condition <- rep(c("ctrl", "stim"), each = 40)
+    SummarizedExperiment::colData(sce)$library <- rep(c("L1", "L2"), each = 40)
+    SummarizedExperiment::colData(sce)$donor <- rep(rep(c("d1", "d2"), each = 20), 2)
+    SummarizedExperiment::colData(sce)$irrelevant <- rep(c("x", "y"), 40)
+    sce <- NormalizeData(sce)
+    sce <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+        covariates = "donor", name = "paired")
+    checks <- CheckAnalysis(sce)
+    row <- checks[checks$check == "contrast_without_confounding", ]
+    expect_identical(row$status, "warn")
+    expect_match(row$detail, "`library`")
+    # The adjusted column is not reported as a confounder; unrelated columns are
+    # not either.
+    expect_false(grepl("`donor`", row$detail))
+    expect_false(grepl("`irrelevant`", row$detail))
+})
