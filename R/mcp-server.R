@@ -405,6 +405,7 @@ CheckAnalysis <- function(object) {
         error = function(e) NULL) %||% list()
     confounded <- character()
     cd <- SummarizedExperiment::colData(object)
+    reported_values <- list()   # identical columns (donor/subject) are one fact
     for (rec in detest_records) {
         group_col <- rec$params$group %||% rec$inputs$group %||% NULL
         adjusted <- as.character(unlist(rec$inputs$covariates %||% rec$params$covariates %||%
@@ -429,12 +430,14 @@ CheckAnalysis <- function(object) {
         for (col in candidates) {
             x <- as.character(cd[[col]])[used]
             if (anyNA(x) || length(unique(x)) < 2L || length(unique(x)) > 50L) next
+            if (any(vapply(reported_values, identical, logical(1L), x))) next
             tab <- table(x, g)
             if (ncol(tab) < 2L) next
             share <- rowSums(tab) / sum(tab)
             minority <- apply(tab, 1L, function(row) min(row) / sum(row))
             hit <- which(share >= 0.02 & minority < 0.02)
             if (length(hit)) {
+                reported_values[[length(reported_values) + 1L]] <- x
                 confounded <- c(confounded, sprintf(
                     "`%s` is confounded with `%s` (%s)", col, group_col,
                     paste(sprintf("%s holds %d%% of the cells but only %d%% are %s",
