@@ -68,6 +68,8 @@ Imports:
 Suggests:
     aisdk.mcp (>= 0.1.4),
     callr,
+    pkgload,
+    processx,
     aisdk,
     ALRA,
     AnnotationDbi,
