@@ -8,8 +8,13 @@ test_that("a nonexistent environment reports exists = FALSE without error", {
 
     res <- sclet_env_check("sclet_scvi_env")
     expect_s3_class(res, "data.frame")
+    # `python` and `packages` were added when the ledger started recording which
+    # interpreter produced a number; both stay empty for an environment that is
+    # not there.
     expect_named(res, c("env", "path", "exists", "built_marker", "importable",
-        "failed_modules", "message"))
+        "python", "packages", "failed_modules", "message"))
+    expect_true(is.na(res$python))
+    expect_identical(res$packages, "")
     expect_identical(res$env, "sclet_scvi_env")
     expect_identical(res$path, sclet_env_path("sclet_scvi_env"))
     expect_false(res$exists)
