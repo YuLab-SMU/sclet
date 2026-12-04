@@ -207,6 +207,7 @@ RunRegVelo <- function(
             analysis_key = name
         ),
         params = list(
+            device = sclet_env_device("sclet_regvelo_env"),
             max_epochs = max_epochs,
             lam = lam,
             lam2 = lam2,

@@ -369,6 +369,7 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
             columns = colnames(c2l_res)
         ),
         params = list(
+            device = sclet_env_device("sclet_cell2location_env"),
             max_epochs = max_epochs
         )
     )

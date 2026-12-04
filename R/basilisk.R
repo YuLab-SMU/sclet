@@ -403,13 +403,16 @@ sclet_env_use_system_dir <- function() {
 # at `import torch`, not at the check.
 sclet_ai_device <- function(device = NULL) {
     if (is.null(device) || !length(device) || is.na(device)) {
+        # `auto` by default: a machine with a usable card should use it. The
+        # cost of asking is one torch import in a built environment, cached per
+        # session; a CPU-only machine falls through to "cpu".
         device <- getOption("sclet.python.device",
-            Sys.getenv("SCLET_PYTHON_DEVICE", "cpu"))
+            Sys.getenv("SCLET_PYTHON_DEVICE", "auto"))
     }
     # An empty environment variable means "unset" in shell convention, and must
     # not reach the check as a value of its own.
     if (is.null(device) || !length(device) || is.na(device) || !nzchar(device)) {
-        device <- "cpu"
+        device <- "auto"
     }
     device <- tolower(as.character(device)[[1L]])
     if (!device %in% c("auto", "cpu", "cuda")) {
@@ -419,9 +422,78 @@ sclet_ai_device <- function(device = NULL) {
         )
     }
     if (identical(device, "auto")) {
-        return(if (sclet_gpu_available()) "cuda" else "cpu")
+        return(if (sclet_gpu_scan()$usable) "cuda" else "cpu")
     }
     device
+}
+
+# Which environments can see a card, cheapest useful answer first. `auto` asks
+# this rather than only the dedicated GPU environment: a tool environment that
+# carries the CUDA build of torch (scvi does) runs on the card without it.
+sclet_gpu_environments <- function() {
+    c("sclet_gpu_env", "sclet_scvi_env", "sclet_regvelo_env", "sclet_cellrank_env")
+}
+
+sclet_gpu_scan <- function() {
+    found <- vapply(sclet_gpu_environments(), sclet_env_gpu_available, logical(1))
+    list(
+        environments = stats::setNames(found, sclet_gpu_environments()),
+        usable = any(found),
+        first = if (any(found)) names(found)[which(found)[[1L]]] else NA_character_
+    )
+}
+
+# Does ONE environment see a CUDA device? Asked per environment, because the
+# answer differs: the tool environments carry CPU-only torch, the dedicated
+# `sclet_gpu_env` carries the CUDA build. Cached: the probe imports torch.
+.sclet_env_gpu_cache <- new.env(parent = emptyenv())
+
+sclet_env_gpu_available <- function(envname) {
+    path <- sclet_env_path(envname)
+    if (!dir.exists(path) || !file.exists(sclet_env_marker_path(path))) {
+        return(FALSE)
+    }
+    if (!is.null(.sclet_env_gpu_cache[[envname]])) {
+        return(.sclet_env_gpu_cache[[envname]])
+    }
+    python <- sclet_env_python(path)
+    if (!file.exists(python)) {
+        .sclet_env_gpu_cache[[envname]] <- FALSE
+        return(FALSE)
+    }
+    script <- tempfile(fileext = ".py")
+    on.exit(unlink(script), add = TRUE)
+    writeLines(c(
+        "import sys",
+        "try:",
+        "    import torch",
+        "    sys.exit(0 if torch.cuda.is_available() and torch.cuda.device_count() else 1)",
+        "except Exception:",
+        "    sys.exit(1)"
+    ), script)
+    status <- suppressWarnings(system2(python, script, stdout = FALSE, stderr = FALSE,
+        env = sclet_env_clean_vars(path), timeout = 120))
+    answer <- identical(as.integer(status), 0L)
+    .sclet_env_gpu_cache[[envname]] <- answer
+    answer
+}
+
+# The device a step in this environment actually runs on, for the record: the
+# numbers from a card and from the CPU are not bit-identical.
+sclet_env_device <- function(envname) {
+    if (isTRUE(sclet_env_gpu_available(envname))) "cuda" else "cpu"
+}
+
+# Which environment should run a CUDA step, given the tool's own environment:
+# the tool environment when it can see a card, else the dedicated GPU one.
+sclet_gpu_env_for <- function(envname) {
+    if (sclet_env_gpu_available(envname)) {
+        return(envname)
+    }
+    if (sclet_env_gpu_available("sclet_gpu_env")) {
+        return("sclet_gpu_env")
+    }
+    NULL
 }
 
 #' Whether the GPU environment can actually see a device
@@ -483,8 +555,18 @@ sclet_gpu_status <- function() {
         device_names = character(),
         available = FALSE
     )
+    # The scan runs either way: an absent dedicated environment does not mean
+    # nothing can see a card.
+    scan <- sclet_gpu_scan()
+    attach_scan <- function(out) {
+        out$environments <- scan$environments
+        out$usable <- scan$usable
+        out$would_use <- scan$first
+        out$available <- isTRUE(out$available) || scan$usable
+        out
+    }
     if (!out$env_exists) {
-        return(out)
+        return(attach_scan(out))
     }
     script <- tempfile(fileext = ".py")
     on.exit(unlink(script), add = TRUE)
@@ -512,7 +594,7 @@ sclet_gpu_status <- function() {
         out$device_names <- as.character(parsed$names %||% character())
     }
     out$available <- isTRUE(out$cuda) && out$device_count > 0L
-    out
+    attach_scan(out)
 }
 
 # The environment variables a child Python needs cleared. A process started

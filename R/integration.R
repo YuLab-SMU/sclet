@@ -136,6 +136,11 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
                 reduction = "HARMONY"
             ),
             params = list(
+                # Which device produced the latent: the same data on a card and
+                # on the CPU are not bit-identical, and a reader cannot tell
+                # from the numbers.
+                device = if (identical(accelerator, "gpu")) "cuda" else "cpu",
+                environment = envname_of(env),
                 seed = seed
             ),
             summary = list(
@@ -216,20 +221,36 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
         # caller asks for it and it can actually see a card. Both run the same
         # callback -- scvi-tools takes the accelerator as an argument, so the
         # only difference is which interpreter runs it.
-        use_gpu <- identical(sclet_ai_device(device), "cuda")
-        if (use_gpu && !sclet_gpu_available()) {
-            sclet_ai_error(
-                "sclet_gpu_unavailable",
-                paste(
-                    "device = \"cuda\" was requested but the GPU environment cannot see a device.",
-                    "Run sclet_gpu_status() to see what it found.",
-                    "Build the environment once with sclet_env_path(\"sclet_gpu_env\", create = TRUE),",
-                    "or use device = \"cpu\"."
+        # `device` defaults to "auto": when a card is visible this runs on it.
+        # The scVI environment carries CPU-only torch, so a CUDA step uses the
+        # dedicated GPU environment when that is the one that can see a card;
+        # an explicit "cuda" with nothing available is an error, not a silent
+        # fall back to the CPU.
+        requested <- sclet_ai_device(device)
+        env <- sclet_scvi_env
+        accelerator <- "cpu"
+        if (identical(requested, "cuda")) {
+            gpu_env <- sclet_gpu_env_for("sclet_scvi_env")
+            if (is.null(gpu_env)) {
+                sclet_ai_error(
+                    "sclet_gpu_unavailable",
+                    paste(
+                        "device = \"cuda\" was requested but no sclet environment can see a device.",
+                        "Run sclet_gpu_status() to see what it found.",
+                        "Build the environment once with sclet_env_path(\"sclet_gpu_env\", create = TRUE),",
+                        "or use device = \"cpu\"."
+                    )
                 )
-            )
+            }
+            env <- get(gpu_env, envir = asNamespace("sclet"))
+            accelerator <- "gpu"
         }
-        env <- if (use_gpu) sclet_gpu_env else sclet_scvi_env
-        accelerator <- if (use_gpu) "gpu" else "cpu"
+
+        envname_of <- function(e) {
+            nm <- Filter(function(n) identical(get(n, envir = asNamespace("sclet")), e),
+                c("sclet_scvi_env", "sclet_gpu_env"))
+            if (length(nm)) nm[[1L]] else NA_character_
+        }
 
         latent <- sclet_basilisk_run(
             env,

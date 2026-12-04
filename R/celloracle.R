@@ -179,6 +179,7 @@ RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, 
             ),
             artifacts = list(shift_reduction = shift_reduction),
             params = list(
+                device = sclet_env_device("sclet_celloracle_env"),
                 target_gene = target_gene,
                 perturbation_value = perturbation_value
             ),

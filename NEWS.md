@@ -1,5 +1,19 @@
 # sclet 1.3.0
 
+## Changed -- GPU by default when a card is visible
+
+- **`device` now defaults to `"auto"`** (it was `"cpu"`), and `"auto"` resolves against the
+  environments rather than only the dedicated one: `sclet_gpu_status()` reports, per
+  environment, whether torch sees a card, and `device = "auto"` uses whichever can. On this
+  machine the scVI, RegVelo and cell2location environments already carry the CUDA build of
+  torch, so those steps run on the card; an explicit `device = "cuda"` with nothing available
+  is still an error, never a silent downgrade.
+- **Every record says which device produced it** (`device = "cuda"` or `"cpu"` in the
+  analysis record, and `environment` for scVI): a latent from a card and from the CPU are not
+  bit-identical, and a reader cannot tell from the numbers.
+- `sclet_gpu_status()` gained `environments`, `usable` and `would_use`; its old fields are
+  unchanged.
+
 ## Added -- which Python environment produced a number
 
 - **`sclet_env_provenance()`** reports an environment's directory (the spec fingerprint), its

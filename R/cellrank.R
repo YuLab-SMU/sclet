@@ -192,6 +192,7 @@ RunCellRank <- function(sce, reduction = "PCA", cluster_key = ActiveIdent(sce),
         sce,
         "RunCellRank",
         params = list(
+            device = sclet_env_device("sclet_cellrank_env"),
             reduction = reduction,
             cluster_key = cluster_key,
             velocity_id = velocity_id,
