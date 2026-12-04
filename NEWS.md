@@ -1,5 +1,28 @@
 # sclet 1.3.0
 
+## Fixed -- what the ledger was not recording
+
+Found by asking two agents the same six questions about one object, one with its ledger and one
+without (the second question set is in `sclet-demo/comparison/ledger-qa/`). The ledger answered
+most of them, and the audit then found what it was missing:
+
+- **The runtime is recorded**: sclet, R, the platform and the versions of the packages whose
+  numbers are stored on the object (SingleCellExperiment, SummarizedExperiment, scuttle, scater,
+  bluster, igraph, presto, scran, basilisk, reticulate). Written once, on the first state write,
+  and returned as `ledger$runtime`. Without it a record cannot say which version produced it.
+- **`RunPCA()` records its seed**, and applies it: `irlba` starts from a random basis, so two
+  runs of the same input differed by ~1e-4 and a UMAP rebuilt from raw data sat 14 units away
+  from the stored one while correlating at .99.
+- **The DE record carries what shapes the table**: `return.thresh`, `only.pos`, the test
+  (`presto::wilcoxauc`), the p adjustment and the assay, alongside `min.pct` and
+  `logfc.threshold`. The evidence node's `pvalue_threshold` is now read from that record instead
+  of a hard-coded 0.05, which had disagreed with a table cut at 0.01.
+- **Execution records keep the plan's rationale** (`inputs$rationale` and per-step
+  `inputs$step_rationale`), not only what ran.
+- **A file a step says it wrote is checked when the step is recorded**
+  (`artifacts$declared_outputs`), and `CheckAnalysis()` reports the missing ones
+  (`declared_outputs_present`).
+
 ## Fixed
 
 - **`RunPCA()` on the scaled layer used every gene, including the unscaled ones.**

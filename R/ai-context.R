@@ -182,6 +182,10 @@ sclet_ai_build_context <- function(
         data = identity
     ))
     result$fingerprint_basis <- identity
+    # Which package, R and backends produced these numbers. A ledger that cannot
+    # answer that is not reproducible; it is left out of the fingerprint (an
+    # upgrade is not a change to the object's state).
+    result$runtime <- tryCatch(sclet_get_state(object)$runtime, error = function(e) NULL)
     result
 }
 

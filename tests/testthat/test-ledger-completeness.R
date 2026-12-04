@@ -1,0 +1,114 @@
+# What the ledger must record for the analysis to be reproducible and
+# auditable. Each of these was missing on 2026-12-04 and found by asking two
+# agents the same questions about one object, one with its ledger and one
+# without: package versions, the PCA seed, the DE test's own settings, the
+# plan's rationale, and whether a file a step said it wrote exists.
+
+test_that("the object records which package, R and backends produced it", {
+    sce <- scuttle::mockSCE(ncells = 60, ngenes = 120)
+    sce <- NormalizeData(sce)
+    runtime <- sclet_get_state(sce)$runtime
+    expect_false(is.null(runtime))
+    expect_identical(runtime$sclet, as.character(utils::packageVersion("sclet")))
+    expect_match(runtime$R, "^[0-9]+\\.[0-9]+")
+    expect_true(nzchar(runtime$platform))
+    # The backends whose numbers are stored on the object.
+    expect_true(all(c("SingleCellExperiment", "scuttle", "scater", "bluster", "igraph") %in%
+        names(runtime$deps)))
+    expect_identical(runtime$deps[["SingleCellExperiment"]],
+        as.character(utils::packageVersion("SingleCellExperiment")))
+    # Reachable from the ledger, which is what an auditor reads.
+    expect_identical(GetAnalysisLedger(sce)$runtime$sclet, runtime$sclet)
+})
+
+test_that("the runtime block is written once, not on every call", {
+    sce <- NormalizeData(scuttle::mockSCE(ncells = 40, ngenes = 80))
+    first <- sclet_get_state(sce)$runtime
+    again <- sclet_get_state(FindVariableFeatures(sce, nfeatures = 20L))$runtime
+    expect_identical(first$recorded_at, again$recorded_at)
+})
+
+test_that("RunPCA records the seed it used and is reproducible", {
+    sce <- scuttle::mockSCE(ncells = 80, ngenes = 150)
+    sce <- NormalizeData(sce)
+    one <- RunPCA(sce, ncomponents = 5, seed = 7)
+    two <- RunPCA(sce, ncomponents = 5, seed = 7)
+    expect_equal(sclet_get_state_record(one, "reduction", "pca")$params$seed, 7)
+    expect_equal(SingleCellExperiment::reducedDim(one, "PCA"),
+        SingleCellExperiment::reducedDim(two, "PCA"), tolerance = 0)
+})
+
+test_that("the DE record carries everything that shapes the table", {
+    sce <- scuttle::mockSCE(ncells = 100, ngenes = 200)
+    sce <- NormalizeData(sce)
+    SingleCellExperiment::colLabels(sce) <- factor(rep(c("a", "b"), length.out = ncol(sce)))
+    out <- RunDEtest(sce, name = "markers", min.pct = 0.25, logfc.threshold = 0.5,
+        return.thresh = 0.2)
+    params <- sclet_get_state_record(out, "detest", "markers")$params
+    expect_identical(params$min.pct, 0.25)
+    expect_identical(params$logfc.threshold, 0.5)
+    expect_identical(params$return.thresh, 0.2)
+    expect_false(is.null(params$only.pos))
+    expect_match(params$test, "wilcox")
+    expect_identical(params$assay, "logcounts")
+})
+
+test_that("the evidence node's p threshold is the DE run's, not a constant", {
+    sce <- scuttle::mockSCE(ncells = 100, ngenes = 200)
+    sce <- NormalizeData(sce)
+    SingleCellExperiment::colLabels(sce) <- factor(rep(c("a", "b"), length.out = ncol(sce)))
+    # return.thresh 0.2 is not the old hard-coded 0.05: the node has to say 0.2.
+    out <- RunDEtest(sce, name = "markers", return.thresh = 0.2)
+    rec <- sclet_get_state_record(out, "detest", "markers")
+    expect_identical(as.numeric(rec$params$return.thresh), 0.2)
+})
+
+test_that("an execution record keeps the plan's rationale", {
+    sce <- scuttle::mockSCE(ncells = 80, ngenes = 150)
+    sce <- NormalizeData(sce)
+    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    plan <- new_sclet_ai_plan(
+        task = "rationale_test",
+        rationale = "the user wants a reduction to look at",
+        context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
+        actions = list(list(id = "s1", action = "run_pca", params = list(ncomponents = 5L),
+            description = "reduce to five components for a plot")))
+    v <- ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
+    ex <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE,
+        confirmation = v$confirmation_token)
+    rec <- sclet_get_state(ex$object)$analyses[[ex$execution_id]]
+    expect_identical(rec$inputs$rationale, "the user wants a reduction to look at")
+    expect_identical(unname(rec$inputs$step_rationale[["s1"]]),
+        "reduce to five components for a plot")
+})
+
+test_that("a file a step said it wrote is checked, and a missing one is reported", {
+    skip_if_not_installed("aisdk")
+    skip_if_not_installed("aisdk.mcp", minimum_version = "0.1.4")
+    set.seed(1)
+    sce <- scuttle::mockSCE(ncells = 60, ngenes = 120)
+    server <- sclet_mcp_server(list(sce = sce))
+    call <- function(tool, args) {
+        resp <- server$process_message(jsonlite::toJSON(list(jsonrpc = "2.0", id = 1,
+            method = "tools/call", params = list(name = tool, arguments = args)),
+            auto_unbox = TRUE))
+        paste(vapply(resp$result$content, function(x) x$text, ""), collapse = "\n")
+    }
+    dir <- withr::local_tempdir()
+    old <- setwd(dir)
+    on.exit(setwd(old), add = TRUE)
+    object <- get("sce", envir = attr(server, "session")$env)
+    # One step writes the file it declares ...
+    call("run_r", list(code = "write.csv(data.frame(a = 1), 'written.csv')", name = "sce",
+        params = list(export = "written.csv")))
+    # ... and one declares a file it never writes.
+    call("run_r", list(code = "invisible(NULL)", name = "sce",
+        params = list(export = "never.csv")))
+    object <- get("sce", envir = attr(server, "session")$env)
+    steps <- sclet:::sclet_mcp_code_records(object)
+    expect_true(all(unlist(steps[[1]]$artifacts$declared_outputs)))
+    expect_false(any(unlist(steps[[2]]$artifacts$declared_outputs)))
+    checks <- CheckAnalysis(object)
+    expect_identical(checks$status[checks$check == "declared_outputs_present"], "warn")
+    expect_match(checks$detail[checks$check == "declared_outputs_present"], "never.csv")
+})

@@ -10,6 +10,7 @@ RunPCA(
   exprs_values = NULL,
   layer = NULL,
   ncomponents = 50,
+  seed = 1L,
   ...
 )
 }

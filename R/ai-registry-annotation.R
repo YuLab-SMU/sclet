@@ -62,10 +62,14 @@ sclet_ai_registry_annotation <- function(object, include) {
                     if (!is.na(logfc_col)) {
                         p_col <- grep("^p_val_adj$|^adj.P.Val$|padj|FDR|p_adj", colnames(artifact), value = TRUE, ignore.case = TRUE)[[1L]]
                         p_col <- if (!is.na(p_col)) p_col else grep("^p_val$|P.Value|^pvalue$", colnames(artifact), value = TRUE, ignore.case = TRUE)[[1L]]
-                        # p is the engine's own p_val_adj filter inside
-                        # FindMarkers, not a plan parameter; the logFC
-                        # threshold is the one this run was given.
-                        p_thresh <- 0.05
+                        # The p cut that produced these rows is the DE run's
+                        # own `return.thresh`, recorded on the detest record;
+                        # it used to be hard-coded 0.05 here, so the node said
+                        # 0.05 while the table had been cut at 0.01
+                        # (2026-12-04).
+                        p_thresh <- as.numeric(rec$params$return.thresh %||% 0.01)
+                        de_assay <- as.character(rec$params$assay %||% NA_character_)
+                        de_test <- as.character(rec$params$test %||% NA_character_)
                         fc_thresh <- de_logfc_threshold
                         sig <- if (is.na(p_col)) {
                             rep(TRUE, nrow(artifact))
@@ -98,6 +102,7 @@ sclet_ai_registry_annotation <- function(object, include) {
                             pvalue_threshold = p_thresh,
                             logfc_threshold = fc_thresh,
                             min_pct = de_min_pct,
+                            return_thresh = p_thresh,
                             raw_values_included = FALSE
                         )
                         # `n_top_up` is a real count (how many of the top

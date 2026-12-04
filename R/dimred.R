@@ -366,7 +366,8 @@ CommandLog <- function(object, details = FALSE) {
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' sce <- RunPCA(sce, ncomponents = 5)
 #' ncol(SingleCellExperiment::reducedDim(sce, "PCA"))
-RunPCA <- function(object, subset_row = NULL, exprs_values = NULL, layer = NULL, ncomponents = 50, ...) {
+RunPCA <- function(object, subset_row = NULL, exprs_values = NULL, layer = NULL,
+    ncomponents = 50, seed = 1L, ...) {
     prev_state <- sclet_get_state(object)
     source <- sclet_resolve_expression_source(
         object = object,
@@ -390,7 +391,12 @@ RunPCA <- function(object, subset_row = NULL, exprs_values = NULL, layer = NULL,
             subset_row <- intersect(rownames(object), scaled_features)
         }
     }
-    object <- sclet_muffle_known_warnings(
+    # irlba (which scater::runPCA uses for the top components) starts from a
+    # random basis, so without a fixed seed two runs of the same input differ by
+    # ~1e-4 and everything downstream inherits it -- a UMAP rebuilt from raw data
+    # sat 14 units away from the stored one while correlating at .99 (measured by
+    # an auditor, 2026-12-04). The seed is applied and recorded.
+    object <- sclet_with_seed(seed, sclet_muffle_known_warnings(
         scater::runPCA(
             object,
             subset_row = subset_row,
@@ -402,7 +408,7 @@ RunPCA <- function(object, subset_row = NULL, exprs_values = NULL, layer = NULL,
             "You're computing too large a percentage of total singular values, use a standard svd instead.",
             "more singular values/vectors requested than available"
         )
-    )
+    ))
     object <- sclet_restore_state(object, prev_state)
     object <- sclet_set_active_reduction(object, "PCA")
     object <- sclet_set_analysis_state(
@@ -420,7 +426,8 @@ RunPCA <- function(object, subset_row = NULL, exprs_values = NULL, layer = NULL,
             reduction = "PCA"
         ),
         params = list(
-            ncomponents = ncomponents
+            ncomponents = ncomponents,
+            seed = seed
         ),
         summary = list(
             n_components = ncol(SingleCellExperiment::reducedDim(object, "PCA"))

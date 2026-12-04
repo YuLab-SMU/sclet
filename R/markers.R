@@ -233,9 +233,18 @@ RunDEtest <- function(object, ident.1 = NULL, ident.2 = NULL, name = "detest",
     # numbers only existed in the AI-layer evidence node and the execution
     # record (found 2026-10-19). Defaults are resolved here, once, and recorded.
     dots <- list(...)
+    # Everything that shapes the table, not only the two thresholds: an auditor
+    # could not tell which assay was tested, by which test, or which p-value cut
+    # produced the rows (2026-12-04).
     run_params <- list(
         min.pct = dots$min.pct %||% 0.01,
-        logfc.threshold = dots$logfc.threshold %||% 0.1
+        logfc.threshold = dots$logfc.threshold %||% 0.1,
+        return.thresh = dots$return.thresh %||% 0.01,
+        only.pos = dots$only.pos %||% FALSE,
+        test = "presto::wilcoxauc (Wilcoxon rank-sum)",
+        p_adjust = "BH over all genes x clusters",
+        assay = tryCatch(resolve_marker_assay(object, assay = dots$assay %||% NULL,
+            layer = dots$layer %||% NULL), error = function(e) NA_character_)
     )
     if (!is.null(group)) {
         return(sclet_run_condition_de(

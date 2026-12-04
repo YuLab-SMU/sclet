@@ -1431,7 +1431,16 @@ sclet_ai_record_execution <- function(object, plan, results, status, dry_run) {
         inputs = list(
             plan_id = plan$plan_id,
             context_fingerprint = plan$context_fingerprint,
-            action_ids = vapply(plan$actions, function(x) x$id, character(1))
+            action_ids = vapply(plan$actions, function(x) x$id, character(1)),
+            # Why the round exists: the plan's own rationale and each step's
+            # description. Without them the record says what ran but never why,
+            # and "why" is what an auditor asked and could not get
+            # (2026-12-04).
+            rationale = as.character(plan$rationale %||% NA_character_),
+            step_rationale = stats::setNames(
+                vapply(plan$actions, function(x) as.character(x$description %||% NA_character_),
+                    character(1)),
+                vapply(plan$actions, function(x) as.character(x$id), character(1)))
         ),
         params = list(
             dry_run = isTRUE(dry_run),

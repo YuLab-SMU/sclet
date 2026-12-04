@@ -125,6 +125,22 @@ sclet_mcp_clip <- function(text, max_chars = 4000L) {
 # One ai_code record. It goes in the analyses ledger (the state types are a
 # closed set; the ledger is where execution and report records already live),
 # so GetAnalysisLedger(), the fingerprint and RenderAIReport() all see it.
+# A step's params can name files it says it wrote ("export": "results/markers.csv").
+# An auditor found a record claiming an export that was not in the delivery
+# directory (2026-12-04), so the paths are checked when the step is recorded and
+# the answer is stored with it.
+sclet_mcp_declared_outputs <- function(params, dir = getwd()) {
+    values <- unlist(params, use.names = FALSE, recursive = TRUE)
+    values <- as.character(values)
+    likely <- values[grepl("\\.[A-Za-z0-9]{2,5}$", values) & !grepl("^[/~]", values) &
+        nchar(values) < 200L]
+    if (!length(likely)) {
+        return(NULL)
+    }
+    stats::setNames(vapply(likely, function(p) file.exists(file.path(dir, p)), logical(1L)),
+        likely)
+}
+
 sclet_mcp_record_step <- function(object, id, method, code, rationale, params,
     diff, status, seconds, printed, warnings, error, fingerprint_before) {
     record <- list(
@@ -138,7 +154,9 @@ sclet_mcp_record_step <- function(object, id, method, code, rationale, params,
             rationale = rationale %||% "",
             printed = sclet_mcp_clip(printed, 2000L),
             warnings = as.list(utils::head(unique(warnings), 10L)),
-            error = error %||% ""
+            error = error %||% "",
+            declared_outputs = sclet_mcp_declared_outputs(params %||% list()),
+            working_directory = getwd()
         ),
         summary = c(
             list(status = status, seconds = round(seconds, 2)),
@@ -356,6 +374,19 @@ CheckAnalysis <- function(object) {
             "no cell-type label column"
         })
     }
+
+    missing_outputs <- unlist(lapply(steps, function(r) {
+        declared <- r$artifacts$declared_outputs %||% list()
+        if (!length(declared)) return(character())
+        names(unlist(declared))[!unlist(declared)]
+    }), use.names = FALSE)
+    add("declared_outputs_present",
+        if (length(missing_outputs)) "warn" else "ok",
+        if (length(missing_outputs)) {
+            paste0("declared but not found: ", paste(unique(missing_outputs), collapse = ", "))
+        } else {
+            "every file a step said it wrote exists"
+        })
 
     failed <- Filter(function(r) identical(as.character(r$summary$status %||% ""), "failed"), steps)
     add("failed_steps", if (length(failed)) "warn" else "ok", if (length(failed)) {

@@ -10,8 +10,51 @@ sclet_state_template <- function() {
         features = list(),
         graphs = list(),
         analyses = list(),
-        commands = list()
+        commands = list(),
+        # What produced this object: the package, R and the backends whose
+        # numbers are in the records. Written once, on the first state write,
+        # because a record that cannot say which version produced it cannot be
+        # reproduced: a reviewer asked "which pySCENIC" of a record that named
+        # only `method = "pySCENIC"` (2026-12-04).
+        runtime = NULL
     )
+}
+
+# The versions a reader needs: this package, R, the platform, and the packages
+# whose output is stored on the object. Cheap to compute and written once.
+sclet_runtime_provenance <- function() {
+    version_of <- function(pkg) {
+        if (!requireNamespace(pkg, quietly = TRUE)) return(NA_character_)
+        as.character(utils::packageVersion(pkg))
+    }
+    list(
+        sclet = version_of("sclet"),
+        R = paste(R.version$major, R.version$minor, sep = "."),
+        platform = R.version$platform,
+        deps = stats::setNames(
+            vapply(c("SingleCellExperiment", "SummarizedExperiment", "scuttle", "scater",
+                "bluster", "igraph", "presto", "scran", "basilisk", "reticulate"),
+                version_of, character(1)),
+            c("SingleCellExperiment", "SummarizedExperiment", "scuttle", "scater",
+                "bluster", "igraph", "presto", "scran", "basilisk", "reticulate")
+        ),
+        recorded_at = Sys.time()
+    )
+}
+
+# Write the runtime block unless one is already there. A different version
+# arriving later (an upgrade mid-session) is kept in `runtime_history` rather
+# than overwriting what earlier records were produced with.
+sclet_record_runtime <- function(object) {
+    object <- sclet_init_state(object)
+    md <- S4Vectors::metadata(object)
+    state <- sclet_get_state(object)
+    if (is.null(state$runtime)) {
+        state$runtime <- sclet_runtime_provenance()
+        md$sclet <- state
+        S4Vectors::metadata(object) <- md
+    }
+    object
 }
 
 sclet_modify_list <- function(x, val) {
@@ -79,6 +122,15 @@ sclet_init_state <- function(object) {
     md <- S4Vectors::metadata(object)
     if (is.null(md$sclet)) {
         md$sclet <- sclet_state_template()
+        S4Vectors::metadata(object) <- md
+    }
+    # Every write path goes through here, so this is where the object learns
+    # which package, R and backends it came from -- once.
+    if (is.null(sclet_get_state(object)$runtime)) {
+        md <- S4Vectors::metadata(object)
+        state <- md$sclet
+        state$runtime <- sclet_runtime_provenance()
+        md$sclet <- state
         S4Vectors::metadata(object) <- md
     }
     object
@@ -628,6 +680,7 @@ sclet_get_active_graph <- function(object) {
 
 sclet_set_analysis <- function(object, name, value) {
     object <- sclet_init_state(object)
+    object <- sclet_record_runtime(object)
     md <- S4Vectors::metadata(object)
     state <- sclet_get_state(object)
     state$analyses[[name]] <- value
