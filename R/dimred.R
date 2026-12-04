@@ -354,6 +354,11 @@ CommandLog <- function(object, details = FALSE) {
 #'   the `scaled` layer, the rows [ScaleData()] scaled are used: the rest of that
 #'   assay is unscaled source expression, and a PCA over it is a different PCA.
 #'   Pass all rows explicitly to override.
+#' @param seed integer seed for the solver. `scater::runPCA()` takes its top
+#'   components from `irlba`, which starts from a random basis: without a fixed
+#'   seed two runs of the same input differ by ~1e-4, and everything downstream
+#'   inherits it (a UMAP rebuilt from raw data sat 14 units from the stored one
+#'   while correlating at .99). The seed is recorded with the reduction.
 #' @param exprs_values assay used for PCA. If NULL, sclet resolves it from the
 #' selected `layer`.
 #' @param layer layer used for PCA. If NULL, use `DefaultLayer(object)`.

@@ -29,6 +29,12 @@ selected \code{layer}.}
 
 \item{ncomponents}{number of components}
 
+\item{seed}{integer seed for the solver. \code{scater::runPCA()} takes its top
+components from \code{irlba}, which starts from a random basis: without a fixed
+seed two runs of the same input differ by ~1e-4, and everything downstream
+inherits it (a UMAP rebuilt from raw data sat 14 units from the stored one
+while correlating at .99). The seed is recorded with the reduction.}
+
 \item{...}{additional parameters passed to 'scater::runPCA'}
 }
 \value{
