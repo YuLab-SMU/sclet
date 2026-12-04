@@ -557,9 +557,15 @@ sclet_run_condition_de <- function(object, group, ident.1, ident.2,
 # design requires every covariate combination to contain BOTH conditions;
 # otherwise a paired contrast is not identifiable and the call stops rather
 # than silently dropping the pairing.
-sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
-        covariates, min_cells = 10L, assay = "counts", min.pct = 0.01,
-        logfc.threshold = 0.1, ...) {
+# The pseudobulk matrix behind a paired contrast: one column per
+# covariate x condition sample, plus the design and what was excluded. Shared by
+# the DE path and by CheckNormalization(), so the two cannot disagree about which
+# cells entered the contrast.
+sclet_pseudobulk_counts <- function(object, group, ident.1, ident.2, covariates,
+        min_cells = 10L, assay = "counts") {
+    if (!"counts" %in% SummarizedExperiment::assayNames(object)) {
+        stop("pseudobulk differential expression requires a 'counts' assay.")
+    }
     if (!"counts" %in% SummarizedExperiment::assayNames(object)) {
         stop("pseudobulk differential expression requires a 'counts' assay.")
     }
@@ -635,6 +641,23 @@ sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
         Matrix::rowSums(counts[, idx, drop = FALSE])
     }))
     colnames(pb) <- names(split_idx)
+    list(counts = pb, meta = sample_meta, excluded_combinations = excluded_combos,
+        dropped_small_samples = dropped_small, n_cells_used = sum(use),
+        condition = condition, use = use, cells = cd[keep, , drop = FALSE])
+}
+
+sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
+        covariates, min_cells = 10L, assay = "counts", min.pct = 0.01,
+        logfc.threshold = 0.1, ...) {
+    built <- sclet_pseudobulk_counts(object, group, ident.1, ident.2, covariates,
+        min_cells = min_cells, assay = assay)
+    pb <- built$counts
+    sample_meta <- built$meta
+    excluded_combos <- built$excluded_combinations
+    dropped_small <- built$dropped_small_samples
+    use <- built$use
+    condition <- built$condition
+    counts <- SummarizedExperiment::assay(object, assay)
     lib <- colSums(pb)
     cpm <- sweep(pb, 2L, lib, "/") * 1e6
     keep_gene <- rowSums(cpm >= 1) >= 2L

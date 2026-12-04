@@ -23,6 +23,24 @@
   change the spec fingerprint and the download size without changing the speed, and
   `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
+## Added -- does the normalisation decide the answer?
+
+- **`CheckNormalization(sce, id)`** recomputes a recorded pseudobulk contrast on the CPM scale
+  and under TMM + limma-voom, and reports how much the answer depends on that choice:
+  `spearman`, `jaccard`, `up_retained`/`down_retained`, and the signature of composition
+  dilution -- a genome-wide downward shift in log2 FC when a few genes take over the libraries
+  (`verdict = "composition_effect"`). Read it back with `GetNormalizationCheck()`; recorded as
+  a `normalization_check` state beside the `detest` it checks.
+- On the Kang IFNB contrast of 2026-12-04 the check reproduces the finding by itself: median
+  log2 FC -0.297, 37% of the treated counts in genes that go up, CPM calls 3,960 genes against
+  2,951 under TMM, with 99.6% of the up calls retained and 44.2% of the down calls. The "down"
+  side is a normalisation artefact, and it is now a number, not an anecdote.
+- `sclet_pseudobulk_counts()` is the shared builder (pairing rules, excluded combinations,
+  minimum cells) behind both the DE path and the check, so the two cannot disagree about which
+  cells entered the contrast.
+
+Tests: test-normalization-check.R (4).
+
 ## Added -- a design audit: is this contrast identifiable, and at which unit?
 
 Two experiments (2026-12-04, pseudoreplication and batch-vs-condition) showed that the

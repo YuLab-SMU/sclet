@@ -235,6 +235,7 @@ Collate:
     'matrix-utils.R'
     'mcp-server.R'
     'multimodal.R'
+    'normalization-check.R'
     'pathways.R'
     'phenotype-evidence.R'
     'phenotype.R'

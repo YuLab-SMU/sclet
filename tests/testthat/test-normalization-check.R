@@ -1,0 +1,64 @@
+# Does the normalisation choice decide the answer?
+#
+# Kang IFNB reported 1,836 "down" genes against 850 "up" on the CPM scale; under
+# TMM the up side survived and the down side mostly did not (2026-12-04). The
+# signature is a genome-wide downward shift in log2 FC when a few genes take over
+# the libraries, and it is computable, so it is pinned here.
+
+dilution_fixture <- function(takeover = TRUE, n_genes = 200, n_donors = 4, n_cells = 15) {
+    set.seed(1)
+    cd <- data.frame(
+        condition = factor(rep(c("ctrl", "stim"), each = n_donors * n_cells),
+            levels = c("ctrl", "stim")),
+        donor = rep(rep(paste0("d", seq_len(n_donors)), each = n_cells), 2))
+    m <- matrix(stats::rpois(n_genes * nrow(cd), lambda = 20), n_genes, nrow(cd),
+        dimnames = list(paste0("g", seq_len(n_genes)), paste0("c", seq_len(nrow(cd)))))
+    if (takeover) {
+        m[paste0("g", 1:10), cd$condition == "stim"] <- 4000
+    }
+    sce <- SingleCellExperiment::SingleCellExperiment(list(counts = m))
+    SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(cd)
+    sce <- NormalizeData(sce)
+    RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+        covariates = "donor", name = "paired")
+}
+
+test_that("a few genes taking over the libraries is reported as a composition effect", {
+    sce <- CheckNormalization(dilution_fixture(takeover = TRUE), id = "paired")
+    check <- GetNormalizationCheck(sce)
+    expect_identical(check$verdict, "composition_effect")
+    expect_true(check$composition_suspected)
+    expect_lt(check$median_logfc, -0.1)
+    expect_gt(check$up_share, 0.5)
+    # The up side survives the renormalisation; the diluted down side does not.
+    expect_gt(check$up_retained, check$down_retained)
+    expect_match(paste(check$notes, collapse = " "), "cannot be read literally")
+})
+
+test_that("a contrast without a takeover is stable across the scale", {
+    sce <- CheckNormalization(dilution_fixture(takeover = FALSE), id = "paired")
+    check <- GetNormalizationCheck(sce)
+    expect_identical(check$verdict, "scale_stable")
+    expect_false(check$composition_suspected)
+    expect_gt(check$median_logfc, -0.1)
+    expect_match(paste(check$notes, collapse = " "), "no composition signature")
+})
+
+test_that("the check refuses a contrast that has no pseudobulk matrix", {
+    sce <- scuttle::mockSCE(ncells = 60, ngenes = 40)
+    SummarizedExperiment::colData(sce)$condition <- rep(c("ctrl", "stim"), each = 30)
+    sce <- NormalizeData(sce)
+    sce <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+        name = "cells")
+    expect_error(CheckNormalization(sce, id = "cells"), "no covariates")
+})
+
+test_that("the check is recorded beside the contrast it checks", {
+    sce <- CheckNormalization(dilution_fixture(takeover = TRUE), id = "paired")
+    ledger <- GetAnalysisLedger(sce)
+    expect_true("normalization_check::paired_normalization" %in% names(ledger$analyses))
+    rec <- sclet_get_state(sce)$states$records$normalization_check[["paired_normalization"]]
+    expect_identical(rec$summary$verdict, "composition_effect")
+    expect_identical(rec$inputs$detest, "paired")
+    expect_identical(GetNormalizationCheck(sce)$detest, "paired")
+})

@@ -777,7 +777,10 @@ sclet_state_types <- function() {
         # The design audit answers "can this contrast be identified, and at
         # which unit?" -- it is the record every DE analysis should be able to
         # point back to (2026-12-04).
-        "design_audit"
+        "design_audit",
+        # Does the normalisation choice decide the answer? A record of that
+        # question sits beside the DE record it checks (2026-12-04).
+        "normalization_check"
     )
 }
 
