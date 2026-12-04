@@ -47,13 +47,31 @@ v2 按"读者拿走什么"分五组，共 13 篇：
 | **二 陷阱** | 4 | **按细胞算差异表达，p 值会骗你** | 多样本必须按供体聚合；伪重复的 p 值有多离谱 | MCP vs 纯 Seurat，Kang IFNB，看真/假阳性 | Kang IFNB（本机有） | 需新跑 |
 | | 5 | **先别整合：批次和条件不是一回事** | 该不该整合、往哪整合；把 `condition` 当批次会怎样 | MCP vs 纯 Seurat，看整合前后分组 | Kang IFNB | 需新跑 |
 | | 6 | **干不干净：删掉的细胞要留痕** | QC 阈值必须声明；ambient/双细胞不能"处理了但说不出阈值" | `check_analysis` 的 `cells_removed_without_parameters` | GSE158055（本机有） | 需新跑 |
-| **三 Python** | 7 | **SCENIC：在 R 里跑调控子** | 转录因子调控网络不离开 R；26 个 regulon 怎么来 | 真实 pbmc3k 子集 600 细胞，192 s | 已跑通 | ✅ scenic |
-| | 8 | **CellOracle：扰动一个基因，看细胞往哪走** | 基因扰动的计算预测；证据只到"关联" | 真实胰腺 3,696 细胞，Pdx1 敲除 | 已跑通 | ✅ perturbation |
-| | 9 | **命运与速度：数据不够就得先拒** | CellRank 命运、RegVelo 速度；条件不够时先拒 | 真实胰腺 + CellRank 记录；RegVelo 1 epoch 如实标注 | 已跑通 | ✅ fate / regvelo |
-| | 10 | **细胞通讯：两个引擎，一个结论要几条证据** | CellChat vs CellPhoneDB；同源依赖不能算两条独立支持 | 真实 pbmc3k，CellPhoneDB 136 互作 | 已跑通 | ✅ cci |
+| **三 三方叠加** | 7 | **SCENIC：R 里跑 Python，账本记下是谁跑的** | R 预处理、pySCENIC 出 26 个 regulon、账本记 params 与条数 | 真实 pbmc3k 子集 600 细胞，192 s | ✅ scenic |
+| | 8 | **CellOracle：一个基因的扰动，一条跨语言的链** | R 聚类 → Python 扰动 → R 读回，一个会话里跨两种语言 | 真实胰腺 3,696 细胞，Pdx1 敲除 | ✅ perturbation |
+| | 9 | **命运与速度：Python 算、R 判、账本记** | CellRank / RegVelo；数据不够时先拒 | 胰腺；RegVelo 1 epoch 如实标注 | ✅ fate / regvelo |
+| | 10 | **细胞通讯：两个引擎，一个结论要几条证据** | CellChat（R）vs CellPhoneDB（Python）；同源依赖不算两条独立证据 | 真实 pbmc3k，CellPhoneDB 136 互作 | ✅ cci |
 | **四 难判断** | 11 | **空间：去卷积的结论取决于你选谁做参考** | spot 级 ≠ 单细胞结论；参考数据集是用户的选择 | Visium 小鼠/人脑 | 部分 | 需新跑（cell2location 环境已建） |
 | | 12 | **恶性细胞：AI 给的是关联，不是诊断** | CNV 推断与恶性判定的边界 | CRC GSE144735 | 有执行记录 | 需重跑取图/数 |
 | **五 边界** | 13 | AI 被拒绝的几种方式 | 把拒绝当卖点：删细胞没阈值、没参考就标类型、伪重复、参数没写 | `check_analysis` 与引擎报错原文 | mockSCE + 真实对象 | 截取真实输出 |
+
+**第三组为什么叫"三方叠加"**：卖点不是"R 里能跑 Python"（那只是移植），而是 **R + Python + 账本** 三层叠起来，再让 AI 在上面干活。
+
+- **R**：对象、状态记录、统计与作图，用户本来就在的地方；
+- **Python**：SCENIC / CellOracle / CellRank / RegVelo / CellPhoneDB / cell2location，只存在于 Python 生态的方法；
+- **账本**：跨语言那一步也留痕——哪个动作、哪些参数、多少细胞进多少出、拿到几个 regulon；
+- **AI**：对着一个**常驻 R 会话**（`ServeMCP()`）工作，所以不用装 conda、不用写 Python、不用在两种语言之间翻译。它调 `run_scenic` 和调 `normalize_data` 是一回事。
+
+每篇回答同一个问题：**没有这三层，这一步会多难。**
+
+| 篇 | AI 在这篇里做什么 | 要贴的账本证据 |
+|---|---|---|
+| 7 SCENIC | 判断用哪个 TF 列表/数据库，跑完读 AUC，回 R 做 marker 对照 | scenic 状态记录：params、n_regulons、耗时；证据节点 claim level |
+| 8 CellOracle | 自己选目标基因（如 Pdx1）、跑扰动、解释 shift 方向与强度 | perturbation 记录 + 证据节点（associated） |
+| 9 CellRank / RegVelo | 先查数据够不够，不够就停在"做不了"并说明缺什么 | 命运记录 + 1 epoch 的如实标注（预算写进 params） |
+| 10 CellPhoneDB | 选引擎、跑、说明"两个引擎同源，不能当两条独立证据" | communication 记录 + 依赖分组 |
+
+**做这一组之前必须先补一个缺口**：Python 动作的账本只写了 `method = "pySCENIC"` 和参数，**没写是哪个环境、什么版本**。环境按 spec 指纹落盘（目录名带 hash），但记录里没有。这一组的卖点恰恰是"跨语言也可追溯"，所以要先补：动作记录里写入环境名、spec 指纹、Python 版本与关键包版本（`sclet_env_provenance()` 之类）。否则读者问"你怎么知道用的是 pySCENIC 0.12.1"，我们答不上来。
 
 **排序的理由**：第 1–3 篇决定读者要不要继续看（接上、可查、能跑 Python）；第 4–6 篇是**唯一能证明 sclet 比纯 AI 更好的地方**；第 7–10 篇是 Python 生态的展示；第 11–12 篇承认边界；最后收口。
 
