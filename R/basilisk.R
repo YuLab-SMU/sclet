@@ -518,8 +518,22 @@ sclet_gpu_status <- function() {
 # The environment variables a child Python needs cleared. A process started
 # from R inherits R's `LD_LIBRARY_PATH`, and a venv interpreter then resolves the
 # *system* `libpython`; see `sclet_env_run()` for the failure it causes.
-sclet_env_clean_vars <- function() {
-    c("LD_LIBRARY_PATH=", "PYTHONHOME=", "PYTHONPATH=")
+sclet_env_clean_vars <- function(path = NULL) {
+    # `LD_LIBRARY_PATH` empty: R's own loader path makes a venv python resolve
+    # the system libpython. The cache variables are pointed inside the
+    # environment: importing torch otherwise writes `torchinductor_*` into the
+    # working directory, and R CMD check reports it as detritus in the temp
+    # directory (2026-12-04).
+    caches <- if (is.null(path)) {
+        character()
+    } else {
+        cache <- file.path(path, ".cache")
+        c(paste0("TORCHINDUCTOR_CACHE_DIR=", cache),
+            paste0("TRITON_CACHE_DIR=", cache),
+            paste0("TORCH_HOME=", cache),
+            paste0("XDG_CACHE_HOME=", cache))
+    }
+    c("LD_LIBRARY_PATH=", "PYTHONHOME=", "PYTHONPATH=", caches)
 }
 
 # Directory that holds every environment directory (see `sclet_env_path()`).
@@ -654,7 +668,7 @@ sclet_env_import_check <- function(envname, path = sclet_env_path(envname),
         suppressWarnings(system2(
             python, c(shQuote(script), modules),
             stdout = TRUE, stderr = FALSE,
-            env = sclet_env_clean_vars(), timeout = timeout
+            env = sclet_env_clean_vars(path), timeout = timeout
         )),
         error = function(e) structure(character(), error = conditionMessage(e))
     )

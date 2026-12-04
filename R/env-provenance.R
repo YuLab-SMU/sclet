@@ -86,7 +86,7 @@ sclet_env_provenance <- function(envname, packages = NULL, refresh = FALSE) {
     on.exit(unlink(script_file), add = TRUE)
     output <- tryCatch(
         suppressWarnings(system2(python, script_file, stdout = TRUE,
-            stderr = FALSE, timeout = 60)),
+            stderr = FALSE, timeout = 60, env = sclet_env_clean_vars(path))),
         error = function(e) character()
     )
     parsed <- tryCatch(jsonlite::fromJSON(paste(output, collapse = "")),
