@@ -114,11 +114,17 @@ WriteAIAgentInstructions <- function(dir = ".", files = c("AGENTS.md", "CLAUDE.m
         "  spatial or multimodal work.",
         paste0("- Read the shipped instructions first: `", skills_dir,
             "/sclet-driver/SKILL.md`, then `", skills_dir, "/sclet-analysis/SKILL.md`."),
-        "- Work in rounds: write a plan as JSON, validate it with",
+        "- If the `sclet` MCP server is connected (`Rscript -e 'sclet::ServeMCP()'`),",
+        "  work through it: `run_r` runs any R code and records it -- declare the",
+        "  parameters that shape a result (thresholds, resolution, dims, reference)",
+        "  in `params` and say why in `rationale`; finish with `check_analysis` and",
+        "  `report`. Long steps go through `start_job`.",
+        "- Without the server, work in rounds: write a plan as JSON, validate it with",
         "  `ValidateAIPlan()`, execute with `ExecuteAIPlan()`, close the round with",
         "  `CloseAIRound()`. The driver skill has the exact recipe.",
-        "- When sclet cannot do a step it refuses and says why. Report the",
-        "  refusal; never substitute an unrecorded guess.",
+        "- Decisions that belong to the user (the annotation reference, which column",
+        "  is the batch) are asked, not guessed. Labels without a reference are",
+        "  provisional readings of marker genes and are reported as such.",
         "<!-- sclet:end -->"
     )
     written <- character()

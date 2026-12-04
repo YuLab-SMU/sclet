@@ -72,6 +72,8 @@ Other AI entry points:
 \code{\link[=AIStatus]{AIStatus()}},
 \code{\link[=AskAI]{AskAI()}},
 \code{\link[=AuditAnalysisChain]{AuditAnalysisChain()}},
+\code{\link[=CheckAnalysis]{CheckAnalysis()}},
+\code{\link[=ServeMCP]{ServeMCP()}},
 \code{\link[=WriteAIAgentInstructions]{WriteAIAgentInstructions()}},
 \code{\link[=WriteAIPlan]{WriteAIPlan()}},
 \code{\link[=WriteAISkills]{WriteAISkills()}},

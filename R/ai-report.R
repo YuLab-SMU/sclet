@@ -12,7 +12,10 @@ sclet_ai_report_record <- function(ledger, id = NULL) {
     records <- ledger$analyses %||% list()
     keys <- names(records)
     candidate <- vapply(keys, function(key) {
-        grepl("^ai_", key) && !identical(as.character(records[[key]]$type %||% ""), "ai_execution")
+        # Execution and code-step records are the steps, not a result: they
+        # have their own tables below and must never be picked as "the" record.
+        grepl("^ai_", key) && !as.character(records[[key]]$type %||% "") %in%
+            c("ai_execution", "ai_code")
     }, logical(1L))
     candidates <- keys[candidate]
     if (is.null(id)) {
@@ -306,6 +309,15 @@ RenderAIReport <- function(object, id = NULL, path = NULL) {
     if (length(steps)) {
         lines <- c(lines, "## Executed steps (from the execution records)", "", steps, "")
     }
+    code_steps <- sclet_ai_report_code_steps(ledger)
+    n_check_warnings <- 0L
+    if (length(code_steps)) {
+        checks_df <- CheckAnalysis(object)
+        n_check_warnings <- sum(checks_df$status == "warn")
+        lines <- c(lines, "## Code steps (recorded by the session)", "", code_steps, "",
+            "## Checks", "",
+            sprintf("- [%s] %s: %s", checks_df$status, checks_df$check, checks_df$detail), "")
+    }
     lines <- c(lines,
         "## Verification",
         "",
@@ -324,7 +336,8 @@ RenderAIReport <- function(object, id = NULL, path = NULL) {
         } else {
             "every recorded level matches the engine"
         }),
-        sprintf("- Result: %s", if (checks$ok) "all checks passed" else "**problems found, see above**"),
+        sprintf("- Result: %s%s", if (checks$ok) "all checks passed" else "**problems found, see above**",
+            if (n_check_warnings) sprintf("; %d code-step check(s) warn, see Checks", n_check_warnings) else ""),
         if (length(checks$unexplored$suggested)) c(
             sprintf("- Data suggestions: %d suggested, %d executed, %d not mentioned",
                 length(checks$unexplored$suggested),
@@ -394,6 +407,33 @@ sclet_ai_report_steps <- function(ledger) {
                 paste(reasons, collapse = " ")))
         }
         rows <- c(rows, "")
+    }
+    rows
+}
+
+# Every code step the MCP session recorded (ServeMCP()'s run_r and jobs),
+# oldest first: the parameters the agent declared and what the step did to the
+# object, so a number in the summary can be traced to the step that made it.
+sclet_ai_report_code_steps <- function(ledger) {
+    records <- Filter(function(record) {
+        identical(as.character(record$type %||% ""), "ai_code")
+    }, ledger$analyses %||% list())
+    if (!length(records)) {
+        return(character())
+    }
+    stamps <- vapply(records, function(r) as.character(r$created_at %||% ""), character(1L))
+    records <- records[order(stamps)]
+    cell <- function(x) gsub("\\|", "/", as.character(x %||% ""))
+    rows <- c("| step | status | seconds | cells | removed | columns added | params | rationale |",
+        "|---|---|---|---|---|---|---|---|")
+    for (r in records) {
+        params <- r$params %||% list()
+        rows <- c(rows, sprintf("| %s | %s | %s | %s -> %s | %s | %s | %s | %s |",
+            cell(r$id), cell(r$summary$status), cell(r$summary$seconds),
+            cell(r$summary$cells_before), cell(r$summary$cells_after),
+            cell(r$summary$cells_removed), cell(r$summary$coldata_added),
+            if (length(params)) cell(jsonlite::toJSON(params, auto_unbox = TRUE)) else "",
+            cell(substr(as.character(r$artifacts$rationale %||% ""), 1L, 100L))))
     }
     rows
 }

@@ -26,6 +26,31 @@ description: >
 
 # Driving sclet as an external agent (no aisdk required)
 
+## First choice: the MCP server
+
+If the `sclet` MCP server is connected (the client launches
+`Rscript -e 'sclet::ServeMCP()'`), use it. It holds a resident R session and
+does not limit what you can do: `run_r` runs any R code, with any package. What
+it adds is the record: every call is written into the ledger of each object it
+changes -- the code, the `params` you declare, the object diff (cells and genes
+before and after, columns, assays, reductions), printed output and time.
+
+- `load_object` / `inspect_object` first; `read_skill("sclet-analysis")` for the
+  stage order, the calibration and the traps.
+- Declare in `params` every value that shapes a result: QC thresholds,
+  `resolution`, `dims`, `k`, `seed`, the annotation `reference`. A reader can
+  only reproduce what was declared. Pass `name` for a step that computes a
+  result without changing the object (a resolution sweep) so it is recorded.
+- Steps over a few minutes: `start_job`, then `job_status`, then `collect_job`.
+- Registered actions remain as tested recipes: `list_actions`, `run_action`.
+- Finish with `check_analysis` (cells removed without thresholds, clusters
+  without parameters, labels without a reference, failed steps) and `report`,
+  whose numbers come from the records. Report a check's warning; do not hide it.
+
+The rest of this skill is the registry path, for when the server is not
+connected.
+
+
 sclet's planning model (`AIPlanAnalysis`) needs the `aisdk` package and an
 API key, because it asks a provider to write the plan. **Everything else is
 plain R.** If you are the agent, YOU are the planner: read these skills,

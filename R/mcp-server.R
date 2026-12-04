@@ -1,0 +1,763 @@
+# An MCP server for external agents: open R code, recorded and checked.
+#
+# The registry path (ValidateAIPlan/ExecuteAIPlan) lets an agent do only what
+# was registered, so its ceiling is our foresight: in the 2026-11-29 PBMC
+# comparison the registry arm could not filter cells or sweep a resolution,
+# both of which plain Seurat code did in a few lines. Here the agent runs any R
+# code in a resident session, and the package does the part a model cannot do
+# for itself: it records every step (code, declared parameters, the object diff,
+# time) in the object's ledger, checks the ledger afterwards, and renders a
+# report whose numbers come from the records. Registry actions stay available as
+# tested recipes (`run_action`). Plan: .dev/plan-2026-12-open-code-mcp.md.
+
+# ---- session ---------------------------------------------------------------
+
+sclet_mcp_new_session <- function(objects = list()) {
+    session <- new.env(parent = emptyenv())
+    # Objects live in an environment whose parent is the global environment,
+    # so code run by the agent sees attached packages and can create helper
+    # variables that persist between calls, exactly like an R console.
+    session$env <- new.env(parent = globalenv())
+    for (name in names(objects)) {
+        assign(name, objects[[name]], envir = session$env)
+    }
+    session$seq <- 0L
+    session$jobs <- list()
+    session
+}
+
+sclet_mcp_next_id <- function(session, prefix) {
+    session$seq <- session$seq + 1L
+    sprintf("%s_%03d_%s", prefix, session$seq, format(Sys.time(), "%Y%m%d%H%M%S"))
+}
+
+sclet_mcp_sce_names <- function(session) {
+    names <- ls(session$env, all.names = FALSE)
+    names[vapply(names, function(n) {
+        methods::is(get(n, envir = session$env), "SingleCellExperiment")
+    }, logical(1L))]
+}
+
+sclet_mcp_get_object <- function(session, name) {
+    if (!is.character(name) || length(name) != 1L || !nzchar(name)) {
+        stop("`name` must be the name of an object in the session.", call. = FALSE)
+    }
+    if (!exists(name, envir = session$env, inherits = FALSE)) {
+        available <- sclet_mcp_sce_names(session)
+        stop("No object named '", name, "' in the session. ",
+            if (length(available)) paste0("Objects: ", paste(available, collapse = ", "), ".")
+            else "Load one with load_object().", call. = FALSE)
+    }
+    object <- get(name, envir = session$env)
+    if (!methods::is(object, "SingleCellExperiment")) {
+        stop("'", name, "' is a ", class(object)[[1L]], ", not a SingleCellExperiment.",
+            call. = FALSE)
+    }
+    object
+}
+
+# ---- what changed ----------------------------------------------------------
+
+# The facts about an object that a step can change and a reader needs to see.
+sclet_mcp_snapshot <- function(object) {
+    state <- tryCatch(sclet_get_state(object), error = function(e) list())
+    records <- state$states$records %||% list()
+    record_keys <- unlist(lapply(names(records), function(type) {
+        if (length(records[[type]])) paste0(type, "::", names(records[[type]]))
+    }), use.names = FALSE)
+    list(
+        cells = colnames(object) %||% as.character(seq_len(ncol(object))),
+        n_genes = nrow(object),
+        genes = rownames(object) %||% character(),
+        coldata = colnames(SummarizedExperiment::colData(object)),
+        assays = SummarizedExperiment::assayNames(object),
+        reductions = SingleCellExperiment::reducedDimNames(object),
+        altexps = SingleCellExperiment::altExpNames(object),
+        records = record_keys %||% character(),
+        analyses = names(state$analyses %||% list())
+    )
+}
+
+sclet_mcp_diff <- function(before, after) {
+    if (is.null(before)) {
+        before <- list(cells = character(), n_genes = 0L, genes = character(),
+            coldata = character(), assays = character(), reductions = character(),
+            altexps = character(), records = character(), analyses = character())
+    }
+    list(
+        cells_before = length(before$cells),
+        cells_after = length(after$cells),
+        cells_removed = length(setdiff(before$cells, after$cells)),
+        cells_added = length(setdiff(after$cells, before$cells)),
+        genes_before = before$n_genes,
+        genes_after = after$n_genes,
+        genes_removed = length(setdiff(before$genes, after$genes)),
+        coldata_added = setdiff(after$coldata, before$coldata),
+        coldata_removed = setdiff(before$coldata, after$coldata),
+        assays_added = setdiff(after$assays, before$assays),
+        assays_removed = setdiff(before$assays, after$assays),
+        reductions_added = setdiff(after$reductions, before$reductions),
+        reductions_removed = setdiff(before$reductions, after$reductions),
+        records_added = setdiff(after$records, before$records),
+        analyses_added = setdiff(after$analyses, before$analyses)
+    )
+}
+
+sclet_mcp_diff_is_empty <- function(diff) {
+    diff$cells_removed == 0L && diff$cells_added == 0L && diff$genes_removed == 0L &&
+        identical(diff$genes_before, diff$genes_after) &&
+        !length(c(diff$coldata_added, diff$coldata_removed, diff$assays_added,
+            diff$assays_removed, diff$reductions_added, diff$reductions_removed,
+            diff$records_added, diff$analyses_added))
+}
+
+sclet_mcp_clip <- function(text, max_chars = 4000L) {
+    text <- paste(text, collapse = "\n")
+    if (nchar(text) > max_chars) {
+        text <- paste0(substr(text, 1L, max_chars),
+            "\n... [", nchar(text) - max_chars, " more characters]")
+    }
+    text
+}
+
+# ---- recording -------------------------------------------------------------
+
+# One ai_code record. It goes in the analyses ledger (the state types are a
+# closed set; the ledger is where execution and report records already live),
+# so GetAnalysisLedger(), the fingerprint and RenderAIReport() all see it.
+sclet_mcp_record_step <- function(object, id, method, code, rationale, params,
+    diff, status, seconds, printed, warnings, error, fingerprint_before) {
+    record <- list(
+        id = id,
+        type = "ai_code",
+        method = method,
+        inputs = list(context_fingerprint = fingerprint_before),
+        params = params %||% list(),
+        artifacts = list(
+            code = code,
+            rationale = rationale %||% "",
+            printed = sclet_mcp_clip(printed, 2000L),
+            warnings = as.list(utils::head(unique(warnings), 10L)),
+            error = error %||% ""
+        ),
+        summary = c(
+            list(status = status, seconds = round(seconds, 2)),
+            diff[c("cells_before", "cells_after", "cells_removed", "cells_added",
+                "genes_before", "genes_after", "genes_removed")],
+            lapply(diff[c("coldata_added", "coldata_removed", "assays_added",
+                "assays_removed", "reductions_added", "reductions_removed",
+                "records_added")], function(x) paste(x, collapse = ","))
+        ),
+        created_at = Sys.time()
+    )
+    sclet_set_analysis(object, id, record)
+}
+
+# Evaluate `code` in the session; record a step on every SingleCellExperiment
+# it changed (or on `name` when it failed). Returns a list for the caller.
+sclet_mcp_run_code <- function(session, code, name = NULL, rationale = "",
+    params = list(), method = "run_r") {
+    if (!is.character(code) || !length(code) || !nzchar(paste(code, collapse = ""))) {
+        stop("`code` must be R code as a string.", call. = FALSE)
+    }
+    code <- paste(code, collapse = "\n")
+    params <- if (is.list(params)) params else list()
+    tracked <- sclet_mcp_sce_names(session)
+    before_values <- mget(tracked, envir = session$env)
+    before <- lapply(before_values, sclet_mcp_snapshot)
+    fingerprints <- lapply(before_values, function(o) {
+        tryCatch(GetAnalysisLedger(o)$fingerprint, error = function(e) NA_character_)
+    })
+    warnings <- character()
+    messages <- character()
+    error <- NULL
+    started <- proc.time()[["elapsed"]]
+    printed <- utils::capture.output({
+        value <- withCallingHandlers(
+            tryCatch(
+                withVisible(eval(parse(text = code), envir = session$env)),
+                error = function(e) {
+                    error <<- conditionMessage(e)
+                    NULL
+                }
+            ),
+            warning = function(w) {
+                warnings <<- c(warnings, conditionMessage(w))
+                invokeRestart("muffleWarning")
+            },
+            message = function(m) {
+                messages <<- c(messages, sub("\n$", "", conditionMessage(m)))
+                invokeRestart("muffleMessage")
+            }
+        )
+        if (!is.null(value) && isTRUE(value$visible)) {
+            print(value$value)
+        }
+    }, type = "output")
+    seconds <- proc.time()[["elapsed"]] - started
+    status <- if (is.null(error)) "completed" else "failed"
+
+    if (!is.null(error)) {
+        # A failed call leaves the session as it was: put back every object
+        # that existed and changed, so a half-done step is not mistaken for a
+        # result.
+        for (n in tracked) assign(n, before_values[[n]], envir = session$env)
+    }
+
+    after_names <- sclet_mcp_sce_names(session)
+    targets <- if (is.null(error)) after_names else intersect(name %||% character(), after_names)
+    recorded <- list()
+    for (n in targets) {
+        object <- get(n, envir = session$env)
+        diff <- sclet_mcp_diff(before[[n]], sclet_mcp_snapshot(object))
+        if (is.null(error) && n %in% tracked && sclet_mcp_diff_is_empty(diff) &&
+            !identical(n, name)) {
+            next
+        }
+        id <- sclet_mcp_next_id(session, "ai_code")
+        object <- sclet_mcp_record_step(object, id, method, code, rationale, params,
+            diff, status, seconds, c(printed, messages), warnings, error,
+            fingerprints[[n]] %||% NA_character_)
+        assign(n, object, envir = session$env)
+        recorded[[n]] <- list(id = id, diff = diff)
+    }
+    list(status = status, seconds = seconds, printed = printed, messages = messages,
+        warnings = warnings, error = error, recorded = recorded)
+}
+
+sclet_mcp_format_run <- function(result) {
+    lines <- c(sprintf("status: %s (%.2f s)", result$status, result$seconds))
+    if (!is.null(result$error)) {
+        lines <- c(lines, paste0("error: ", result$error),
+            "the session objects were left as they were before this call")
+    }
+    for (n in names(result$recorded)) {
+        d <- result$recorded[[n]]$diff
+        lines <- c(lines, sprintf("recorded on '%s' as %s", n, result$recorded[[n]]$id),
+            sprintf("  cells %d -> %d (removed %d)  genes %d -> %d",
+                d$cells_before, d$cells_after, d$cells_removed, d$genes_before, d$genes_after))
+        for (field in c("coldata_added", "coldata_removed", "assays_added",
+            "reductions_added", "records_added")) {
+            if (length(d[[field]])) {
+                lines <- c(lines, sprintf("  %s: %s", field, paste(d[[field]], collapse = ", ")))
+            }
+        }
+    }
+    if (length(result$warnings)) {
+        lines <- c(lines, "warnings:", paste0("  ", utils::head(unique(result$warnings), 10L)))
+    }
+    output <- c(result$printed, result$messages)
+    if (length(output) && any(nzchar(output))) {
+        lines <- c(lines, "output:", sclet_mcp_clip(output))
+    }
+    paste(lines, collapse = "\n")
+}
+
+# ---- checks ----------------------------------------------------------------
+
+sclet_mcp_code_records <- function(object) {
+    analyses <- tryCatch(sclet_get_state(object)$analyses, error = function(e) list()) %||% list()
+    records <- Filter(function(r) identical(as.character(r$type %||% ""), "ai_code"), analyses)
+    if (!length(records)) {
+        return(list())
+    }
+    stamps <- vapply(records, function(r) as.character(r$created_at %||% ""), character(1L))
+    records[order(stamps)]
+}
+
+sclet_mcp_split <- function(x) {
+    x <- as.character(x %||% "")
+    x <- unlist(strsplit(x, ",", fixed = TRUE))
+    x[nzchar(x)]
+}
+
+#' Check an analysis after the fact
+#'
+#' Reads the code steps recorded by the MCP session ([ServeMCP()]) and the
+#' object, and reports what a reader of the analysis would need to know. These
+#' are checks, not gates: nothing is refused, every finding is a line in the
+#' result.
+#'
+#' * `cells_removed_without_parameters`: a step removed cells and declared no
+#'   parameters, so the thresholds are not in the record.
+#' * `clusters_without_parameters`: a step added a cluster-like column and
+#'   declared no parameters (sclet's own `FindClusters()` records them itself).
+#' * `labels_without_reference`: a cell-type-like column exists, no annotation
+#'   record exists and the step that added it declared no `reference`; such
+#'   labels are a reading of marker genes, not an annotation.
+#' * `failed_steps`: steps that ended in an error.
+#'
+#' @param object A `SingleCellExperiment`.
+#' @return A data frame with columns `check`, `status` (`"ok"` or `"warn"`) and
+#'   `detail`.
+#' @seealso [ServeMCP()], [RenderAIReport()]
+#' @family AI entry points
+#' @examples
+#' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+#' CheckAnalysis(sce)
+#' @export
+CheckAnalysis <- function(object) {
+    if (!methods::is(object, "SingleCellExperiment")) {
+        stop("`object` must be a SingleCellExperiment.", call. = FALSE)
+    }
+    steps <- sclet_mcp_code_records(object)
+    out <- list()
+    add <- function(check, status, detail) {
+        out[[length(out) + 1L]] <<- data.frame(check = check, status = status,
+            detail = detail, stringsAsFactors = FALSE)
+    }
+
+    removed <- Filter(function(r) {
+        as.integer(r$summary$cells_removed %||% 0L) > 0L && !length(r$params %||% list())
+    }, steps)
+    if (length(removed)) {
+        add("cells_removed_without_parameters", "warn", paste0(
+            paste(vapply(removed, function(r) sprintf("%s removed %s cells", r$id,
+                r$summary$cells_removed), ""), collapse = "; "),
+            " -- declare the thresholds in `params` so they are part of the record"))
+    } else {
+        add("cells_removed_without_parameters", "ok", "every step that removed cells declared its parameters")
+    }
+
+    cluster_pattern <- "clust|leiden|louvain|seurat_clusters"
+    unparam <- Filter(function(r) {
+        any(grepl(cluster_pattern, sclet_mcp_split(r$summary$coldata_added), ignore.case = TRUE)) &&
+            !length(r$params %||% list())
+    }, steps)
+    if (length(unparam)) {
+        add("clusters_without_parameters", "warn", paste0(
+            paste(vapply(unparam, function(r) sprintf("%s added %s", r$id,
+                paste(grep(cluster_pattern, sclet_mcp_split(r$summary$coldata_added),
+                    ignore.case = TRUE, value = TRUE), collapse = ",")), ""),
+                collapse = "; "),
+            " -- a cluster count belongs with the resolution, the dimensions and the graph that produced it"))
+    } else {
+        add("clusters_without_parameters", "ok", "no unparameterised clustering step")
+    }
+
+    label_pattern <- "cell_?type|celltype|annotation|cell_label|predicted"
+    label_cols <- grep(label_pattern, colnames(SummarizedExperiment::colData(object)),
+        ignore.case = TRUE, value = TRUE)
+    annotated <- length(tryCatch(sclet_get_state(object)$states$records$annotation,
+        error = function(e) NULL) %||% list()) > 0L
+    declared <- any(vapply(steps, function(r) {
+        !is.null(r$params$reference) &&
+            any(grepl(label_pattern, sclet_mcp_split(r$summary$coldata_added), ignore.case = TRUE))
+    }, logical(1L)))
+    if (length(label_cols) && !annotated && !declared) {
+        add("labels_without_reference", "warn", paste0(
+            "column(s) ", paste(label_cols, collapse = ", "),
+            " look like cell-type labels but no reference annotation is recorded",
+            " -- report them as provisional readings of marker genes"))
+    } else {
+        add("labels_without_reference", "ok", if (length(label_cols)) {
+            "cell-type labels have a recorded reference"
+        } else {
+            "no cell-type label column"
+        })
+    }
+
+    failed <- Filter(function(r) identical(as.character(r$summary$status %||% ""), "failed"), steps)
+    add("failed_steps", if (length(failed)) "warn" else "ok", if (length(failed)) {
+        paste(vapply(failed, function(r) sprintf("%s: %s", r$id,
+            substr(as.character(r$artifacts$error %||% ""), 1L, 160L)), ""), collapse = "; ")
+    } else {
+        "none"
+    })
+    do.call(rbind, out)
+}
+
+# ---- reading the object ----------------------------------------------------
+
+sclet_mcp_inspect <- function(object, name) {
+    cd <- SummarizedExperiment::colData(object)
+    columns <- vapply(colnames(cd), function(col) {
+        x <- cd[[col]]
+        if (is.numeric(x) && !is.factor(x)) {
+            sprintf("- %s (numeric): range %s to %s, NA %d", col,
+                signif(suppressWarnings(min(x, na.rm = TRUE)), 4),
+                signif(suppressWarnings(max(x, na.rm = TRUE)), 4), sum(is.na(x)))
+        } else {
+            tab <- table(as.character(x), useNA = "no")
+            if (length(tab) <= 20L) {
+                sprintf("- %s (%s, %d levels): %s", col, class(x)[[1L]], length(tab),
+                    paste(sprintf("%s=%d", names(tab), as.integer(tab)), collapse = ", "))
+            } else {
+                sprintf("- %s (%s, %d distinct values)", col, class(x)[[1L]], length(tab))
+            }
+        }
+    }, character(1L))
+    reductions <- SingleCellExperiment::reducedDimNames(object)
+    red <- if (length(reductions)) paste(vapply(reductions, function(r) {
+        sprintf("%s (%d)", r, ncol(SingleCellExperiment::reducedDim(object, r)))
+    }, ""), collapse = ", ") else "none"
+    state <- tryCatch(sclet_get_state(object), error = function(e) list())
+    records <- state$states$records %||% list()
+    rec <- unlist(lapply(names(records), function(type) {
+        if (length(records[[type]])) paste0(type, "::", names(records[[type]]))
+    }))
+    steps <- sclet_mcp_code_records(object)
+    paste(c(
+        sprintf("# %s: %d genes x %d cells", name, nrow(object), ncol(object)),
+        sprintf("assays: %s", paste(SummarizedExperiment::assayNames(object), collapse = ", ")),
+        sprintf("reducedDims: %s", red),
+        sprintf("altExps: %s", if (length(SingleCellExperiment::altExpNames(object)))
+            paste(SingleCellExperiment::altExpNames(object), collapse = ", ") else "none"),
+        sprintf("active identity: %s", tryCatch(as.character(sclet_get_active_ident(object) %||% "none"),
+            error = function(e) "none")),
+        sprintf("rowData columns: %s", paste(colnames(SummarizedExperiment::rowData(object)), collapse = ", ")),
+        "colData columns:", columns,
+        sprintf("state records: %s", if (length(rec)) paste(rec, collapse = ", ") else "none"),
+        sprintf("recorded code steps: %d", length(steps))
+    ), collapse = "\n")
+}
+
+sclet_mcp_ledger_text <- function(object) {
+    steps <- sclet_mcp_code_records(object)
+    lines <- c(sprintf("fingerprint: %s", tryCatch(GetAnalysisLedger(object)$fingerprint,
+        error = function(e) "-")))
+    if (length(steps)) {
+        lines <- c(lines, "", "| step | status | s | cells | removed | added columns | params | rationale |",
+            "|---|---|---|---|---|---|---|---|")
+        for (r in steps) {
+            p <- r$params %||% list()
+            lines <- c(lines, sprintf("| %s | %s | %s | %s->%s | %s | %s | %s | %s |",
+                r$id, r$summary$status, r$summary$seconds,
+                r$summary$cells_before, r$summary$cells_after, r$summary$cells_removed,
+                r$summary$coldata_added %||% "",
+                if (length(p)) gsub("\\|", "/", as.character(jsonlite::toJSON(p, auto_unbox = TRUE))) else "",
+                substr(gsub("\\|", "/", as.character(r$artifacts$rationale %||% "")), 1L, 80L)))
+        }
+    }
+    state <- tryCatch(sclet_get_state(object), error = function(e) list())
+    records <- state$states$records %||% list()
+    rec <- unlist(lapply(names(records), function(type) {
+        if (length(records[[type]])) paste0(type, "::", names(records[[type]]))
+    }))
+    other <- setdiff(names(state$analyses %||% list()),
+        vapply(steps, function(r) as.character(r$id), ""))
+    paste(c(lines, "", sprintf("state records: %s", if (length(rec)) paste(rec, collapse = ", ") else "none"),
+        sprintf("other ledger records: %s", if (length(other)) paste(other, collapse = ", ") else "none")),
+        collapse = "\n")
+}
+
+# ---- jobs ------------------------------------------------------------------
+
+sclet_mcp_start_job <- function(session, code, name, rationale = "", params = list()) {
+    if (!requireNamespace("callr", quietly = TRUE)) {
+        stop("Background jobs need the 'callr' package.", call. = FALSE)
+    }
+    object <- sclet_mcp_get_object(session, name)
+    id <- sclet_mcp_next_id(session, "job")
+    dir <- file.path(tempdir(), id)
+    dir.create(dir, recursive = TRUE)
+    input <- file.path(dir, "input.rds")
+    output <- file.path(dir, "output.rds")
+    saveRDS(object, input)
+    proc <- callr::r_bg(function(input, output, code, name) {
+        suppressMessages(library(sclet))
+        env <- new.env(parent = globalenv())
+        assign(name, readRDS(input), envir = env)
+        error <- NULL
+        printed <- utils::capture.output(
+            tryCatch(eval(parse(text = code), envir = env),
+                error = function(e) error <<- conditionMessage(e)),
+            type = "output")
+        saveRDS(list(object = if (exists(name, envir = env)) get(name, envir = env) else NULL,
+            printed = printed, error = error), output)
+        invisible(TRUE)
+    }, args = list(input = input, output = output, code = paste(code, collapse = "\n"),
+        name = name), libpath = .libPaths(), supervise = TRUE)
+    session$jobs[[id]] <- list(id = id, proc = proc, name = name, code = paste(code, collapse = "\n"),
+        rationale = rationale, params = params, output = output, started = Sys.time(),
+        fingerprint = tryCatch(GetAnalysisLedger(object)$fingerprint, error = function(e) NA_character_),
+        snapshot = sclet_mcp_snapshot(object), collected = FALSE)
+    id
+}
+
+sclet_mcp_job <- function(session, id) {
+    job <- session$jobs[[id]]
+    if (is.null(job)) {
+        stop("No job '", id, "'. Jobs: ", paste(names(session$jobs), collapse = ", "), call. = FALSE)
+    }
+    job
+}
+
+sclet_mcp_collect_job <- function(session, id) {
+    job <- sclet_mcp_job(session, id)
+    if (job$proc$is_alive()) {
+        return(list(status = "running"))
+    }
+    if (isTRUE(job$collected)) {
+        return(list(status = "already collected"))
+    }
+    if (!file.exists(job$output)) {
+        err <- tryCatch(job$proc$read_all_error(), error = function(e) "")
+        result <- list(object = NULL, printed = character(), error = paste("the job ended without a result.", err))
+    } else {
+        result <- readRDS(job$output)
+    }
+    seconds <- as.numeric(difftime(Sys.time(), job$started, units = "secs"))
+    current <- sclet_mcp_get_object(session, job$name)
+    status <- if (is.null(result$error)) "completed" else "failed"
+    object <- if (is.null(result$error) && methods::is(result$object, "SingleCellExperiment")) {
+        result$object
+    } else {
+        current
+    }
+    diff <- sclet_mcp_diff(job$snapshot, sclet_mcp_snapshot(object))
+    rid <- sclet_mcp_next_id(session, "ai_code")
+    object <- sclet_mcp_record_step(object, rid, "start_job", job$code, job$rationale,
+        job$params, diff, status, seconds, result$printed, character(), result$error,
+        job$fingerprint)
+    assign(job$name, object, envir = session$env)
+    session$jobs[[id]]$collected <- TRUE
+    list(status = status, seconds = seconds, printed = result$printed, messages = character(),
+        warnings = character(), error = result$error,
+        recorded = stats::setNames(list(list(id = rid, diff = diff)), job$name))
+}
+
+# ---- tools -----------------------------------------------------------------
+
+sclet_mcp_tool <- function(name, description, parameters, execute) {
+    aisdk::tool(name = name, description = description, parameters = parameters,
+        execute = execute)
+}
+
+sclet_mcp_tools <- function(session) {
+    z <- function(...) aisdk::z_object(...)
+    str <- function(d) aisdk::z_string(description = d)
+    any <- function(d) aisdk::z_any(description = d)
+    # aisdk refuses an object schema with no property, so argument-less tools
+    # take an optional placeholder.
+    none <- function() z(detail = str("Unused; leave empty"), .required = character())
+    list(
+        sclet_mcp_tool("list_skills",
+            "List sclet's skills: the knowledge about single-cell analysis an agent should read before planning (stage order, traps, calibration, which decisions belong to the user).",
+            none(), function(args) {
+                paste(vapply(AISkills(), function(s) {
+                    text <- readLines(system.file("skills", s, "SKILL.md", package = "sclet"),
+                        warn = FALSE)
+                    # The first sentence of the frontmatter description.
+                    start <- grep("^description:", text)
+                    desc <- if (length(start)) {
+                        body <- text[seq.int(start[[1L]] + 1L, min(length(text), start[[1L]] + 6L))]
+                        body <- trimws(body[!grepl("^---", body)])
+                        sub("([.]).*$", "\\1", paste(body, collapse = " "))
+                    } else ""
+                    paste0("- ", s, ": ", desc)
+                }, ""), collapse = "\n")
+            }),
+        sclet_mcp_tool("read_skill", "Read one sclet skill in full.",
+            z(skill = str("Skill name from list_skills, e.g. sclet-analysis")),
+            function(args) ReadAISkill(args$skill)),
+        sclet_mcp_tool("load_object",
+            "Load a SingleCellExperiment from an .rds file into the session under a name.",
+            z(path = str("Path to an .rds file"), name = str("Session name for the object, e.g. sce"),
+                .required = c("path", "name")),
+            function(args) {
+                object <- readRDS(args$path)
+                if (!methods::is(object, "SingleCellExperiment")) {
+                    stop(args$path, " holds a ", class(object)[[1L]], ", not a SingleCellExperiment.")
+                }
+                assign(args$name, object, envir = session$env)
+                sclet_mcp_inspect(object, args$name)
+            }),
+        sclet_mcp_tool("save_object", "Save a session object to an .rds file.",
+            z(name = str("Session object name"), path = str("Destination .rds path")),
+            function(args) {
+                saveRDS(sclet_mcp_get_object(session, args$name), args$path)
+                paste("saved", args$name, "to", args$path)
+            }),
+        sclet_mcp_tool("list_objects", "List the SingleCellExperiment objects in the session.",
+            none(), function(args) {
+                n <- sclet_mcp_sce_names(session)
+                if (!length(n)) return("no objects; use load_object()")
+                paste(vapply(n, function(x) {
+                    o <- get(x, envir = session$env)
+                    sprintf("- %s: %d genes x %d cells", x, nrow(o), ncol(o))
+                }, ""), collapse = "\n")
+            }),
+        sclet_mcp_tool("inspect_object",
+            "Describe a session object: dimensions, assays, reductions, colData columns with their levels, state records, recorded steps.",
+            z(name = str("Session object name")),
+            function(args) sclet_mcp_inspect(sclet_mcp_get_object(session, args$name), args$name)),
+        sclet_mcp_tool("run_r",
+            paste("Run R code in the session (objects are variables, e.g. `sce`). Any package may be used.",
+                "Every call is recorded in the ledger of each object it changes: the code, the declared params,",
+                "the object diff (cells/genes, columns, assays, reductions), printed output and time.",
+                "Declare the parameters that shape the result (thresholds, resolution, dims, k, seed, reference) in `params`,",
+                "and why in `rationale`. Pass `name` to record a step that computes a result without changing the object (e.g. a resolution sweep);",
+                "calls that change nothing and name no object are not recorded. A failed call leaves the objects as they were.",
+                "Use start_job for steps over a few minutes."),
+            z(code = str("R code to evaluate"),
+                name = str("Main object this step works on (recorded on it even if the call fails)"),
+                rationale = str("Why this step, one sentence"),
+                params = any("Named parameters that shape the result, as a JSON object"),
+                .required = c("code")),
+            function(args) {
+                sclet_mcp_format_run(sclet_mcp_run_code(session, args$code, name = args$name,
+                    rationale = args$rationale %||% "", params = args$params %||% list()))
+            }),
+        sclet_mcp_tool("start_job",
+            "Run R code on one object in a background R process (for long steps). Returns a job id; poll job_status, then collect_job records the step and brings the object back.",
+            z(code = str("R code; the object is available under `name`"),
+                name = str("Session object name"),
+                rationale = str("Why this step"),
+                params = any("Named parameters that shape the result"),
+                .required = c("code", "name")),
+            function(args) {
+                id <- sclet_mcp_start_job(session, args$code, args$name,
+                    args$rationale %||% "", args$params %||% list())
+                paste("started", id)
+            }),
+        sclet_mcp_tool("job_status", "Status of a background job.",
+            z(id = str("Job id")),
+            function(args) {
+                job <- sclet_mcp_job(session, args$id)
+                sprintf("%s: %s, %.0f s", args$id,
+                    if (job$proc$is_alive()) "running" else if (isTRUE(job$collected)) "collected" else "finished, not collected",
+                    as.numeric(difftime(Sys.time(), job$started, units = "secs")))
+            }),
+        sclet_mcp_tool("collect_job", "Collect a finished job: record the step and replace the session object with the result.",
+            z(id = str("Job id")),
+            function(args) {
+                res <- sclet_mcp_collect_job(session, args$id)
+                if (!is.null(res$recorded)) sclet_mcp_format_run(res) else paste("job", args$id, res$status)
+            }),
+        sclet_mcp_tool("get_ledger",
+            "The analysis ledger of an object: recorded code steps (with params and diffs), state records, other records.",
+            z(name = str("Session object name")),
+            function(args) sclet_mcp_ledger_text(sclet_mcp_get_object(session, args$name))),
+        sclet_mcp_tool("check_analysis",
+            "Post-hoc checks on an object's recorded analysis: cells removed without declared thresholds, clusters without parameters, cell-type labels without a reference, failed steps.",
+            z(name = str("Session object name")),
+            function(args) {
+                ch <- CheckAnalysis(sclet_mcp_get_object(session, args$name))
+                paste(sprintf("- [%s] %s: %s", ch$status, ch$check, ch$detail), collapse = "\n")
+            }),
+        sclet_mcp_tool("report",
+            "Record the analysis result on the object and render the report: summary, findings, recorded analyses, the code-step table, checks and the self-check.",
+            z(name = str("Session object name"),
+                answer = str("What the analysis established, in a few sentences"),
+                findings = any("Optional list of findings: [{statement, claim_level, evidence_ids}]"),
+                .required = c("name", "answer")),
+            function(args) {
+                object <- sclet_mcp_get_object(session, args$name)
+                findings <- args$findings %||% list()
+                findings <- lapply(seq_along(findings), function(i) {
+                    f <- findings[[i]]
+                    list(id = f$id %||% paste0("f", i), statement = as.character(f$statement %||% ""),
+                        claim_level = as.character(f$claim_level %||% "observed"),
+                        evidence_ids = as.character(unlist(f$evidence_ids %||% character())))
+                })
+                id <- sclet_mcp_next_id(session, "ai_report_session")
+                result <- structure(list(task = "session", answer = as.character(args$answer),
+                    findings = findings, evidence = list(), warnings = list(),
+                    recommendations = list(), proposed_actions = list(),
+                    success_criteria = list(), stop_conditions = list(),
+                    context = list(fingerprint = GetAnalysisLedger(object)$fingerprint),
+                    metadata = list(source = "ServeMCP")), class = c("sclet_ai_result", "list"))
+                object <- RecordAIResult(object, result, id = id)
+                assign(args$name, object, envir = session$env)
+                RenderAIReport(object, id = id)
+            }),
+        sclet_mcp_tool("run_action",
+            "Run one registered sclet action (a tested recipe), validated against the object first. Actions available on the object are listed by list_actions.",
+            z(name = str("Session object name"), action = str("Registry action name"),
+                params = any("Action parameters as a JSON object"), .required = c("name", "action")),
+            function(args) {
+                object <- sclet_mcp_get_object(session, args$name)
+                registry <- AIDefaultExecutionRegistry(object, include = "all")
+                plan <- new_sclet_ai_plan(task = args$action,
+                    context_fingerprint = GetAnalysisLedger(object)$fingerprint,
+                    actions = list(list(id = "s1", action = args$action, params = args$params %||% list())))
+                v <- ValidateAIPlan(plan, object = object, registry = registry, strict = FALSE)
+                if (!isTRUE(v$valid)) {
+                    return(paste(c("refused:", paste0("- ", unlist(v$errors))), collapse = "\n"))
+                }
+                ex <- ExecuteAIPlan(object, plan, registry, validation = v, dry_run = FALSE,
+                    confirmation = v$confirmation_token)
+                assign(args$name, ex$object, envir = session$env)
+                paste(c(sprintf("status: %s", ex$status), vapply(ex$results, function(r) {
+                    sprintf("- %s %s %s", r$id, r$action, r$status)
+                }, "")), collapse = "\n")
+            }),
+        sclet_mcp_tool("list_actions", "List the registered sclet actions (tested recipes) that can run on an object, with their parameters.",
+            z(name = str("Session object name")),
+            function(args) {
+                payload <- GetAIAgentPayload(sclet_mcp_get_object(session, args$name),
+                    what = "registry")$payload
+                paste(vapply(payload$actions, function(a) {
+                    sprintf("- %s(%s)", a$action, paste(a$params, collapse = ", "))
+                }, ""), collapse = "\n")
+            })
+    )
+}
+
+#' Build sclet's MCP server without starting it
+#'
+#' @param objects Named list of `SingleCellExperiment` objects to put in the
+#'   session.
+#' @return An `aisdk.mcp` `McpServer` with sclet's tools and skills registered,
+#'   and the session as `attr(, "session")`.
+#' @seealso [ServeMCP()]
+#' @keywords internal
+#' @export
+sclet_mcp_server <- function(objects = list()) {
+    if (!requireNamespace("aisdk.mcp", quietly = TRUE) ||
+        utils::packageVersion("aisdk.mcp") < "0.1.4") {
+        stop("ServeMCP() needs aisdk.mcp >= 0.1.4 (earlier versions cannot read a client's ",
+            "requests under Rscript). Install it from YuLab-SMU/aisdk.mcp.", call. = FALSE)
+    }
+    session <- sclet_mcp_new_session(objects)
+    server <- aisdk.mcp::create_mcp_server("sclet", as.character(utils::packageVersion("sclet")))
+    for (t in sclet_mcp_tools(session)) server$add_tool(t)
+    for (s in AISkills()) {
+        local({
+            skill <- s
+            server$add_resource(uri = paste0("sclet://skills/", skill), name = skill,
+                description = paste("sclet skill", skill), mime_type = "text/markdown",
+                read_fn = function() ReadAISkill(skill))
+        })
+    }
+    attr(server, "session") <- session
+    server
+}
+
+#' Serve sclet to an external agent over MCP
+#'
+#' Starts an MCP server on standard input/output with a resident R session.
+#' The agent runs any R code with `run_r` -- the package does not limit what can
+#' be done -- and every call is recorded in the ledger of the objects it
+#' changes: the code, the parameters the agent declared, the object diff (cells
+#' and genes before and after, columns, assays, reductions), printed output and
+#' time. `check_analysis` reads that record back and reports what a reader needs
+#' to know (cells removed without thresholds, labels without a reference, ...),
+#' and `report` renders a report whose numbers come from the records. The
+#' registered actions remain available as tested recipes through `run_action`;
+#' sclet's skills are served as resources and through `read_skill`.
+#'
+#' Configure the client to launch `Rscript -e 'sclet::ServeMCP()'`.
+#'
+#' @param objects Named list of `SingleCellExperiment` objects to start with,
+#'   or a named character vector of `.rds` paths.
+#' @return Does not return until the client disconnects.
+#' @seealso [CheckAnalysis()], [RenderAIReport()], [WriteAIAgentInstructions()]
+#' @family AI entry points
+#' @examples
+#' \dontrun{
+#' # In the agent's MCP configuration:
+#' #   command: Rscript
+#' #   args: ["-e", "sclet::ServeMCP()"]
+#' sclet::ServeMCP(c(sce = "data/pbmc3k.rds"))
+#' }
+#' @export
+ServeMCP <- function(objects = list()) {
+    if (is.character(objects)) {
+        objects <- lapply(objects, readRDS)
+    }
+    server <- sclet_mcp_server(objects)
+    server$listen()
+    invisible(NULL)
+}

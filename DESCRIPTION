@@ -66,6 +66,8 @@ Imports:
     utils,
     yulab.utils
 Suggests:
+    aisdk.mcp (>= 0.1.4),
+    callr,
     aisdk,
     ALRA,
     AnnotationDbi,
@@ -227,6 +229,7 @@ Collate:
     'malignancy.R'
     'markers.R'
     'matrix-utils.R'
+    'mcp-server.R'
     'multimodal.R'
     'pathways.R'
     'phenotype-evidence.R'

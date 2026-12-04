@@ -1,5 +1,31 @@
 # sclet 1.3.0
 
+## Added -- open R code over MCP, recorded and checked
+
+- **`ServeMCP()`** serves sclet to an external agent over MCP (stdio, via
+  `aisdk.mcp` >= 0.1.4) with a resident R session. The registry path let an agent
+  do only what had been registered, so in the PBMC comparison it could neither
+  filter cells nor sweep a resolution, which plain Seurat code did in a few lines.
+  Here `run_r` runs any R code; what sclet adds is the record. Every call is
+  written into the ledger of each object it changes as an `ai_code` record: the
+  code, the parameters the agent declared, the object diff (cells and genes before
+  and after, columns, assays, reductions, state records), printed output and time.
+  A failed call leaves the objects as they were and is recorded as failed. Tools:
+  `load_object`, `inspect_object`, `run_r`, `start_job`/`job_status`/`collect_job`
+  (callr), `get_ledger`, `check_analysis`, `report`, `run_action`/`list_actions`
+  (registered actions as tested recipes), `list_skills`/`read_skill`; skills are
+  also served as `sclet://skills/<name>` resources.
+- **`CheckAnalysis()`** reads the recorded steps back after the fact: cells removed
+  without declared thresholds, cluster columns without parameters, cell-type-like
+  labels without a recorded reference, failed steps. Checks report; they do not
+  refuse.
+- `RenderAIReport()` renders the code steps and the checks, and its result line
+  counts check warnings; `ai_code` records are never picked as the report's
+  record.
+- `WriteAIAgentInstructions()` and the `sclet-driver` skill point an agent at the
+  MCP server first and the registry path second.
+
+
 ## Changed -- clustering results will differ from 1.2.x
 
 - **The shared-nearest-neighbour graph is now Jaccard-weighted, not rank-weighted.**
