@@ -23,6 +23,10 @@ sclet_mcp_new_session <- function(objects = list()) {
     }
     session$seq <- 0L
     session$jobs <- list()
+    # The agent's project directory, for resolving the relative paths a step
+    # says it wrote. The server's own getwd() is wherever the client launched
+    # it, which is not where the agent works (2026-12-04).
+    session$project_dir <- NULL
     session
 }
 
@@ -142,7 +146,8 @@ sclet_mcp_declared_outputs <- function(params, dir = getwd()) {
 }
 
 sclet_mcp_record_step <- function(object, id, method, code, rationale, params,
-    diff, status, seconds, printed, warnings, error, fingerprint_before) {
+    diff, status, seconds, printed, warnings, error, fingerprint_before,
+    project_dir = NULL) {
     record <- list(
         id = id,
         type = "ai_code",
@@ -155,8 +160,9 @@ sclet_mcp_record_step <- function(object, id, method, code, rationale, params,
             printed = sclet_mcp_clip(printed, 2000L),
             warnings = as.list(utils::head(unique(warnings), 10L)),
             error = error %||% "",
-            declared_outputs = sclet_mcp_declared_outputs(params %||% list()),
-            working_directory = getwd()
+            declared_outputs = sclet_mcp_declared_outputs(params %||% list(),
+                dir = project_dir %||% getwd()),
+            working_directory = project_dir %||% getwd()
         ),
         summary = c(
             list(status = status, seconds = round(seconds, 2)),
@@ -235,7 +241,7 @@ sclet_mcp_run_code <- function(session, code, name = NULL, rationale = "",
         id <- sclet_mcp_next_id(session, "ai_code")
         object <- sclet_mcp_record_step(object, id, method, code, rationale, params,
             diff, status, seconds, c(printed, messages), warnings, error,
-            fingerprints[[n]] %||% NA_character_)
+            fingerprints[[n]] %||% NA_character_, project_dir = session$project_dir)
         assign(n, object, envir = session$env)
         recorded[[n]] <- list(id = id, diff = diff)
     }
@@ -540,7 +546,7 @@ sclet_mcp_collect_job <- function(session, id) {
     rid <- sclet_mcp_next_id(session, "ai_code")
     object <- sclet_mcp_record_step(object, rid, "start_job", job$code, job$rationale,
         job$params, diff, status, seconds, result$printed, character(), result$error,
-        job$fingerprint)
+        job$fingerprint, project_dir = session$project_dir)
     assign(job$name, object, envir = session$env)
     session$jobs[[id]]$collected <- TRUE
     list(status = status, seconds = seconds, printed = result$printed, messages = character(),
@@ -701,13 +707,18 @@ sclet_mcp_tools <- function(session) {
         sclet_mcp_tool("run_action",
             "Run one registered sclet action (a tested recipe), validated against the object first. Actions available on the object are listed by list_actions.",
             z(name = str("Session object name"), action = str("Registry action name"),
-                params = any("Action parameters as a JSON object"), .required = c("name", "action")),
+                params = any("Action parameters as a JSON object"),
+                rationale = str("Why this step, one sentence (recorded with the execution)"),
+                .required = c("name", "action")),
             function(args) {
                 object <- sclet_mcp_get_object(session, args$name)
                 registry <- AIDefaultExecutionRegistry(object, include = "all")
                 plan <- new_sclet_ai_plan(task = args$action,
+                    rationale = args$rationale %||% NULL,
                     context_fingerprint = GetAnalysisLedger(object)$fingerprint,
-                    actions = list(list(id = "s1", action = args$action, params = args$params %||% list())))
+                    actions = list(list(id = "s1", action = args$action,
+                        params = args$params %||% list(),
+                        description = args$rationale %||% NULL)))
                 v <- ValidateAIPlan(plan, object = object, registry = registry, strict = FALSE)
                 if (!isTRUE(v$valid)) {
                     return(paste(c("refused:", paste0("- ", unlist(v$errors))), collapse = "\n"))
@@ -718,6 +729,14 @@ sclet_mcp_tools <- function(session) {
                 paste(c(sprintf("status: %s", ex$status), vapply(ex$results, function(r) {
                     sprintf("- %s %s %s", r$id, r$action, r$status)
                 }, "")), collapse = "\n")
+            }),
+        sclet_mcp_tool("set_project_dir",
+            "Declare the agent's project directory. Relative paths a step says it wrote (e.g. params list(export = \"results/markers.csv\")) are resolved against it, so check_analysis can tell whether the file exists.",
+            z(dir = str("Absolute path to the project directory")),
+            function(args) {
+                if (!dir.exists(args$dir)) stop("no such directory: ", args$dir)
+                session$project_dir <- normalizePath(args$dir)
+                paste("project directory:", session$project_dir)
             }),
         sclet_mcp_tool("list_actions", "List the registered sclet actions (tested recipes) that can run on an object, with their parameters.",
             z(name = str("Session object name")),

@@ -122,6 +122,8 @@ WriteAIAgentInstructions <- function(dir = ".", files = c("AGENTS.md", "CLAUDE.m
         "- Without the server, work in rounds: write a plan as JSON, validate it with",
         "  `ValidateAIPlan()`, execute with `ExecuteAIPlan()`, close the round with",
         "  `CloseAIRound()`. The driver skill has the exact recipe.",
+        "- If you write files, call `set_project_dir` with your project directory first:",
+        "  `check_analysis` resolves a step's declared output paths against it.",
         "- Decisions that belong to the user (the annotation reference, which column",
         "  is the batch) are asked, not guessed. Labels without a reference are",
         "  provisional readings of marker genes and are reported as such.",

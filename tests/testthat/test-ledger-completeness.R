@@ -95,6 +95,9 @@ test_that("a file a step said it wrote is checked, and a missing one is reported
         paste(vapply(resp$result$content, function(x) x$text, ""), collapse = "\n")
     }
     dir <- withr::local_tempdir()
+    # The files are written where the agent works, which is not the server's
+    # getwd(); the session has to be told.
+    call("set_project_dir", list(dir = dir))
     old <- setwd(dir)
     on.exit(setwd(old), add = TRUE)
     object <- get("sce", envir = attr(server, "session")$env)
