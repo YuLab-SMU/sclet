@@ -167,7 +167,6 @@ RunCellChat <- function(sce, group = NULL,
         stringsAsFactors = FALSE
     )
 
-    sce <- sclet_record_env_provenance(sce, "sclet_cellphonedb_env")
     sce <- sclet_set_analysis(
         sce,
         "cellchat",
@@ -272,6 +271,34 @@ RunCellChat <- function(sce, group = NULL,
 #' # needs the reticulate package and the CellPhoneDB Python environment
 #' sce <- RunCellPhoneDB(sce, group = "Treatment", iterations = 100)
 #' }
+# Gene names for CellPhoneDB. Returns the matrix (rows renamed, duplicates
+# summed when IDs had to be mapped) and the names to hand to Python.
+sclet_cci_gene_symbols <- function(sce, mat) {
+    ids <- rownames(mat) %||% character()
+    ensembl <- length(ids) > 0L && mean(grepl("^ENS[A-Z]*G[0-9]+", ids)) > 0.9
+    rd <- SummarizedExperiment::rowData(sce)
+    column <- intersect(c("Symbol", "symbol", "SYMBOL", "gene_name"), colnames(rd))
+    if (!ensembl || !length(column)) {
+        return(list(matrix = mat, genes = ids, n_input = length(ids), n_collapsed = 0L))
+    }
+    symbols <- as.character(rd[[column[[1L]]]])
+    keep <- !is.na(symbols) & nzchar(symbols)
+    mat <- mat[keep, , drop = FALSE]
+    symbols <- symbols[keep]
+    if (!anyDuplicated(symbols)) {
+        rownames(mat) <- symbols
+        return(list(matrix = mat, genes = symbols, n_input = length(ids), n_collapsed = 0L))
+    }
+    # Sum duplicate symbols: CellPhoneDB has one row per symbol. The indicator
+    # matrix is (symbol x gene), so the product is (symbol x cell).
+    indicator <- Matrix::sparse.model.matrix(~ 0 + factor(symbols, levels = unique(symbols)))
+    collapsed <- as(Matrix::t(indicator) %*% as(mat, "dgCMatrix"), "CsparseMatrix")
+    rownames(collapsed) <- unique(symbols)
+    colnames(collapsed) <- colnames(mat)
+    list(matrix = collapsed, genes = rownames(collapsed), n_input = length(ids),
+        n_collapsed = length(ids) - length(unique(symbols)))
+}
+
 RunCellPhoneDB <- function(sce, group = NULL,
                            assay_name = NULL,
                            layer = NULL,
@@ -307,12 +334,24 @@ RunCellPhoneDB <- function(sce, group = NULL,
     # We will pass these via basilisk and anndata
     
     mat <- assay(sce, assay_name)
-    gene_names <- rownames(mat)
-    
+    # CellPhoneDB matches its curated complex table by gene SYMBOL. A 10x object
+    # read by read10xCounts() carries Ensembl IDs as row names, so every gene was
+    # filtered out and the Python side died with "All counts filtered"
+    # (2026-12-04, first run on such an object). Use the symbol column when the
+    # row names are IDs, summing duplicate symbols.
+    mapped <- sclet_cci_gene_symbols(sce, mat)
+    mat <- mapped$matrix
+    gene_names <- mapped$genes
+    if (mapped$n_collapsed) {
+        message("Mapped ", mapped$n_input, " feature IDs to ", length(gene_names),
+            " gene symbols for CellPhoneDB (", mapped$n_collapsed, " duplicates summed)")
+    }
+
     # If mouse, we ideally need ortholog mapping, but for simplicity we will just uppercase for now
     # Note: A robust ortholog mapping should be implemented here for production
     if (species == "mouse") {
         gene_names <- toupper(gene_names)
+        rownames(mat) <- gene_names
     }
     
     cell_meta <- data.frame(
@@ -477,6 +516,9 @@ else:
     }
     
     # Set state
+    # Which CellPhoneDB, in which environment: the record names the method, this
+    # names the interpreter and its package versions.
+    sce <- sclet_record_env_provenance(sce, "sclet_cellphonedb_env")
     sce <- sclet_set_analysis(
         sce,
         "cellphonedb",

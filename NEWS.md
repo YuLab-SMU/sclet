@@ -11,6 +11,14 @@
 - `sclet_env_check()` gained `python` and `packages` columns: the same table now says what
   each environment contains, not only that it imports.
 
+## Fixed
+
+- **`RunCellPhoneDB()` needed gene symbols and got whatever the row names were.** On an
+  object read by `read10xCounts()` the row names are Ensembl IDs, so CellPhoneDB filtered
+  every gene away and the Python side stopped with `AllCountsFilteredException: All counts
+  filtered`. Row names that are feature IDs are now mapped through `rowData`'s symbol column,
+  summing duplicate symbols; symbols already present are left alone.
+
 ## Fixed -- what the ledger was not recording
 
 Found by asking two agents the same six questions about one object, one with its ledger and one

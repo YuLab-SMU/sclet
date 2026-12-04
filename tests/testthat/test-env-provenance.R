@@ -56,3 +56,24 @@ test_that("env_check reports a version column for built environments", {
 test_that("an unknown environment is refused", {
     expect_error(sclet_env_provenance("no_such_env"), class = "sclet_unknown_env")
 })
+
+test_that("CellPhoneDB gets gene symbols, and duplicate symbols are summed", {
+    # A 10x object read by read10xCounts() has Ensembl IDs as row names; every
+    # gene was filtered out by CellPhoneDB ("All counts filtered", 2026-12-04).
+    ids <- c("ENSG00000167286", "ENSG00000167286", "ENSG00000090382")
+    mat <- Matrix::Matrix(matrix(c(1, 2, 3, 4, 5, 6), nrow = 3,
+        dimnames = list(ids, c("c1", "c2"))), sparse = TRUE)
+    sce <- SingleCellExperiment::SingleCellExperiment(list(counts = mat))
+    SummarizedExperiment::rowData(sce)$Symbol <- c("CD3D", "CD3D", "LYZ")
+    mapped <- sclet:::sclet_cci_gene_symbols(sce, mat)
+    expect_setequal(mapped$genes, c("CD3D", "LYZ"))
+    expect_identical(mapped$n_collapsed, 1L)
+    # Column-major fill: rows are (1,4), (2,5), (3,6); the CD3D rows sum to (3,9).
+    expect_equal(as.numeric(mapped$matrix["CD3D", ]), c(3, 9))
+    # Symbols already present are left alone.
+    symbol_mat <- mat
+    rownames(symbol_mat) <- c("CD3D", "CD3E", "LYZ")
+    untouched <- sclet:::sclet_cci_gene_symbols(sce, symbol_mat)
+    expect_identical(untouched$genes, c("CD3D", "CD3E", "LYZ"))
+    expect_identical(untouched$matrix, symbol_mat)
+})
