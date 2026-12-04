@@ -16,6 +16,12 @@
 - `sclet_gpu_env` is built and reports `torch 2.13.0`, `scvi 1.5.1`, `scvelo 0.3.4`,
   `cellrank 2.3.3`, `scanpy 1.12.3` on Python 3.12.16 (RTX 4090, 24 GB): `scVI`'s 400 epochs
   take about 25 s there.
+- **Not every Python backend can use a card, and the environments say so.** Counting
+  `torch.cuda`/`.cuda()` references in each stack: scvi 1698, regvelo 1340, cell2location 1709
+  -- against 1-2 for cellrank (VelocityKernel + GPCCA are CPU implementations), celloracle,
+  scenic and cellphonedb. Those four keep CPU environments: pinning CUDA torch into them would
+  change the spec fingerprint and the download size without changing the speed, and
+  `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
 ## Added -- which Python environment produced a number
 
