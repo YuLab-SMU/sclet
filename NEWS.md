@@ -13,6 +13,9 @@
   bit-identical, and a reader cannot tell from the numbers.
 - `sclet_gpu_status()` gained `environments`, `usable` and `would_use`; its old fields are
   unchanged.
+- `sclet_gpu_env` is built and reports `torch 2.13.0`, `scvi 1.5.1`, `scvelo 0.3.4`,
+  `cellrank 2.3.3`, `scanpy 1.12.3` on Python 3.12.16 (RTX 4090, 24 GB): `scVI`'s 400 epochs
+  take about 25 s there.
 
 ## Added -- which Python environment produced a number
 

@@ -49,7 +49,9 @@ sclet_env_provenance <- function(envname, packages = NULL, refresh = FALSE) {
         spec = sub("^.*-", "", basename(path)),
         python = NA_character_, packages = character(), available = built)
     if (!built) {
-        .sclet_env_provenance_cache[[key]] <- probe
+        # Not cached: "this environment is not there" is cheap to re-check, and
+        # caching it means a directory that appears later (or a test that points
+        # the path elsewhere) leaves a stale empty answer behind.
         return(probe)
     }
     python <- sclet_env_python(path)

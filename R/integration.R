@@ -136,11 +136,6 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
                 reduction = "HARMONY"
             ),
             params = list(
-                # Which device produced the latent: the same data on a card and
-                # on the CPU are not bit-identical, and a reader cannot tell
-                # from the numbers.
-                device = if (identical(accelerator, "gpu")) "cuda" else "cpu",
-                environment = envname_of(env),
                 seed = seed
             ),
             summary = list(
@@ -242,14 +237,12 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
                     )
                 )
             }
+            env_name <- gpu_env
             env <- get(gpu_env, envir = asNamespace("sclet"))
             accelerator <- "gpu"
         }
-
-        envname_of <- function(e) {
-            nm <- Filter(function(n) identical(get(n, envir = asNamespace("sclet")), e),
-                c("sclet_scvi_env", "sclet_gpu_env"))
-            if (length(nm)) nm[[1L]] else NA_character_
+        if (!exists("env_name", inherits = FALSE)) {
+            env_name <- "sclet_scvi_env"
         }
 
         latent <- sclet_basilisk_run(
@@ -292,7 +285,7 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
 
         # The scVI record names the interpreter and its versions: the same
         # parameters on a different scvi-tools give different latents.
-        object <- sclet_record_env_provenance(object, env)
+        object <- sclet_record_env_provenance(object, env_name)
         
         # Register integration state
         object <- sclet_set_analysis_state(
@@ -308,6 +301,11 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
                 reduction = "scVI"
             ),
             params = list(
+                # Which device produced the latent: the same data on a card and
+                # on the CPU are not bit-identical, and a reader cannot tell
+                # from the numbers.
+                device = if (identical(accelerator, "gpu")) "cuda" else "cpu",
+                environment = env_name,
                 seed = seed
             ),
             summary = list(

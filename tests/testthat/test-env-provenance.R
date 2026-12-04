@@ -39,7 +39,12 @@ test_that("the provenance reaches the object's runtime block", {
 
 test_that("an unbuilt environment is reported, not invented", {
     skip_if_not_installed("basilisk")
-    probe <- sclet_env_provenance("sclet_gpu_env", refresh = TRUE)
+    # Point the environment at an empty directory: on a machine where it IS
+    # built the answer must not be invented there either.
+    local_mocked_bindings(sclet_env_path = function(envname, create = FALSE) {
+        file.path(withr::local_tempdir(), "empty")
+    }, .package = "sclet")
+    probe <- sclet_env_provenance("sclet_scenic_env", refresh = TRUE)
     expect_false(probe$available)
     expect_true(is.na(probe$python))
     expect_length(probe$packages, 0L)
