@@ -16,7 +16,10 @@ RunPCA(
 \arguments{
 \item{object}{a SingleCellExperiment object}
 
-\item{subset_row}{subset of rows used for PCA}
+\item{subset_row}{subset of rows used for PCA. When \code{NULL} and the PCA runs on
+the \code{scaled} layer, the rows \code{\link[=ScaleData]{ScaleData()}} scaled are used: the rest of that
+assay is unscaled source expression, and a PCA over it is a different PCA.
+Pass all rows explicitly to override.}
 
 \item{exprs_values}{assay used for PCA. If NULL, sclet resolves it from the
 selected \code{layer}.}

@@ -213,3 +213,29 @@ test_that("ServeMCP answers a real client over stdio", {
     uris <- vapply(by_id[["5"]]$result$resources, function(r) r$uri, "")
     expect_true("sclet://skills/sclet-analysis" %in% uris)
 })
+
+test_that("a finding's evidence reaches the report as a resolved citation", {
+    # The report tool wrote `evidence_ids`; the engine reads `evidence_refs`, so
+    # every citation was a missing field and printed as FALSE (2026-12-04).
+    skip_if_no_mcp()
+    server <- sclet_mcp_server(list(sce = mcp_fixture()))
+    for (a in list(list(action = "normalize_data"),
+        list(action = "find_variable_features", params = list(nfeatures = 100L)),
+        list(action = "run_pca", params = list(ncomponents = 10L)),
+        list(action = "find_neighbors", params = list(dims = 1:10)),
+        list(action = "find_clusters", params = list(resolution = 0.8)),
+        list(action = "run_de_test", params = list(name = "markers")))) {
+        out <- mcp_call(server, "run_action", c(list(name = "sce"), a))
+        expect_match(out$text, "status: completed", fixed = TRUE)
+    }
+    evidence <- names(sclet:::sclet_ai_evidence_get_all(session_object(server)))
+    expect_true("ev:findallmarkers" %in% evidence)
+    for (field in c("evidence_refs", "evidence_ids")) {
+        finding <- list(statement = "the clusters have marker genes", claim_level = "observed")
+        finding[[field]] <- list("ev:findallmarkers")
+        out <- mcp_call(server, "report", list(name = "sce", answer = "markers found",
+            findings = list(finding)))
+        expect_match(out$text, "Citations resolve: PASS of 1", fixed = TRUE, info = field)
+        expect_false(grepl("`FALSE`", out$text, fixed = TRUE), info = field)
+    }
+})

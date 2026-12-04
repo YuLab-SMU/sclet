@@ -640,16 +640,21 @@ sclet_mcp_tools <- function(session) {
             "Record the analysis result on the object and render the report: summary, findings, recorded analyses, the code-step table, checks and the self-check.",
             z(name = str("Session object name"),
                 answer = str("What the analysis established, in a few sentences"),
-                findings = any("Optional list of findings: [{statement, claim_level, evidence_ids}]"),
+                findings = any("Optional list of findings: [{statement, claim_level, evidence_refs}] where evidence_refs are evidence node ids on the object, e.g. ev:findallmarkers"),
                 .required = c("name", "answer")),
             function(args) {
                 object <- sclet_mcp_get_object(session, args$name)
                 findings <- args$findings %||% list()
                 findings <- lapply(seq_along(findings), function(i) {
                     f <- findings[[i]]
+                    # The engine's finding field is `evidence_refs`; this tool
+                    # wrote `evidence_ids`, so every citation reached the report
+                    # as a missing field and printed as FALSE (2026-12-04, an
+                    # external agent's PBMC run). Both names are accepted.
+                    refs <- as.character(unlist(f$evidence_refs %||% f$evidence_ids %||% character()))
                     list(id = f$id %||% paste0("f", i), statement = as.character(f$statement %||% ""),
                         claim_level = as.character(f$claim_level %||% "observed"),
-                        evidence_ids = as.character(unlist(f$evidence_ids %||% character())))
+                        evidence_refs = refs)
                 })
                 id <- sclet_mcp_next_id(session, "ai_report_session")
                 result <- structure(list(task = "session", answer = as.character(args$answer),

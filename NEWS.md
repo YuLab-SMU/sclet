@@ -1,5 +1,20 @@
 # sclet 1.3.0
 
+## Fixed
+
+- **`RunPCA()` on the scaled layer used every gene, including the unscaled ones.**
+  `ScaleData(features = hvg)` scales only those rows; the rest of the `scaled` assay is
+  the unscaled source spliced back in. Without `subset_row`, the PCA ran over all of it --
+  mostly unscaled log expression. On pbmc3k that changed the components (PC5 |r| = 0.38
+  against the HVG PCA) and dims 1:30, k = 20, resolution 0.8 gave 5 clusters instead of 9.
+  Found when an external agent's MCP run omitted `subset_row`. With no `subset_row` on the
+  scaled layer, `RunPCA()` now uses the rows `ScaleData()` scaled, as Seurat's `RunPCA()`
+  uses its variable features. **Migration**: a pipeline that relied on the all-gene PCA
+  after an HVG-only `ScaleData()` changes; pass `subset_row = rownames(object)` to keep it.
+- The MCP `report` tool wrote a finding's citations as `evidence_ids`, but the engine reads
+  `evidence_refs`, so every citation reached the report as a missing field and printed as
+  `FALSE`. It writes `evidence_refs` and accepts either name.
+
 ## Added -- open R code over MCP, recorded and checked
 
 - **`ServeMCP()`** serves sclet to an external agent over MCP (stdio, via

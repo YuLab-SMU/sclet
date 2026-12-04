@@ -350,7 +350,10 @@ CommandLog <- function(object, details = FALSE) {
 #' 
 #' @title RunPCA
 #' @param object a SingleCellExperiment object
-#' @param subset_row subset of rows used for PCA
+#' @param subset_row subset of rows used for PCA. When `NULL` and the PCA runs on
+#'   the `scaled` layer, the rows [ScaleData()] scaled are used: the rest of that
+#'   assay is unscaled source expression, and a PCA over it is a different PCA.
+#'   Pass all rows explicitly to override.
 #' @param exprs_values assay used for PCA. If NULL, sclet resolves it from the
 #' selected `layer`.
 #' @param layer layer used for PCA. If NULL, use `DefaultLayer(object)`.
@@ -373,6 +376,20 @@ RunPCA <- function(object, subset_row = NULL, exprs_values = NULL, layer = NULL,
     )
     integration <- sclet_resolve_integration_dependency(object, layer = source$layer)
     exprs_values <- source$assay
+    # ScaleData(features = hvg) writes a "scaled" assay in which only those rows
+    # are scaled; every other row is the unscaled source (logcounts) spliced
+    # back in. A PCA over all rows of that assay is therefore mostly a PCA of
+    # unscaled log expression: on pbmc3k it changed PC5 (|r| = 0.38 against the
+    # HVG PCA) and dims 1:30, k = 20, resolution 0.8 gave 5 clusters instead of 9
+    # (measured 2026-12-04, from an external agent's run that omitted
+    # subset_row). On the scaled layer, the default is the rows that were scaled
+    # -- what Seurat's RunPCA() does with its variable features.
+    if (is.null(subset_row) && identical(exprs_values, "scaled")) {
+        scaled_features <- sclet_get_state(object)$layers$scaled$params$features
+        if (length(scaled_features) && length(scaled_features) < nrow(object)) {
+            subset_row <- intersect(rownames(object), scaled_features)
+        }
+    }
     object <- sclet_muffle_known_warnings(
         scater::runPCA(
             object,
