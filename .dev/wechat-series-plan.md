@@ -34,24 +34,38 @@
 
 这条主线就是包的卖点：AI 的自由度被限制在"提出计划"这一步，执行、记录、评级由引擎负责。
 
-## 3. 系列结构（1 篇总纲 + 7 篇场景 + 1 篇边界）
+## 3. 系列结构（v2，2026-12：MCP 路径 + 账本 + Python 生态）
 
-每篇固定弧线：**用户的问题（大白话）→ 外部 AI 做了什么（可复制的命令/计划）→ 哪些地方必须由用户拍板 → 产物（对象/账本/报告）→ 如果绕开 sclet 会怎样 → 复现方式**。
+**v1 的结构已作废**：它按注册动作讲，而注册动作已降级为配方（见 `.dev/plan-2026-12-open-code-mcp.md`）。
+v2 按"读者拿走什么"分五组，共 13 篇：
 
-| # | 标题（工作稿） | 用户场景 | 演示的动作序列 | 依赖的数据 | 现有材料 | 需要新跑 |
+| 组 | # | 标题（工作稿） | 读者拿走什么 | 对照 / 证据 | 数据 | 真实运行 |
 |---|---|---|---|---|---|---|
-| 0 | **别让 AI 直接写单细胞代码了：给它一套能验证的动词** | 概念篇：为什么"AI + 分析包"要有契约 | 用一次被拒绝的计划开场，再展示同一计划改对后执行 | mockSCE | `sclet-driver` 技能、`ai-driver` 章 | 1 次失败+1 次成功（外部模型） |
-| 1 | **从 10x 矩阵到能写进论文的注释：一个下午的对话** | 拿到 pbmc10k，想聚类+注释+marker | `normalize_data → find_variable_features → scale_data → run_pca → find_neighbors → find_clusters → run_annotation → run_de_test` | pbmc10k | 书 `ai-quickstart`、`pbmc10k-annotation-report.md` | 是 |
-| 2 | **"先别整合，先告诉我该不该整合"** | 多样本数据，不确定有没有批次效应 | `check_integration_readiness → confirm_design → run_integration(fastMNN/Harmony/scVI) → compare_integration_routes` | Kang IFNB | 书 `integration-batch-correction`、M2 报告 | 是（含一次 design 未确认被拒） |
-| 3 | **AI 帮你判断"这批细胞干不干净"** | 担心 ambient RNA / 双细胞 | `check_qc → run_doublet_detection → run_decontx → run_de_test` | GSE158055（ambient） | M13 ambient 报告、B20/B21 记录 | 是 |
-| 4 | **轨迹和速度：让 AI 先自证能不能做** | 想讲分化故事，但不确定数据够不够 | `check_trajectory_readiness → check_velocity_readiness → run_trajectory → run_velocity → run_fate_analysis` | 胰腺 endocrinogenesis | 书 `cell-fate-dynamics`、速度夹具 | 是（含"数据不够，门先拒"） |
-| 5 | **空间转录组：从"这块区域像什么"到可引用的证据** | Visium 切片，想看去卷积与共定位 | `check_spatial_readiness → run_spatial_deconvolution → run_spatial_colocalization → summarize_spatial_evidence` | Visium DLPFC/小鼠 | 书 `spatial-context-niche`、`svp.Rmd` | 是 |
-| 6 | **谁是恶性细胞：AI 给出的是"关联"，不是"诊断"** | 肿瘤样本，想分恶性/非恶性 | `run_cnv_inference → call_malignant_cells → classify_malignant_epithelium` | CRC GSE144735 | M10 报告、`test-ai-malignant-actions` | 是 |
-| 7 | **换一个 agent、换一台机器，接着上一轮做** | 跨进程/跨模型续跑 | 读 `ai_execution`+`ai_report` 两条记录 → 新一轮计划 → 用 `force=` 的边界 | pbmc3k | `test-ai-continue-loop`、多轮在线记录 | 是 |
-| 8 | **AI 被拒绝的七种方式（以及为什么这是好事）** | 边界篇：把拒绝当卖点 | 依次展示：未注册动作、参数形状错、前置条件不满足、依赖未声明、空计划、计划过期、design 未确认 | mockSCE + 真实对象 | 引擎本身的错误文本 | 只需截取真实报错 |
+| **一 工具** | 1 | 让 AI 用上 sclet：同一份数据，接和不接 | 三步接上（装包、技能+项目说明、MCP 服务） | MCP vs 纯 Seurat | pbmc3k | ✅ 已写 |
+| | 2 | **账本：一次分析到底留下了什么** | 每一步的代码、参数、对象差异都能查；为什么值得 | 同一个对象的账本 vs 一份脚本 | pbmc3k（复用第 1 篇 run 2） | ✅ 不用新跑 |
+| | 3 | **一个 R 包，七个 Python 环境** | 不装 conda、不离开 R；环境按 spec 指纹落盘，建完必须 import 成功才算数 | `sclet_env_check()` 输出 + 三个跑通的 Python 动作 | 七个环境 | ✅ 7/8 已建、import 通过 |
+| **二 陷阱** | 4 | **按细胞算差异表达，p 值会骗你** | 多样本必须按供体聚合；伪重复的 p 值有多离谱 | MCP vs 纯 Seurat，Kang IFNB，看真/假阳性 | Kang IFNB（本机有） | 需新跑 |
+| | 5 | **先别整合：批次和条件不是一回事** | 该不该整合、往哪整合；把 `condition` 当批次会怎样 | MCP vs 纯 Seurat，看整合前后分组 | Kang IFNB | 需新跑 |
+| | 6 | **干不干净：删掉的细胞要留痕** | QC 阈值必须声明；ambient/双细胞不能"处理了但说不出阈值" | `check_analysis` 的 `cells_removed_without_parameters` | GSE158055（本机有） | 需新跑 |
+| **三 Python** | 7 | **SCENIC：在 R 里跑调控子** | 转录因子调控网络不离开 R；26 个 regulon 怎么来 | 真实 pbmc3k 子集 600 细胞，192 s | 已跑通 | ✅ scenic |
+| | 8 | **CellOracle：扰动一个基因，看细胞往哪走** | 基因扰动的计算预测；证据只到"关联" | 真实胰腺 3,696 细胞，Pdx1 敲除 | 已跑通 | ✅ perturbation |
+| | 9 | **命运与速度：数据不够就得先拒** | CellRank 命运、RegVelo 速度；条件不够时先拒 | 真实胰腺 + CellRank 记录；RegVelo 1 epoch 如实标注 | 已跑通 | ✅ fate / regvelo |
+| | 10 | **细胞通讯：两个引擎，一个结论要几条证据** | CellChat vs CellPhoneDB；同源依赖不能算两条独立支持 | 真实 pbmc3k，CellPhoneDB 136 互作 | 已跑通 | ✅ cci |
+| **四 难判断** | 11 | **空间：去卷积的结论取决于你选谁做参考** | spot 级 ≠ 单细胞结论；参考数据集是用户的选择 | Visium 小鼠/人脑 | 部分 | 需新跑（cell2location 环境已建） |
+| | 12 | **恶性细胞：AI 给的是关联，不是诊断** | CNV 推断与恶性判定的边界 | CRC GSE144735 | 有执行记录 | 需重跑取图/数 |
+| **五 边界** | 13 | AI 被拒绝的几种方式 | 把拒绝当卖点：删细胞没阈值、没参考就标类型、伪重复、参数没写 | `check_analysis` 与引擎报错原文 | mockSCE + 真实对象 | 截取真实输出 |
 
-**为什么把"被拒绝"放最后一篇**：前面每篇都已经埋了一次拒绝（第 1 篇的注释门、第 2 篇的 design、第 4 篇的 readiness），
-最后一篇把它们收拢成方法论，读者不会觉得是补丁。
+**排序的理由**：第 1–3 篇决定读者要不要继续看（接上、可查、能跑 Python）；第 4–6 篇是**唯一能证明 sclet 比纯 AI 更好的地方**；第 7–10 篇是 Python 生态的展示；第 11–12 篇承认边界；最后收口。
+
+**每篇的硬要求**
+
+1. 至少一次**真实运行**，不接受"应该可以"。
+2. 至少一个**对照或一次拒绝**：对照 = 同一任务纯 AI 也做一遍（第 1、4、5、6 篇必做）；拒绝 = 引擎或事后检查的原文（第 6、11、13 篇必做）。
+3. 至少一个**可复现产物**：账本摘要、marker 表、报告片段。
+4. Python 篇必须写清**环境怎么来的**（spec 指纹、懒构建、import 验证），以及跑不动时的报错原文。
+5. 陷阱篇必须给**能量化的对错**（p 值、真/假阳性、整合前后一致性），不能只说"看起来更好"。
+
+**为什么 Python 生态值得单独成组**：它不写 AI 也成立（人也可以这么用），但正好回答"为什么要在 R 里做"——七个环境、按 spec 指纹落盘、`sclet_env_check()` 验收、跑不通时的报错。写上 AI 就是"AI 不用装环境、也不用写 Python"。
 
 ## 3.5 过程中的提升项（写文章顺带把包补强）
 
@@ -128,16 +142,12 @@
 2. **demo kit 放哪**：`sclet` 仓库的 `inst/demo/`（随包分发，但会增大包体），还是单独一个 `sclet-demo` 仓库（我倾向这个，公众号里给仓库地址）。
 3. **第 0 篇的立场**：要不要直接把"AI 直接写代码"当靶子打（更有点击，但也会得罪一部分读者），还是温和地讲"为什么要契约"。我倾向后者，把火力放在第 8 篇。
 
-## 10. 时间表（8 周）
+## 10. 时间表（v2，按组发，每组 2–3 周）
 
-| 周 | 产出 |
-|---|---|
-| W0 | A1–A4 四项提升 + 真实驱动两次（成功/被拒）+ demo kit 骨架 |
-| W1 | 第 0 篇（概念） |
-| W2 | 第 1 篇（pbmc10k 注释） |
-| W3 | 第 2 篇（整合该不该做） |
-| W4 | 第 3 篇（ambient/双细胞） |
-| W5 | 第 4 篇（轨迹与速度） |
-| W6 | 第 5 篇（空间） |
-| W7 | 第 6 篇（恶性细胞）+ 第 7 篇（跨进程续跑） |
-| W8 | 第 8 篇（七种拒绝）+ 合集索引 |
+| 批次 | 产出 | 前置 |
+|---|---|---|
+| 第 1 批 | 第 1 篇（已写）+ 第 2 篇账本（复用 run 2）+ 第 3 篇七个环境 | 无，材料都在 |
+| 第 2 批 | 第 4–6 篇陷阱组：先跑 Kang IFNB 的伪重复与整合两次对照，再跑 GSE158055 的 QC 对照 | 两个对照实验，各 1–2 天 |
+| 第 3 批 | 第 7–10 篇 Python 组：scenic / celloracle / fate+regvelo / cci | 环境已建，重跑一次取图与数 |
+| 第 4 批 | 第 11–12 篇空间与恶性细胞 | 需要 cell2location 与 inferCNV 的真实重跑 |
+| 第 5 批 | 第 13 篇边界 | 汇总前面各篇的拒绝原文 |
