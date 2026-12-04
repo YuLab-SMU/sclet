@@ -342,6 +342,7 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
         SummarizedExperiment::colData(sce_spatial)[[cn]] <- c2l_res[, cn]
     }
 
+    sce_spatial <- sclet_record_env_provenance(sce_spatial, "sclet_cell2location_env")
     sce_spatial <- sclet_set_analysis(
         sce_spatial,
         "spatial_deconv",

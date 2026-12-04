@@ -1046,11 +1046,24 @@ sclet_env_check <- function(envname = NULL) {
                 )
             )
         }
+        # `runtime` is what the ledger records with an analysis: the interpreter
+        # version and the packages the environment exists for. Only probed when
+        # the environment is importable, because the probe runs Python.
+        provenance <- if (isTRUE(verdict$ok)) {
+            tryCatch(sclet_env_provenance(n), error = function(e) NULL)
+        } else NULL
         list(
             env = n, path = path, exists = exists,
             built_marker = file.exists(sclet_env_marker_path(path)),
             importable = verdict$ok, failed = verdict$failed,
-            message = verdict$message
+            message = verdict$message,
+            python = provenance$python %||% NA_character_,
+            packages = if (length(provenance$packages)) {
+                paste(names(provenance$packages), unname(provenance$packages), sep = "@",
+                    collapse = ", ")
+            } else {
+                ""
+            }
         )
     })
     out <- data.frame(
@@ -1059,6 +1072,8 @@ sclet_env_check <- function(envname = NULL) {
         exists = vapply(rows, `[[`, logical(1), "exists"),
         built_marker = vapply(rows, `[[`, logical(1), "built_marker"),
         importable = vapply(rows, function(r) r$importable, logical(1)),
+        python = vapply(rows, `[[`, character(1), "python"),
+        packages = vapply(rows, `[[`, character(1), "packages"),
         stringsAsFactors = FALSE
     )
     out$failed_modules <- lapply(rows, `[[`, "failed")

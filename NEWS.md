@@ -1,5 +1,16 @@
 # sclet 1.3.0
 
+## Added -- which Python environment produced a number
+
+- **`sclet_env_provenance()`** reports an environment's directory (the spec fingerprint), its
+  Python version and the versions of the packages it exists for, and
+  `sclet_record_env_provenance()` puts that into the object's `runtime` block. Every
+  Python-backed record now carries it: SCENIC, CellOracle, RegVelo, CellRank, CellPhoneDB,
+  scVI and cell2location. Before this a record said `method = "pySCENIC"` and nothing about
+  which pySCENIC (asked by an auditor, 2026-12-04).
+- `sclet_env_check()` gained `python` and `packages` columns: the same table now says what
+  each environment contains, not only that it imports.
+
 ## Fixed -- what the ledger was not recording
 
 Found by asking two agents the same six questions about one object, one with its ledger and one

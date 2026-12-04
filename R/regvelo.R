@@ -223,6 +223,7 @@ RunRegVelo <- function(
         results = rv_res,
         created_at = Sys.time()
     )
+    sce <- sclet_record_env_provenance(sce, "sclet_regvelo_env")
     sce <- sclet_set_analysis(sce, "velocity", regvelo_analysis)
     sce <- sclet_set_state_record(
         object = sce,

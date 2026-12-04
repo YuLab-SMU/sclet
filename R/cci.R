@@ -167,6 +167,7 @@ RunCellChat <- function(sce, group = NULL,
         stringsAsFactors = FALSE
     )
 
+    sce <- sclet_record_env_provenance(sce, "sclet_cellphonedb_env")
     sce <- sclet_set_analysis(
         sce,
         "cellchat",

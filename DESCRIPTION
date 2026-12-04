@@ -218,6 +218,7 @@ Collate:
     'state.R'
     'data_cleaning.R'
     'dimred.R'
+    'env-provenance.R'
     'gene-summary-table.R'
     'geneset_scoring.R'
     'imputation.R'

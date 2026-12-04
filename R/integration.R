@@ -268,6 +268,10 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
         colnames(latent) <- paste0("scVI_", seq_len(ncol(latent)))
         
         SingleCellExperiment::reducedDim(object, "scVI") <- latent
+
+        # The scVI record names the interpreter and its versions: the same
+        # parameters on a different scvi-tools give different latents.
+        object <- sclet_record_env_provenance(object, env)
         
         # Register integration state
         object <- sclet_set_analysis_state(

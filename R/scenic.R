@@ -269,6 +269,9 @@ RunSCENIC <- function(sce, tfs_path, motif_annotations_path, database_paths,
         regulon_names = rownames(auc_mat),
         timestamp = Sys.time()
     )
+    # Which pySCENIC, in which environment: the record names the method, this
+    # names the interpreter and its package versions.
+    sce <- sclet_record_env_provenance(sce, "sclet_scenic_env")
     sce <- sclet_set_analysis(sce, "scenic", scenic_analysis)
     sce <- sclet_set_state_record(
         object = sce,

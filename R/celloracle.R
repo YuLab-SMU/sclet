@@ -149,6 +149,7 @@ RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, 
 
     # Register state via the standard analysis-state contract
     perturbation_id <- paste0("celloracle_", target_gene)
+    sce <- sclet_record_env_provenance(sce, "sclet_celloracle_env")
     sce <- sclet_set_analysis(
         sce,
         "celloracle",
