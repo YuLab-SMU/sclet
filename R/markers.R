@@ -224,32 +224,6 @@ FindMarkers <- function(
 #' sce <- RunDEtest(sce)
 #' get_detest(sce)$summary$n_markers
 #' }
-# "primary" answers the question; "sensitivity" is a re-run under another
-# setting; "naive" is a deliberately wrong version kept to show the cost. The
-# first contrast for a given group/question is primary; later ones are
-# sensitivity unless the caller says otherwise, because a second run of the same
-# question is almost always a re-check rather than a second answer.
-sclet_de_resolve_role <- function(object, role = NULL, group = NULL,
-        ident.1 = NULL, ident.2 = NULL) {
-    if (!is.null(role)) {
-        role <- match.arg(as.character(role)[[1L]],
-            c("primary", "sensitivity", "naive"))
-        return(role)
-    }
-    records <- tryCatch(sclet_get_state_records(object, "detest"),
-        error = function(e) NULL) %||% list()
-    same_question <- vapply(records, function(rec) {
-        inputs <- rec$inputs %||% list()
-        identical(as.character(inputs$group %||% NA_character_),
-            as.character(group %||% NA_character_)) &&
-            identical(as.character(inputs$ident.1 %||% NA_character_),
-                as.character(ident.1 %||% NA_character_)) &&
-            identical(as.character(inputs$ident.2 %||% NA_character_),
-                as.character(ident.2 %||% NA_character_))
-    }, logical(1L))
-    if (any(same_question)) "sensitivity" else "primary"
-}
-
 RunDEtest <- function(object, ident.1 = NULL, ident.2 = NULL, name = "detest",
                       group = NULL, covariates = NULL, min_cells = 10L,
                       role = NULL, ...) {
@@ -276,6 +250,32 @@ RunDEtest <- function(object, ident.1 = NULL, ident.2 = NULL, name = "detest",
     # Which of several contrasts answers the question, and which are the
     # sensitivity or naive versions kept for comparison. A reader must be able
     # to tell them apart from the report, not from the order they were run.
+# "primary" answers the question; "sensitivity" is a re-run under another
+# setting; "naive" is a deliberately wrong version kept to show the cost. The
+# first contrast for a given group/question is primary; later ones are
+# sensitivity unless the caller says otherwise, because a second run of the same
+# question is almost always a re-check rather than a second answer.
+sclet_de_resolve_role <- function(object, role = NULL, group = NULL,
+        ident.1 = NULL, ident.2 = NULL) {
+    if (!is.null(role)) {
+        role <- match.arg(as.character(role)[[1L]],
+            c("primary", "sensitivity", "naive"))
+        return(role)
+    }
+    records <- tryCatch(sclet_get_state_records(object, "detest"),
+        error = function(e) NULL) %||% list()
+    same_question <- vapply(records, function(rec) {
+        inputs <- rec$inputs %||% list()
+        identical(as.character(inputs$group %||% NA_character_),
+            as.character(group %||% NA_character_)) &&
+            identical(as.character(inputs$ident.1 %||% NA_character_),
+                as.character(ident.1 %||% NA_character_)) &&
+            identical(as.character(inputs$ident.2 %||% NA_character_),
+                as.character(ident.2 %||% NA_character_))
+    }, logical(1L))
+    if (any(same_question)) "sensitivity" else "primary"
+}
+
     role <- sclet_de_resolve_role(object, role = role, group = group,
         ident.1 = ident.1, ident.2 = ident.2)
 
