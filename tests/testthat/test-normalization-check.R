@@ -30,8 +30,10 @@ test_that("a few genes taking over the libraries is reported as a composition ef
     expect_true(check$composition_suspected)
     expect_lt(check$median_logfc, -0.1)
     expect_gt(check$up_share, 0.5)
-    # The up side survives the renormalisation; the diluted down side does not.
-    expect_gt(check$up_retained, check$down_retained)
+    # The record used TMM (the default), which calls only the ten genes that
+    # really changed; CPM calls the whole diluted genome.
+    expect_identical(check$primary, "tmm")
+    expect_lt(check$n_primary, check$n_other)
     expect_match(paste(check$notes, collapse = " "), "cannot be read literally")
 })
 
@@ -47,13 +49,15 @@ test_that("a contrast without a takeover is stable across the scale", {
 test_that("the DE call itself reports the dilution signature", {
     # The default statistic is CPM/limma: when a few genes take over, the call
     # must say so instead of leaving the down side to be discovered.
+    # The default scale is TMM; ask for CPM to exercise the warning.
     expect_warning(
         RunDEtest(dilution_fixture(takeover = TRUE), group = "condition",
-            ident.1 = "stim", ident.2 = "ctrl", covariates = "donor", name = "p"),
+            ident.1 = "stim", ident.2 = "ctrl", covariates = "donor",
+            normalization = "cpm", name = "p"),
         "genome-wide median log2FC")
     sce <- suppressWarnings(RunDEtest(dilution_fixture(takeover = TRUE),
         group = "condition", ident.1 = "stim", ident.2 = "ctrl",
-        covariates = "donor", name = "p"))
+        covariates = "donor", normalization = "cpm", name = "p"))
     rec <- get_detest(sce, id = "p")
     design <- attr(rec$artifacts$result, "pseudobulk_design")
     expect_true(design$composition_suspected)

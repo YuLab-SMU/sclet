@@ -56,6 +56,8 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
     group <- inputs$group
     ident.1 <- inputs$ident.1
     ident.2 <- inputs$ident.2
+    recorded <- as.character(rec$params$normalization %||% "cpm")
+    primary <- if (grepl("tmm", recorded, ignore.case = TRUE)) "tmm" else "cpm"
     built <- sclet_pseudobulk_counts(object, group, ident.1, ident.2, covariates)
     pb <- built$counts
     meta <- built$meta
@@ -69,7 +71,11 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
     # (1) the CPM scale the record used
     lib <- colSums(pb)
     cpm <- sweep(pb, 2L, lib, "/") * 1e6
-    keep <- rowSums(cpm >= 1) >= 2L
+    keep <- if (requireNamespace("edgeR", quietly = TRUE)) {
+        edgeR::filterByExpr(pb, design = design)
+    } else {
+        rowSums(cpm >= 1) >= 2L
+    }
     logcpm <- log2(sweep(pb[keep, , drop = FALSE] + 0.5, 2L, lib, "/") * 1e6)
     fit_cpm <- limma::eBayes(limma::lmFit(logcpm, design))
     tt_cpm <- limma::topTable(fit_cpm, coef = coef_name, number = Inf,
@@ -98,10 +104,15 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
         rownames(tmm)[tmm$adj.P.Val < alpha & abs(tmm$logFC) >= lfc]
     union_n <- length(union(call_cpm, call_tmm))
     jaccard <- if (union_n) length(intersect(call_cpm, call_tmm)) / union_n else NA_real_
-    up_cpm <- call_cpm[tt_cpm[call_cpm, "logFC"] > 0]
-    down_cpm <- call_cpm[tt_cpm[call_cpm, "logFC"] < 0]
+    # Retained shares are asked of the scale the record used, whichever it is:
+    # "does the other scale keep this call?" is a property of the call.
+    primary_calls <- if (identical(primary, "tmm")) call_tmm else call_cpm
+    other_calls <- if (identical(primary, "tmm")) call_cpm else call_tmm
+    primary_fc <- if (identical(primary, "tmm")) tmm else tt_cpm
+    up_primary <- primary_calls[primary_fc[primary_calls, "logFC"] > 0]
+    down_primary <- primary_calls[primary_fc[primary_calls, "logFC"] < 0]
     retained <- function(genes) if (length(genes)) {
-        mean(genes %in% call_tmm)
+        mean(genes %in% other_calls)
     } else NA_real_
 
     # (3) the dilution signature itself: a genome-wide shift in log2 FC, with a
@@ -114,12 +125,12 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
     composition <- isTRUE(!is.na(median_lfc) && median_lfc <= -0.1)
 
     notes <- c(
-        sprintf("CPM calls %d genes, TMM-voom calls %d, %d shared (Jaccard %.3f)",
+        sprintf("CPM calls %d genes, TMM-voom calls %d, %d shared (Jaccard %.3f); the record used %s",
             length(call_cpm), length(call_tmm),
             length(intersect(call_cpm, call_tmm)),
-            round(jaccard, 3)),
-        sprintf("up genes retained under TMM: %s; down genes retained: %s",
-            round(retained(up_cpm), 3), round(retained(down_cpm), 3)),
+            round(jaccard, 3), primary),
+        sprintf("of the recorded scale's calls, up retained in the other scale: %s; down retained: %s",
+            round(retained(up_primary), 3), round(retained(down_primary), 3)),
         sprintf("genome-wide median log2FC on the CPM scale: %.3f", round(median_lfc, 3)),
         if (composition) paste0(
             "composition signature: a genome-wide downward shift means a few genes ",
@@ -130,13 +141,15 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
 
     result <- list(
         detest = id, group = group, contrast = c(ident.1, ident.2),
-        covariates = covariates, n_samples = nrow(meta), n_genes = length(keep),
+        covariates = covariates, primary = primary, n_samples = nrow(meta),
+        n_genes = sum(keep),
         alpha = alpha, lfc = lfc,
         spearman = vs,
         n_cpm = length(call_cpm), n_tmm = length(call_tmm),
+        n_primary = length(primary_calls), n_other = length(other_calls),
         n_shared = length(intersect(call_cpm, call_tmm)),
         jaccard = jaccard,
-        up_retained = retained(up_cpm), down_retained = retained(down_cpm),
+        up_retained = retained(up_primary), down_retained = retained(down_primary),
         median_logfc = median_lfc, up_share = up_share,
         composition_suspected = composition,
         verdict = if (composition) "composition_effect" else "scale_stable",

@@ -537,7 +537,13 @@ sclet_run_condition_de <- function(object, group, ident.1, ident.2,
         params = list(
             min.pct = dots$min.pct %||% 0.01,
             logfc.threshold = dots$logfc.threshold %||% 0.1,
-            min_cells = as.integer(min_cells)
+            min_cells = as.integer(min_cells),
+            # The scale is part of the answer: a reader of this record has to be
+            # able to see which one produced the table.
+            normalization = design_detail$normalization %||% "unknown",
+            gene_filter = design_detail$gene_filter %||% "cpm",
+            median_log2fc = design_detail$median_log2fc %||% NA_real_,
+            composition_suspected = design_detail$composition_suspected %||% NA
         ),
         summary = list(
             n_markers = nrow(res),
@@ -648,7 +654,10 @@ sclet_pseudobulk_counts <- function(object, group, ident.1, ident.2, covariates,
 
 sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
         covariates, min_cells = 10L, assay = "counts", min.pct = 0.01,
-        logfc.threshold = 0.1, ...) {
+        logfc.threshold = 0.1, normalization = c("tmm", "cpm"),
+        gene_filter = c("filterByExpr", "cpm"), ...) {
+    normalization <- match.arg(normalization)
+    gene_filter <- match.arg(gene_filter)
     built <- sclet_pseudobulk_counts(object, group, ident.1, ident.2, covariates,
         min_cells = min_cells, assay = assay)
     pb <- built$counts
@@ -660,21 +669,44 @@ sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
     counts <- SummarizedExperiment::assay(object, assay)
     lib <- colSums(pb)
     cpm <- sweep(pb, 2L, lib, "/") * 1e6
-    keep_gene <- rowSums(cpm >= 1) >= 2L
-    if (sum(keep_gene) < 10L) {
-        stop("too few genes pass the pseudobulk filter (", sum(keep_gene), ")")
-    }
-    logcpm <- log2(sweep(pb[keep_gene, , drop = FALSE] + 0.5, 2L, lib, "/") * 1e6)
     design <- stats::model.matrix(
         stats::reformulate(c("condition", covariates)), data = sample_meta)
-    fit <- limma::lmFit(logcpm, design)
-    fit <- limma::eBayes(fit)
     coef_name <- paste0("condition", ident.1)
     if (!coef_name %in% colnames(design)) {
         stop("condition coefficient '", coef_name, "' is not in the design; ",
             "check the factor levels of '", group, "'")
     }
-    tt <- limma::topTable(fit, coef = coef_name, number = Inf, sort.by = "P")
+
+    # The scale and the gene filter are part of the answer, not bookkeeping.
+    # CPM on pseudobulk dilutes every gene when a few take over the libraries;
+    # a TMM + voom fit and a design-aware gene filter are the defaults now.
+    # Measured on Kang IFNB 2026-12-05: CPM/limma reported 3,745 genes with
+    # 2,690 "down" (median log2FC -0.30), TMM/voom 2,468 balanced.
+    keep_gene <- if (identical(gene_filter, "filterByExpr") &&
+        requireNamespace("edgeR", quietly = TRUE)) {
+        edgeR::filterByExpr(pb, design = design)
+    } else {
+        rowSums(cpm >= 1) >= 2L
+    }
+    if (sum(keep_gene) < 10L) {
+        stop("too few genes pass the pseudobulk filter (", sum(keep_gene), ")")
+    }
+    fitted <- if (identical(normalization, "tmm") &&
+        requireNamespace("edgeR", quietly = TRUE) &&
+        requireNamespace("limma", quietly = TRUE)) {
+        dge <- edgeR::DGEList(counts = pb[keep_gene, , drop = FALSE])
+        dge <- if ("normLibSizes" %in% getNamespaceExports("edgeR")) {
+            edgeR::normLibSizes(dge)
+        } else {
+            edgeR::calcNormFactors(dge)
+        }
+        v <- suppressMessages(limma::voom(dge, design))
+        limma::eBayes(limma::lmFit(v, design))
+    } else {
+        logcpm <- log2(sweep(pb[keep_gene, , drop = FALSE] + 0.5, 2L, lib, "/") * 1e6)
+        limma::eBayes(limma::lmFit(logcpm, design))
+    }
+    tt <- limma::topTable(fitted, coef = coef_name, number = Inf, sort.by = "P")
     genes <- rownames(tt)
     pct <- function(condition_value) {
         idx <- which(use & condition == condition_value)
@@ -699,7 +731,8 @@ sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
     # the signature and say so, rather than leaving it to be discovered
     # (a plain-R run found it against sclet's own default, 2026-12-05).
     median_lfc <- stats::median(tt$logFC, na.rm = TRUE)
-    composition <- isTRUE(!is.na(median_lfc) && median_lfc <= -0.1)
+    composition <- identical(normalization, "cpm") &&
+        isTRUE(!is.na(median_lfc) && median_lfc <= -0.1)
     if (composition) {
         warning("The CPM scale shifts every gene: the genome-wide median log2FC ",
             "is ", round(median_lfc, 3), ", which is the signature of a few genes ",
@@ -707,7 +740,12 @@ sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
             "CheckNormalization() reports how much of it survives TMM.", call. = FALSE)
     }
     attr(out, "pseudobulk_design") <- list(
-        normalization = "cpm (log2(CPM + 0.5))",
+        normalization = if (identical(normalization, "tmm")) {
+            "tmm + limma-voom"
+        } else {
+            "cpm (log2(CPM + 0.5)) + limma"
+        },
+        gene_filter = gene_filter,
         median_log2fc = median_lfc,
         composition_suspected = composition,
         design = paste0("~ ", group, " + ", paste(covariates, collapse = " + ")),

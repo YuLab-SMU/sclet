@@ -23,6 +23,20 @@
   change the spec fingerprint and the download size without changing the speed, and
   `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
+## Changed -- the paired pseudobulk default is TMM + voom
+
+- **`RunDEtest(group =, covariates =)` now fits TMM-normalised counts with `limma-voom` and
+  filters genes with `edgeR::filterByExpr`, not log2 CPM with a flat CPM>=1 rule.** The old
+  default was measurably worse: on Kang IFNB it reported 3,745 genes with 2,690 "down" and a
+  genome-wide median log2FC of -0.30, against 2,468 balanced under TMM -- a plain-R run found
+  this against our own default (2026-12-05). Both choices are recorded (`normalization`,
+  `gene_filter`, `median_log2fc`, `composition_suspected`) and remain selectable with
+  `normalization = c("tmm", "cpm")` and `gene_filter = c("filterByExpr", "cpm")`, so an older
+  record can be reproduced exactly.
+- `CheckNormalization()` now reads the recorded scale and reports the dependence in the
+  direction the record used: `primary`, `n_primary`/`n_other`, and the up/down retention of the
+  recorded scale's calls in the other one.
+
 ## Changed -- the DE call reports when the scale is driving the answer
 
 - The paired pseudobulk path (`RunDEtest(group =, covariates =)`) records
