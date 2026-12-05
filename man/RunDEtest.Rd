@@ -38,6 +38,12 @@ records which.}
 
 \item{min_cells}{Minimum cells per pseudobulk sample (default 10).}
 
+\item{role}{What this contrast is for: \code{"primary"} (the answer),
+\code{"sensitivity"} (a re-run under another setting) or \code{"naive"} (a
+deliberately wrong version kept to show the cost). Defaults to \code{"primary"}
+for the first contrast of a question and \code{"sensitivity"} for later ones;
+\code{\link[=SetDERole]{SetDERole()}} changes it afterwards.}
+
 \item{...}{Passed to FindMarkers or FindAllMarkers}
 }
 \value{

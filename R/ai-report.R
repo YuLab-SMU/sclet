@@ -482,7 +482,7 @@ sclet_ai_report_type_facts <- function() {
             "cnv_available", "identity_conflict", "n_signature_positive",
             "n_cnv_positive"),
         priority = c("condition_col", "group_col", "assay"),
-        detest = c("role", "group", "covariates", "normalization", "gene_filter",
+        detest = c("n_markers", "role", "group", "covariates", "normalization", "gene_filter",
             "median_log2fc", "composition_suspected", "min.pct",
             "logfc.threshold", "min_cells"),
         sample_embedding = c("milo_id", "sample_col", "normalization",

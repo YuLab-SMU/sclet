@@ -213,6 +213,11 @@ FindMarkers <- function(
 #'    FindMarkers is used and donor/batch structure is NOT adjusted; the state
 #'    records which.
 #' @param min_cells Minimum cells per pseudobulk sample (default 10).
+#' @param role What this contrast is for: `"primary"` (the answer),
+#'   `"sensitivity"` (a re-run under another setting) or `"naive"` (a
+#'   deliberately wrong version kept to show the cost). Defaults to `"primary"`
+#'   for the first contrast of a question and `"sensitivity"` for later ones;
+#'   [SetDERole()] changes it afterwards.
 #' @return A SingleCellExperiment object with detest state added
 #' @export
 #' @examples
