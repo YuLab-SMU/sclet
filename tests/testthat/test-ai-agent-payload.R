@@ -133,3 +133,16 @@ test_that("strict privacy still refuses unknown outbound fields", {
         class = "sclet_ai_privacy_error"
     )
 })
+
+test_that("an analysis record's type, inputs and artifacts survive the scanner", {
+    # Adding a field to a record must not make the whole ledger payload
+    # un-sendable: the record's own structural fields are allowlisted
+    # (2026-12-05, after `runtime` and then `analyses.<id>.type` were refused).
+    sce <- NormalizeData(scuttle::mockSCE(ncells = 40, ngenes = 20))
+    sce <- RunPCA(sce, ncomponents = 3)
+    payload <- GetAIAgentPayload(sce, what = "ledger", detail = "full")
+    expect_true(length(payload$payload$analyses) > 0L)
+    expect_false(any(grepl("Unknown outbound payload field",
+        payload$privacy$warnings)))
+    expect_false(any(grepl("Unknown outbound payload field", payload$privacy$warnings)))
+})

@@ -23,6 +23,14 @@
   change the spec fingerprint and the download size without changing the speed, and
   `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
+## Fixed -- a record's structural fields are sendable
+
+The outbound ledger payload refused `runtime`, then `analyses.<id>.type`, then `inputs` and
+`artifacts`: every new structural field needed an allowlist entry, and its absence made the
+whole payload un-sendable rather than merely incomplete (2026-12-05). `type`, `inputs` and
+`artifacts` are classified as record structure now; the fail-closed default is unchanged for
+anything that is not.
+
 ## Added -- a between-condition test for communication
 
 - **`CompareCommunication()`** runs a communication engine on each condition and then tests the
