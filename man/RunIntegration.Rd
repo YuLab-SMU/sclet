@@ -14,6 +14,7 @@ RunIntegration(
   name = NULL,
   seed = 1L,
   device = NULL,
+  allow_confounded_batch = FALSE,
   ...
 )
 }
@@ -42,6 +43,10 @@ and scVI's training both initialise from random numbers, so the same input
 otherwise returns a different embedding on each call; the seed is recorded
 with the integration state so the route can actually be reproduced.
 fastMNN is deterministic and ignores it.}
+
+\item{allow_confounded_batch}{Record the correction even when \code{batch} is collinear
+with a design column. Defaults to \code{FALSE}, which refuses: correcting such a
+batch also corrects the design column.}
 
 \item{...}{Additional arguments passed to the underlying integration functions.}
 }

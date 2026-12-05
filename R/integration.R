@@ -1,3 +1,53 @@
+
+# Which design columns is this batch column (nearly) collinear with? The same
+# minority-share rule the identifiability check uses: a level holding a real
+# share of the cells but almost none of one level of another column means the
+# two contrasts are the same contrast.
+sclet_batch_confounders <- function(object, batch) {
+    cd <- SummarizedExperiment::colData(object)
+    if (!batch %in% colnames(cd)) {
+        return(data.frame(column = character(), level = character(), share = numeric(),
+            minority_share = numeric(), batch_level = character(),
+            stringsAsFactors = FALSE))
+    }
+    b <- as.character(cd[[batch]])
+    if (anyNA(b) || length(unique(b)) < 2L || length(unique(b)) > 50L) {
+        return(data.frame(column = character(), level = character(), share = numeric(),
+            minority_share = numeric(), batch_level = character(),
+            stringsAsFactors = FALSE))
+    }
+    candidates <- setdiff(colnames(cd), batch)
+    candidates <- candidates[!grepl(paste0(
+        "clust|cluster|label|annot|ident|cell_?type|type$|",
+        "multiplets|doublet|singlet|ambient|qc|ncount|nfeature|percent|mito|ribo|",
+        "phase|cycle|size_?factor|is_"), candidates, ignore.case = TRUE)]
+    out <- list()
+    reported <- list()
+    for (col in candidates) {
+        x <- as.character(cd[[col]])
+        if (anyNA(x) || length(unique(x)) < 2L || length(unique(x)) > 50L) next
+        if (any(vapply(reported, identical, logical(1L), x))) next
+        tab <- table(x, b)
+        if (ncol(tab) < 2L) next
+        share <- rowSums(tab) / sum(tab)
+        minority <- apply(tab, 1L, function(row) min(row) / max(sum(row), 1))
+        hit <- which(share >= 0.02 & minority < 0.02)
+        if (!length(hit)) next
+        reported[[length(reported) + 1L]] <- x
+        out[[length(out) + 1L]] <- data.frame(column = col, level = names(hit),
+            share = as.numeric(share[hit]),
+            minority_share = as.numeric(minority[hit]),
+            batch_level = colnames(tab)[apply(tab[hit, , drop = FALSE], 1L, which.min)],
+            stringsAsFactors = FALSE)
+    }
+    if (!length(out)) {
+        return(data.frame(column = character(), level = character(), share = numeric(),
+            minority_share = numeric(), batch_level = character(),
+            stringsAsFactors = FALSE))
+    }
+    do.call(rbind, out)
+}
+
 #' Run Integration
 #' 
 #' Unified entry point for batch correction and integration methods.
@@ -11,6 +61,9 @@
 #' @param reduction Reduction to use for reduction-based integration (e.g. Harmony). If NULL, the computation space is used (PCA or an integrated embedding; never a UMAP/tSNE display embedding).
 #' @param name Integration record id. Defaults to the method name.
 #' @param seed integer seed for the stochastic backends. `harmony::RunHarmony()`
+#' @param allow_confounded_batch Record the correction even when `batch` is collinear
+#'   with a design column. Defaults to `FALSE`, which refuses: correcting such a
+#'   batch also corrects the design column.
 #' @param device Which device the torch-backed methods use: `"cpu"` (the
 #'   default), `"cuda"`, or `"auto"`. Only `method = "scVI"` has a torch backend.
 #'   A session-wide default can be set with `options(sclet.python.device = )`
@@ -32,7 +85,7 @@
 #' sce <- RunIntegration(sce, method = "Harmony", batch = "batch")
 #' SingleCellExperiment::reducedDimNames(sce)
 #' }
-RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), batch = NULL, features = NULL, layer = NULL, reduction = NULL, name = NULL, seed = 1L, device = NULL, ...) {
+RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), batch = NULL, features = NULL, layer = NULL, reduction = NULL, name = NULL, seed = 1L, device = NULL, allow_confounded_batch = FALSE, ...) {
     method <- match.arg(method)
     
     if (is.null(batch)) {
@@ -51,6 +104,33 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
     
     if (!batch %in% colnames(SummarizedExperiment::colData(object))) {
         stop(paste("Batch column", batch, "not found in colData."))
+    }
+
+    # A batch correction is only meaningful when the batch is separable from the
+    # biology. When the batch column is (nearly) collinear with a design column,
+    # "correcting the batch" also removes that column's effect -- on Kang IFNB
+    # every stim cell came from one 10x library and almost every control from
+    # another, so the correction would have taken the treatment with it
+    # (2026-12-05; see the identifiability experiment).
+    confounded <- sclet_batch_confounders(object, batch)
+    if (nrow(confounded) && !isTRUE(allow_confounded_batch)) {
+        sclet_ai_error(
+            "sclet_batch_confounded",
+            paste0(
+                "`", batch, "` is confounded with ",
+                paste(unique(confounded$column), collapse = ", "),
+                ": ", paste(sprintf("`%s` = %s is %d%% of the cells and %d%% of them are in `%s` = %s",
+                    confounded$column, confounded$level,
+                    round(confounded$share * 100),
+                    round(confounded$minority_share * 100),
+                    batch, confounded$batch_level), collapse = "; "),
+                ". Correcting this column also corrects that one, so the effect ",
+                "cannot be separated from the batch. Compare within the ",
+                "identifiable stratum instead (AuditDesign() names it), or pass ",
+                "allow_confounded_batch = TRUE to record the correction anyway."
+            ),
+            parent = NULL
+        )
     }
     
     if (is.null(name)) {

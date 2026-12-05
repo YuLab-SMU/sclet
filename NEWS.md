@@ -23,6 +23,21 @@
   change the spec fingerprint and the download size without changing the speed, and
   `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
+## Added -- a batch correction that would also correct the biology is refused
+
+- **`RunIntegration()` refuses when the `batch` column is (nearly) collinear with a design
+  column.** On Kang IFNB every stim cell came from one 10x library and almost every control from
+  another, so "first correct the batch" was the same operation as "remove the treatment"
+  (2026-12-05). The refusal is a typed error (`sclet_batch_confounded`) that names the level and
+  the share -- "`condition` = ctrl is 50% of the cells and 0% of them are in `batch` = b2" -- and
+  points at `AuditDesign()` for the stratum where the contrast is identifiable.
+  `allow_confounded_batch = TRUE` records the correction anyway.
+- `sclet_batch_confounders()` is the computation behind it, shared with the identifiability
+  check: a level holding a real share of the cells but almost none of one level of another
+  column.
+
+Tests: test-batch-identifiability.R (4).
+
 ## Added -- which contrast is the answer
 
 - A run holds several `detest` records -- the paired analysis, a TMM/CPM re-check, a naive
