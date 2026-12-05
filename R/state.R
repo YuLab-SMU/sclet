@@ -780,7 +780,10 @@ sclet_state_types <- function() {
         "design_audit",
         # Does the normalisation choice decide the answer? A record of that
         # question sits beside the DE record it checks (2026-12-04).
-        "normalization_check"
+        "normalization_check",
+        # Expression change or composition change? The record that answers it
+        # sits beside the contrast it attributes (2026-12-05).
+        "composition_check"
     )
 }
 

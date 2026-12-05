@@ -23,6 +23,23 @@
   change the spec fingerprint and the download size without changing the speed, and
   `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
+## Added -- expression change or composition change?
+
+- **`CheckComposition(sce, id, cell_type_col =)`** tests each cell type's share across the
+  paired samples of a recorded contrast and measures how much of the contrast's gene list
+  consists of markers of the types whose share moved the same way. The label column is
+  required: a composition check without a label would have to invent one.
+- Reported in three tiers, because the honest answer is often "suggestive": a share change is
+  a finding when it survives BH over the cell types (`composition_contributes`), a hypothesis
+  when it is consistent in at least 80% of the donors but does not (`composition_suggested`),
+  and nothing when it does not move (`composition_stable`). The paired t-test falls back to a
+  paired Wilcoxon when the differences are constant (a 0% -> 100% shift has no variance).
+- On Kang IFNB the check reports `composition_suggested`: CD14+ monocytes -2.1 pp (paired
+  p 0.018, BH 0.071, 88% of donors the same direction), NK +1.6 pp. The plain-R arm called the
+  monocyte drop "consistent" without testing it; it is consistent, not significant.
+
+Tests: test-composition-check.R (4).
+
 ## Added -- a batch correction that would also correct the biology is refused
 
 - **`RunIntegration()` refuses when the `batch` column is (nearly) collinear with a design

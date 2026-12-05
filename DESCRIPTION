@@ -214,6 +214,7 @@ Collate:
     'celloracle.R'
     'cellrank.R'
     'clustering.R'
+    'composition-check.R'
     'copilot.R'
     'state.R'
     'data_cleaning.R'
