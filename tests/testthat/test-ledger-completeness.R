@@ -137,3 +137,13 @@ test_that("a contrast that is collinear with a design column is reported", {
     expect_false(grepl("`donor`", row$detail))
     expect_false(grepl("`irrelevant`", row$detail))
 })
+
+test_that("a threshold is not mistaken for a declared output file", {
+    # logfc.threshold = 0.25 ends in ".25" and was collected as a declared file
+    # named "0.25" (found on a real QC run, 2026-12-05).
+    dir <- withr::local_tempdir()
+    out <- sclet:::sclet_mcp_declared_outputs(
+        list(logfc.threshold = 0.25, min.pct = 0.1, export = "markers.csv"), dir = dir)
+    expect_named(out, "markers.csv")
+    expect_false("0.25" %in% names(out))
+})

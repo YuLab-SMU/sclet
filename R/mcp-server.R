@@ -134,10 +134,21 @@ sclet_mcp_clip <- function(text, max_chars = 4000L) {
 # directory (2026-12-04), so the paths are checked when the step is recorded and
 # the answer is stored with it.
 sclet_mcp_declared_outputs <- function(params, dir = getwd()) {
-    values <- unlist(params, use.names = FALSE, recursive = TRUE)
+    # A step declares its outputs under a name that says so (`export`, `outputs`,
+    # `file`, `save`...). Reading every parameter turned `logfc.threshold = 0.25`
+    # into a declared file "0.25" and then reported it missing (2026-12-05).
+    keys <- names(params %||% list())
+    output_keys <- keys[grepl("export|output|^file|files|^path|paths|save|write|^out$",
+        keys, ignore.case = TRUE)]
+    values <- if (length(output_keys)) {
+        unlist(params[output_keys], use.names = FALSE, recursive = TRUE)
+    } else {
+        unlist(params, use.names = FALSE, recursive = TRUE)
+    }
     values <- as.character(values)
-    likely <- values[grepl("\\.[A-Za-z0-9]{2,5}$", values) & !grepl("^[/~]", values) &
-        nchar(values) < 200L]
+    # An alphabetic extension: "markers.csv" is a path, "0.25" is a number.
+    likely <- values[grepl("\\.[A-Za-z][A-Za-z0-9]{1,4}$", values) &
+        !grepl("^[/~]", values) & nchar(values) < 200L]
     if (!length(likely)) {
         return(NULL)
     }
