@@ -23,6 +23,16 @@
   change the spec fingerprint and the download size without changing the speed, and
   `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
+## Changed -- the DE call reports when the scale is driving the answer
+
+- The paired pseudobulk path (`RunDEtest(group =, covariates =)`) records
+  `normalization = "cpm (log2(CPM + 0.5))"`, the genome-wide `median_log2fc` and
+  `composition_suspected` in its design attributes, and warns when the median is at or below
+  -0.1: the signature of a few genes taking over the libraries, which depresses every other
+  gene and manufactures a "down" side. A plain-R run found this against sclet's own default on
+  Kang IFNB (2026-12-05): 3,745 genes with 2,690 "down", median -0.30, against 2,468 balanced
+  under TMM. The numbers are unchanged; the tool now says which scale produced them.
+
 ## Fixed -- the audit picked a QC label as the replicate
 
 `AuditDesign()` chose the coarsest eligible column as the independent unit, so a QC label with
