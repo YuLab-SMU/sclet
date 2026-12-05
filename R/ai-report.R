@@ -301,6 +301,10 @@ RenderAIReport <- function(object, id = NULL, path = NULL) {
     if (length(limitations)) {
         lines <- c(lines, "## Limitations stated in the findings", "", limitations, "")
     }
+    primary <- sclet_ai_report_primary_contrast(ledger)
+    if (nzchar(primary)) {
+        lines <- c(lines, "## Primary contrast", "", primary, "")
+    }
     sections <- sclet_ai_report_analysis_sections(ledger)
     if (length(sections)) {
         lines <- c(lines, "## Recorded analyses", "", sections)
@@ -478,6 +482,9 @@ sclet_ai_report_type_facts <- function() {
             "cnv_available", "identity_conflict", "n_signature_positive",
             "n_cnv_positive"),
         priority = c("condition_col", "group_col", "assay"),
+        detest = c("role", "group", "covariates", "normalization", "gene_filter",
+            "median_log2fc", "composition_suspected", "min.pct",
+            "logfc.threshold", "min_cells"),
         sample_embedding = c("milo_id", "sample_col", "normalization",
             "n_samples", "n_nhoods", "n_components", "variance_explained_pc1"),
         sample_embedding_stability = c("milo_id", "normalization", "contrasts",
@@ -523,6 +530,32 @@ sclet_ai_report_derived_facts <- function(type, record) {
         return(out)
     }
     character()
+}
+
+# Which contrast answers the question, and what the others are. A report with
+# several DE runs and no primary cannot say what its conclusion is about.
+sclet_ai_report_primary_contrast <- function(ledger) {
+    records <- (ledger$state_records %||% list())$detest %||% list()
+    if (!length(records)) return("")
+    # The ledger's state_records view keeps `summary`, not `params`.
+    roles <- vapply(records, function(rec) {
+        as.character((rec$summary %||% list())$role %||%
+            (rec$params %||% list())$role %||% "unknown")
+    }, character(1L))
+    primary <- names(roles)[roles == "primary"]
+    if (!length(primary)) {
+        return(paste0("No `detest` record is marked primary: ",
+            length(records), " contrast(s) are on the record and none of them is ",
+            "the answer. Tag one with `role = \"primary\"` (or `SetDERole()`) ",
+            "before reading this as a conclusion."))
+    }
+    label <- function(kind) {
+        ids <- names(roles)[roles == kind]
+        if (length(ids)) sprintf("%s: %s", kind, paste0("`", ids, "`", collapse = ", ")) else NULL
+    }
+    parts <- c(paste0("Primary: `", primary[[1L]], "`"),
+        label("sensitivity"), label("naive"))
+    paste(parts, collapse = "  \n")
 }
 
 sclet_ai_report_analysis_sections <- function(ledger) {

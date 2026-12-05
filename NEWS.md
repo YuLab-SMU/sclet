@@ -23,6 +23,20 @@
   change the spec fingerprint and the download size without changing the speed, and
   `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
+## Added -- which contrast is the answer
+
+- A run holds several `detest` records -- the paired analysis, a TMM/CPM re-check, a naive
+  cell-level version kept to show the cost. `RunDEtest(role =)` now tags each one: the first
+  contrast of a given question is `primary`, a later run of the same question is `sensitivity`,
+  and `role = "naive"` / `SetDERole()` marks a deliberate wrong version. The role is in the
+  record's params and summary, and [RenderAIReport()] opens with a **Primary contrast** section:
+  with nothing marked primary it says so instead of presenting a conclusion.
+- The report also lists a `detest` record's `role`, `group`, `covariates`, `normalization`,
+  `gene_filter`, `median_log2fc` and `composition_suspected`, so the question, the unit and the
+  scale are readable from the report itself.
+
+Tests: test-de-role.R (3).
+
 ## Changed -- the paired pseudobulk default is TMM + voom
 
 - **`RunDEtest(group =, covariates =)` now fits TMM-normalised counts with `limma-voom` and

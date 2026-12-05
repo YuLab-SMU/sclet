@@ -224,8 +224,35 @@ FindMarkers <- function(
 #' sce <- RunDEtest(sce)
 #' get_detest(sce)$summary$n_markers
 #' }
+# "primary" answers the question; "sensitivity" is a re-run under another
+# setting; "naive" is a deliberately wrong version kept to show the cost. The
+# first contrast for a given group/question is primary; later ones are
+# sensitivity unless the caller says otherwise, because a second run of the same
+# question is almost always a re-check rather than a second answer.
+sclet_de_resolve_role <- function(object, role = NULL, group = NULL,
+        ident.1 = NULL, ident.2 = NULL) {
+    if (!is.null(role)) {
+        role <- match.arg(as.character(role)[[1L]],
+            c("primary", "sensitivity", "naive"))
+        return(role)
+    }
+    records <- tryCatch(sclet_get_state_records(object, "detest"),
+        error = function(e) NULL) %||% list()
+    same_question <- vapply(records, function(rec) {
+        inputs <- rec$inputs %||% list()
+        identical(as.character(inputs$group %||% NA_character_),
+            as.character(group %||% NA_character_)) &&
+            identical(as.character(inputs$ident.1 %||% NA_character_),
+                as.character(ident.1 %||% NA_character_)) &&
+            identical(as.character(inputs$ident.2 %||% NA_character_),
+                as.character(ident.2 %||% NA_character_))
+    }, logical(1L))
+    if (any(same_question)) "sensitivity" else "primary"
+}
+
 RunDEtest <- function(object, ident.1 = NULL, ident.2 = NULL, name = "detest",
-                      group = NULL, covariates = NULL, min_cells = 10L, ...) {
+                      group = NULL, covariates = NULL, min_cells = 10L,
+                      role = NULL, ...) {
     # The thresholds are the run's own. They travel in `...` to FindMarkers /
     # FindAllMarkers, whose defaults are 0.01 / 0.1, so they were invisible to
     # anyone reading the detest record alone: a reader re-running from
@@ -246,6 +273,12 @@ RunDEtest <- function(object, ident.1 = NULL, ident.2 = NULL, name = "detest",
         assay = tryCatch(resolve_marker_assay(object, assay = dots$assay %||% NULL,
             layer = dots$layer %||% NULL), error = function(e) NA_character_)
     )
+    # Which of several contrasts answers the question, and which are the
+    # sensitivity or naive versions kept for comparison. A reader must be able
+    # to tell them apart from the report, not from the order they were run.
+    role <- sclet_de_resolve_role(object, role = role, group = group,
+        ident.1 = ident.1, ident.2 = ident.2)
+
     if (!is.null(group)) {
         return(sclet_run_condition_de(
             object,
@@ -255,6 +288,7 @@ RunDEtest <- function(object, ident.1 = NULL, ident.2 = NULL, name = "detest",
             covariates = covariates,
             name = name,
             min_cells = min_cells,
+            role = role,
             ...
         ))
     }
@@ -279,7 +313,7 @@ RunDEtest <- function(object, ident.1 = NULL, ident.2 = NULL, name = "detest",
         method = method,
         inputs = state_inputs,
         artifacts = list(result = res),
-        params = run_params,
+        params = c(run_params, list(role = role)),
         summary = list(n_markers = nrow(res)),
         active = TRUE
     )
@@ -442,6 +476,7 @@ FindMarkers_Presto <- function(object, ident.1 = NULL, ident.2 = NULL, clusters,
 sclet_run_condition_de <- function(object, group, ident.1, ident.2,
         covariates = NULL, name = "detest", min_cells = 10L, ...) {
     dots <- list(...)
+    role <- dots$role %||% NULL
     if (!is.character(group) || length(group) != 1L || is.na(group) || !nzchar(group)) {
         stop("`group` must be one colData column name.")
     }
@@ -538,6 +573,7 @@ sclet_run_condition_de <- function(object, group, ident.1, ident.2,
             min.pct = dots$min.pct %||% 0.01,
             logfc.threshold = dots$logfc.threshold %||% 0.1,
             min_cells = as.integer(min_cells),
+            role = role,
             # The scale is part of the answer: a reader of this record has to be
             # able to see which one produced the table.
             normalization = design_detail$normalization %||% "unknown",
@@ -547,6 +583,7 @@ sclet_run_condition_de <- function(object, group, ident.1, ident.2,
         ),
         summary = list(
             n_markers = nrow(res),
+            role = role,
             contrast = paste0(ident.1, "_vs_", ident.2),
             adjustment = adjustment
         ),
@@ -655,7 +692,7 @@ sclet_pseudobulk_counts <- function(object, group, ident.1, ident.2, covariates,
 sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
         covariates, min_cells = 10L, assay = "counts", min.pct = 0.01,
         logfc.threshold = 0.1, normalization = c("tmm", "cpm"),
-        gene_filter = c("filterByExpr", "cpm"), ...) {
+        gene_filter = c("filterByExpr", "cpm"), role = NULL, ...) {
     normalization <- match.arg(normalization)
     gene_filter <- match.arg(gene_filter)
     built <- sclet_pseudobulk_counts(object, group, ident.1, ident.2, covariates,
@@ -756,4 +793,40 @@ sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
         n_cells_used = sum(use)
     )
     out
+}
+
+#' Change the role of a differential-expression record
+#'
+#' Mark which contrast answers the question (`primary`), which re-runs a setting
+#' (`sensitivity`), and which is kept as a deliberate wrong version (`naive`).
+#' [RenderAIReport()] lists the primary first and refuses to present a
+#' conclusion when no record is marked primary.
+#'
+#' @param object A SingleCellExperiment.
+#' @param id The `detest` record id.
+#' @param role One of `"primary"`, `"sensitivity"`, `"naive"`.
+#' @return The object with the role recorded.
+#' @export
+#' @examples
+#' sce <- scuttle::mockSCE(ncells = 40, ngenes = 30)
+#' colData(sce)$condition <- rep(c("ctrl", "stim"), each = 20)
+#' colData(sce)$donor <- rep(rep(c("d1", "d2"), each = 10), 2)
+#' sce <- NormalizeData(sce)
+#' sce <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+#'     covariates = "donor", name = "paired")
+#' sce <- SetDERole(sce, "paired", "primary")
+SetDERole <- function(object, id, role = c("primary", "sensitivity", "naive")) {
+    role <- match.arg(role)
+    rec <- sclet_get_state_record(object, "detest", id)
+    if (is.null(rec)) {
+        stop("no detest record with id '", id, "'.", call. = FALSE)
+    }
+    state <- sclet_get_state(object)
+    rec$params$role <- role
+    rec$summary$role <- role
+    state$states$records$detest[[id]] <- rec
+    md <- S4Vectors::metadata(object)
+    md$sclet <- state
+    S4Vectors::metadata(object) <- md
+    object
 }
