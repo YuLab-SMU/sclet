@@ -32,7 +32,9 @@ integration_reference_fixture <- function(seed = 1L) {
     cd <- SummarizedExperiment::colData(sce)
     cd$batch <- rep(c("b1", "b2"), length.out = n)
     cd$condition <- rep(c("ctrl", "stim"), each = n / 2)
-    cd$donor <- rep(paste0("d", 1:6), length.out = n)
+    # Donors span both batches: a donor in a single batch is confounded with
+    # it, and RunIntegration() refuses that now (2026-12-05).
+    cd$donor <- rep(paste0("d", 1:6), each = n / 6)
     SummarizedExperiment::colData(sce) <- cd
     sce
 }
