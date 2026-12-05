@@ -55,9 +55,9 @@ v2 按"读者拿走什么"分六组，共 16 篇（第 4、5 篇于 2026-12-05 �
 | | 12 | **恶性细胞：AI 给的是关联，不是诊断** | CNV 推断与恶性判定的边界 | CRC GSE144735 | 有执行记录 | 需重跑取图/数 |
 | **五 边界** | 13 | AI 被拒绝的几种方式 | 把拒绝当卖点：删细胞没阈值、没参考就标类型、伪重复、参数没写 | `check_analysis` 与引擎报错原文 | mockSCE + 真实对象 | 截取真实输出 |
 
-| **六 只有我们有** | 14 | **一条结论值多少证据** | 结论分五级，引擎复核模型写的级别，天花板由独立证据条数决定 | `Claim ceiling: associated (1 independent line)`；被降级为 `hypothesis` 的真实记录 | 复用第 1、4 篇对象 | ✅ 有 |
-| | 15 | **数字不是模型写的** | 每个数字从账本读回；引用必须解析；没有 primary 就不给结论 | `Citations resolve: PASS of 1`、`Primary contrast` 段、无 primary 的拒绝原文 | 复用现有报告 | ✅ 有 |
-| | 16 | **溯源与边界：环境、设备、文件、以及什么不该发出去** | 谁跑的、哪个 Python/包版本、CPU 还是 GPU、文件写到哪；发给模型的是设计语义 | 环境表、`device=cuda`、`declared_outputs_present`、隐私 allowlist 与真实报错 | 复用第 3 篇 | ✅ 有 |
+| **六 只有我们有** | 14 | **一条结论值多少证据** | 结论分五级，引擎复核模型写的级别，天花板由独立证据条数决定 | `Claim ceiling: associated (2 independent lines)`；被降级为 `hypothesis` 的真实记录 | 复用第 1、4 篇对象 | ✅ 已写 |
+| | 15 | **数字不是模型写的** | 每个数字从账本读回；引用必须解析；没有 primary 就不给结论 | `Citations resolve: PASS of 1`、`Primary contrast` 段、无 primary 的拒绝原文 | 复用现有报告 | ✅ 已写 |
+| | 16 | **溯源与边界：环境、设备、文件、以及什么不该发出去** | 谁跑的、哪个 Python/包版本、CPU 还是 GPU、文件写到哪；发给模型的是设计语义 | 环境表、`device=cuda`、`declared_outputs_present`、隐私 allowlist 与真实报错 | 复用第 3 篇 | ✅ 已写 |
 
 **第三组为什么叫"三方叠加"**：卖点不是"R 里能跑 Python"（那只是移植），而是 **R + Python + 账本** 三层叠起来，再让 AI 在上面干活。
 
