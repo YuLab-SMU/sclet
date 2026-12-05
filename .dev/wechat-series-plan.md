@@ -45,7 +45,7 @@ v2 按"读者拿走什么"分六组，共 15 篇（第 4、5 篇于 2026-12-05 �
 | | 2 | **账本：一次分析到底留下了什么** | 每一步的代码、参数、对象差异都能查；为什么值得 | 同一个对象的账本 vs 一份脚本 | pbmc3k（复用第 1 篇 run 2） | ✅ 不用新跑 |
 | | 3 | **一个 R 包，七个 Python 环境** | 不装 conda、不离开 R；环境按 spec 指纹落盘，建完必须 import 成功才算数 | `sclet_env_check()` 输出 + 三个跑通的 Python 动作 | 七个环境 | ✅ 7/8 已建、import 通过 |
 | **二 陷阱** | 4 | **可识别性：这份数据能不能回答这个问题** | 伪重复、批次共线、归一化三者的代价；判断力不是瓶颈，记录才是 | 4 次弱提示运行 + 陷阱量化 + 引擎检查 | Kang IFNB | ✅ 已写（4、5 合并） |
-| | 5 | **干不干净：删掉的细胞要留痕** | QC 阈值必须声明；ambient/双细胞不能"处理了但说不出阈值" | `check_analysis` 的 `cells_removed_without_parameters` | GSE158055（本机有） | 需新跑 |
+| | 5 | **干不干净：删掉的细胞要留痕** | QC 阈值必须声明；删了谁要能查回来 | 三种 QC 口径的细胞数/群数 + 两臂阈值表 + `check_analysis` | pbmc10k（本机有） | ✅ 已写 |
 | **三 三方叠加** | 6 | **SCENIC：R 里跑 Python，账本记下是谁跑的** | R 预处理、pySCENIC 出 26 个 regulon、账本记 params 与条数 | 真实 pbmc3k 子集 600 细胞，192 s | ✅ scenic |
 | | 7 | **CellOracle：一个基因的扰动，一条跨语言的链** | R 聚类 → Python 扰动 → R 读回，一个会话里跨两种语言 | 真实胰腺 3,696 细胞，Pdx1 敲除 | ✅ perturbation |
 | | 8 | **命运与速度：Python 算、R 判、账本记** | CellRank / RegVelo；数据不够时先拒 | 胰腺；RegVelo 1 epoch 如实标注 | ✅ fate / regvelo |
