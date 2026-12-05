@@ -23,6 +23,22 @@
   change the spec fingerprint and the download size without changing the speed, and
   `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
+## Added -- a between-condition test for communication
+
+- **`CompareCommunication()`** runs a communication engine on each condition and then tests the
+  union of inferred ligand-receptor pairs at the donor level: the per-donor joint expression of
+  the pair in its sender and receiver cell types, paired across the conditions, BH-adjusted.
+  The engines' own p-values are permutations over cells and are **not** used for the
+  between-condition claim -- the record says so.
+- Pairs that cannot be tested are reported with the reason instead of being dropped: a complex
+  ligand/receptor name is not a gene, and fewer than three donors cannot support a paired test.
+- `GetCommunicationComparison()` reads it back; the record type `communication_compare` holds
+  the two engine runs' ids, so the comparison points at the two tables it compared.
+- This closes the gap a planning experiment exposed (2026-12-05): `run_cci` had no `condition`
+  argument, so "compare the two groups" could only be two runs read side by side.
+
+Tests: test-communication-compare.R (2).
+
 ## Added -- expression change or composition change?
 
 - **`CheckComposition(sce, id, cell_type_col =)`** tests each cell type's share across the

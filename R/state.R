@@ -783,7 +783,10 @@ sclet_state_types <- function() {
         "normalization_check",
         # Expression change or composition change? The record that answers it
         # sits beside the contrast it attributes (2026-12-05).
-        "composition_check"
+        "composition_check",
+        # Two communication runs are not a between-condition test. This record
+        # holds the donor-level comparison (2026-12-05).
+        "communication_compare"
     )
 }
 
