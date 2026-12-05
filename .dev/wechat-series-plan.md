@@ -46,10 +46,10 @@ v2 按"读者拿走什么"分六组，共 15 篇（第 4、5 篇于 2026-12-05 �
 | | 3 | **一个 R 包，七个 Python 环境** | 不装 conda、不离开 R；环境按 spec 指纹落盘，建完必须 import 成功才算数 | `sclet_env_check()` 输出 + 三个跑通的 Python 动作 | 七个环境 | ✅ 7/8 已建、import 通过 |
 | **二 陷阱** | 4 | **可识别性：这份数据能不能回答这个问题** | 伪重复、批次共线、归一化三者的代价；判断力不是瓶颈，记录才是 | 4 次弱提示运行 + 陷阱量化 + 引擎检查 | Kang IFNB | ✅ 已写（4、5 合并） |
 | | 5 | **干不干净：删掉的细胞要留痕** | QC 阈值必须声明；删了谁要能查回来 | 三种 QC 口径的细胞数/群数 + 两臂阈值表 + `check_analysis` | pbmc10k（本机有） | ✅ 已写 |
-| **三 三方叠加** | 6 | **SCENIC：R 里跑 Python，账本记下是谁跑的** | R 预处理、pySCENIC 出 26 个 regulon、账本记 params 与条数 | 真实 pbmc3k 子集 600 细胞，192 s | ✅ scenic |
-| | 7 | **CellOracle：一个基因的扰动，一条跨语言的链** | R 聚类 → Python 扰动 → R 读回，一个会话里跨两种语言 | 真实胰腺 3,696 细胞，Pdx1 敲除 | ✅ perturbation |
-| | 8 | **命运与速度：Python 算、R 判、账本记** | CellRank / RegVelo；数据不够时先拒 | 胰腺；RegVelo 1 epoch 如实标注 | ✅ fate / regvelo |
-| | 9 | **细胞通讯：两个引擎，一个结论要几条证据** | CellChat（R）vs CellPhoneDB（Python）；同源依赖不算两条独立证据 | 真实 pbmc3k，CellPhoneDB 136 互作 | ✅ cci |
+| **三 三方叠加** | 6 | **SCENIC：R 里跑 Python，账本记下是谁跑的** | R 预处理、pySCENIC 出 26 个 regulon、账本记 params 与条数 | 真实 pbmc3k 子集 600 细胞，192 s | ✅ 已写 |
+| | 7 | **CellOracle：一个基因的扰动，一条跨语言的链** | R 聚类 → Python 扰动 → R 读回，一个会话里跨两种语言 | 真实胰腺 3,696 细胞，Pdx1 敲除 | ✅ 已写 |
+| | 8 | **命运与速度：Python 算、R 判、账本记** | CellRank / RegVelo；数据不够时先拒 | 胰腺；RegVelo 1 epoch 如实标注 | ✅ 已写 |
+| | 9 | **细胞通讯：两个引擎，一个结论要几条证据** | CellChat（R）vs CellPhoneDB（Python）；同源依赖不算两条独立证据 | 真实 pbmc3k，CellPhoneDB 136 互作 | ✅ 已写 |
 | **四 难判断** | 10 | **空间：去卷积的结论取决于你选谁做参考** | spot 级 ≠ 单细胞结论；参考数据集是用户的选择 | Visium 小鼠/人脑 | 部分 | 需新跑（cell2location 环境已建） |
 | | 11 | **恶性细胞：AI 给的是关联，不是诊断** | CNV 推断与恶性判定的边界 | CRC GSE144735 | 有执行记录 | 需重跑取图/数 |
 | **五 边界** | 12 | AI 被拒绝的几种方式 | 把拒绝当卖点：删细胞没阈值、没参考就标类型、伪重复、参数没写 | `check_analysis` 与引擎报错原文 | mockSCE + 真实对象 | 截取真实输出 |
