@@ -88,3 +88,20 @@ test_that("a cell-level test on a paired design warns and names the unit", {
         RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
             covariates = "donor", name = "paired"))
 })
+
+test_that("a QC label is not mistaken for the replicate", {
+    # Kang IFNB carries `multiplets` (singlet/doublet/amb): three levels, each
+    # with both conditions, so every level "varies within the group" and a
+    # coarser-wins rule picks it. A QC flag is not a unit (found by an agent
+    # reading the audit, 2026-12-05).
+    cd <- data.frame(
+        condition = factor(rep(c("ctrl", "stim"), each = 40), levels = c("ctrl", "stim")),
+        donor = rep(rep(c("d1", "d2", "d3", "d4"), each = 10), 2),
+        multiplets = rep(c("singlet", "doublet", "amb"), length.out = 80),
+        percent.mt = rep(c(1, 2, 3, 4), length.out = 80),
+        stringsAsFactors = FALSE)
+    sce <- AuditDesign(design_object(cd), group = "condition")
+    audit <- GetDesignAudit(sce)
+    expect_identical(audit$unit, "donor")
+    expect_false("multiplets" %in% c(audit$unit, audit$confounders$column))
+})

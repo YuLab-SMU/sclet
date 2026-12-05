@@ -23,6 +23,16 @@
   change the spec fingerprint and the download size without changing the speed, and
   `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
+## Fixed -- the audit picked a QC label as the replicate
+
+`AuditDesign()` chose the coarsest eligible column as the independent unit, so a QC label with
+three levels (`multiplets`: singlet/doublet/amb), each carrying both conditions, beat `donor`.
+An agent reading the audit for a Kang IFNB run reported it (2026-12-05): the unit it offered was
+`multiplets`, and a contrast on it would have been meaningless. The unit is now the **finest**
+eligible column (a coarser label answers nothing), and QC/derived columns (`multiplets`,
+`doublet`, `qc`, `nCount`, `nFeature`, `percent.mt`, `phase`, ...) are not candidates at all.
+On Kang the audit then reports `identifiable_within`, `within = batch`, `unit = donor`, 8/8.
+
 ## Added -- does the normalisation decide the answer?
 
 - **`CheckNormalization(sce, id)`** recomputes a recorded pseudobulk contrast on the CPM scale

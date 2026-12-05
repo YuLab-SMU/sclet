@@ -694,7 +694,22 @@ sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
     out <- out[(out$pct.1 >= min.pct | out$pct.2 >= min.pct) &
         abs(out$avg_log2FC) >= logfc.threshold, , drop = FALSE]
     out <- out[order(out$pval), , drop = FALSE]
+    # The scale is part of the answer: on a strong induction, CPM depresses
+    # every other gene, so the "down" side is partly the normalisation. Record
+    # the signature and say so, rather than leaving it to be discovered
+    # (a plain-R run found it against sclet's own default, 2026-12-05).
+    median_lfc <- stats::median(tt$logFC, na.rm = TRUE)
+    composition <- isTRUE(!is.na(median_lfc) && median_lfc <= -0.1)
+    if (composition) {
+        warning("The CPM scale shifts every gene: the genome-wide median log2FC ",
+            "is ", round(median_lfc, 3), ", which is the signature of a few genes ",
+            "taking over the libraries. The 'down' side cannot be read literally; ",
+            "CheckNormalization() reports how much of it survives TMM.", call. = FALSE)
+    }
     attr(out, "pseudobulk_design") <- list(
+        normalization = "cpm (log2(CPM + 0.5))",
+        median_log2fc = median_lfc,
+        composition_suspected = composition,
         design = paste0("~ ", group, " + ", paste(covariates, collapse = " + ")),
         n_samples = nrow(sample_meta),
         samples = sample_meta,

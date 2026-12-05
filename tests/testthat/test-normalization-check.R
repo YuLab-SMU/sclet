@@ -44,6 +44,22 @@ test_that("a contrast without a takeover is stable across the scale", {
     expect_match(paste(check$notes, collapse = " "), "no composition signature")
 })
 
+test_that("the DE call itself reports the dilution signature", {
+    # The default statistic is CPM/limma: when a few genes take over, the call
+    # must say so instead of leaving the down side to be discovered.
+    expect_warning(
+        RunDEtest(dilution_fixture(takeover = TRUE), group = "condition",
+            ident.1 = "stim", ident.2 = "ctrl", covariates = "donor", name = "p"),
+        "genome-wide median log2FC")
+    sce <- suppressWarnings(RunDEtest(dilution_fixture(takeover = TRUE),
+        group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+        covariates = "donor", name = "p"))
+    rec <- get_detest(sce, id = "p")
+    design <- attr(rec$artifacts$result, "pseudobulk_design")
+    expect_true(design$composition_suspected)
+    expect_true(is.numeric(design$median_log2fc))
+})
+
 test_that("the check refuses a contrast that has no pseudobulk matrix", {
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 40)
     SummarizedExperiment::colData(sce)$condition <- rep(c("ctrl", "stim"), each = 30)

@@ -103,8 +103,14 @@ sclet_design_audit_compute <- function(cd, group, levels = NULL, exclude = NULL,
         nested = character(), notes = character()
     )
     candidates <- setdiff(colnames(cd), c(group, exclude))
-    candidates <- candidates[!grepl("clust|cluster|label|annot|ident|cell_?type|type$",
-        candidates, ignore.case = TRUE)]
+    # Not design columns: results (a clustering, a label) and measurements of the
+    # cell itself (a QC flag, a depth, a phase). `multiplets` was selected as the
+    # independent unit on Kang IFNB until this line existed -- a QC label is not
+    # a replicate (2026-12-05).
+    candidates <- candidates[!grepl(paste0(
+        "clust|cluster|label|annot|ident|cell_?type|type$|",
+        "multiplets|doublet|singlet|ambient|qc|ncount|nfeature|percent|mito|ribo|",
+        "phase|cycle|size_?factor|is_"), candidates, ignore.case = TRUE)]
     candidates <- candidates[vapply(candidates, function(col) {
         x <- as.character(cd[[col]])[keep]
         !anyNA(x) && length(unique(x)) >= 2L && length(unique(x)) <= 200L
@@ -167,8 +173,11 @@ sclet_design_audit_compute <- function(cd, group, levels = NULL, exclude = NULL,
         if (length(unique(x)) < 2L) next
         pair_levels <- tapply(g[in_scope], x, function(v) all(levels %in% v))
         if (!all(pair_levels)) next
+        # The unit is the FINEST grouping that still pairs every level: a
+        # coarser column (3 QC classes) would win on a "fewest levels" rule and
+        # answer nothing (2026-12-05).
         n <- length(unique(x))
-        if (is.null(best) || n < best$n) {
+        if (is.null(best) || n > best$n) {
             best <- list(column = col, n = n)
         }
     }
