@@ -1,0 +1,100 @@
+# The Ledger {#judgment-ledger}
+
+Every analysis in this package writes a record. That sentence sounds like bookkeeping
+and is not: the record is what makes the difference between an answer that can be read
+and an answer that has to be rebuilt. This chapter is about what a record contains, how
+to read one, and how far it can be trusted.
+
+## Six questions
+
+When you take over someone else's analysis, six questions come first:
+
+1. How many cells were removed, and on what threshold?
+2. How were the clusters produced — which parameters, which seed?
+3. Were other settings tried?
+4. Did any step fail?
+5. Which statements have evidence behind them, and which are inferences?
+6. What would it take for a second person to re-run this?
+
+None of the six is a statistics question. All six are questions about the *process*, and
+each of them is answerable from a record and unanswerable from a plot.
+
+## What a record holds
+
+One filtering step, read from the ledger:
+
+```{r ledger-record, eval=eval_chunks}
+set.seed(20241001)
+sce <- scuttle::mockSCE(ncells = 400, ngenes = 120)
+sce <- NormalizeData(sce)
+# A small paired design: two conditions, four donors crossed with them, so the
+# contrast has an independent unit on both sides.
+sce$condition <- rep(c("ctrl", "stim"), each = 200)
+sce$donor <- rep(rep(paste0("d", 1:4), each = 50), 2)
+det <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+    covariates = "donor", name = "stim_vs_ctrl")
+record <- get_detest(det, id = "stim_vs_ctrl")
+names(record)
+```
+
+```{r ledger-record-params, eval=eval_chunks}
+record$params[c("role", "normalization", "gene_filter", "median_log2fc")]
+```
+
+Each of those four fields exists for one reason: it was wrong once, or it was missing
+once. `normalization` records the scale, because a wrong scale silently re-ranks the
+list; `gene_filter` records the design-aware filter; `role` distinguishes the primary
+contrast from a sensitivity re-run; `median_log2fc` is a one-number sanity check that a
+table claiming thousands of down-regulated genes is not describing a dilution.
+
+The cell-level path records `normalization = "unknown"` instead of inventing one: it
+does not build pseudobulk samples, so there is no per-sample scale to report. A field
+that says "not applicable" is worth more than a plausible number.
+
+The record also carries what the run does not explain by itself:
+
+```{r ledger-record-artifacts, eval=eval_chunks}
+names(record$artifacts)
+```
+
+Two of those fields appear only when a step declares an output: `declared_outputs` is
+the per-file check (does the file it said it wrote exist?), and `working_directory` is
+the directory relative paths resolved against. Both exist because a real run wrote its
+markers table outside the project and the report still said the file was present.
+
+## The ledger in one call
+
+`GetAnalysisLedger()` packages the whole object into one list. The interesting part is
+not the size but the summary: it is the same list an agent is allowed to see, minus the
+parts the privacy layer removes.
+
+```{r ledger-get, eval=eval_chunks}
+ledger <- GetAnalysisLedger(sce, detail = "full")
+names(ledger)
+```
+
+```{r ledger-summary, eval=eval_chunks}
+ledger$analyses
+```
+
+The `fingerprint` is the last piece. It is a hash over what the object has done, and it
+is why a plan can be bound to an object state: a plan validated against fingerprint `A`
+is refused on an object whose fingerprint is now `B`. Recording a round changes the
+fingerprint, which is by design — the plan was made before the round, and the round
+changed the facts it was made from.
+
+```{r ledger-fingerprint, eval=eval_chunks}
+substr(ledger$fingerprint, 1L, 24L)
+```
+
+## What the ledger is not
+
+It is not a log of everything that happened. It records the steps the package ran and
+the steps an agent declared, not the interactive poking a person did in the console. A
+resolution sweep that was never recorded did not happen, as far as the next reader is
+concerned — and that asymmetry is the point: the record is what a reader can check, so
+what matters must be in it.
+
+It is also not a verdict. A recorded step can be wrong; the ledger says what was done,
+not whether it was a good idea. The next two chapters are about the part that does
+judge.

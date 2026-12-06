@@ -12,6 +12,20 @@ This mainline extends the analysis map from dissociated single cells back into t
 # To run CellOracle locally: needs a GRN prior from SCENIC + reduction
 ```
 
+> **The demo data here is a placeholder, not a result.**
+>
+> The paired objects cached for this chapter (`data/dlpfpc-spatial.rds`,
+`data/dlpfpc-ref.rds`) are a 300-spot subset of the human DLPFC Visium data with
+**synthetic** cell-type labels on the reference (`data-raw/cell2location-paired.R`
+says so in its header). They exist so the code paths run in CI, and they must not be
+read as a deconvolution result: the reference has no biological cell types, so the
+proportions it produces are meaningless.
+>
+> A real run needs a single-cell reference from the same tissue. For a measured example
+of how much the reference decides, see the mouse coronal Visium demonstration in
+`sclet-spatial/reference_choice.R`: the same 4,992 spots, two marker references, and
+7.2% of the spots change their dominant type when four cell types are added.
+
 `sclet` now provides `RunSpatialWorkflow()` as the semantic shell, with `RunSpatialDeconvolution()` as the primary backend and `RunSpatialColocalization()` and `RunSpatialNiche()` reserved for future integration. All spatial functions now follow the same state contract as other `sclet` modules: each runs records a `name` identifier, writes into the typed state record layer, and logs the command for downstream provenance tracking.
 
 ## Spatial Mainline Workflow

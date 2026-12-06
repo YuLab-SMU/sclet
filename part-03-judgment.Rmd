@@ -1,0 +1,10 @@
+# (PART) The Judgment Layer {-}
+
+The chapters in this part are about a question that sits between the analysis and its
+write-up: **does this data support this sentence?** The package answers it with records
+that can be read back, checks that can be re-run, and refusals that name what is
+missing.
+
+They sit here, before the AI part, because the judgment is the substance and the agent
+is only the operator. An AI that proposes steps is worth trusting exactly as far as the
+records it proposes them against can be checked.

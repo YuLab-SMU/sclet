@@ -1,0 +1,130 @@
+# Checks That Can Be Re-Run {#judgment-checks}
+
+A check is worth what it costs to re-run. This chapter is the set that ships with the
+package, each answering one question about whether an analysis is allowed to mean what
+it appears to mean.
+
+## Before the test: can this data answer the question?
+
+`AuditDesign()` reads the design columns and reports what is identifiable, with what
+unit, and at what cost.
+
+```{r checks-audit, eval=eval_chunks}
+set.seed(20241001)
+sce <- scuttle::mockSCE(ncells = 400, ngenes = 120)
+sce <- NormalizeData(sce)
+sce$condition <- rep(c("ctrl", "stim"), each = 200)
+sce$donor <- rep(rep(paste0("d", 1:4), each = 50), 2)
+sce <- AuditDesign(sce, group = "condition")
+audit <- GetDesignAudit(sce)
+audit$verdict
+```
+
+```{r checks-audit-roles, eval=eval_chunks}
+unlist(audit[c("unit", "n_units", "within")])
+```
+
+Three verdicts are possible. `identifiable` means the unit carries both groups and a
+between-unit test is available. `identifiable_within` names a stratum the contrast is
+bounded to (a batch, for example) — the effect is real there and says nothing outside
+it. `not_identifiable` means no independent unit carries both groups, so a per-cell test
+would be pseudoreplicated and a between-unit test has nothing to compare. `AuditDesign()`
+does not stop you; it tells you which of the three you are in.
+
+## Does the batch correction also remove the treatment?
+
+The confounding check compares a candidate batch column against the tested contrast:
+
+```{r checks-confound, eval=eval_chunks}
+sce$batch <- ifelse(sce$condition == "stim", "b1", "b2")
+confounded <- tryCatch(
+    RunIntegration(sce, batch = "batch", name = "harmony_confounded"),
+    error = function(e) conditionMessage(e))
+substr(confounded, 1L, 220L)
+```
+
+The refusal is the point. Correcting `batch` here also corrects `condition`, so the
+effect cannot be separated from the batch, and a corrected embedding would hide the
+very difference the study is about.
+
+## Is the normalization choosing the answer?
+
+`CheckNormalization()` re-runs the same contrast on the other scale and compares:
+
+```{r checks-normalization, eval=eval_chunks}
+paired <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+    covariates = "donor", name = "paired")
+paired <- CheckNormalization(paired, id = "paired", name = "paired_norm")
+normalization <- GetNormalizationCheck(paired, id = "paired_norm")
+unlist(normalization[c("verdict", "n_cpm", "n_tmm", "n_primary", "median_logfc")])
+```
+
+A `composition_effect` verdict means the two scales disagree about how many genes are
+down-regulated. On a real dataset that disagreement was 3,745 genes against 1,978, with
+the CPM side reporting 2,690 down-regulated and a whole-genome median log2 fold change
+of -0.30: a few strongly induced genes raise every library size, and everything else
+reads as diluted. The check exists so that number is measured rather than argued about.
+
+## Is the composition changing, or the expression?
+
+A pseudobulk test on cell-type-specific genes can be reporting that a cell type became
+more abundant rather than that it changed:
+
+```{r checks-composition, eval=eval_chunks}
+paired$cell_type <- rep(c("T", "B"), length.out = ncol(paired))
+paired <- CheckComposition(paired, id = "paired", cell_type_col = "cell_type",
+    name = "paired_comp")
+composition <- GetCompositionCheck(paired, id = "paired_comp")
+composition$verdict
+```
+
+```{r checks-composition-counts, eval=eval_chunks}
+unlist(composition[c("n_types", "n_calls", "n_attributed", "attributed_share")])
+```
+
+Three verdicts again: `composition_stable`, `composition_suggested` (a cell type shifts
+in the same direction in most donors, without surviving correction), and
+`composition_contributes` (it survives). The middle one is the honest one: the direction
+is consistent and the evidence is not sufficient, and a package that forced it into
+"changed" or "unchanged" would be lying in one direction or the other.
+
+## Two engines are not two lines of evidence
+
+`CompareCommunication()` runs the same engine per condition, takes the union of the
+calls, and tests the ligand-receptor pair at the donor level:
+
+```{r checks-communication, eval=FALSE}
+# Needs the cellphonedb Python environment: run locally, not during a render.
+paired <- CompareCommunication(paired, cell_type_col = "cell_type",
+    condition_col = "condition", donor_col = "donor", method = "CellPhoneDB",
+    name = "cci_compare")
+comparison <- GetCommunicationComparison(paired, id = "cci_compare")
+unlist(comparison[c("method", "n_pairs", "n_tested", "n_significant")])
+```
+
+The recorded fields are blunt about what this is: the engine's own p-values are
+cell-level permutations and are not used for the between-condition claim, and two engines
+on shared inputs do not count as independent evidence. A pair that cannot be tested is
+kept with a reason rather than dropped.
+
+## After the fact: the six checks
+
+`CheckAnalysis()` reads the record back and reports what a reader needs to know:
+
+```{r checks-analysis, eval=eval_chunks}
+CheckAnalysis(paired)
+```
+
+The six cover the six ways an analysis looks finished without being finished: cells
+removed without declared thresholds, clustering without parameters, cell-type labels
+without a reference, a declared output that was never written, a step that failed, and a
+contrast confounded with a design column. None of them is a statistical test. All of
+them are the kind of thing a reader would ask.
+
+## What a check is not
+
+A check is not a verdict on the biology, and it is not infallible. One of them — the
+declared-output check — once read `logfc.threshold = 0.25` as a file named `0.25` and
+reported it missing. The record kept that false positive, and the fix changed the code,
+not the record. That is the honest position: a check is a claim about the record, and
+it is as refutable as anything else in it.

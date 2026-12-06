@@ -104,6 +104,49 @@ head(res[, c("log2FoldChange", "pvalue", "padj")])
 
 By leveraging `AggregateExpression()` and `FindMarkers_pseudobulk()`, you completely bypass the inflated p-value problem and ensure your biological findings are robust across actual replicates, not just individual cells.
 
+### The one-call paired contrast
+
+The two-step route above is explicit and worth knowing. When the contrast is a
+condition rather than a cluster marker, `RunDEtest()` can do the aggregation and the
+paired test itself: pass the design column as `group` and the replicate as
+`covariates`.
+
+```{r paired_contrast, eval=eval_chunks}
+# The donor must appear in BOTH conditions, or there is nothing to pair: assign
+# donors within each half of the cells, not cycling across the whole object.
+half <- ncol(sce) %/% 2L
+sce$condition <- rep(c("ctrl", "stim"), each = half)[seq_len(ncol(sce))]
+sce$donor_id <- rep(rep(paste0("donor", 1:4), length.out = half), 2)[seq_len(ncol(sce))]
+paired <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+    covariates = "donor_id", name = "paired_contrast")
+head(get_detest(paired, id = "paired_contrast")$artifacts$result)
+```
+
+Three defaults are worth knowing, because each of them changed what this table says:
+
+- **TMM + `limma-voom`, not log2 CPM.** The scale is a choice, and the CPM scale is
+  not neutral: when a few genes take over the libraries, every other gene is diluted
+  and reads as down-regulated. `normalization = "cpm"` reproduces the older tables,
+  and `CheckNormalization()` reports how much of a down list survives the other scale.
+- **`filterByExpr` on the pseudobulk matrix**, which is design-aware, instead of a
+  flat detection rule (`gene_filter = "cpm"` restores that).
+- **A post-hoc row filter** (`min.pct`, `logfc.threshold`) applied *after* testing.
+  It removes rows from the table without changing any p-value; set both to 0 to see
+  every tested gene.
+
+The cells inside one donor are not replicates. `RunDEtest()` says so when a contrast
+is run without `covariates` but the design has an independent unit:
+
+```
+Warning: Cells are not replicates: the independent unit is `donor_id` (4/4).
+Pass covariates = "donor_id" for a paired pseudobulk test; this result is
+cell-level and its p-values assume every cell is independent.
+```
+
+`AuditDesign()` answers the same question for an object before any test is run: it
+reports the identifiable stratum, the unit, and the columns the contrast is
+confounded with. The next part of the book is about reading those answers.
+
 ## Functional enrichment on top of differential results
 
 Once you have identified robust marker genes (using either standard DE or Pseudobulk, as discussed in the previous chapter), the next logical step is to understand the biological pathways they participate in.

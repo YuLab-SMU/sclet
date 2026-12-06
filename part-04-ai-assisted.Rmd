@@ -1,6 +1,6 @@
 # (PART) AI-Assisted Analysis {-}
 
-The chapters in this part cover the AI layer: how a language model is allowed to drive an analysis, and how the package keeps that drive trustworthy. They sit after the analysis mainlines on purpose. An AI that proposes steps is only as useful as the records it proposes them against, so the material here builds on the state contract from Part I rather than replacing it.
+The chapters in this part cover the AI layer: how a language model is allowed to drive an analysis, and how the package keeps that drive trustworthy. They sit after the judgment layer on purpose. An AI that proposes steps is only as useful as the records it proposes them against, so the material here builds on the state contract from Part I rather than replacing it.
 
 There are two ways to reach the AI layer, and this part treats them as two routes into the same engine.
 

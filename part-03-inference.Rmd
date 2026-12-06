@@ -1,3 +1,0 @@
-# (PART) Specialized Techniques and Reference {-}
-
-The chapters in this part cover visualization best practices, specialized modules (supercells, Milo, phenotype association, interactive exploration, SVP), and AI-assisted analysis. They are not prerequisites for the mainlines, but they are where you go when a specific technique is needed.

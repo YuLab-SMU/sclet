@@ -26,6 +26,40 @@ And one provider key in `~/.Renviron`, which R reads at startup (restart afterwa
 
 `sclet` never asks for the key and never sees it: `aisdk` reads it from the environment and the model provider bills the call. A call is also non-deterministic — the same goal can produce a different plan — which is why the layer records what it did rather than trusting what it said.
 
+## The other route: an external agent
+
+`scletAI()` drives the analysis from inside R. The other route hands the analysis
+to an agent that already exists outside R (an IDE assistant, a chat client, a
+harness), and gives it a resident R session to work in. Both routes end in the
+same place: an object whose steps are recorded.
+
+Three steps, run once:
+
+```{r ai-quickstart-mcp, eval=FALSE}
+# Not executed: these configure a machine, not this document.
+install.packages("sclet")
+sclet::WriteAISkills(".sclet/skills")          # the package's own guidance
+sclet::WriteAIAgentInstructions(".")          # the project's rules for the agent
+```
+
+Then register the server with the client. Any MCP client will do; the shape is the
+same (a command and its arguments), and the command here is:
+
+```{r ai-quickstart-mcp-command, eval=FALSE}
+Rscript -e 'sclet::ServeMCP()'
+```
+
+That server exposes the session as tools: `load_object`, `run_action`, a general
+`run_r` for open R code, `check_analysis`, `report`, `set_project_dir`, and the
+read accessors. The agent writes R, the package records what it wrote, and
+`check_analysis` reads the record back. The privacy layer decides what may leave
+the object, so the agent plans against design semantics (which condition, which
+donor) without seeing the clustering it is supposed to discover.
+
+If your agent can run R with this package installed, you do not need
+`scletAI()` at all. The two routes share the state contract, the checks and the
+ledger; only the thing that proposes steps differs.
+
 ## The one call
 
 ```{r ai-quickstart-object, eval=eval_chunks}

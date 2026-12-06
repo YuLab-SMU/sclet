@@ -1,0 +1,112 @@
+# Refusals, and What They Cost {#judgment-refusals}
+
+A tool that always produces something is easy to like and hard to trust. This chapter
+collects the refusals the package actually issues, because each one is a decision not to
+answer a question the data cannot carry.
+
+## Refusing to compute
+
+A paired contrast needs paired samples:
+
+```{r refusals-paired, eval=eval_chunks}
+set.seed(7)
+sce <- scuttle::mockSCE(ncells = 200, ngenes = 100)
+sce <- NormalizeData(sce)
+sce$condition <- factor(rep(c("ctrl", "stim"), each = 100), levels = c("ctrl", "stim"))
+sce$donor <- rep(c("d1", "d2"), each = 100)   # each donor in one condition only
+tryCatch(
+    RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+        covariates = "donor", name = "not_paired"),
+    error = function(e) conditionMessage(e)
+)
+```
+
+Two things are worth noting. The message names the fact that makes the test impossible
+(no donor measured both conditions), not the line of code that noticed. And the same
+function, called on the same object without `covariates`, does not error — it warns
+instead, because a cell-level test is a legitimate description of the data and an
+illegitimate inferential claim.
+
+```{r refusals-warn, eval=eval_chunks}
+cell_level <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+    name = "cell_level")
+```
+
+## Refusing to compute wrongly
+
+The refusal above is about identifiability. A different one is about a correction that
+would destroy the contrast:
+
+```{r refusals-confound, eval=eval_chunks}
+sce$batch <- ifelse(sce$condition == "stim", "b1", "b2")
+tryCatch(
+    RunIntegration(sce, batch = "batch", name = "confounded"),
+    error = function(e) conditionMessage(e)
+)
+```
+
+The message gives the shares that make the case: `batch1` holds every stimulated cell
+and no control. A batch-corrected embedding would then be corrected for the treatment,
+and every downstream number would be clean and meaningless.
+
+## Refusing to conclude
+
+Not every refusal is an error. When a finding cites nothing that resolves, the engine
+will not let it sit at the level it was written at. A recorded `observed` with no
+resolvable evidence node comes back as `hypothesis`, and the report prints the intent and
+the derived level side by side:
+
+```
+- Claim ceiling: `associated` (2 independent line(s) of support)
+- Reason: 2 independent lines of support; the ceiling is additionally bounded by the
+  weakest supporting node
+```
+
+A report whose findings include two contrasts and no `role = "primary"` refuses to give
+a conclusion at all:
+
+```
+No `detest` record is marked primary: 2 contrast(s) are on the record and none of them
+is the answer.
+```
+
+Both refusals are about the same thing: a package can render a table from any record, but
+it should not present the table as the answer when the record does not say which contrast
+is the question.
+
+## Refusing to send
+
+The outbound payload has an allowlist, and what leaves is the allowlisted shape rather than
+the object:
+
+```{r refusals-payload, eval=eval_chunks}
+payload <- GetAIAgentPayload(sce, what = "ledger")
+names(payload$payload)
+```
+
+A field that is not on that list stops the payload instead of being dropped quietly. When
+a `runtime` block was added to the ledger, the payload refused:
+
+```
+Error: Unknown outbound payload field: runtime
+```
+
+The default is refusal, not permission. A field added to a record tomorrow does not become
+visible to a model today, and the error names the field so the omission is a decision
+rather than a mystery.
+
+## What the refusals are for
+
+Three properties hold across all of them:
+
+- **They name the missing thing.** "Not identifiable", "confounded with `condition`",
+  "unknown outbound payload field" — each is actionable without reading the source.
+- **They are recorded, not just printed.** The refusal reason stays on the object, so a
+  later reader sees what was attempted and why it stopped.
+- **They can be wrong.** One check once read `logfc.threshold = 0.25` as a declared
+  output file named `0.25`. It was fixed in code and the record kept the false positive.
+  That is what makes the mechanism arguable rather than authoritative.
+
+A refusal is not a wall. Every one of them comes with the way through: pass the
+covariate, compare within the identifiable stratum, tag a primary contrast, or move the
+explanatory text into a field that is allowed out.

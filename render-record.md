@@ -1,10 +1,10 @@
 # Book render record
 
-- Rendered: 2026-11-28 17:35:16 CST
-- sclet version: 1.2.2
+- Rendered: 2026-12-06 14:42:52 CST
+- sclet version: 1.3.0
 - sclet library: /home/wang/Rlib
-- sclet commit (the package checkout the book was rendered against): c5df3c1
-- book commit: 3d2c8f0 (working tree has uncommitted changes)
+- sclet commit (the package checkout the book was rendered against): 93330b8
+- book commit: f38f945 (working tree has uncommitted changes)
 - R: R version 4.6.2 (2026-10-29)
 - Platform: x86_64-pc-linux-gnu
 - SCLET_BOOKDOWN_EVAL: (unset, defaults to true)
@@ -31,23 +31,27 @@ numbers drop means something stopped running.
 | ai-evidence-governance.Rmd | 3 | 0 | 3 | 0 (-) | 0 |
 | ai-foundations.Rmd | 3 | 0 | 2 | 0 (-) | 1 |
 | ai-in-package.Rmd | 8 | 3 | 5 | 5 (skipped) | 0 |
-| ai-quickstart.Rmd | 9 | 0 | 7 | 5 (skipped) | 2 |
+| ai-quickstart.Rmd | 11 | 0 | 7 | 5 (skipped) | 4 |
 | B-references.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
 | cell-cell-communication-microenvironment.Rmd | 19 | 17 | 0 | 0 (-) | 2 |
 | cell-fate-dynamics.Rmd | 26 | 9 | 14 | 0 (-) | 3 |
 | cell-identity-reference-mapping.Rmd | 8 | 4 | 1 | 0 (-) | 3 |
 | core-single-cell-workflow.Rmd | 18 | 18 | 0 | 0 (-) | 0 |
 | data-ingress-interoperability.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
-| differential-analysis-interpretation.Rmd | 6 | 4 | 1 | 0 (-) | 1 |
+| differential-analysis-interpretation.Rmd | 7 | 4 | 2 | 0 (-) | 1 |
 | index.Rmd | 2 | 2 | 0 | 0 (-) | 0 |
 | integration-batch-correction.Rmd | 13 | 4 | 6 | 0 (-) | 3 |
 | interactive.Rmd | 3 | 1 | 0 | 0 (-) | 2 |
+| judgment-checks.Rmd | 8 | 0 | 7 | 0 (-) | 1 |
+| judgment-ledger.Rmd | 6 | 0 | 6 | 0 (-) | 0 |
+| judgment-refusals.Rmd | 4 | 0 | 4 | 0 (-) | 0 |
 | milo.Rmd | 10 | 10 | 0 | 0 (-) | 0 |
 | multimodal-expansion.Rmd | 16 | 2 | 13 | 0 (-) | 1 |
 | part-01-foundations.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
 | part-02-core-workflow.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
-| part-03-inference.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
+| part-03-judgment.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
 | part-04-ai-assisted.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
+| part-05-inference.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
 | phenotype-association.Rmd | 2 | 1 | 0 | 0 (-) | 1 |
 | pipeline-logs.Rmd | 4 | 0 | 4 | 0 (-) | 0 |
 | program-regulon-mechanism.Rmd | 15 | 11 | 0 | 0 (-) | 4 |
@@ -57,5 +61,5 @@ numbers drop means something stopped running.
 | svp.Rmd | 16 | 0 | 16 | 0 (-) | 0 |
 | visualization.Rmd | 24 | 22 | 0 | 0 (-) | 2 |
 
-**Totals**: 241 chunks, 118 executed, 94 conditional, 29 off; of the 11 AI-gated chunks, 0 ran.
+**Totals**: 262 chunks, 118 executed, 112 conditional, 32 off; of the 11 AI-gated chunks, 0 ran.
 
