@@ -776,11 +776,12 @@ sclet_ai_registry_mainlines <- function(object, include) {
             allowed_state_types = c("scenic", "ai_evidence"),
             estimated_cost = "high",
             idempotent = FALSE,
-            # Visible to the planner: a plan that cannot even name the step cannot
-            # ask the user for the three database files (2026-12-06). The handler
-            # refuses without them, so visibility does not make it runnable.
-            planner_visible = TRUE,
-            requires_confirmation = TRUE
+            # Hidden from the planner, and this was tried the other way
+            # (2026-12-06): its schema carries file paths, which the outbound
+            # privacy layer redacts, so a visible action cannot tell the model
+            # what to ask the user for. The fix is a user-input request channel,
+            # not visibility.
+            planner_visible = FALSE
         )
     ))
     }
@@ -908,10 +909,8 @@ sclet_ai_registry_mainlines <- function(object, include) {
             allowed_state_types = c("perturbation", "ai_evidence"),
             estimated_cost = "high",
             idempotent = FALSE,
-            # Same reasoning: the planner must be able to name the step and ask
-            # for a target gene, not pretend the action does not exist.
-            planner_visible = TRUE,
-            requires_confirmation = TRUE
+            # Hidden for the same reason: the base-GRN path cannot be sent.
+            planner_visible = FALSE
         )
     ))
     }
