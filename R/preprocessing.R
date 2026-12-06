@@ -877,10 +877,15 @@ sclet_ensure_gene_names <- function(object) {
     candidates <- intersect(c("gene_name", "symbol", "Symbol", "gene_symbol",
         "SYMBOL", "gene_names"), colnames(rd))
     if (!length(candidates)) {
-        stop("The object has no row names and its rowData carries no gene-symbol ",
-            "column; set `rownames(object)` before running this step.", call. = FALSE)
+        # An object without names can still be normalised; only steps that key on
+        # gene names need them, and each of those says so in its own terms.
+        return(object)
     }
     symbols <- as.character(rd[[candidates[[1L]]]])
-    rownames(object) <- make.unique(symbols)
+    keep <- !is.na(symbols) & nzchar(symbols)
+    if (!any(keep)) {
+        return(object)
+    }
+    rownames(object) <- make.unique(ifelse(keep, symbols, paste0("gene_", seq_along(symbols))))
     object
 }

@@ -1713,6 +1713,10 @@ GetAnalysisResult <- function(object, engine, id = NULL) {
 #' ListAnalysisResults(sce)
 ListAnalysisResults <- function(object) {
     keys <- names(sclet_get_state(object)$analyses %||% list())
+    if (!is.character(keys) || !length(keys)) {
+        return(data.frame(key = character(), engine = character(), id = character(),
+            stringsAsFactors = FALSE))
+    }
     parts <- strsplit(keys, "::", fixed = TRUE)
     data.frame(
         key = keys,

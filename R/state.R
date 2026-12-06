@@ -705,10 +705,13 @@ sclet_get_analysis <- function(object, name, legacy_key = NULL, engine = NULL) {
     }
     # Ask for the newest run of an engine: keys are "<engine>::<id>".
     if (!is.null(engine)) {
-        prefix <- paste0(engine, "::")
-        keys <- names(state$analyses)[startsWith(names(state$analyses), prefix)]
-        if (length(keys)) {
-            return(state$analyses[[keys[[length(keys)]]]])
+        stored <- names(state$analyses)
+        if (is.character(stored) && length(stored)) {
+            prefix <- paste0(engine, "::")
+            keys <- stored[startsWith(stored, prefix)]
+            if (length(keys)) {
+                return(state$analyses[[keys[[length(keys)]]]])
+            }
         }
     }
     if (is.null(legacy_key)) {

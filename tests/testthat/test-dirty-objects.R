@@ -43,3 +43,11 @@ test_that("an object missing dim() is refused with a readable message", {
         expect_match(err, "dim|row names|rownames", ignore.case = TRUE)
     }
 })
+
+test_that("the analysis store reads back empty without error", {
+    sce <- NormalizeData(scuttle::mockSCE(ncells = 20, ngenes = 40))
+    expect_null(GetAnalysisResult(sce, "cellphonedb"))
+    listing <- ListAnalysisResults(sce)
+    expect_true(is.data.frame(listing))
+    expect_identical(nrow(listing), 0L)
+})
