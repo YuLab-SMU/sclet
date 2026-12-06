@@ -158,6 +158,13 @@ refusing-to-compute-wrongly
 refusing-to-conclude
 refusing-to-send
 what-the-refusals-are-for
+judgment-claim-levels
+four-sentences
+five-levels
+why-the-level-is-not-cosmetic
+the-ceiling-is-computed-not-declared
+reading-a-report
+what-levels-are-not
 ai-quickstart
 what-you-need-first
 the-other-route-an-external-agent
