@@ -640,6 +640,22 @@ sclet_mcp_tool <- function(name, description, parameters, execute) {
         execute = execute)
 }
 
+# The Tool keeps its function in `private$.execute` and exposes `run(args)`;
+# wrapping means building a new Tool whose `run` delegates, with the session
+# bound by factory so it cannot go missing (2026-12-06).
+sclet_mcp_wrap_tool <- function(tool, session) {
+    force(tool)
+    force(session)
+    aisdk::tool(
+        name = tool$name,
+        description = tool$description,
+        parameters = tool$parameters,
+        execute = function(args) {
+            sclet_mcp_version_check(session)
+            tool$run(args)
+        })
+}
+
 sclet_mcp_version_check <- function(session) {
     loaded <- session$version %||% NULL
     if (is.null(loaded)) return(invisible(TRUE))
@@ -864,13 +880,7 @@ sclet_mcp_server <- function(objects = list()) {
         # One wrapper for every tool: a session outliving an install must say so
         # at the next call instead of failing inside lazy-load. The Tool is an
         # R6 object with locked bindings, so rebuild it rather than assign.
-        original <- t$execute
-        wrapped <- aisdk::tool(name = t$name, description = t$description,
-            parameters = t$parameters,
-            execute = function(...) {
-                sclet_mcp_version_check(session)
-                original(...)
-            })
+        wrapped <- sclet_mcp_wrap_tool(t, session)
         server$add_tool(wrapped)
     }
     for (s in AISkills()) {
