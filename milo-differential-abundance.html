@@ -2427,7 +2427,7 @@ The Milo functionality in <code>sclet</code> is an optional dependency: you need
 ## 
 ## 
 ## $created_at
-## [1] &quot;2026-12-06 15:02:56 CST&quot;
+## [1] &quot;2026-12-06 16:02:32 CST&quot;
 ## 
 ## $da_results
 ##            logFC   logCPM            F       PValue
@@ -3561,25 +3561,25 @@ The Milo functionality in <code>sclet</code> is an optional dependency: you need
 <span id="cb491-36"><a href="milo-differential-abundance.html#cb491-36" tabindex="-1"></a><span class="fu">head</span>(res3<span class="sc">$</span>da_results)</span></code></pre></div>
 <pre><code>##         logFC   logCPM        SE      tvalue       PValue
 ## 1  1.19696269 10.82839 0.3404360  3.51596950 0.0004417304
-## 2 -0.56114519 10.29788 0.3580071 -1.56741362 0.1170699854
+## 2 -0.56103352 10.29788 0.3579904 -1.56717482 0.1171259683
 ## 3 -0.02666961 11.70938 0.3573064 -0.07464073 0.9405032031
-## 4 -1.39373117 10.50019 0.4201214 -3.31744876 0.0009102996
+## 4 -1.39373119 10.50019 0.4201213 -3.31744968 0.0009102966
 ## 5  0.04654785 10.61860 0.3087129  0.15078036 0.8801531995
-## 6  0.39462935 11.77586 0.3701884  1.06602291 0.2864565326
+## 6  0.39373591 11.77586 0.3703137  1.06324970 0.2877118515
 ##   tenx_lane_variance Converged Logliklihood Nhood
 ## 1         0.00000001      TRUE     337.2092     1
-## 2         0.01363703     FALSE     200.6595     2
+## 2         0.01343694     FALSE     200.6383     2
 ## 3         0.00000001      TRUE     850.4629     3
-## 4         1.18783169      TRUE     244.1459     4
+## 4         1.18782830      TRUE     244.1459     4
 ## 5         0.00000001      TRUE     238.2296     5
-## 6         0.04144541     FALSE     775.2247     6
+## 6         0.04297523     FALSE     775.2642     6
 ##    SpatialFDR           contrast PValue_adj_withinNhood
 ## 1 0.003424946 adjmfc.timed0 high           0.0004417304
-## 2 0.263535302 adjmfc.timed0 high           0.1170699854
-## 3 0.965091109 adjmfc.timed0 high           0.9405032031
-## 4 0.006258931 adjmfc.timed0 high           0.0009102996
-## 5 0.927890188 adjmfc.timed0 high           0.8801531995
-## 6 0.454519926 adjmfc.timed0 high           0.2864565326</code></pre>
+## 2 0.263555703 adjmfc.timed0 high           0.1171259683
+## 3 0.967490261 adjmfc.timed0 high           0.9405032031
+## 4 0.006258911 adjmfc.timed0 high           0.0009102966
+## 5 0.931879454 adjmfc.timed0 high           0.8801531995
+## 6 0.457494459 adjmfc.timed0 high           0.2877118515</code></pre>
 </div>
 <div id="refit-after-dropping-separated-neighbourhoods" class="section level2 hasAnchor" number="27.5">
 <h2><span class="header-section-number">27.5</span> Refit after dropping separated neighbourhoods<a href="milo-differential-abundance.html#refit-after-dropping-separated-neighbourhoods" class="anchor-section" aria-label="Anchor link to header"></a></h2>
