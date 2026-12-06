@@ -22,7 +22,7 @@
 
 
 
-<meta name="date" content="2026-11-28" />
+<meta name="date" content="2026-12-06" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -302,6 +302,7 @@ div.csl-indent {
 <ul>
 <li class="chapter" data-level="11.3.1" data-path="differential-interpretation.html"><a href="differential-interpretation.html#step-1-aggregate-expression"><i class="fa fa-check"></i><b>11.3.1</b> Step 1: Aggregate Expression</a></li>
 <li class="chapter" data-level="11.3.2" data-path="differential-interpretation.html"><a href="differential-interpretation.html#step-2-pseudobulk-de-with-deseq2"><i class="fa fa-check"></i><b>11.3.2</b> Step 2: Pseudobulk DE with DESeq2</a></li>
+<li class="chapter" data-level="11.3.3" data-path="differential-interpretation.html"><a href="differential-interpretation.html#the-one-call-paired-contrast"><i class="fa fa-check"></i><b>11.3.3</b> The one-call paired contrast</a></li>
 </ul></li>
 <li class="chapter" data-level="11.4" data-path="differential-interpretation.html"><a href="differential-interpretation.html#functional-enrichment-on-top-of-differential-results"><i class="fa fa-check"></i><b>11.4</b> Functional enrichment on top of differential results</a></li>
 <li class="chapter" data-level="11.5" data-path="differential-interpretation.html"><a href="differential-interpretation.html#go-enrichment"><i class="fa fa-check"></i><b>11.5</b> GO Enrichment</a></li>
@@ -358,130 +359,157 @@ div.csl-indent {
 <li class="chapter" data-level="15.5" data-path="multimodal-expansion.html"><a href="multimodal-expansion.html#multimodal-not-here-yet"><i class="fa fa-check"></i><b>15.5</b> What Is Not Here Yet</a></li>
 <li class="chapter" data-level="15.6" data-path="multimodal-expansion.html"><a href="multimodal-expansion.html#what-to-do-today"><i class="fa fa-check"></i><b>15.6</b> What to Do Today</a></li>
 </ul></li>
-<li class="part"><span><b>III Specialized Techniques and Reference</b></span></li>
-<li class="chapter" data-level="16" data-path="visualization.html"><a href="visualization.html"><i class="fa fa-check"></i><b>16</b> Enhanced Visualization</a>
+<li class="part"><span><b>III The Judgment Layer</b></span></li>
+<li class="chapter" data-level="16" data-path="judgment-ledger.html"><a href="judgment-ledger.html"><i class="fa fa-check"></i><b>16</b> The Ledger</a>
 <ul>
-<li class="chapter" data-level="16.1" data-path="visualization.html"><a href="visualization.html#loading-data"><i class="fa fa-check"></i><b>16.1</b> Loading data</a></li>
-<li class="chapter" data-level="16.2" data-path="visualization.html"><a href="visualization.html#dimensionality-reduction-plots"><i class="fa fa-check"></i><b>16.2</b> Dimensionality Reduction Plots</a>
-<ul>
-<li class="chapter" data-level="16.2.1" data-path="visualization.html"><a href="visualization.html#celldimplot"><i class="fa fa-check"></i><b>16.2.1</b> CellDimPlot</a></li>
-<li class="chapter" data-level="16.2.2" data-path="visualization.html"><a href="visualization.html#featuredimplot"><i class="fa fa-check"></i><b>16.2.2</b> FeatureDimPlot</a></li>
+<li class="chapter" data-level="16.1" data-path="judgment-ledger.html"><a href="judgment-ledger.html#six-questions"><i class="fa fa-check"></i><b>16.1</b> Six questions</a></li>
+<li class="chapter" data-level="16.2" data-path="judgment-ledger.html"><a href="judgment-ledger.html#what-a-record-holds"><i class="fa fa-check"></i><b>16.2</b> What a record holds</a></li>
+<li class="chapter" data-level="16.3" data-path="judgment-ledger.html"><a href="judgment-ledger.html#the-ledger-in-one-call"><i class="fa fa-check"></i><b>16.3</b> The ledger in one call</a></li>
+<li class="chapter" data-level="16.4" data-path="judgment-ledger.html"><a href="judgment-ledger.html#what-the-ledger-is-not"><i class="fa fa-check"></i><b>16.4</b> What the ledger is not</a></li>
 </ul></li>
-<li class="chapter" data-level="16.3" data-path="visualization.html"><a href="visualization.html#expression-heatmaps"><i class="fa fa-check"></i><b>16.3</b> Expression Heatmaps</a></li>
-<li class="chapter" data-level="16.4" data-path="visualization.html"><a href="visualization.html#cell-statistics"><i class="fa fa-check"></i><b>16.4</b> Cell Statistics</a></li>
-<li class="chapter" data-level="16.5" data-path="visualization.html"><a href="visualization.html#module-specific-visualization"><i class="fa fa-check"></i><b>16.5</b> Module-Specific Visualization</a>
+<li class="chapter" data-level="17" data-path="judgment-checks.html"><a href="judgment-checks.html"><i class="fa fa-check"></i><b>17</b> Checks That Can Be Re-Run</a>
 <ul>
-<li class="chapter" data-level="16.5.1" data-path="visualization.html"><a href="visualization.html#trajectory-and-fate"><i class="fa fa-check"></i><b>16.5.1</b> Trajectory and Fate</a></li>
-<li class="chapter" data-level="16.5.2" data-path="visualization.html"><a href="visualization.html#program-and-regulon-activity"><i class="fa fa-check"></i><b>16.5.2</b> Program and Regulon Activity</a></li>
-<li class="chapter" data-level="16.5.3" data-path="visualization.html"><a href="visualization.html#perturbation-priority-1"><i class="fa fa-check"></i><b>16.5.3</b> Perturbation Priority</a></li>
-<li class="chapter" data-level="16.5.4" data-path="visualization.html"><a href="visualization.html#spatial-analysis"><i class="fa fa-check"></i><b>16.5.4</b> Spatial Analysis</a></li>
-<li class="chapter" data-level="16.5.5" data-path="visualization.html"><a href="visualization.html#cell-cell-communication"><i class="fa fa-check"></i><b>16.5.5</b> Cell-Cell Communication</a></li>
-<li class="chapter" data-level="16.5.6" data-path="visualization.html"><a href="visualization.html#visualization-reference-mapping"><i class="fa fa-check"></i><b>16.5.6</b> Reference Mapping</a></li>
+<li class="chapter" data-level="17.1" data-path="judgment-checks.html"><a href="judgment-checks.html#before-the-test-can-this-data-answer-the-question"><i class="fa fa-check"></i><b>17.1</b> Before the test: can this data answer the question?</a></li>
+<li class="chapter" data-level="17.2" data-path="judgment-checks.html"><a href="judgment-checks.html#does-the-batch-correction-also-remove-the-treatment"><i class="fa fa-check"></i><b>17.2</b> Does the batch correction also remove the treatment?</a></li>
+<li class="chapter" data-level="17.3" data-path="judgment-checks.html"><a href="judgment-checks.html#is-the-normalization-choosing-the-answer"><i class="fa fa-check"></i><b>17.3</b> Is the normalization choosing the answer?</a></li>
+<li class="chapter" data-level="17.4" data-path="judgment-checks.html"><a href="judgment-checks.html#is-the-composition-changing-or-the-expression"><i class="fa fa-check"></i><b>17.4</b> Is the composition changing, or the expression?</a></li>
+<li class="chapter" data-level="17.5" data-path="judgment-checks.html"><a href="judgment-checks.html#two-engines-are-not-two-lines-of-evidence"><i class="fa fa-check"></i><b>17.5</b> Two engines are not two lines of evidence</a></li>
+<li class="chapter" data-level="17.6" data-path="judgment-checks.html"><a href="judgment-checks.html#after-the-fact-the-six-checks"><i class="fa fa-check"></i><b>17.6</b> After the fact: the six checks</a></li>
+<li class="chapter" data-level="17.7" data-path="judgment-checks.html"><a href="judgment-checks.html#what-a-check-is-not"><i class="fa fa-check"></i><b>17.7</b> What a check is not</a></li>
 </ul></li>
-</ul></li>
-<li class="chapter" data-level="17" data-path="supercell.html"><a href="supercell.html"><i class="fa fa-check"></i><b>17</b> Metacells with SuperCell</a>
+<li class="chapter" data-level="18" data-path="judgment-refusals.html"><a href="judgment-refusals.html"><i class="fa fa-check"></i><b>18</b> Refusals, and What They Cost</a>
 <ul>
-<li class="chapter" data-level="17.1" data-path="supercell.html"><a href="supercell.html#runsupercell"><i class="fa fa-check"></i><b>17.1</b> RunSuperCell</a></li>
-<li class="chapter" data-level="17.2" data-path="supercell.html"><a href="supercell.html#estimate-supercell-purity"><i class="fa fa-check"></i><b>17.2</b> Estimate SuperCell Purity</a></li>
-</ul></li>
-<li class="chapter" data-level="18" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html"><i class="fa fa-check"></i><b>18</b> Milo: Differential Abundance</a>
-<ul>
-<li class="chapter" data-level="18.1" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#requirements"><i class="fa fa-check"></i><b>18.1</b> Requirements</a></li>
-<li class="chapter" data-level="18.2" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#two-group-da-glm"><i class="fa fa-check"></i><b>18.2</b> Two-group DA (GLM)</a></li>
-<li class="chapter" data-level="18.3" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#multi-contrast-testing"><i class="fa fa-check"></i><b>18.3</b> Multi-contrast testing</a></li>
-<li class="chapter" data-level="18.4" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#glmm-random-intercept"><i class="fa fa-check"></i><b>18.4</b> GLMM (random intercept)</a></li>
-<li class="chapter" data-level="18.5" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#refit-after-dropping-separated-neighbourhoods"><i class="fa fa-check"></i><b>18.5</b> Refit after dropping separated neighbourhoods</a></li>
-<li class="chapter" data-level="18.6" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-level"><i class="fa fa-check"></i><b>18.6</b> Sample-level analysis: from neighbourhoods to samples</a>
-<ul>
-<li class="chapter" data-level="18.6.1" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-embedding"><i class="fa fa-check"></i><b>18.6.1</b> Embed the samples</a></li>
-<li class="chapter" data-level="18.6.2" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-stability"><i class="fa fa-check"></i><b>18.6.2</b> How stable is it?</a></li>
-<li class="chapter" data-level="18.6.3" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-trajectory"><i class="fa fa-check"></i><b>18.6.3</b> Order the samples</a></li>
-<li class="chapter" data-level="18.6.4" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-association"><i class="fa fa-check"></i><b>18.6.4</b> Does the ordering line up with a measurement?</a></li>
-</ul></li>
-</ul></li>
-<li class="chapter" data-level="19" data-path="phenotype-association.html"><a href="phenotype-association.html"><i class="fa fa-check"></i><b>19</b> Phenotype Association</a>
-<ul>
-<li class="chapter" data-level="19.1" data-path="phenotype-association.html"><a href="phenotype-association.html#a-practical-pattern"><i class="fa fa-check"></i><b>19.1</b> A practical pattern</a></li>
-<li class="chapter" data-level="19.2" data-path="phenotype-association.html"><a href="phenotype-association.html#what-gets-recorded"><i class="fa fa-check"></i><b>19.2</b> What gets recorded</a></li>
-</ul></li>
-<li class="chapter" data-level="20" data-path="interactive.html"><a href="interactive.html"><i class="fa fa-check"></i><b>20</b> Interactive Data Exploration</a>
-<ul>
-<li class="chapter" data-level="20.1" data-path="interactive.html"><a href="interactive.html#launch-explorer"><i class="fa fa-check"></i><b>20.1</b> Launch Explorer</a></li>
-<li class="chapter" data-level="20.2" data-path="interactive.html"><a href="interactive.html#customization"><i class="fa fa-check"></i><b>20.2</b> Customization</a></li>
-</ul></li>
-<li class="chapter" data-level="21" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><i class="fa fa-check"></i><b>21</b> SVP: Gene Set Activity in Spatial and Single-Cell Data</a>
-<ul>
-<li class="chapter" data-level="21.1" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html#runsgsa"><i class="fa fa-check"></i><b>21.1</b> runSGSA</a></li>
-<li class="chapter" data-level="21.2" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html#runlisa"><i class="fa fa-check"></i><b>21.2</b> runLISA</a></li>
-<li class="chapter" data-level="21.3" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html#runlocalbv"><i class="fa fa-check"></i><b>21.3</b> runLOCALBV</a></li>
+<li class="chapter" data-level="18.1" data-path="judgment-refusals.html"><a href="judgment-refusals.html#refusing-to-compute"><i class="fa fa-check"></i><b>18.1</b> Refusing to compute</a></li>
+<li class="chapter" data-level="18.2" data-path="judgment-refusals.html"><a href="judgment-refusals.html#refusing-to-compute-wrongly"><i class="fa fa-check"></i><b>18.2</b> Refusing to compute wrongly</a></li>
+<li class="chapter" data-level="18.3" data-path="judgment-refusals.html"><a href="judgment-refusals.html#refusing-to-conclude"><i class="fa fa-check"></i><b>18.3</b> Refusing to conclude</a></li>
+<li class="chapter" data-level="18.4" data-path="judgment-refusals.html"><a href="judgment-refusals.html#refusing-to-send"><i class="fa fa-check"></i><b>18.4</b> Refusing to send</a></li>
+<li class="chapter" data-level="18.5" data-path="judgment-refusals.html"><a href="judgment-refusals.html#what-the-refusals-are-for"><i class="fa fa-check"></i><b>18.5</b> What the refusals are for</a></li>
 </ul></li>
 <li class="part"><span><b>IV AI-Assisted Analysis</b></span></li>
-<li class="chapter" data-level="22" data-path="ai-quickstart.html"><a href="ai-quickstart.html"><i class="fa fa-check"></i><b>22</b> AI in One Call</a>
+<li class="chapter" data-level="19" data-path="ai-quickstart.html"><a href="ai-quickstart.html"><i class="fa fa-check"></i><b>19</b> AI in One Call</a>
 <ul>
-<li class="chapter" data-level="22.1" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-you-need-first"><i class="fa fa-check"></i><b>22.1</b> What you need first</a></li>
-<li class="chapter" data-level="22.2" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-one-call"><i class="fa fa-check"></i><b>22.2</b> The one call</a>
+<li class="chapter" data-level="19.1" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-you-need-first"><i class="fa fa-check"></i><b>19.1</b> What you need first</a></li>
+<li class="chapter" data-level="19.2" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-other-route-an-external-agent"><i class="fa fa-check"></i><b>19.2</b> The other route: an external agent</a></li>
+<li class="chapter" data-level="19.3" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-one-call"><i class="fa fa-check"></i><b>19.3</b> The one call</a>
 <ul>
-<li class="chapter" data-level="22.2.1" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-came-back-and-what-it-means"><i class="fa fa-check"></i><b>22.2.1</b> What came back, and what it means</a></li>
+<li class="chapter" data-level="19.3.1" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-came-back-and-what-it-means"><i class="fa fa-check"></i><b>19.3.1</b> What came back, and what it means</a></li>
 </ul></li>
-<li class="chapter" data-level="22.3" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-just-happened"><i class="fa fa-check"></i><b>22.3</b> What just happened</a></li>
-<li class="chapter" data-level="22.4" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-three-other-calls-you-will-meet"><i class="fa fa-check"></i><b>22.4</b> The three other calls you will meet</a>
+<li class="chapter" data-level="19.4" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-just-happened"><i class="fa fa-check"></i><b>19.4</b> What just happened</a></li>
+<li class="chapter" data-level="19.5" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-three-other-calls-you-will-meet"><i class="fa fa-check"></i><b>19.5</b> The three other calls you will meet</a>
 <ul>
-<li class="chapter" data-level="22.4.1" data-path="ai-quickstart.html"><a href="ai-quickstart.html#ask-it-something-without-running-anything"><i class="fa fa-check"></i><b>22.4.1</b> Ask it something, without running anything</a></li>
-<li class="chapter" data-level="22.4.2" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-same-run-with-the-switches-visible"><i class="fa fa-check"></i><b>22.4.2</b> The same run with the switches visible</a></li>
-<li class="chapter" data-level="22.4.3" data-path="ai-quickstart.html"><a href="ai-quickstart.html#read-a-finished-round-back"><i class="fa fa-check"></i><b>22.4.3</b> Read a finished round back</a></li>
+<li class="chapter" data-level="19.5.1" data-path="ai-quickstart.html"><a href="ai-quickstart.html#ask-it-something-without-running-anything"><i class="fa fa-check"></i><b>19.5.1</b> Ask it something, without running anything</a></li>
+<li class="chapter" data-level="19.5.2" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-same-run-with-the-switches-visible"><i class="fa fa-check"></i><b>19.5.2</b> The same run with the switches visible</a></li>
+<li class="chapter" data-level="19.5.3" data-path="ai-quickstart.html"><a href="ai-quickstart.html#read-a-finished-round-back"><i class="fa fa-check"></i><b>19.5.3</b> Read a finished round back</a></li>
 </ul></li>
-<li class="chapter" data-level="22.5" data-path="ai-quickstart.html"><a href="ai-quickstart.html#when-it-refuses"><i class="fa fa-check"></i><b>22.5</b> When it refuses</a></li>
-<li class="chapter" data-level="22.6" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-to-read-next"><i class="fa fa-check"></i><b>22.6</b> What to read next</a></li>
+<li class="chapter" data-level="19.6" data-path="ai-quickstart.html"><a href="ai-quickstart.html#when-it-refuses"><i class="fa fa-check"></i><b>19.6</b> When it refuses</a></li>
+<li class="chapter" data-level="19.7" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-to-read-next"><i class="fa fa-check"></i><b>19.7</b> What to read next</a></li>
 </ul></li>
-<li class="chapter" data-level="23" data-path="ai-foundations.html"><a href="ai-foundations.html"><i class="fa fa-check"></i><b>23</b> AI Foundations: State, Actions, and the Ledger</a>
+<li class="chapter" data-level="20" data-path="ai-foundations.html"><a href="ai-foundations.html"><i class="fa fa-check"></i><b>20</b> AI Foundations: State, Actions, and the Ledger</a>
 <ul>
-<li class="chapter" data-level="23.1" data-path="ai-foundations.html"><a href="ai-foundations.html#the-problem-a-script-is-a-decision-you-cannot-re-examine"><i class="fa fa-check"></i><b>23.1</b> The problem: a script is a decision you cannot re-examine</a></li>
-<li class="chapter" data-level="23.2" data-path="ai-foundations.html"><a href="ai-foundations.html#the-aiaction-contract"><i class="fa fa-check"></i><b>23.2</b> The <code>AIAction</code> contract</a></li>
-<li class="chapter" data-level="23.3" data-path="ai-foundations.html"><a href="ai-foundations.html#the-registry-only-exposes-what-this-object-can-actually-run"><i class="fa fa-check"></i><b>23.3</b> The registry only exposes what this object can actually run</a></li>
-<li class="chapter" data-level="23.4" data-path="ai-foundations.html"><a href="ai-foundations.html#the-ledger-is-the-only-authority"><i class="fa fa-check"></i><b>23.4</b> The ledger is the only authority</a></li>
+<li class="chapter" data-level="20.1" data-path="ai-foundations.html"><a href="ai-foundations.html#the-problem-a-script-is-a-decision-you-cannot-re-examine"><i class="fa fa-check"></i><b>20.1</b> The problem: a script is a decision you cannot re-examine</a></li>
+<li class="chapter" data-level="20.2" data-path="ai-foundations.html"><a href="ai-foundations.html#the-aiaction-contract"><i class="fa fa-check"></i><b>20.2</b> The <code>AIAction</code> contract</a></li>
+<li class="chapter" data-level="20.3" data-path="ai-foundations.html"><a href="ai-foundations.html#the-registry-only-exposes-what-this-object-can-actually-run"><i class="fa fa-check"></i><b>20.3</b> The registry only exposes what this object can actually run</a></li>
+<li class="chapter" data-level="20.4" data-path="ai-foundations.html"><a href="ai-foundations.html#the-ledger-is-the-only-authority"><i class="fa fa-check"></i><b>20.4</b> The ledger is the only authority</a></li>
 </ul></li>
-<li class="chapter" data-level="24" data-path="ai-driver.html"><a href="ai-driver.html"><i class="fa fa-check"></i><b>24</b> Driving sclet from an External Agent</a>
+<li class="chapter" data-level="21" data-path="ai-driver.html"><a href="ai-driver.html"><i class="fa fa-check"></i><b>21</b> Driving sclet from an External Agent</a>
 <ul>
-<li class="chapter" data-level="24.1" data-path="ai-driver.html"><a href="ai-driver.html#read-the-skills-first"><i class="fa fa-check"></i><b>24.1</b> Read the skills first</a></li>
-<li class="chapter" data-level="24.2" data-path="ai-driver.html"><a href="ai-driver.html#a-complete-run"><i class="fa fa-check"></i><b>24.2</b> A complete run</a>
+<li class="chapter" data-level="21.1" data-path="ai-driver.html"><a href="ai-driver.html#read-the-skills-first"><i class="fa fa-check"></i><b>21.1</b> Read the skills first</a></li>
+<li class="chapter" data-level="21.2" data-path="ai-driver.html"><a href="ai-driver.html#a-complete-run"><i class="fa fa-check"></i><b>21.2</b> A complete run</a>
 <ul>
-<li class="chapter" data-level="24.2.1" data-path="ai-driver.html"><a href="ai-driver.html#what-can-run-on-this-object"><i class="fa fa-check"></i><b>24.2.1</b> 1. What can run on this object?</a></li>
-<li class="chapter" data-level="24.2.2" data-path="ai-driver.html"><a href="ai-driver.html#read-the-ledger-and-bind-the-plan-to-it"><i class="fa fa-check"></i><b>24.2.2</b> 2. Read the ledger, and bind the plan to it</a></li>
-<li class="chapter" data-level="24.2.3" data-path="ai-driver.html"><a href="ai-driver.html#write-the-plan"><i class="fa fa-check"></i><b>24.2.3</b> 3. Write the plan</a></li>
-<li class="chapter" data-level="24.2.4" data-path="ai-driver.html"><a href="ai-driver.html#validate-and-read-the-errors"><i class="fa fa-check"></i><b>24.2.4</b> 4. Validate — and read the errors</a></li>
-<li class="chapter" data-level="24.2.5" data-path="ai-driver.html"><a href="ai-driver.html#dry-run-then-execute"><i class="fa fa-check"></i><b>24.2.5</b> 5. Dry-run, then execute</a></li>
-<li class="chapter" data-level="24.2.6" data-path="ai-driver.html"><a href="ai-driver.html#read-what-the-ledger-now-says"><i class="fa fa-check"></i><b>24.2.6</b> 6. Read what the ledger now says</a></li>
+<li class="chapter" data-level="21.2.1" data-path="ai-driver.html"><a href="ai-driver.html#what-can-run-on-this-object"><i class="fa fa-check"></i><b>21.2.1</b> 1. What can run on this object?</a></li>
+<li class="chapter" data-level="21.2.2" data-path="ai-driver.html"><a href="ai-driver.html#read-the-ledger-and-bind-the-plan-to-it"><i class="fa fa-check"></i><b>21.2.2</b> 2. Read the ledger, and bind the plan to it</a></li>
+<li class="chapter" data-level="21.2.3" data-path="ai-driver.html"><a href="ai-driver.html#write-the-plan"><i class="fa fa-check"></i><b>21.2.3</b> 3. Write the plan</a></li>
+<li class="chapter" data-level="21.2.4" data-path="ai-driver.html"><a href="ai-driver.html#validate-and-read-the-errors"><i class="fa fa-check"></i><b>21.2.4</b> 4. Validate — and read the errors</a></li>
+<li class="chapter" data-level="21.2.5" data-path="ai-driver.html"><a href="ai-driver.html#dry-run-then-execute"><i class="fa fa-check"></i><b>21.2.5</b> 5. Dry-run, then execute</a></li>
+<li class="chapter" data-level="21.2.6" data-path="ai-driver.html"><a href="ai-driver.html#read-what-the-ledger-now-says"><i class="fa fa-check"></i><b>21.2.6</b> 6. Read what the ledger now says</a></li>
 </ul></li>
-<li class="chapter" data-level="24.3" data-path="ai-driver.html"><a href="ai-driver.html#advancing-in-rounds"><i class="fa fa-check"></i><b>24.3</b> Advancing in rounds</a></li>
-<li class="chapter" data-level="24.4" data-path="ai-driver.html"><a href="ai-driver.html#stopping-early-on-purpose-stop_conditions"><i class="fa fa-check"></i><b>24.4</b> Stopping early on purpose: <code>stop_conditions</code></a></li>
-<li class="chapter" data-level="24.5" data-path="ai-driver.html"><a href="ai-driver.html#what-you-can-do-that-a-model-cannot"><i class="fa fa-check"></i><b>24.5</b> What you can do that a model cannot</a></li>
-<li class="chapter" data-level="24.6" data-path="ai-driver.html"><a href="ai-driver.html#the-plan-you-ran-is-a-graph-and-it-outlives-the-session"><i class="fa fa-check"></i><b>24.6</b> The plan you ran is a graph, and it outlives the session</a></li>
-<li class="chapter" data-level="24.7" data-path="ai-driver.html"><a href="ai-driver.html#resuming-across-processes"><i class="fa fa-check"></i><b>24.7</b> Resuming across processes</a></li>
-<li class="chapter" data-level="24.8" data-path="ai-driver.html"><a href="ai-driver.html#things-not-to-attempt"><i class="fa fa-check"></i><b>24.8</b> Things not to attempt</a></li>
+<li class="chapter" data-level="21.3" data-path="ai-driver.html"><a href="ai-driver.html#advancing-in-rounds"><i class="fa fa-check"></i><b>21.3</b> Advancing in rounds</a></li>
+<li class="chapter" data-level="21.4" data-path="ai-driver.html"><a href="ai-driver.html#stopping-early-on-purpose-stop_conditions"><i class="fa fa-check"></i><b>21.4</b> Stopping early on purpose: <code>stop_conditions</code></a></li>
+<li class="chapter" data-level="21.5" data-path="ai-driver.html"><a href="ai-driver.html#what-you-can-do-that-a-model-cannot"><i class="fa fa-check"></i><b>21.5</b> What you can do that a model cannot</a></li>
+<li class="chapter" data-level="21.6" data-path="ai-driver.html"><a href="ai-driver.html#the-plan-you-ran-is-a-graph-and-it-outlives-the-session"><i class="fa fa-check"></i><b>21.6</b> The plan you ran is a graph, and it outlives the session</a></li>
+<li class="chapter" data-level="21.7" data-path="ai-driver.html"><a href="ai-driver.html#resuming-across-processes"><i class="fa fa-check"></i><b>21.7</b> Resuming across processes</a></li>
+<li class="chapter" data-level="21.8" data-path="ai-driver.html"><a href="ai-driver.html#things-not-to-attempt"><i class="fa fa-check"></i><b>21.8</b> Things not to attempt</a></li>
 </ul></li>
-<li class="chapter" data-level="25" data-path="ai-in-package.html"><a href="ai-in-package.html"><i class="fa fa-check"></i><b>25</b> The In-Package Assistant</a>
+<li class="chapter" data-level="22" data-path="ai-in-package.html"><a href="ai-in-package.html"><i class="fa fa-check"></i><b>22</b> The In-Package Assistant</a>
 <ul>
-<li class="chapter" data-level="25.1" data-path="ai-in-package.html"><a href="ai-in-package.html#requirements-1"><i class="fa fa-check"></i><b>25.1</b> Requirements</a></li>
-<li class="chapter" data-level="25.2" data-path="ai-in-package.html"><a href="ai-in-package.html#an-object-to-ask-about"><i class="fa fa-check"></i><b>25.2</b> An object to ask about</a></li>
-<li class="chapter" data-level="25.3" data-path="ai-in-package.html"><a href="ai-in-package.html#aiplananalysis-ask-for-a-plan"><i class="fa fa-check"></i><b>25.3</b> <code>AIPlanAnalysis</code>: ask for a plan</a>
+<li class="chapter" data-level="22.1" data-path="ai-in-package.html"><a href="ai-in-package.html#requirements"><i class="fa fa-check"></i><b>22.1</b> Requirements</a></li>
+<li class="chapter" data-level="22.2" data-path="ai-in-package.html"><a href="ai-in-package.html#an-object-to-ask-about"><i class="fa fa-check"></i><b>22.2</b> An object to ask about</a></li>
+<li class="chapter" data-level="22.3" data-path="ai-in-package.html"><a href="ai-in-package.html#aiplananalysis-ask-for-a-plan"><i class="fa fa-check"></i><b>22.3</b> <code>AIPlanAnalysis</code>: ask for a plan</a>
 <ul>
-<li class="chapter" data-level="25.3.1" data-path="ai-in-package.html"><a href="ai-in-package.html#the-registry-has-to-match-the-goal"><i class="fa fa-check"></i><b>25.3.1</b> The registry has to match the goal</a></li>
+<li class="chapter" data-level="22.3.1" data-path="ai-in-package.html"><a href="ai-in-package.html#the-registry-has-to-match-the-goal"><i class="fa fa-check"></i><b>22.3.1</b> The registry has to match the goal</a></li>
 </ul></li>
-<li class="chapter" data-level="25.4" data-path="ai-in-package.html"><a href="ai-in-package.html#runaianalysis-plan-preview-ask-execute-in-one-call"><i class="fa fa-check"></i><b>25.4</b> <code>RunAIAnalysis</code>: plan, preview, ask, execute in one call</a></li>
-<li class="chapter" data-level="25.5" data-path="ai-in-package.html"><a href="ai-in-package.html#free-form-questions-with-askai"><i class="fa fa-check"></i><b>25.5</b> Free-form questions with <code>AskAI()</code></a></li>
-<li class="chapter" data-level="25.6" data-path="ai-in-package.html"><a href="ai-in-package.html#cross-chain-auditing"><i class="fa fa-check"></i><b>25.6</b> Cross-chain auditing</a></li>
-<li class="chapter" data-level="25.7" data-path="ai-in-package.html"><a href="ai-in-package.html#a-plan-does-not-replace-the-workflow-functions"><i class="fa fa-check"></i><b>25.7</b> A plan does not replace the workflow functions</a></li>
-<li class="chapter" data-level="25.8" data-path="ai-in-package.html"><a href="ai-in-package.html#what-the-planner-can-and-cannot-see"><i class="fa fa-check"></i><b>25.8</b> What the planner can and cannot see</a></li>
-<li class="chapter" data-level="25.9" data-path="ai-in-package.html"><a href="ai-in-package.html#what-the-package-will-not-do"><i class="fa fa-check"></i><b>25.9</b> What the package will not do</a></li>
+<li class="chapter" data-level="22.4" data-path="ai-in-package.html"><a href="ai-in-package.html#runaianalysis-plan-preview-ask-execute-in-one-call"><i class="fa fa-check"></i><b>22.4</b> <code>RunAIAnalysis</code>: plan, preview, ask, execute in one call</a></li>
+<li class="chapter" data-level="22.5" data-path="ai-in-package.html"><a href="ai-in-package.html#free-form-questions-with-askai"><i class="fa fa-check"></i><b>22.5</b> Free-form questions with <code>AskAI()</code></a></li>
+<li class="chapter" data-level="22.6" data-path="ai-in-package.html"><a href="ai-in-package.html#cross-chain-auditing"><i class="fa fa-check"></i><b>22.6</b> Cross-chain auditing</a></li>
+<li class="chapter" data-level="22.7" data-path="ai-in-package.html"><a href="ai-in-package.html#a-plan-does-not-replace-the-workflow-functions"><i class="fa fa-check"></i><b>22.7</b> A plan does not replace the workflow functions</a></li>
+<li class="chapter" data-level="22.8" data-path="ai-in-package.html"><a href="ai-in-package.html#what-the-planner-can-and-cannot-see"><i class="fa fa-check"></i><b>22.8</b> What the planner can and cannot see</a></li>
+<li class="chapter" data-level="22.9" data-path="ai-in-package.html"><a href="ai-in-package.html#what-the-package-will-not-do"><i class="fa fa-check"></i><b>22.9</b> What the package will not do</a></li>
 </ul></li>
-<li class="chapter" data-level="26" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html"><i class="fa fa-check"></i><b>26</b> Evidence Governance: Claims, Results, and Reports</a>
+<li class="chapter" data-level="23" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html"><i class="fa fa-check"></i><b>23</b> Evidence Governance: Claims, Results, and Reports</a>
 <ul>
-<li class="chapter" data-level="26.1" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#evidence-nodes"><i class="fa fa-check"></i><b>26.1</b> Evidence nodes</a></li>
-<li class="chapter" data-level="26.2" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#the-claim-ceiling"><i class="fa fa-check"></i><b>26.2</b> The claim ceiling</a></li>
-<li class="chapter" data-level="26.3" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#what-may-leave-the-object-the-privacy-line"><i class="fa fa-check"></i><b>26.3</b> What may leave the object: the privacy line</a></li>
-<li class="chapter" data-level="26.4" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#recording-results"><i class="fa fa-check"></i><b>26.4</b> Recording results</a></li>
-<li class="chapter" data-level="26.5" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#renderaireport-the-report-checks-itself"><i class="fa fa-check"></i><b>26.5</b> <code>RenderAIReport</code>: the report checks itself</a></li>
-<li class="chapter" data-level="26.6" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#the-failure-this-whole-layer-is-against"><i class="fa fa-check"></i><b>26.6</b> The failure this whole layer is against</a></li>
+<li class="chapter" data-level="23.1" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#evidence-nodes"><i class="fa fa-check"></i><b>23.1</b> Evidence nodes</a></li>
+<li class="chapter" data-level="23.2" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#the-claim-ceiling"><i class="fa fa-check"></i><b>23.2</b> The claim ceiling</a></li>
+<li class="chapter" data-level="23.3" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#what-may-leave-the-object-the-privacy-line"><i class="fa fa-check"></i><b>23.3</b> What may leave the object: the privacy line</a></li>
+<li class="chapter" data-level="23.4" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#recording-results"><i class="fa fa-check"></i><b>23.4</b> Recording results</a></li>
+<li class="chapter" data-level="23.5" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#renderaireport-the-report-checks-itself"><i class="fa fa-check"></i><b>23.5</b> <code>RenderAIReport</code>: the report checks itself</a></li>
+<li class="chapter" data-level="23.6" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#the-failure-this-whole-layer-is-against"><i class="fa fa-check"></i><b>23.6</b> The failure this whole layer is against</a></li>
+</ul></li>
+<li class="part"><span><b>V Specialized Techniques and Reference</b></span></li>
+<li class="chapter" data-level="24" data-path="visualization.html"><a href="visualization.html"><i class="fa fa-check"></i><b>24</b> Enhanced Visualization</a>
+<ul>
+<li class="chapter" data-level="24.1" data-path="visualization.html"><a href="visualization.html#loading-data"><i class="fa fa-check"></i><b>24.1</b> Loading data</a></li>
+<li class="chapter" data-level="24.2" data-path="visualization.html"><a href="visualization.html#dimensionality-reduction-plots"><i class="fa fa-check"></i><b>24.2</b> Dimensionality Reduction Plots</a>
+<ul>
+<li class="chapter" data-level="24.2.1" data-path="visualization.html"><a href="visualization.html#celldimplot"><i class="fa fa-check"></i><b>24.2.1</b> CellDimPlot</a></li>
+<li class="chapter" data-level="24.2.2" data-path="visualization.html"><a href="visualization.html#featuredimplot"><i class="fa fa-check"></i><b>24.2.2</b> FeatureDimPlot</a></li>
+</ul></li>
+<li class="chapter" data-level="24.3" data-path="visualization.html"><a href="visualization.html#expression-heatmaps"><i class="fa fa-check"></i><b>24.3</b> Expression Heatmaps</a></li>
+<li class="chapter" data-level="24.4" data-path="visualization.html"><a href="visualization.html#cell-statistics"><i class="fa fa-check"></i><b>24.4</b> Cell Statistics</a></li>
+<li class="chapter" data-level="24.5" data-path="visualization.html"><a href="visualization.html#module-specific-visualization"><i class="fa fa-check"></i><b>24.5</b> Module-Specific Visualization</a>
+<ul>
+<li class="chapter" data-level="24.5.1" data-path="visualization.html"><a href="visualization.html#trajectory-and-fate"><i class="fa fa-check"></i><b>24.5.1</b> Trajectory and Fate</a></li>
+<li class="chapter" data-level="24.5.2" data-path="visualization.html"><a href="visualization.html#program-and-regulon-activity"><i class="fa fa-check"></i><b>24.5.2</b> Program and Regulon Activity</a></li>
+<li class="chapter" data-level="24.5.3" data-path="visualization.html"><a href="visualization.html#perturbation-priority-1"><i class="fa fa-check"></i><b>24.5.3</b> Perturbation Priority</a></li>
+<li class="chapter" data-level="24.5.4" data-path="visualization.html"><a href="visualization.html#spatial-analysis"><i class="fa fa-check"></i><b>24.5.4</b> Spatial Analysis</a></li>
+<li class="chapter" data-level="24.5.5" data-path="visualization.html"><a href="visualization.html#cell-cell-communication"><i class="fa fa-check"></i><b>24.5.5</b> Cell-Cell Communication</a></li>
+<li class="chapter" data-level="24.5.6" data-path="visualization.html"><a href="visualization.html#visualization-reference-mapping"><i class="fa fa-check"></i><b>24.5.6</b> Reference Mapping</a></li>
+</ul></li>
+</ul></li>
+<li class="chapter" data-level="25" data-path="supercell.html"><a href="supercell.html"><i class="fa fa-check"></i><b>25</b> Metacells with SuperCell</a>
+<ul>
+<li class="chapter" data-level="25.1" data-path="supercell.html"><a href="supercell.html#runsupercell"><i class="fa fa-check"></i><b>25.1</b> RunSuperCell</a></li>
+<li class="chapter" data-level="25.2" data-path="supercell.html"><a href="supercell.html#estimate-supercell-purity"><i class="fa fa-check"></i><b>25.2</b> Estimate SuperCell Purity</a></li>
+</ul></li>
+<li class="chapter" data-level="26" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html"><i class="fa fa-check"></i><b>26</b> Milo: Differential Abundance</a>
+<ul>
+<li class="chapter" data-level="26.1" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#requirements-1"><i class="fa fa-check"></i><b>26.1</b> Requirements</a></li>
+<li class="chapter" data-level="26.2" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#two-group-da-glm"><i class="fa fa-check"></i><b>26.2</b> Two-group DA (GLM)</a></li>
+<li class="chapter" data-level="26.3" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#multi-contrast-testing"><i class="fa fa-check"></i><b>26.3</b> Multi-contrast testing</a></li>
+<li class="chapter" data-level="26.4" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#glmm-random-intercept"><i class="fa fa-check"></i><b>26.4</b> GLMM (random intercept)</a></li>
+<li class="chapter" data-level="26.5" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#refit-after-dropping-separated-neighbourhoods"><i class="fa fa-check"></i><b>26.5</b> Refit after dropping separated neighbourhoods</a></li>
+<li class="chapter" data-level="26.6" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-level"><i class="fa fa-check"></i><b>26.6</b> Sample-level analysis: from neighbourhoods to samples</a>
+<ul>
+<li class="chapter" data-level="26.6.1" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-embedding"><i class="fa fa-check"></i><b>26.6.1</b> Embed the samples</a></li>
+<li class="chapter" data-level="26.6.2" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-stability"><i class="fa fa-check"></i><b>26.6.2</b> How stable is it?</a></li>
+<li class="chapter" data-level="26.6.3" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-trajectory"><i class="fa fa-check"></i><b>26.6.3</b> Order the samples</a></li>
+<li class="chapter" data-level="26.6.4" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-association"><i class="fa fa-check"></i><b>26.6.4</b> Does the ordering line up with a measurement?</a></li>
+</ul></li>
+</ul></li>
+<li class="chapter" data-level="27" data-path="phenotype-association.html"><a href="phenotype-association.html"><i class="fa fa-check"></i><b>27</b> Phenotype Association</a>
+<ul>
+<li class="chapter" data-level="27.1" data-path="phenotype-association.html"><a href="phenotype-association.html#a-practical-pattern"><i class="fa fa-check"></i><b>27.1</b> A practical pattern</a></li>
+<li class="chapter" data-level="27.2" data-path="phenotype-association.html"><a href="phenotype-association.html#what-gets-recorded"><i class="fa fa-check"></i><b>27.2</b> What gets recorded</a></li>
+</ul></li>
+<li class="chapter" data-level="28" data-path="interactive.html"><a href="interactive.html"><i class="fa fa-check"></i><b>28</b> Interactive Data Exploration</a>
+<ul>
+<li class="chapter" data-level="28.1" data-path="interactive.html"><a href="interactive.html#launch-explorer"><i class="fa fa-check"></i><b>28.1</b> Launch Explorer</a></li>
+<li class="chapter" data-level="28.2" data-path="interactive.html"><a href="interactive.html#customization"><i class="fa fa-check"></i><b>28.2</b> Customization</a></li>
+</ul></li>
+<li class="chapter" data-level="29" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><i class="fa fa-check"></i><b>29</b> SVP: Gene Set Activity in Spatial and Single-Cell Data</a>
+<ul>
+<li class="chapter" data-level="29.1" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html#runsgsa"><i class="fa fa-check"></i><b>29.1</b> runSGSA</a></li>
+<li class="chapter" data-level="29.2" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html#runlisa"><i class="fa fa-check"></i><b>29.2</b> runLISA</a></li>
+<li class="chapter" data-level="29.3" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html#runlocalbv"><i class="fa fa-check"></i><b>29.3</b> runLOCALBV</a></li>
 </ul></li>
 <li class="chapter" data-level="" data-path="references.html"><a href="references.html"><i class="fa fa-check"></i>References</a></li>
 </ul>
@@ -504,98 +532,111 @@ div.csl-indent {
 <div id="spatial-context" class="section level1 hasAnchor" number="14">
 <h1><span class="header-section-number">14</span> Spatial Context and Niche Analysis<a href="spatial-context.html#spatial-context" class="anchor-section" aria-label="Anchor link to header"></a></h1>
 <p>This mainline extends the analysis map from dissociated single cells back into tissue context. The user question is no longer only which states exist, but where they sit, which compositions change across space, and how niche structure constrains interpretation.</p>
+<blockquote>
+<p><strong>The demo data here is a placeholder, not a result.</strong></p>
+<p>The paired objects cached for this chapter (<code>data/dlpfpc-spatial.rds</code>,
+<code>data/dlpfpc-ref.rds</code>) are a 300-spot subset of the human DLPFC Visium data with
+<strong>synthetic</strong> cell-type labels on the reference (<code>data-raw/cell2location-paired.R</code>
+says so in its header). They exist so the code paths run in CI, and they must not be
+read as a deconvolution result: the reference has no biological cell types, so the
+proportions it produces are meaningless.</p>
+<p>A real run needs a single-cell reference from the same tissue. For a measured example
+of how much the reference decides, see the mouse coronal Visium demonstration in
+<code>sclet-spatial/reference_choice.R</code>: the same 4,992 spots, two marker references, and
+7.2% of the spots change their dominant type when four cell types are added.</p>
+</blockquote>
 <p><code>sclet</code> now provides <code>RunSpatialWorkflow()</code> as the semantic shell, with <code>RunSpatialDeconvolution()</code> as the primary backend and <code>RunSpatialColocalization()</code> and <code>RunSpatialNiche()</code> reserved for future integration. All spatial functions now follow the same state contract as other <code>sclet</code> modules: each runs records a <code>name</code> identifier, writes into the typed state record layer, and logs the command for downstream provenance tracking.</p>
 <div id="spatial-mainline-workflow" class="section level2 hasAnchor" number="14.1">
 <h2><span class="header-section-number">14.1</span> Spatial Mainline Workflow<a href="spatial-context.html#spatial-mainline-workflow" class="anchor-section" aria-label="Anchor link to header"></a></h2>
 <p>The simplest entry point is the workflow shell. It dispatches deconvolution through cell2location and reserves colocalization and niche slots.</p>
-<div class="sourceCode" id="cb251"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb251-1"><a href="spatial-context.html#cb251-1" tabindex="-1"></a><span class="fu">library</span>(sclet)</span>
-<span id="cb251-2"><a href="spatial-context.html#cb251-2" tabindex="-1"></a><span class="co"># sce_spatial: spatial SingleCellExperiment with &#39;counts&#39; assay</span></span>
-<span id="cb251-3"><a href="spatial-context.html#cb251-3" tabindex="-1"></a><span class="co"># sce_ref: reference scRNA-seq SCE with cell type labels</span></span>
-<span id="cb251-4"><a href="spatial-context.html#cb251-4" tabindex="-1"></a></span>
-<span id="cb251-5"><a href="spatial-context.html#cb251-5" tabindex="-1"></a>sce_spatial <span class="ot">&lt;-</span> <span class="fu">RunSpatialWorkflow</span>(</span>
-<span id="cb251-6"><a href="spatial-context.html#cb251-6" tabindex="-1"></a>    sce_spatial,</span>
-<span id="cb251-7"><a href="spatial-context.html#cb251-7" tabindex="-1"></a>    <span class="at">sce_ref =</span> sce_ref,</span>
-<span id="cb251-8"><a href="spatial-context.html#cb251-8" tabindex="-1"></a>    <span class="at">ref_group_key =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
-<span id="cb251-9"><a href="spatial-context.html#cb251-9" tabindex="-1"></a>    <span class="at">run_deconvolution =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb251-10"><a href="spatial-context.html#cb251-10" tabindex="-1"></a>    <span class="at">name =</span> <span class="st">&quot;my_spatial_analysis&quot;</span></span>
-<span id="cb251-11"><a href="spatial-context.html#cb251-11" tabindex="-1"></a>)</span>
-<span id="cb251-12"><a href="spatial-context.html#cb251-12" tabindex="-1"></a></span>
-<span id="cb251-13"><a href="spatial-context.html#cb251-13" tabindex="-1"></a><span class="co"># Check the active spatial state</span></span>
-<span id="cb251-14"><a href="spatial-context.html#cb251-14" tabindex="-1"></a><span class="fu">has_spatial</span>(sce_spatial)</span>
-<span id="cb251-15"><a href="spatial-context.html#cb251-15" tabindex="-1"></a><span class="fu">get_spatial</span>(sce_spatial)</span></code></pre></div>
+<div class="sourceCode" id="cb254"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb254-1"><a href="spatial-context.html#cb254-1" tabindex="-1"></a><span class="fu">library</span>(sclet)</span>
+<span id="cb254-2"><a href="spatial-context.html#cb254-2" tabindex="-1"></a><span class="co"># sce_spatial: spatial SingleCellExperiment with &#39;counts&#39; assay</span></span>
+<span id="cb254-3"><a href="spatial-context.html#cb254-3" tabindex="-1"></a><span class="co"># sce_ref: reference scRNA-seq SCE with cell type labels</span></span>
+<span id="cb254-4"><a href="spatial-context.html#cb254-4" tabindex="-1"></a></span>
+<span id="cb254-5"><a href="spatial-context.html#cb254-5" tabindex="-1"></a>sce_spatial <span class="ot">&lt;-</span> <span class="fu">RunSpatialWorkflow</span>(</span>
+<span id="cb254-6"><a href="spatial-context.html#cb254-6" tabindex="-1"></a>    sce_spatial,</span>
+<span id="cb254-7"><a href="spatial-context.html#cb254-7" tabindex="-1"></a>    <span class="at">sce_ref =</span> sce_ref,</span>
+<span id="cb254-8"><a href="spatial-context.html#cb254-8" tabindex="-1"></a>    <span class="at">ref_group_key =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
+<span id="cb254-9"><a href="spatial-context.html#cb254-9" tabindex="-1"></a>    <span class="at">run_deconvolution =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb254-10"><a href="spatial-context.html#cb254-10" tabindex="-1"></a>    <span class="at">name =</span> <span class="st">&quot;my_spatial_analysis&quot;</span></span>
+<span id="cb254-11"><a href="spatial-context.html#cb254-11" tabindex="-1"></a>)</span>
+<span id="cb254-12"><a href="spatial-context.html#cb254-12" tabindex="-1"></a></span>
+<span id="cb254-13"><a href="spatial-context.html#cb254-13" tabindex="-1"></a><span class="co"># Check the active spatial state</span></span>
+<span id="cb254-14"><a href="spatial-context.html#cb254-14" tabindex="-1"></a><span class="fu">has_spatial</span>(sce_spatial)</span>
+<span id="cb254-15"><a href="spatial-context.html#cb254-15" tabindex="-1"></a><span class="fu">get_spatial</span>(sce_spatial)</span></code></pre></div>
 </div>
 <div id="high-resolution-spatial-deconvolution-cell2location" class="section level2 hasAnchor" number="14.2">
 <h2><span class="header-section-number">14.2</span> High-Resolution Spatial Deconvolution: Cell2location<a href="spatial-context.html#high-resolution-spatial-deconvolution-cell2location" class="anchor-section" aria-label="Anchor link to header"></a></h2>
 <p><code>cell2location</code> is widely recognized as the “gold standard” for spatial deconvolution. It uses a negative binomial regression model to map scRNA-seq reference data onto spatial spots, inferring the true absolute abundance of each cell type within a given location.</p>
 <p>In <code>sclet</code>, this complex Bayesian inference is simplified into a single line of code:</p>
 <p>To run this locally, the minimum prerequisites are a spatial object with a <code>counts</code> assay, a reference <code>SCE</code> with the same gene space, and a biologically meaningful cell-type column in <code>colData(sce_ref)</code>. The <code>name</code> parameter lets you tag each run so that multiple deconvolution results can coexist in the same object.</p>
-<div class="sourceCode" id="cb252"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb252-1"><a href="spatial-context.html#cb252-1" tabindex="-1"></a><span class="fu">library</span>(sclet)</span>
-<span id="cb252-2"><a href="spatial-context.html#cb252-2" tabindex="-1"></a><span class="co"># Assume &#39;sce_spatial&#39; is your spatial transcriptomics object, </span></span>
-<span id="cb252-3"><a href="spatial-context.html#cb252-3" tabindex="-1"></a><span class="co"># and &#39;sce_ref&#39; is your single-cell reference object with a &quot;cell_type&quot; column.</span></span>
-<span id="cb252-4"><a href="spatial-context.html#cb252-4" tabindex="-1"></a></span>
-<span id="cb252-5"><a href="spatial-context.html#cb252-5" tabindex="-1"></a>sce_spatial <span class="ot">&lt;-</span> <span class="fu">RunSpatialDeconvolution</span>(</span>
-<span id="cb252-6"><a href="spatial-context.html#cb252-6" tabindex="-1"></a>  sce_spatial, </span>
-<span id="cb252-7"><a href="spatial-context.html#cb252-7" tabindex="-1"></a>  sce_ref, </span>
-<span id="cb252-8"><a href="spatial-context.html#cb252-8" tabindex="-1"></a>  <span class="at">ref_group_key =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
-<span id="cb252-9"><a href="spatial-context.html#cb252-9" tabindex="-1"></a>  <span class="at">max_epochs =</span> <span class="dv">50</span>,</span>
-<span id="cb252-10"><a href="spatial-context.html#cb252-10" tabindex="-1"></a>  <span class="at">name =</span> <span class="st">&quot;my_deconv&quot;</span></span>
-<span id="cb252-11"><a href="spatial-context.html#cb252-11" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb255"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb255-1"><a href="spatial-context.html#cb255-1" tabindex="-1"></a><span class="fu">library</span>(sclet)</span>
+<span id="cb255-2"><a href="spatial-context.html#cb255-2" tabindex="-1"></a><span class="co"># Assume &#39;sce_spatial&#39; is your spatial transcriptomics object, </span></span>
+<span id="cb255-3"><a href="spatial-context.html#cb255-3" tabindex="-1"></a><span class="co"># and &#39;sce_ref&#39; is your single-cell reference object with a &quot;cell_type&quot; column.</span></span>
+<span id="cb255-4"><a href="spatial-context.html#cb255-4" tabindex="-1"></a></span>
+<span id="cb255-5"><a href="spatial-context.html#cb255-5" tabindex="-1"></a>sce_spatial <span class="ot">&lt;-</span> <span class="fu">RunSpatialDeconvolution</span>(</span>
+<span id="cb255-6"><a href="spatial-context.html#cb255-6" tabindex="-1"></a>  sce_spatial, </span>
+<span id="cb255-7"><a href="spatial-context.html#cb255-7" tabindex="-1"></a>  sce_ref, </span>
+<span id="cb255-8"><a href="spatial-context.html#cb255-8" tabindex="-1"></a>  <span class="at">ref_group_key =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
+<span id="cb255-9"><a href="spatial-context.html#cb255-9" tabindex="-1"></a>  <span class="at">max_epochs =</span> <span class="dv">50</span>,</span>
+<span id="cb255-10"><a href="spatial-context.html#cb255-10" tabindex="-1"></a>  <span class="at">name =</span> <span class="st">&quot;my_deconv&quot;</span></span>
+<span id="cb255-11"><a href="spatial-context.html#cb255-11" tabindex="-1"></a>)</span></code></pre></div>
 <p><strong>Under the Hood:</strong>
 The function trains the model through the <code>basilisk</code> environment. <code>device = "cuda"</code> selects sclet’s GPU environment when one is available; the default is <code>"cpu"</code> — see <a href="integration.html#integration-gpu">the integration chapter</a>. Once complete, the predicted abundances for each cell type are directly appended to <code>colData(sce_spatial)</code>, and the <code>spatial</code> state is activated through <code>sclet_set_analysis_state()</code>. Each run is also logged via <code>sclet_log_command()</code>, so <code>CommandLog(sce_spatial)</code> will show the parameters and timestamp. You can immediately use spatial plotting functions to visualize the distribution of specific cell types across the tissue slice.</p>
 </div>
 <div id="spatial-colocalization-with-svp" class="section level2 hasAnchor" number="14.3">
 <h2><span class="header-section-number">14.3</span> Spatial Colocalization with SVP<a href="spatial-context.html#spatial-colocalization-with-svp" class="anchor-section" aria-label="Anchor link to header"></a></h2>
 <p><code>RunSpatialColocalization()</code> uses the SVP package’s global bivariate spatial autocorrelation (<code>runGLOBALBV()</code>) to test whether pairs of features tend to co-occur in the same spatial regions. The cached object below already contains the precomputed result, so bookdown only reads the saved object.</p>
-<div class="sourceCode" id="cb253"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb253-1"><a href="spatial-context.html#cb253-1" tabindex="-1"></a>spe <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">&quot;data/visium-dlpfc-sub.rds&quot;</span>)</span>
-<span id="cb253-2"><a href="spatial-context.html#cb253-2" tabindex="-1"></a>top_features <span class="ot">&lt;-</span> S4Vectors<span class="sc">::</span><span class="fu">metadata</span>(spe)<span class="sc">$</span>sclet_bookdown_cache<span class="sc">$</span>top_features</span>
-<span id="cb253-3"><a href="spatial-context.html#cb253-3" tabindex="-1"></a>top_features</span></code></pre></div>
+<div class="sourceCode" id="cb256"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb256-1"><a href="spatial-context.html#cb256-1" tabindex="-1"></a>spe <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">&quot;data/visium-dlpfc-sub.rds&quot;</span>)</span>
+<span id="cb256-2"><a href="spatial-context.html#cb256-2" tabindex="-1"></a>top_features <span class="ot">&lt;-</span> S4Vectors<span class="sc">::</span><span class="fu">metadata</span>(spe)<span class="sc">$</span>sclet_bookdown_cache<span class="sc">$</span>top_features</span>
+<span id="cb256-3"><a href="spatial-context.html#cb256-3" tabindex="-1"></a>top_features</span></code></pre></div>
 <pre><code>## [1] &quot;ENSG00000186468&quot; &quot;ENSG00000228253&quot; &quot;ENSG00000157152&quot;
 ## [4] &quot;ENSG00000133083&quot; &quot;ENSG00000058404&quot;</code></pre>
-<div class="sourceCode" id="cb255"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb255-1"><a href="spatial-context.html#cb255-1" tabindex="-1"></a><span class="fu">has_colocalization</span>(spe)</span></code></pre></div>
+<div class="sourceCode" id="cb258"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb258-1"><a href="spatial-context.html#cb258-1" tabindex="-1"></a><span class="fu">has_colocalization</span>(spe)</span></code></pre></div>
 <pre><code>## [1] FALSE</code></pre>
 </div>
 <div id="spatial-niche-detection-with-svp-lisa" class="section level2 hasAnchor" number="14.4">
 <h2><span class="header-section-number">14.4</span> Spatial Niche Detection with SVP LISA<a href="spatial-context.html#spatial-niche-detection-with-svp-lisa" class="anchor-section" aria-label="Anchor link to header"></a></h2>
 <p><code>RunSpatialNiche()</code> uses SVP’s Local Indicators of Spatial Association (LISA). The cached object below already contains the precomputed LISA result.</p>
-<div class="sourceCode" id="cb257"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb257-1"><a href="spatial-context.html#cb257-1" tabindex="-1"></a><span class="fu">has_spatial_niche</span>(spe)</span></code></pre></div>
+<div class="sourceCode" id="cb260"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb260-1"><a href="spatial-context.html#cb260-1" tabindex="-1"></a><span class="fu">has_spatial_niche</span>(spe)</span></code></pre></div>
 <pre><code>## [1] FALSE</code></pre>
 </div>
 <div id="inspecting-spatial-results-across-layers" class="section level2 hasAnchor" number="14.5">
 <h2><span class="header-section-number">14.5</span> Inspecting Spatial Results Across Layers<a href="spatial-context.html#inspecting-spatial-results-across-layers" class="anchor-section" aria-label="Anchor link to header"></a></h2>
 <p>Because all spatial functions now register through the unified state layer, a single accessor pattern works for deconvolution, colocalization, and niche results alike. When you keep multiple spatial records, use <code>id</code> to address a specific one.</p>
-<div class="sourceCode" id="cb259"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb259-1"><a href="spatial-context.html#cb259-1" tabindex="-1"></a><span class="co"># The default spatial record (active state)</span></span>
-<span id="cb259-2"><a href="spatial-context.html#cb259-2" tabindex="-1"></a><span class="fu">has_spatial</span>(sce)</span>
-<span id="cb259-3"><a href="spatial-context.html#cb259-3" tabindex="-1"></a><span class="fu">get_spatial</span>(sce, <span class="at">element =</span> <span class="st">&quot;columns&quot;</span>)</span>
-<span id="cb259-4"><a href="spatial-context.html#cb259-4" tabindex="-1"></a></span>
-<span id="cb259-5"><a href="spatial-context.html#cb259-5" tabindex="-1"></a><span class="co"># A specific spatial record by id</span></span>
-<span id="cb259-6"><a href="spatial-context.html#cb259-6" tabindex="-1"></a><span class="fu">get_spatial</span>(sce, <span class="at">id =</span> <span class="st">&quot;my_deconv&quot;</span>)</span>
-<span id="cb259-7"><a href="spatial-context.html#cb259-7" tabindex="-1"></a></span>
-<span id="cb259-8"><a href="spatial-context.html#cb259-8" tabindex="-1"></a><span class="co"># Colocalization and niche records have their own accessors</span></span>
-<span id="cb259-9"><a href="spatial-context.html#cb259-9" tabindex="-1"></a><span class="fu">has_colocalization</span>(sce)</span>
-<span id="cb259-10"><a href="spatial-context.html#cb259-10" tabindex="-1"></a><span class="fu">get_colocalization</span>(sce, <span class="at">element =</span> <span class="st">&quot;status&quot;</span>)</span>
-<span id="cb259-11"><a href="spatial-context.html#cb259-11" tabindex="-1"></a></span>
-<span id="cb259-12"><a href="spatial-context.html#cb259-12" tabindex="-1"></a><span class="fu">has_spatial_niche</span>(sce)</span></code></pre></div>
+<div class="sourceCode" id="cb262"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb262-1"><a href="spatial-context.html#cb262-1" tabindex="-1"></a><span class="co"># The default spatial record (active state)</span></span>
+<span id="cb262-2"><a href="spatial-context.html#cb262-2" tabindex="-1"></a><span class="fu">has_spatial</span>(sce)</span>
+<span id="cb262-3"><a href="spatial-context.html#cb262-3" tabindex="-1"></a><span class="fu">get_spatial</span>(sce, <span class="at">element =</span> <span class="st">&quot;columns&quot;</span>)</span>
+<span id="cb262-4"><a href="spatial-context.html#cb262-4" tabindex="-1"></a></span>
+<span id="cb262-5"><a href="spatial-context.html#cb262-5" tabindex="-1"></a><span class="co"># A specific spatial record by id</span></span>
+<span id="cb262-6"><a href="spatial-context.html#cb262-6" tabindex="-1"></a><span class="fu">get_spatial</span>(sce, <span class="at">id =</span> <span class="st">&quot;my_deconv&quot;</span>)</span>
+<span id="cb262-7"><a href="spatial-context.html#cb262-7" tabindex="-1"></a></span>
+<span id="cb262-8"><a href="spatial-context.html#cb262-8" tabindex="-1"></a><span class="co"># Colocalization and niche records have their own accessors</span></span>
+<span id="cb262-9"><a href="spatial-context.html#cb262-9" tabindex="-1"></a><span class="fu">has_colocalization</span>(sce)</span>
+<span id="cb262-10"><a href="spatial-context.html#cb262-10" tabindex="-1"></a><span class="fu">get_colocalization</span>(sce, <span class="at">element =</span> <span class="st">&quot;status&quot;</span>)</span>
+<span id="cb262-11"><a href="spatial-context.html#cb262-11" tabindex="-1"></a></span>
+<span id="cb262-12"><a href="spatial-context.html#cb262-12" tabindex="-1"></a><span class="fu">has_spatial_niche</span>(sce)</span></code></pre></div>
 </div>
 <div id="in-silico-gene-perturbation-celloracle" class="section level2 hasAnchor" number="14.6">
 <h2><span class="header-section-number">14.6</span> In-Silico Gene Perturbation: CellOracle<a href="spatial-context.html#in-silico-gene-perturbation-celloracle" class="anchor-section" aria-label="Anchor link to header"></a></h2>
 <p>Differential expression tells you “what changed,” SCENIC tells you “who is controlling,” but <strong>CellOracle</strong> allows you to conduct <strong>thought experiments (In-silico Perturbation)</strong>.</p>
 <p>Imagine asking: <em>If I knockout the GATA2 gene in hematopoietic stem cells, how will their developmental trajectory shift?</em> Performing this in vitro is costly and time-consuming. In <code>sclet</code>, it takes only a few minutes of simulation.</p>
 <p>This simulation only makes sense after you have already constructed a compatible GRN prior and a dimensional representation that captures the state manifold you want to perturb.</p>
-<div class="sourceCode" id="cb260"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb260-1"><a href="spatial-context.html#cb260-1" tabindex="-1"></a><span class="co"># Assume &#39;sce&#39; has already been processed through SCENIC (to obtain a GRN), </span></span>
-<span id="cb260-2"><a href="spatial-context.html#cb260-2" tabindex="-1"></a><span class="co"># has an active dimensional reduction space, and you have exported a base GRN file.</span></span>
-<span id="cb260-3"><a href="spatial-context.html#cb260-3" tabindex="-1"></a>base_grn_path <span class="ot">&lt;-</span> <span class="st">&quot;path/to/celloracle_base_grn.csv&quot;</span></span>
-<span id="cb260-4"><a href="spatial-context.html#cb260-4" tabindex="-1"></a></span>
-<span id="cb260-5"><a href="spatial-context.html#cb260-5" tabindex="-1"></a>sce <span class="ot">&lt;-</span> <span class="fu">RunInSilicoPerturbation</span>(</span>
-<span id="cb260-6"><a href="spatial-context.html#cb260-6" tabindex="-1"></a>  sce, </span>
-<span id="cb260-7"><a href="spatial-context.html#cb260-7" tabindex="-1"></a>  <span class="at">target_gene =</span> <span class="st">&quot;GATA2&quot;</span>, </span>
-<span id="cb260-8"><a href="spatial-context.html#cb260-8" tabindex="-1"></a>  <span class="at">perturbation_value =</span> <span class="fl">0.0</span>, <span class="co"># Simulate a full knockout</span></span>
-<span id="cb260-9"><a href="spatial-context.html#cb260-9" tabindex="-1"></a>  <span class="at">base_grn_path =</span> base_grn_path,</span>
-<span id="cb260-10"><a href="spatial-context.html#cb260-10" tabindex="-1"></a>  <span class="at">cluster_key =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
-<span id="cb260-11"><a href="spatial-context.html#cb260-11" tabindex="-1"></a>  <span class="at">reduction =</span> <span class="st">&quot;PCA&quot;</span></span>
-<span id="cb260-12"><a href="spatial-context.html#cb260-12" tabindex="-1"></a>)</span>
-<span id="cb260-13"><a href="spatial-context.html#cb260-13" tabindex="-1"></a></span>
-<span id="cb260-14"><a href="spatial-context.html#cb260-14" tabindex="-1"></a><span class="co"># Inspect the perturbation state</span></span>
-<span id="cb260-15"><a href="spatial-context.html#cb260-15" tabindex="-1"></a><span class="fu">get_perturbation</span>(sce)</span></code></pre></div>
+<div class="sourceCode" id="cb263"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb263-1"><a href="spatial-context.html#cb263-1" tabindex="-1"></a><span class="co"># Assume &#39;sce&#39; has already been processed through SCENIC (to obtain a GRN), </span></span>
+<span id="cb263-2"><a href="spatial-context.html#cb263-2" tabindex="-1"></a><span class="co"># has an active dimensional reduction space, and you have exported a base GRN file.</span></span>
+<span id="cb263-3"><a href="spatial-context.html#cb263-3" tabindex="-1"></a>base_grn_path <span class="ot">&lt;-</span> <span class="st">&quot;path/to/celloracle_base_grn.csv&quot;</span></span>
+<span id="cb263-4"><a href="spatial-context.html#cb263-4" tabindex="-1"></a></span>
+<span id="cb263-5"><a href="spatial-context.html#cb263-5" tabindex="-1"></a>sce <span class="ot">&lt;-</span> <span class="fu">RunInSilicoPerturbation</span>(</span>
+<span id="cb263-6"><a href="spatial-context.html#cb263-6" tabindex="-1"></a>  sce, </span>
+<span id="cb263-7"><a href="spatial-context.html#cb263-7" tabindex="-1"></a>  <span class="at">target_gene =</span> <span class="st">&quot;GATA2&quot;</span>, </span>
+<span id="cb263-8"><a href="spatial-context.html#cb263-8" tabindex="-1"></a>  <span class="at">perturbation_value =</span> <span class="fl">0.0</span>, <span class="co"># Simulate a full knockout</span></span>
+<span id="cb263-9"><a href="spatial-context.html#cb263-9" tabindex="-1"></a>  <span class="at">base_grn_path =</span> base_grn_path,</span>
+<span id="cb263-10"><a href="spatial-context.html#cb263-10" tabindex="-1"></a>  <span class="at">cluster_key =</span> <span class="st">&quot;cell_type&quot;</span>,</span>
+<span id="cb263-11"><a href="spatial-context.html#cb263-11" tabindex="-1"></a>  <span class="at">reduction =</span> <span class="st">&quot;PCA&quot;</span></span>
+<span id="cb263-12"><a href="spatial-context.html#cb263-12" tabindex="-1"></a>)</span>
+<span id="cb263-13"><a href="spatial-context.html#cb263-13" tabindex="-1"></a></span>
+<span id="cb263-14"><a href="spatial-context.html#cb263-14" tabindex="-1"></a><span class="co"># Inspect the perturbation state</span></span>
+<span id="cb263-15"><a href="spatial-context.html#cb263-15" tabindex="-1"></a><span class="fu">get_perturbation</span>(sce)</span></code></pre></div>
 <p><strong>The Impact:</strong>
 The inferred cellular shift vectors are carefully recorded. When combined with streamplots or vector field visualizations, you can intuitively observe on the UMAP space: in a parallel universe without <em>GATA2</em>, which terminal state are these cells “fleeing” from, and which incorrect lineage are they “rushing” toward?</p>
 

@@ -22,7 +22,7 @@
 
 
 
-<meta name="date" content="2026-11-28" />
+<meta name="date" content="2026-12-06" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -30,7 +30,7 @@
   
   
 <link rel="prev" href="spatial-context.html"/>
-<link rel="next" href="visualization.html"/>
+<link rel="next" href="judgment-ledger.html"/>
 <script src="libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/fuse.js@6.4.6/dist/fuse.min.js"></script>
 <link href="libs/gitbook-2.6.7/css/style.css" rel="stylesheet" />
@@ -302,6 +302,7 @@ div.csl-indent {
 <ul>
 <li class="chapter" data-level="11.3.1" data-path="differential-interpretation.html"><a href="differential-interpretation.html#step-1-aggregate-expression"><i class="fa fa-check"></i><b>11.3.1</b> Step 1: Aggregate Expression</a></li>
 <li class="chapter" data-level="11.3.2" data-path="differential-interpretation.html"><a href="differential-interpretation.html#step-2-pseudobulk-de-with-deseq2"><i class="fa fa-check"></i><b>11.3.2</b> Step 2: Pseudobulk DE with DESeq2</a></li>
+<li class="chapter" data-level="11.3.3" data-path="differential-interpretation.html"><a href="differential-interpretation.html#the-one-call-paired-contrast"><i class="fa fa-check"></i><b>11.3.3</b> The one-call paired contrast</a></li>
 </ul></li>
 <li class="chapter" data-level="11.4" data-path="differential-interpretation.html"><a href="differential-interpretation.html#functional-enrichment-on-top-of-differential-results"><i class="fa fa-check"></i><b>11.4</b> Functional enrichment on top of differential results</a></li>
 <li class="chapter" data-level="11.5" data-path="differential-interpretation.html"><a href="differential-interpretation.html#go-enrichment"><i class="fa fa-check"></i><b>11.5</b> GO Enrichment</a></li>
@@ -358,130 +359,157 @@ div.csl-indent {
 <li class="chapter" data-level="15.5" data-path="multimodal-expansion.html"><a href="multimodal-expansion.html#multimodal-not-here-yet"><i class="fa fa-check"></i><b>15.5</b> What Is Not Here Yet</a></li>
 <li class="chapter" data-level="15.6" data-path="multimodal-expansion.html"><a href="multimodal-expansion.html#what-to-do-today"><i class="fa fa-check"></i><b>15.6</b> What to Do Today</a></li>
 </ul></li>
-<li class="part"><span><b>III Specialized Techniques and Reference</b></span></li>
-<li class="chapter" data-level="16" data-path="visualization.html"><a href="visualization.html"><i class="fa fa-check"></i><b>16</b> Enhanced Visualization</a>
+<li class="part"><span><b>III The Judgment Layer</b></span></li>
+<li class="chapter" data-level="16" data-path="judgment-ledger.html"><a href="judgment-ledger.html"><i class="fa fa-check"></i><b>16</b> The Ledger</a>
 <ul>
-<li class="chapter" data-level="16.1" data-path="visualization.html"><a href="visualization.html#loading-data"><i class="fa fa-check"></i><b>16.1</b> Loading data</a></li>
-<li class="chapter" data-level="16.2" data-path="visualization.html"><a href="visualization.html#dimensionality-reduction-plots"><i class="fa fa-check"></i><b>16.2</b> Dimensionality Reduction Plots</a>
-<ul>
-<li class="chapter" data-level="16.2.1" data-path="visualization.html"><a href="visualization.html#celldimplot"><i class="fa fa-check"></i><b>16.2.1</b> CellDimPlot</a></li>
-<li class="chapter" data-level="16.2.2" data-path="visualization.html"><a href="visualization.html#featuredimplot"><i class="fa fa-check"></i><b>16.2.2</b> FeatureDimPlot</a></li>
+<li class="chapter" data-level="16.1" data-path="judgment-ledger.html"><a href="judgment-ledger.html#six-questions"><i class="fa fa-check"></i><b>16.1</b> Six questions</a></li>
+<li class="chapter" data-level="16.2" data-path="judgment-ledger.html"><a href="judgment-ledger.html#what-a-record-holds"><i class="fa fa-check"></i><b>16.2</b> What a record holds</a></li>
+<li class="chapter" data-level="16.3" data-path="judgment-ledger.html"><a href="judgment-ledger.html#the-ledger-in-one-call"><i class="fa fa-check"></i><b>16.3</b> The ledger in one call</a></li>
+<li class="chapter" data-level="16.4" data-path="judgment-ledger.html"><a href="judgment-ledger.html#what-the-ledger-is-not"><i class="fa fa-check"></i><b>16.4</b> What the ledger is not</a></li>
 </ul></li>
-<li class="chapter" data-level="16.3" data-path="visualization.html"><a href="visualization.html#expression-heatmaps"><i class="fa fa-check"></i><b>16.3</b> Expression Heatmaps</a></li>
-<li class="chapter" data-level="16.4" data-path="visualization.html"><a href="visualization.html#cell-statistics"><i class="fa fa-check"></i><b>16.4</b> Cell Statistics</a></li>
-<li class="chapter" data-level="16.5" data-path="visualization.html"><a href="visualization.html#module-specific-visualization"><i class="fa fa-check"></i><b>16.5</b> Module-Specific Visualization</a>
+<li class="chapter" data-level="17" data-path="judgment-checks.html"><a href="judgment-checks.html"><i class="fa fa-check"></i><b>17</b> Checks That Can Be Re-Run</a>
 <ul>
-<li class="chapter" data-level="16.5.1" data-path="visualization.html"><a href="visualization.html#trajectory-and-fate"><i class="fa fa-check"></i><b>16.5.1</b> Trajectory and Fate</a></li>
-<li class="chapter" data-level="16.5.2" data-path="visualization.html"><a href="visualization.html#program-and-regulon-activity"><i class="fa fa-check"></i><b>16.5.2</b> Program and Regulon Activity</a></li>
-<li class="chapter" data-level="16.5.3" data-path="visualization.html"><a href="visualization.html#perturbation-priority-1"><i class="fa fa-check"></i><b>16.5.3</b> Perturbation Priority</a></li>
-<li class="chapter" data-level="16.5.4" data-path="visualization.html"><a href="visualization.html#spatial-analysis"><i class="fa fa-check"></i><b>16.5.4</b> Spatial Analysis</a></li>
-<li class="chapter" data-level="16.5.5" data-path="visualization.html"><a href="visualization.html#cell-cell-communication"><i class="fa fa-check"></i><b>16.5.5</b> Cell-Cell Communication</a></li>
-<li class="chapter" data-level="16.5.6" data-path="visualization.html"><a href="visualization.html#visualization-reference-mapping"><i class="fa fa-check"></i><b>16.5.6</b> Reference Mapping</a></li>
+<li class="chapter" data-level="17.1" data-path="judgment-checks.html"><a href="judgment-checks.html#before-the-test-can-this-data-answer-the-question"><i class="fa fa-check"></i><b>17.1</b> Before the test: can this data answer the question?</a></li>
+<li class="chapter" data-level="17.2" data-path="judgment-checks.html"><a href="judgment-checks.html#does-the-batch-correction-also-remove-the-treatment"><i class="fa fa-check"></i><b>17.2</b> Does the batch correction also remove the treatment?</a></li>
+<li class="chapter" data-level="17.3" data-path="judgment-checks.html"><a href="judgment-checks.html#is-the-normalization-choosing-the-answer"><i class="fa fa-check"></i><b>17.3</b> Is the normalization choosing the answer?</a></li>
+<li class="chapter" data-level="17.4" data-path="judgment-checks.html"><a href="judgment-checks.html#is-the-composition-changing-or-the-expression"><i class="fa fa-check"></i><b>17.4</b> Is the composition changing, or the expression?</a></li>
+<li class="chapter" data-level="17.5" data-path="judgment-checks.html"><a href="judgment-checks.html#two-engines-are-not-two-lines-of-evidence"><i class="fa fa-check"></i><b>17.5</b> Two engines are not two lines of evidence</a></li>
+<li class="chapter" data-level="17.6" data-path="judgment-checks.html"><a href="judgment-checks.html#after-the-fact-the-six-checks"><i class="fa fa-check"></i><b>17.6</b> After the fact: the six checks</a></li>
+<li class="chapter" data-level="17.7" data-path="judgment-checks.html"><a href="judgment-checks.html#what-a-check-is-not"><i class="fa fa-check"></i><b>17.7</b> What a check is not</a></li>
 </ul></li>
-</ul></li>
-<li class="chapter" data-level="17" data-path="supercell.html"><a href="supercell.html"><i class="fa fa-check"></i><b>17</b> Metacells with SuperCell</a>
+<li class="chapter" data-level="18" data-path="judgment-refusals.html"><a href="judgment-refusals.html"><i class="fa fa-check"></i><b>18</b> Refusals, and What They Cost</a>
 <ul>
-<li class="chapter" data-level="17.1" data-path="supercell.html"><a href="supercell.html#runsupercell"><i class="fa fa-check"></i><b>17.1</b> RunSuperCell</a></li>
-<li class="chapter" data-level="17.2" data-path="supercell.html"><a href="supercell.html#estimate-supercell-purity"><i class="fa fa-check"></i><b>17.2</b> Estimate SuperCell Purity</a></li>
-</ul></li>
-<li class="chapter" data-level="18" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html"><i class="fa fa-check"></i><b>18</b> Milo: Differential Abundance</a>
-<ul>
-<li class="chapter" data-level="18.1" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#requirements"><i class="fa fa-check"></i><b>18.1</b> Requirements</a></li>
-<li class="chapter" data-level="18.2" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#two-group-da-glm"><i class="fa fa-check"></i><b>18.2</b> Two-group DA (GLM)</a></li>
-<li class="chapter" data-level="18.3" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#multi-contrast-testing"><i class="fa fa-check"></i><b>18.3</b> Multi-contrast testing</a></li>
-<li class="chapter" data-level="18.4" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#glmm-random-intercept"><i class="fa fa-check"></i><b>18.4</b> GLMM (random intercept)</a></li>
-<li class="chapter" data-level="18.5" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#refit-after-dropping-separated-neighbourhoods"><i class="fa fa-check"></i><b>18.5</b> Refit after dropping separated neighbourhoods</a></li>
-<li class="chapter" data-level="18.6" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-level"><i class="fa fa-check"></i><b>18.6</b> Sample-level analysis: from neighbourhoods to samples</a>
-<ul>
-<li class="chapter" data-level="18.6.1" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-embedding"><i class="fa fa-check"></i><b>18.6.1</b> Embed the samples</a></li>
-<li class="chapter" data-level="18.6.2" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-stability"><i class="fa fa-check"></i><b>18.6.2</b> How stable is it?</a></li>
-<li class="chapter" data-level="18.6.3" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-trajectory"><i class="fa fa-check"></i><b>18.6.3</b> Order the samples</a></li>
-<li class="chapter" data-level="18.6.4" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-association"><i class="fa fa-check"></i><b>18.6.4</b> Does the ordering line up with a measurement?</a></li>
-</ul></li>
-</ul></li>
-<li class="chapter" data-level="19" data-path="phenotype-association.html"><a href="phenotype-association.html"><i class="fa fa-check"></i><b>19</b> Phenotype Association</a>
-<ul>
-<li class="chapter" data-level="19.1" data-path="phenotype-association.html"><a href="phenotype-association.html#a-practical-pattern"><i class="fa fa-check"></i><b>19.1</b> A practical pattern</a></li>
-<li class="chapter" data-level="19.2" data-path="phenotype-association.html"><a href="phenotype-association.html#what-gets-recorded"><i class="fa fa-check"></i><b>19.2</b> What gets recorded</a></li>
-</ul></li>
-<li class="chapter" data-level="20" data-path="interactive.html"><a href="interactive.html"><i class="fa fa-check"></i><b>20</b> Interactive Data Exploration</a>
-<ul>
-<li class="chapter" data-level="20.1" data-path="interactive.html"><a href="interactive.html#launch-explorer"><i class="fa fa-check"></i><b>20.1</b> Launch Explorer</a></li>
-<li class="chapter" data-level="20.2" data-path="interactive.html"><a href="interactive.html#customization"><i class="fa fa-check"></i><b>20.2</b> Customization</a></li>
-</ul></li>
-<li class="chapter" data-level="21" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><i class="fa fa-check"></i><b>21</b> SVP: Gene Set Activity in Spatial and Single-Cell Data</a>
-<ul>
-<li class="chapter" data-level="21.1" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html#runsgsa"><i class="fa fa-check"></i><b>21.1</b> runSGSA</a></li>
-<li class="chapter" data-level="21.2" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html#runlisa"><i class="fa fa-check"></i><b>21.2</b> runLISA</a></li>
-<li class="chapter" data-level="21.3" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html#runlocalbv"><i class="fa fa-check"></i><b>21.3</b> runLOCALBV</a></li>
+<li class="chapter" data-level="18.1" data-path="judgment-refusals.html"><a href="judgment-refusals.html#refusing-to-compute"><i class="fa fa-check"></i><b>18.1</b> Refusing to compute</a></li>
+<li class="chapter" data-level="18.2" data-path="judgment-refusals.html"><a href="judgment-refusals.html#refusing-to-compute-wrongly"><i class="fa fa-check"></i><b>18.2</b> Refusing to compute wrongly</a></li>
+<li class="chapter" data-level="18.3" data-path="judgment-refusals.html"><a href="judgment-refusals.html#refusing-to-conclude"><i class="fa fa-check"></i><b>18.3</b> Refusing to conclude</a></li>
+<li class="chapter" data-level="18.4" data-path="judgment-refusals.html"><a href="judgment-refusals.html#refusing-to-send"><i class="fa fa-check"></i><b>18.4</b> Refusing to send</a></li>
+<li class="chapter" data-level="18.5" data-path="judgment-refusals.html"><a href="judgment-refusals.html#what-the-refusals-are-for"><i class="fa fa-check"></i><b>18.5</b> What the refusals are for</a></li>
 </ul></li>
 <li class="part"><span><b>IV AI-Assisted Analysis</b></span></li>
-<li class="chapter" data-level="22" data-path="ai-quickstart.html"><a href="ai-quickstart.html"><i class="fa fa-check"></i><b>22</b> AI in One Call</a>
+<li class="chapter" data-level="19" data-path="ai-quickstart.html"><a href="ai-quickstart.html"><i class="fa fa-check"></i><b>19</b> AI in One Call</a>
 <ul>
-<li class="chapter" data-level="22.1" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-you-need-first"><i class="fa fa-check"></i><b>22.1</b> What you need first</a></li>
-<li class="chapter" data-level="22.2" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-one-call"><i class="fa fa-check"></i><b>22.2</b> The one call</a>
+<li class="chapter" data-level="19.1" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-you-need-first"><i class="fa fa-check"></i><b>19.1</b> What you need first</a></li>
+<li class="chapter" data-level="19.2" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-other-route-an-external-agent"><i class="fa fa-check"></i><b>19.2</b> The other route: an external agent</a></li>
+<li class="chapter" data-level="19.3" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-one-call"><i class="fa fa-check"></i><b>19.3</b> The one call</a>
 <ul>
-<li class="chapter" data-level="22.2.1" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-came-back-and-what-it-means"><i class="fa fa-check"></i><b>22.2.1</b> What came back, and what it means</a></li>
+<li class="chapter" data-level="19.3.1" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-came-back-and-what-it-means"><i class="fa fa-check"></i><b>19.3.1</b> What came back, and what it means</a></li>
 </ul></li>
-<li class="chapter" data-level="22.3" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-just-happened"><i class="fa fa-check"></i><b>22.3</b> What just happened</a></li>
-<li class="chapter" data-level="22.4" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-three-other-calls-you-will-meet"><i class="fa fa-check"></i><b>22.4</b> The three other calls you will meet</a>
+<li class="chapter" data-level="19.4" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-just-happened"><i class="fa fa-check"></i><b>19.4</b> What just happened</a></li>
+<li class="chapter" data-level="19.5" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-three-other-calls-you-will-meet"><i class="fa fa-check"></i><b>19.5</b> The three other calls you will meet</a>
 <ul>
-<li class="chapter" data-level="22.4.1" data-path="ai-quickstart.html"><a href="ai-quickstart.html#ask-it-something-without-running-anything"><i class="fa fa-check"></i><b>22.4.1</b> Ask it something, without running anything</a></li>
-<li class="chapter" data-level="22.4.2" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-same-run-with-the-switches-visible"><i class="fa fa-check"></i><b>22.4.2</b> The same run with the switches visible</a></li>
-<li class="chapter" data-level="22.4.3" data-path="ai-quickstart.html"><a href="ai-quickstart.html#read-a-finished-round-back"><i class="fa fa-check"></i><b>22.4.3</b> Read a finished round back</a></li>
+<li class="chapter" data-level="19.5.1" data-path="ai-quickstart.html"><a href="ai-quickstart.html#ask-it-something-without-running-anything"><i class="fa fa-check"></i><b>19.5.1</b> Ask it something, without running anything</a></li>
+<li class="chapter" data-level="19.5.2" data-path="ai-quickstart.html"><a href="ai-quickstart.html#the-same-run-with-the-switches-visible"><i class="fa fa-check"></i><b>19.5.2</b> The same run with the switches visible</a></li>
+<li class="chapter" data-level="19.5.3" data-path="ai-quickstart.html"><a href="ai-quickstart.html#read-a-finished-round-back"><i class="fa fa-check"></i><b>19.5.3</b> Read a finished round back</a></li>
 </ul></li>
-<li class="chapter" data-level="22.5" data-path="ai-quickstart.html"><a href="ai-quickstart.html#when-it-refuses"><i class="fa fa-check"></i><b>22.5</b> When it refuses</a></li>
-<li class="chapter" data-level="22.6" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-to-read-next"><i class="fa fa-check"></i><b>22.6</b> What to read next</a></li>
+<li class="chapter" data-level="19.6" data-path="ai-quickstart.html"><a href="ai-quickstart.html#when-it-refuses"><i class="fa fa-check"></i><b>19.6</b> When it refuses</a></li>
+<li class="chapter" data-level="19.7" data-path="ai-quickstart.html"><a href="ai-quickstart.html#what-to-read-next"><i class="fa fa-check"></i><b>19.7</b> What to read next</a></li>
 </ul></li>
-<li class="chapter" data-level="23" data-path="ai-foundations.html"><a href="ai-foundations.html"><i class="fa fa-check"></i><b>23</b> AI Foundations: State, Actions, and the Ledger</a>
+<li class="chapter" data-level="20" data-path="ai-foundations.html"><a href="ai-foundations.html"><i class="fa fa-check"></i><b>20</b> AI Foundations: State, Actions, and the Ledger</a>
 <ul>
-<li class="chapter" data-level="23.1" data-path="ai-foundations.html"><a href="ai-foundations.html#the-problem-a-script-is-a-decision-you-cannot-re-examine"><i class="fa fa-check"></i><b>23.1</b> The problem: a script is a decision you cannot re-examine</a></li>
-<li class="chapter" data-level="23.2" data-path="ai-foundations.html"><a href="ai-foundations.html#the-aiaction-contract"><i class="fa fa-check"></i><b>23.2</b> The <code>AIAction</code> contract</a></li>
-<li class="chapter" data-level="23.3" data-path="ai-foundations.html"><a href="ai-foundations.html#the-registry-only-exposes-what-this-object-can-actually-run"><i class="fa fa-check"></i><b>23.3</b> The registry only exposes what this object can actually run</a></li>
-<li class="chapter" data-level="23.4" data-path="ai-foundations.html"><a href="ai-foundations.html#the-ledger-is-the-only-authority"><i class="fa fa-check"></i><b>23.4</b> The ledger is the only authority</a></li>
+<li class="chapter" data-level="20.1" data-path="ai-foundations.html"><a href="ai-foundations.html#the-problem-a-script-is-a-decision-you-cannot-re-examine"><i class="fa fa-check"></i><b>20.1</b> The problem: a script is a decision you cannot re-examine</a></li>
+<li class="chapter" data-level="20.2" data-path="ai-foundations.html"><a href="ai-foundations.html#the-aiaction-contract"><i class="fa fa-check"></i><b>20.2</b> The <code>AIAction</code> contract</a></li>
+<li class="chapter" data-level="20.3" data-path="ai-foundations.html"><a href="ai-foundations.html#the-registry-only-exposes-what-this-object-can-actually-run"><i class="fa fa-check"></i><b>20.3</b> The registry only exposes what this object can actually run</a></li>
+<li class="chapter" data-level="20.4" data-path="ai-foundations.html"><a href="ai-foundations.html#the-ledger-is-the-only-authority"><i class="fa fa-check"></i><b>20.4</b> The ledger is the only authority</a></li>
 </ul></li>
-<li class="chapter" data-level="24" data-path="ai-driver.html"><a href="ai-driver.html"><i class="fa fa-check"></i><b>24</b> Driving sclet from an External Agent</a>
+<li class="chapter" data-level="21" data-path="ai-driver.html"><a href="ai-driver.html"><i class="fa fa-check"></i><b>21</b> Driving sclet from an External Agent</a>
 <ul>
-<li class="chapter" data-level="24.1" data-path="ai-driver.html"><a href="ai-driver.html#read-the-skills-first"><i class="fa fa-check"></i><b>24.1</b> Read the skills first</a></li>
-<li class="chapter" data-level="24.2" data-path="ai-driver.html"><a href="ai-driver.html#a-complete-run"><i class="fa fa-check"></i><b>24.2</b> A complete run</a>
+<li class="chapter" data-level="21.1" data-path="ai-driver.html"><a href="ai-driver.html#read-the-skills-first"><i class="fa fa-check"></i><b>21.1</b> Read the skills first</a></li>
+<li class="chapter" data-level="21.2" data-path="ai-driver.html"><a href="ai-driver.html#a-complete-run"><i class="fa fa-check"></i><b>21.2</b> A complete run</a>
 <ul>
-<li class="chapter" data-level="24.2.1" data-path="ai-driver.html"><a href="ai-driver.html#what-can-run-on-this-object"><i class="fa fa-check"></i><b>24.2.1</b> 1. What can run on this object?</a></li>
-<li class="chapter" data-level="24.2.2" data-path="ai-driver.html"><a href="ai-driver.html#read-the-ledger-and-bind-the-plan-to-it"><i class="fa fa-check"></i><b>24.2.2</b> 2. Read the ledger, and bind the plan to it</a></li>
-<li class="chapter" data-level="24.2.3" data-path="ai-driver.html"><a href="ai-driver.html#write-the-plan"><i class="fa fa-check"></i><b>24.2.3</b> 3. Write the plan</a></li>
-<li class="chapter" data-level="24.2.4" data-path="ai-driver.html"><a href="ai-driver.html#validate-and-read-the-errors"><i class="fa fa-check"></i><b>24.2.4</b> 4. Validate — and read the errors</a></li>
-<li class="chapter" data-level="24.2.5" data-path="ai-driver.html"><a href="ai-driver.html#dry-run-then-execute"><i class="fa fa-check"></i><b>24.2.5</b> 5. Dry-run, then execute</a></li>
-<li class="chapter" data-level="24.2.6" data-path="ai-driver.html"><a href="ai-driver.html#read-what-the-ledger-now-says"><i class="fa fa-check"></i><b>24.2.6</b> 6. Read what the ledger now says</a></li>
+<li class="chapter" data-level="21.2.1" data-path="ai-driver.html"><a href="ai-driver.html#what-can-run-on-this-object"><i class="fa fa-check"></i><b>21.2.1</b> 1. What can run on this object?</a></li>
+<li class="chapter" data-level="21.2.2" data-path="ai-driver.html"><a href="ai-driver.html#read-the-ledger-and-bind-the-plan-to-it"><i class="fa fa-check"></i><b>21.2.2</b> 2. Read the ledger, and bind the plan to it</a></li>
+<li class="chapter" data-level="21.2.3" data-path="ai-driver.html"><a href="ai-driver.html#write-the-plan"><i class="fa fa-check"></i><b>21.2.3</b> 3. Write the plan</a></li>
+<li class="chapter" data-level="21.2.4" data-path="ai-driver.html"><a href="ai-driver.html#validate-and-read-the-errors"><i class="fa fa-check"></i><b>21.2.4</b> 4. Validate — and read the errors</a></li>
+<li class="chapter" data-level="21.2.5" data-path="ai-driver.html"><a href="ai-driver.html#dry-run-then-execute"><i class="fa fa-check"></i><b>21.2.5</b> 5. Dry-run, then execute</a></li>
+<li class="chapter" data-level="21.2.6" data-path="ai-driver.html"><a href="ai-driver.html#read-what-the-ledger-now-says"><i class="fa fa-check"></i><b>21.2.6</b> 6. Read what the ledger now says</a></li>
 </ul></li>
-<li class="chapter" data-level="24.3" data-path="ai-driver.html"><a href="ai-driver.html#advancing-in-rounds"><i class="fa fa-check"></i><b>24.3</b> Advancing in rounds</a></li>
-<li class="chapter" data-level="24.4" data-path="ai-driver.html"><a href="ai-driver.html#stopping-early-on-purpose-stop_conditions"><i class="fa fa-check"></i><b>24.4</b> Stopping early on purpose: <code>stop_conditions</code></a></li>
-<li class="chapter" data-level="24.5" data-path="ai-driver.html"><a href="ai-driver.html#what-you-can-do-that-a-model-cannot"><i class="fa fa-check"></i><b>24.5</b> What you can do that a model cannot</a></li>
-<li class="chapter" data-level="24.6" data-path="ai-driver.html"><a href="ai-driver.html#the-plan-you-ran-is-a-graph-and-it-outlives-the-session"><i class="fa fa-check"></i><b>24.6</b> The plan you ran is a graph, and it outlives the session</a></li>
-<li class="chapter" data-level="24.7" data-path="ai-driver.html"><a href="ai-driver.html#resuming-across-processes"><i class="fa fa-check"></i><b>24.7</b> Resuming across processes</a></li>
-<li class="chapter" data-level="24.8" data-path="ai-driver.html"><a href="ai-driver.html#things-not-to-attempt"><i class="fa fa-check"></i><b>24.8</b> Things not to attempt</a></li>
+<li class="chapter" data-level="21.3" data-path="ai-driver.html"><a href="ai-driver.html#advancing-in-rounds"><i class="fa fa-check"></i><b>21.3</b> Advancing in rounds</a></li>
+<li class="chapter" data-level="21.4" data-path="ai-driver.html"><a href="ai-driver.html#stopping-early-on-purpose-stop_conditions"><i class="fa fa-check"></i><b>21.4</b> Stopping early on purpose: <code>stop_conditions</code></a></li>
+<li class="chapter" data-level="21.5" data-path="ai-driver.html"><a href="ai-driver.html#what-you-can-do-that-a-model-cannot"><i class="fa fa-check"></i><b>21.5</b> What you can do that a model cannot</a></li>
+<li class="chapter" data-level="21.6" data-path="ai-driver.html"><a href="ai-driver.html#the-plan-you-ran-is-a-graph-and-it-outlives-the-session"><i class="fa fa-check"></i><b>21.6</b> The plan you ran is a graph, and it outlives the session</a></li>
+<li class="chapter" data-level="21.7" data-path="ai-driver.html"><a href="ai-driver.html#resuming-across-processes"><i class="fa fa-check"></i><b>21.7</b> Resuming across processes</a></li>
+<li class="chapter" data-level="21.8" data-path="ai-driver.html"><a href="ai-driver.html#things-not-to-attempt"><i class="fa fa-check"></i><b>21.8</b> Things not to attempt</a></li>
 </ul></li>
-<li class="chapter" data-level="25" data-path="ai-in-package.html"><a href="ai-in-package.html"><i class="fa fa-check"></i><b>25</b> The In-Package Assistant</a>
+<li class="chapter" data-level="22" data-path="ai-in-package.html"><a href="ai-in-package.html"><i class="fa fa-check"></i><b>22</b> The In-Package Assistant</a>
 <ul>
-<li class="chapter" data-level="25.1" data-path="ai-in-package.html"><a href="ai-in-package.html#requirements-1"><i class="fa fa-check"></i><b>25.1</b> Requirements</a></li>
-<li class="chapter" data-level="25.2" data-path="ai-in-package.html"><a href="ai-in-package.html#an-object-to-ask-about"><i class="fa fa-check"></i><b>25.2</b> An object to ask about</a></li>
-<li class="chapter" data-level="25.3" data-path="ai-in-package.html"><a href="ai-in-package.html#aiplananalysis-ask-for-a-plan"><i class="fa fa-check"></i><b>25.3</b> <code>AIPlanAnalysis</code>: ask for a plan</a>
+<li class="chapter" data-level="22.1" data-path="ai-in-package.html"><a href="ai-in-package.html#requirements"><i class="fa fa-check"></i><b>22.1</b> Requirements</a></li>
+<li class="chapter" data-level="22.2" data-path="ai-in-package.html"><a href="ai-in-package.html#an-object-to-ask-about"><i class="fa fa-check"></i><b>22.2</b> An object to ask about</a></li>
+<li class="chapter" data-level="22.3" data-path="ai-in-package.html"><a href="ai-in-package.html#aiplananalysis-ask-for-a-plan"><i class="fa fa-check"></i><b>22.3</b> <code>AIPlanAnalysis</code>: ask for a plan</a>
 <ul>
-<li class="chapter" data-level="25.3.1" data-path="ai-in-package.html"><a href="ai-in-package.html#the-registry-has-to-match-the-goal"><i class="fa fa-check"></i><b>25.3.1</b> The registry has to match the goal</a></li>
+<li class="chapter" data-level="22.3.1" data-path="ai-in-package.html"><a href="ai-in-package.html#the-registry-has-to-match-the-goal"><i class="fa fa-check"></i><b>22.3.1</b> The registry has to match the goal</a></li>
 </ul></li>
-<li class="chapter" data-level="25.4" data-path="ai-in-package.html"><a href="ai-in-package.html#runaianalysis-plan-preview-ask-execute-in-one-call"><i class="fa fa-check"></i><b>25.4</b> <code>RunAIAnalysis</code>: plan, preview, ask, execute in one call</a></li>
-<li class="chapter" data-level="25.5" data-path="ai-in-package.html"><a href="ai-in-package.html#free-form-questions-with-askai"><i class="fa fa-check"></i><b>25.5</b> Free-form questions with <code>AskAI()</code></a></li>
-<li class="chapter" data-level="25.6" data-path="ai-in-package.html"><a href="ai-in-package.html#cross-chain-auditing"><i class="fa fa-check"></i><b>25.6</b> Cross-chain auditing</a></li>
-<li class="chapter" data-level="25.7" data-path="ai-in-package.html"><a href="ai-in-package.html#a-plan-does-not-replace-the-workflow-functions"><i class="fa fa-check"></i><b>25.7</b> A plan does not replace the workflow functions</a></li>
-<li class="chapter" data-level="25.8" data-path="ai-in-package.html"><a href="ai-in-package.html#what-the-planner-can-and-cannot-see"><i class="fa fa-check"></i><b>25.8</b> What the planner can and cannot see</a></li>
-<li class="chapter" data-level="25.9" data-path="ai-in-package.html"><a href="ai-in-package.html#what-the-package-will-not-do"><i class="fa fa-check"></i><b>25.9</b> What the package will not do</a></li>
+<li class="chapter" data-level="22.4" data-path="ai-in-package.html"><a href="ai-in-package.html#runaianalysis-plan-preview-ask-execute-in-one-call"><i class="fa fa-check"></i><b>22.4</b> <code>RunAIAnalysis</code>: plan, preview, ask, execute in one call</a></li>
+<li class="chapter" data-level="22.5" data-path="ai-in-package.html"><a href="ai-in-package.html#free-form-questions-with-askai"><i class="fa fa-check"></i><b>22.5</b> Free-form questions with <code>AskAI()</code></a></li>
+<li class="chapter" data-level="22.6" data-path="ai-in-package.html"><a href="ai-in-package.html#cross-chain-auditing"><i class="fa fa-check"></i><b>22.6</b> Cross-chain auditing</a></li>
+<li class="chapter" data-level="22.7" data-path="ai-in-package.html"><a href="ai-in-package.html#a-plan-does-not-replace-the-workflow-functions"><i class="fa fa-check"></i><b>22.7</b> A plan does not replace the workflow functions</a></li>
+<li class="chapter" data-level="22.8" data-path="ai-in-package.html"><a href="ai-in-package.html#what-the-planner-can-and-cannot-see"><i class="fa fa-check"></i><b>22.8</b> What the planner can and cannot see</a></li>
+<li class="chapter" data-level="22.9" data-path="ai-in-package.html"><a href="ai-in-package.html#what-the-package-will-not-do"><i class="fa fa-check"></i><b>22.9</b> What the package will not do</a></li>
 </ul></li>
-<li class="chapter" data-level="26" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html"><i class="fa fa-check"></i><b>26</b> Evidence Governance: Claims, Results, and Reports</a>
+<li class="chapter" data-level="23" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html"><i class="fa fa-check"></i><b>23</b> Evidence Governance: Claims, Results, and Reports</a>
 <ul>
-<li class="chapter" data-level="26.1" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#evidence-nodes"><i class="fa fa-check"></i><b>26.1</b> Evidence nodes</a></li>
-<li class="chapter" data-level="26.2" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#the-claim-ceiling"><i class="fa fa-check"></i><b>26.2</b> The claim ceiling</a></li>
-<li class="chapter" data-level="26.3" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#what-may-leave-the-object-the-privacy-line"><i class="fa fa-check"></i><b>26.3</b> What may leave the object: the privacy line</a></li>
-<li class="chapter" data-level="26.4" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#recording-results"><i class="fa fa-check"></i><b>26.4</b> Recording results</a></li>
-<li class="chapter" data-level="26.5" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#renderaireport-the-report-checks-itself"><i class="fa fa-check"></i><b>26.5</b> <code>RenderAIReport</code>: the report checks itself</a></li>
-<li class="chapter" data-level="26.6" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#the-failure-this-whole-layer-is-against"><i class="fa fa-check"></i><b>26.6</b> The failure this whole layer is against</a></li>
+<li class="chapter" data-level="23.1" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#evidence-nodes"><i class="fa fa-check"></i><b>23.1</b> Evidence nodes</a></li>
+<li class="chapter" data-level="23.2" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#the-claim-ceiling"><i class="fa fa-check"></i><b>23.2</b> The claim ceiling</a></li>
+<li class="chapter" data-level="23.3" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#what-may-leave-the-object-the-privacy-line"><i class="fa fa-check"></i><b>23.3</b> What may leave the object: the privacy line</a></li>
+<li class="chapter" data-level="23.4" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#recording-results"><i class="fa fa-check"></i><b>23.4</b> Recording results</a></li>
+<li class="chapter" data-level="23.5" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#renderaireport-the-report-checks-itself"><i class="fa fa-check"></i><b>23.5</b> <code>RenderAIReport</code>: the report checks itself</a></li>
+<li class="chapter" data-level="23.6" data-path="ai-evidence-governance.html"><a href="ai-evidence-governance.html#the-failure-this-whole-layer-is-against"><i class="fa fa-check"></i><b>23.6</b> The failure this whole layer is against</a></li>
+</ul></li>
+<li class="part"><span><b>V Specialized Techniques and Reference</b></span></li>
+<li class="chapter" data-level="24" data-path="visualization.html"><a href="visualization.html"><i class="fa fa-check"></i><b>24</b> Enhanced Visualization</a>
+<ul>
+<li class="chapter" data-level="24.1" data-path="visualization.html"><a href="visualization.html#loading-data"><i class="fa fa-check"></i><b>24.1</b> Loading data</a></li>
+<li class="chapter" data-level="24.2" data-path="visualization.html"><a href="visualization.html#dimensionality-reduction-plots"><i class="fa fa-check"></i><b>24.2</b> Dimensionality Reduction Plots</a>
+<ul>
+<li class="chapter" data-level="24.2.1" data-path="visualization.html"><a href="visualization.html#celldimplot"><i class="fa fa-check"></i><b>24.2.1</b> CellDimPlot</a></li>
+<li class="chapter" data-level="24.2.2" data-path="visualization.html"><a href="visualization.html#featuredimplot"><i class="fa fa-check"></i><b>24.2.2</b> FeatureDimPlot</a></li>
+</ul></li>
+<li class="chapter" data-level="24.3" data-path="visualization.html"><a href="visualization.html#expression-heatmaps"><i class="fa fa-check"></i><b>24.3</b> Expression Heatmaps</a></li>
+<li class="chapter" data-level="24.4" data-path="visualization.html"><a href="visualization.html#cell-statistics"><i class="fa fa-check"></i><b>24.4</b> Cell Statistics</a></li>
+<li class="chapter" data-level="24.5" data-path="visualization.html"><a href="visualization.html#module-specific-visualization"><i class="fa fa-check"></i><b>24.5</b> Module-Specific Visualization</a>
+<ul>
+<li class="chapter" data-level="24.5.1" data-path="visualization.html"><a href="visualization.html#trajectory-and-fate"><i class="fa fa-check"></i><b>24.5.1</b> Trajectory and Fate</a></li>
+<li class="chapter" data-level="24.5.2" data-path="visualization.html"><a href="visualization.html#program-and-regulon-activity"><i class="fa fa-check"></i><b>24.5.2</b> Program and Regulon Activity</a></li>
+<li class="chapter" data-level="24.5.3" data-path="visualization.html"><a href="visualization.html#perturbation-priority-1"><i class="fa fa-check"></i><b>24.5.3</b> Perturbation Priority</a></li>
+<li class="chapter" data-level="24.5.4" data-path="visualization.html"><a href="visualization.html#spatial-analysis"><i class="fa fa-check"></i><b>24.5.4</b> Spatial Analysis</a></li>
+<li class="chapter" data-level="24.5.5" data-path="visualization.html"><a href="visualization.html#cell-cell-communication"><i class="fa fa-check"></i><b>24.5.5</b> Cell-Cell Communication</a></li>
+<li class="chapter" data-level="24.5.6" data-path="visualization.html"><a href="visualization.html#visualization-reference-mapping"><i class="fa fa-check"></i><b>24.5.6</b> Reference Mapping</a></li>
+</ul></li>
+</ul></li>
+<li class="chapter" data-level="25" data-path="supercell.html"><a href="supercell.html"><i class="fa fa-check"></i><b>25</b> Metacells with SuperCell</a>
+<ul>
+<li class="chapter" data-level="25.1" data-path="supercell.html"><a href="supercell.html#runsupercell"><i class="fa fa-check"></i><b>25.1</b> RunSuperCell</a></li>
+<li class="chapter" data-level="25.2" data-path="supercell.html"><a href="supercell.html#estimate-supercell-purity"><i class="fa fa-check"></i><b>25.2</b> Estimate SuperCell Purity</a></li>
+</ul></li>
+<li class="chapter" data-level="26" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html"><i class="fa fa-check"></i><b>26</b> Milo: Differential Abundance</a>
+<ul>
+<li class="chapter" data-level="26.1" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#requirements-1"><i class="fa fa-check"></i><b>26.1</b> Requirements</a></li>
+<li class="chapter" data-level="26.2" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#two-group-da-glm"><i class="fa fa-check"></i><b>26.2</b> Two-group DA (GLM)</a></li>
+<li class="chapter" data-level="26.3" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#multi-contrast-testing"><i class="fa fa-check"></i><b>26.3</b> Multi-contrast testing</a></li>
+<li class="chapter" data-level="26.4" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#glmm-random-intercept"><i class="fa fa-check"></i><b>26.4</b> GLMM (random intercept)</a></li>
+<li class="chapter" data-level="26.5" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#refit-after-dropping-separated-neighbourhoods"><i class="fa fa-check"></i><b>26.5</b> Refit after dropping separated neighbourhoods</a></li>
+<li class="chapter" data-level="26.6" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-level"><i class="fa fa-check"></i><b>26.6</b> Sample-level analysis: from neighbourhoods to samples</a>
+<ul>
+<li class="chapter" data-level="26.6.1" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-embedding"><i class="fa fa-check"></i><b>26.6.1</b> Embed the samples</a></li>
+<li class="chapter" data-level="26.6.2" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-stability"><i class="fa fa-check"></i><b>26.6.2</b> How stable is it?</a></li>
+<li class="chapter" data-level="26.6.3" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-trajectory"><i class="fa fa-check"></i><b>26.6.3</b> Order the samples</a></li>
+<li class="chapter" data-level="26.6.4" data-path="milo-differential-abundance.html"><a href="milo-differential-abundance.html#milo-sample-association"><i class="fa fa-check"></i><b>26.6.4</b> Does the ordering line up with a measurement?</a></li>
+</ul></li>
+</ul></li>
+<li class="chapter" data-level="27" data-path="phenotype-association.html"><a href="phenotype-association.html"><i class="fa fa-check"></i><b>27</b> Phenotype Association</a>
+<ul>
+<li class="chapter" data-level="27.1" data-path="phenotype-association.html"><a href="phenotype-association.html#a-practical-pattern"><i class="fa fa-check"></i><b>27.1</b> A practical pattern</a></li>
+<li class="chapter" data-level="27.2" data-path="phenotype-association.html"><a href="phenotype-association.html#what-gets-recorded"><i class="fa fa-check"></i><b>27.2</b> What gets recorded</a></li>
+</ul></li>
+<li class="chapter" data-level="28" data-path="interactive.html"><a href="interactive.html"><i class="fa fa-check"></i><b>28</b> Interactive Data Exploration</a>
+<ul>
+<li class="chapter" data-level="28.1" data-path="interactive.html"><a href="interactive.html#launch-explorer"><i class="fa fa-check"></i><b>28.1</b> Launch Explorer</a></li>
+<li class="chapter" data-level="28.2" data-path="interactive.html"><a href="interactive.html#customization"><i class="fa fa-check"></i><b>28.2</b> Customization</a></li>
+</ul></li>
+<li class="chapter" data-level="29" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><i class="fa fa-check"></i><b>29</b> SVP: Gene Set Activity in Spatial and Single-Cell Data</a>
+<ul>
+<li class="chapter" data-level="29.1" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html#runsgsa"><i class="fa fa-check"></i><b>29.1</b> runSGSA</a></li>
+<li class="chapter" data-level="29.2" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html#runlisa"><i class="fa fa-check"></i><b>29.2</b> runLISA</a></li>
+<li class="chapter" data-level="29.3" data-path="svp-gene-set-activity-in-spatial-and-single-cell-data.html"><a href="svp-gene-set-activity-in-spatial-and-single-cell-data.html#runlocalbv"><i class="fa fa-check"></i><b>29.3</b> runLOCALBV</a></li>
 </ul></li>
 <li class="chapter" data-level="" data-path="references.html"><a href="references.html"><i class="fa fa-check"></i>References</a></li>
 </ul>
@@ -517,47 +545,47 @@ div.csl-indent {
 <div id="detecting-and-registering" class="section level2 hasAnchor" number="15.2">
 <h2><span class="header-section-number">15.2</span> Detecting and Registering<a href="multimodal-expansion.html#detecting-and-registering" class="anchor-section" aria-label="Anchor link to header"></a></h2>
 <p>The two helpers are thin, and that is the point: they are the only place where <code>sclet</code> decides whether a modality “exists”.</p>
-<div class="sourceCode" id="cb261"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb261-1"><a href="multimodal-expansion.html#cb261-1" tabindex="-1"></a><span class="fu">library</span>(sclet)</span>
-<span id="cb261-2"><a href="multimodal-expansion.html#cb261-2" tabindex="-1"></a></span>
-<span id="cb261-3"><a href="multimodal-expansion.html#cb261-3" tabindex="-1"></a><span class="co"># The PBMC demo object carries a single RNA assay, so both helpers are FALSE.</span></span>
-<span id="cb261-4"><a href="multimodal-expansion.html#cb261-4" tabindex="-1"></a><span class="fu">c</span>(<span class="at">adt =</span> <span class="fu">has_multimodal_adt</span>(pbmc), <span class="at">atac =</span> <span class="fu">has_multimodal_atac</span>(pbmc))</span></code></pre></div>
+<div class="sourceCode" id="cb264"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb264-1"><a href="multimodal-expansion.html#cb264-1" tabindex="-1"></a><span class="fu">library</span>(sclet)</span>
+<span id="cb264-2"><a href="multimodal-expansion.html#cb264-2" tabindex="-1"></a></span>
+<span id="cb264-3"><a href="multimodal-expansion.html#cb264-3" tabindex="-1"></a><span class="co"># The PBMC demo object carries a single RNA assay, so both helpers are FALSE.</span></span>
+<span id="cb264-4"><a href="multimodal-expansion.html#cb264-4" tabindex="-1"></a><span class="fu">c</span>(<span class="at">adt =</span> <span class="fu">has_multimodal_adt</span>(pbmc), <span class="at">atac =</span> <span class="fu">has_multimodal_atac</span>(pbmc))</span></code></pre></div>
 <pre><code>##   adt  atac 
 ## FALSE FALSE</code></pre>
 <p>Attaching a modality is an ordinary <code>SingleCellExperiment</code> operation. <code>sclet</code> deliberately does not wrap it, because the data is not <code>sclet</code>’s to read:</p>
-<div class="sourceCode" id="cb263"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb263-1"><a href="multimodal-expansion.html#cb263-1" tabindex="-1"></a><span class="co"># `pbmc` has no colnames, so index by position rather than by name: a character</span></span>
-<span id="cb263-2"><a href="multimodal-expansion.html#cb263-2" tabindex="-1"></a><span class="co"># subset against a NULL vector silently selects zero cells.</span></span>
-<span id="cb263-3"><a href="multimodal-expansion.html#cb263-3" tabindex="-1"></a>cell_index <span class="ot">&lt;-</span> <span class="fu">seq_len</span>(<span class="dv">40</span>)</span>
-<span id="cb263-4"><a href="multimodal-expansion.html#cb263-4" tabindex="-1"></a>demo_multimodal <span class="ot">&lt;-</span> pbmc[, cell_index]</span>
-<span id="cb263-5"><a href="multimodal-expansion.html#cb263-5" tabindex="-1"></a></span>
-<span id="cb263-6"><a href="multimodal-expansion.html#cb263-6" tabindex="-1"></a><span class="co"># Give the subset real cell names and build the altExp from THOSE, so the two</span></span>
-<span id="cb263-7"><a href="multimodal-expansion.html#cb263-7" tabindex="-1"></a><span class="co"># layers agree on which cell is which. An altExp whose colnames differ from its</span></span>
-<span id="cb263-8"><a href="multimodal-expansion.html#cb263-8" tabindex="-1"></a><span class="co"># parent&#39;s is not a modality of that object: `altExp&lt;-` warns today</span></span>
-<span id="cb263-9"><a href="multimodal-expansion.html#cb263-9" tabindex="-1"></a><span class="co"># (&quot;&#39;colnames(value)&#39; are not the same as &#39;colnames(x)&#39;&quot;) and the message says</span></span>
-<span id="cb263-10"><a href="multimodal-expansion.html#cb263-10" tabindex="-1"></a><span class="co"># it will become an error in the next Bioconductor release (measured</span></span>
-<span id="cb263-11"><a href="multimodal-expansion.html#cb263-11" tabindex="-1"></a><span class="co"># 2026-10-21).</span></span>
-<span id="cb263-12"><a href="multimodal-expansion.html#cb263-12" tabindex="-1"></a>cell_ids <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;cell_&quot;</span>, cell_index)</span>
-<span id="cb263-13"><a href="multimodal-expansion.html#cb263-13" tabindex="-1"></a><span class="fu">colnames</span>(demo_multimodal) <span class="ot">&lt;-</span> cell_ids</span>
-<span id="cb263-14"><a href="multimodal-expansion.html#cb263-14" tabindex="-1"></a><span class="fu">altExp</span>(demo_multimodal, <span class="st">&quot;ADT&quot;</span>) <span class="ot">&lt;-</span> <span class="fu">multimodal_alt</span>(cell_ids, <span class="at">prefix =</span> <span class="st">&quot;ADT_feature_&quot;</span>)</span>
-<span id="cb263-15"><a href="multimodal-expansion.html#cb263-15" tabindex="-1"></a></span>
-<span id="cb263-16"><a href="multimodal-expansion.html#cb263-16" tabindex="-1"></a><span class="fu">has_multimodal_adt</span>(demo_multimodal)</span></code></pre></div>
+<div class="sourceCode" id="cb266"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb266-1"><a href="multimodal-expansion.html#cb266-1" tabindex="-1"></a><span class="co"># `pbmc` has no colnames, so index by position rather than by name: a character</span></span>
+<span id="cb266-2"><a href="multimodal-expansion.html#cb266-2" tabindex="-1"></a><span class="co"># subset against a NULL vector silently selects zero cells.</span></span>
+<span id="cb266-3"><a href="multimodal-expansion.html#cb266-3" tabindex="-1"></a>cell_index <span class="ot">&lt;-</span> <span class="fu">seq_len</span>(<span class="dv">40</span>)</span>
+<span id="cb266-4"><a href="multimodal-expansion.html#cb266-4" tabindex="-1"></a>demo_multimodal <span class="ot">&lt;-</span> pbmc[, cell_index]</span>
+<span id="cb266-5"><a href="multimodal-expansion.html#cb266-5" tabindex="-1"></a></span>
+<span id="cb266-6"><a href="multimodal-expansion.html#cb266-6" tabindex="-1"></a><span class="co"># Give the subset real cell names and build the altExp from THOSE, so the two</span></span>
+<span id="cb266-7"><a href="multimodal-expansion.html#cb266-7" tabindex="-1"></a><span class="co"># layers agree on which cell is which. An altExp whose colnames differ from its</span></span>
+<span id="cb266-8"><a href="multimodal-expansion.html#cb266-8" tabindex="-1"></a><span class="co"># parent&#39;s is not a modality of that object: `altExp&lt;-` warns today</span></span>
+<span id="cb266-9"><a href="multimodal-expansion.html#cb266-9" tabindex="-1"></a><span class="co"># (&quot;&#39;colnames(value)&#39; are not the same as &#39;colnames(x)&#39;&quot;) and the message says</span></span>
+<span id="cb266-10"><a href="multimodal-expansion.html#cb266-10" tabindex="-1"></a><span class="co"># it will become an error in the next Bioconductor release (measured</span></span>
+<span id="cb266-11"><a href="multimodal-expansion.html#cb266-11" tabindex="-1"></a><span class="co"># 2026-10-21).</span></span>
+<span id="cb266-12"><a href="multimodal-expansion.html#cb266-12" tabindex="-1"></a>cell_ids <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">&quot;cell_&quot;</span>, cell_index)</span>
+<span id="cb266-13"><a href="multimodal-expansion.html#cb266-13" tabindex="-1"></a><span class="fu">colnames</span>(demo_multimodal) <span class="ot">&lt;-</span> cell_ids</span>
+<span id="cb266-14"><a href="multimodal-expansion.html#cb266-14" tabindex="-1"></a><span class="fu">altExp</span>(demo_multimodal, <span class="st">&quot;ADT&quot;</span>) <span class="ot">&lt;-</span> <span class="fu">multimodal_alt</span>(cell_ids, <span class="at">prefix =</span> <span class="st">&quot;ADT_feature_&quot;</span>)</span>
+<span id="cb266-15"><a href="multimodal-expansion.html#cb266-15" tabindex="-1"></a></span>
+<span id="cb266-16"><a href="multimodal-expansion.html#cb266-16" tabindex="-1"></a><span class="fu">has_multimodal_adt</span>(demo_multimodal)</span></code></pre></div>
 <pre><code>## [1] TRUE</code></pre>
-<div class="sourceCode" id="cb265"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb265-1"><a href="multimodal-expansion.html#cb265-1" tabindex="-1"></a>SingleCellExperiment<span class="sc">::</span><span class="fu">altExpNames</span>(demo_multimodal)</span></code></pre></div>
+<div class="sourceCode" id="cb268"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb268-1"><a href="multimodal-expansion.html#cb268-1" tabindex="-1"></a>SingleCellExperiment<span class="sc">::</span><span class="fu">altExpNames</span>(demo_multimodal)</span></code></pre></div>
 <pre><code>## [1] &quot;ADT&quot;</code></pre>
 <p>Registration is the only step that touches the state layer. It fails loudly on an object that does not carry the modality, which is the behaviour you want: silent registration of an absent modality would make the rest of the chapter lie.</p>
-<div class="sourceCode" id="cb267"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb267-1"><a href="multimodal-expansion.html#cb267-1" tabindex="-1"></a><span class="co"># Registering an absent modality is an error, not a no-op.</span></span>
-<span id="cb267-2"><a href="multimodal-expansion.html#cb267-2" tabindex="-1"></a><span class="fu">tryCatch</span>(<span class="fu">register_multimodal_adt</span>(pbmc), <span class="at">error =</span> <span class="cf">function</span>(e) <span class="fu">conditionMessage</span>(e))</span></code></pre></div>
+<div class="sourceCode" id="cb270"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb270-1"><a href="multimodal-expansion.html#cb270-1" tabindex="-1"></a><span class="co"># Registering an absent modality is an error, not a no-op.</span></span>
+<span id="cb270-2"><a href="multimodal-expansion.html#cb270-2" tabindex="-1"></a><span class="fu">tryCatch</span>(<span class="fu">register_multimodal_adt</span>(pbmc), <span class="at">error =</span> <span class="cf">function</span>(e) <span class="fu">conditionMessage</span>(e))</span></code></pre></div>
 <pre><code>## [1] &quot;altExp(sce, \&quot;ADT\&quot;) not found. Load ADT data into the object first.&quot;</code></pre>
-<div class="sourceCode" id="cb269"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb269-1"><a href="multimodal-expansion.html#cb269-1" tabindex="-1"></a>demo_multimodal <span class="ot">&lt;-</span> <span class="fu">register_multimodal_adt</span>(demo_multimodal, <span class="at">name =</span> <span class="st">&quot;demo_ADT&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb272"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb272-1"><a href="multimodal-expansion.html#cb272-1" tabindex="-1"></a>demo_multimodal <span class="ot">&lt;-</span> <span class="fu">register_multimodal_adt</span>(demo_multimodal, <span class="at">name =</span> <span class="st">&quot;demo_ADT&quot;</span>)</span></code></pre></div>
 <p>The registered record is readable through the analysis ledger, so it participates in provenance exactly like an Augur or Milo run. The ledger is the bounded view the AI layer reads, which is why it is also the right place to look as a user:</p>
-<div class="sourceCode" id="cb270"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb270-1"><a href="multimodal-expansion.html#cb270-1" tabindex="-1"></a><span class="co"># The analysis ledger groups records by state type; &quot;multimodal&quot; is now a key.</span></span>
-<span id="cb270-2"><a href="multimodal-expansion.html#cb270-2" tabindex="-1"></a>ledger <span class="ot">&lt;-</span> <span class="fu">GetAnalysisLedger</span>(demo_multimodal, <span class="at">detail =</span> <span class="st">&quot;summary&quot;</span>)</span>
-<span id="cb270-3"><a href="multimodal-expansion.html#cb270-3" tabindex="-1"></a><span class="fu">names</span>(ledger<span class="sc">$</span>state_records)</span></code></pre></div>
+<div class="sourceCode" id="cb273"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb273-1"><a href="multimodal-expansion.html#cb273-1" tabindex="-1"></a><span class="co"># The analysis ledger groups records by state type; &quot;multimodal&quot; is now a key.</span></span>
+<span id="cb273-2"><a href="multimodal-expansion.html#cb273-2" tabindex="-1"></a>ledger <span class="ot">&lt;-</span> <span class="fu">GetAnalysisLedger</span>(demo_multimodal, <span class="at">detail =</span> <span class="st">&quot;summary&quot;</span>)</span>
+<span id="cb273-3"><a href="multimodal-expansion.html#cb273-3" tabindex="-1"></a><span class="fu">names</span>(ledger<span class="sc">$</span>state_records)</span></code></pre></div>
 <pre><code>## [1] &quot;preprocess&quot;      &quot;reduction&quot;       &quot;graph&quot;          
 ## [4] &quot;clustering&quot;      &quot;geneset_scoring&quot; &quot;priority&quot;       
 ## [7] &quot;rare_cells&quot;      &quot;multimodal&quot;</code></pre>
-<div class="sourceCode" id="cb272"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb272-1"><a href="multimodal-expansion.html#cb272-1" tabindex="-1"></a><span class="co"># The state record says which modality was registered and by which method.</span></span>
-<span id="cb272-2"><a href="multimodal-expansion.html#cb272-2" tabindex="-1"></a>record <span class="ot">&lt;-</span> ledger<span class="sc">$</span>state_records<span class="sc">$</span>multimodal[[<span class="dv">1</span>]]</span>
-<span id="cb272-3"><a href="multimodal-expansion.html#cb272-3" tabindex="-1"></a>record[<span class="fu">c</span>(<span class="st">&quot;id&quot;</span>, <span class="st">&quot;method&quot;</span>)]</span></code></pre></div>
+<div class="sourceCode" id="cb275"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb275-1"><a href="multimodal-expansion.html#cb275-1" tabindex="-1"></a><span class="co"># The state record says which modality was registered and by which method.</span></span>
+<span id="cb275-2"><a href="multimodal-expansion.html#cb275-2" tabindex="-1"></a>record <span class="ot">&lt;-</span> ledger<span class="sc">$</span>state_records<span class="sc">$</span>multimodal[[<span class="dv">1</span>]]</span>
+<span id="cb275-3"><a href="multimodal-expansion.html#cb275-3" tabindex="-1"></a>record[<span class="fu">c</span>(<span class="st">&quot;id&quot;</span>, <span class="st">&quot;method&quot;</span>)]</span></code></pre></div>
 <pre><code>## $id
 ## [1] &quot;demo_ADT&quot;
 ## 
@@ -565,8 +593,8 @@ div.csl-indent {
 ## [1] &quot;altExp_ADT&quot;</code></pre>
 <p>The stored dimensions live on the analysis layer written by the same call, not
 on the state record:</p>
-<div class="sourceCode" id="cb274"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb274-1"><a href="multimodal-expansion.html#cb274-1" tabindex="-1"></a><span class="co"># `unlist` because the ledger view returns the analysis as a nested list.</span></span>
-<span id="cb274-2"><a href="multimodal-expansion.html#cb274-2" tabindex="-1"></a><span class="fu">unlist</span>(ledger<span class="sc">$</span>analyses<span class="sc">$</span>multimodal_adt[<span class="fu">c</span>(<span class="st">&quot;id&quot;</span>, <span class="st">&quot;n_features&quot;</span>, <span class="st">&quot;n_cells&quot;</span>)])</span></code></pre></div>
+<div class="sourceCode" id="cb277"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb277-1"><a href="multimodal-expansion.html#cb277-1" tabindex="-1"></a><span class="co"># `unlist` because the ledger view returns the analysis as a nested list.</span></span>
+<span id="cb277-2"><a href="multimodal-expansion.html#cb277-2" tabindex="-1"></a><span class="fu">unlist</span>(ledger<span class="sc">$</span>analyses<span class="sc">$</span>multimodal_adt[<span class="fu">c</span>(<span class="st">&quot;id&quot;</span>, <span class="st">&quot;n_features&quot;</span>, <span class="st">&quot;n_cells&quot;</span>)])</span></code></pre></div>
 <pre><code>##         id 
 ## &quot;demo_ADT&quot;</code></pre>
 <pre><code>## [1] 1</code></pre>
@@ -574,19 +602,19 @@ on the state record:</p>
 <div id="one-step-registration" class="section level2 hasAnchor" number="15.3">
 <h2><span class="header-section-number">15.3</span> One-Step Registration<a href="multimodal-expansion.html#one-step-registration" class="anchor-section" aria-label="Anchor link to header"></a></h2>
 <p><code>RunMultimodalWorkflow()</code> is a workflow shell over the two registration calls. It detects every modality it knows about, registers each one, and then writes a single <code>multimodal_workflow</code> record that points at the component records. It is useful mainly as the one place that answers “what modalities does this object have, as far as <code>sclet</code> is concerned”.</p>
-<div class="sourceCode" id="cb277"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb277-1"><a href="multimodal-expansion.html#cb277-1" tabindex="-1"></a>multi <span class="ot">&lt;-</span> pbmc[, cell_index]</span>
-<span id="cb277-2"><a href="multimodal-expansion.html#cb277-2" tabindex="-1"></a><span class="fu">colnames</span>(multi) <span class="ot">&lt;-</span> cell_ids</span>
-<span id="cb277-3"><a href="multimodal-expansion.html#cb277-3" tabindex="-1"></a><span class="fu">altExp</span>(multi, <span class="st">&quot;ADT&quot;</span>) <span class="ot">&lt;-</span> <span class="fu">multimodal_alt</span>(cell_ids, <span class="at">prefix =</span> <span class="st">&quot;ADT_feature_&quot;</span>)</span>
-<span id="cb277-4"><a href="multimodal-expansion.html#cb277-4" tabindex="-1"></a><span class="fu">altExp</span>(multi, <span class="st">&quot;ATAC&quot;</span>) <span class="ot">&lt;-</span> <span class="fu">multimodal_alt</span>(cell_ids, <span class="at">n_features =</span> <span class="dv">8</span><span class="dt">L</span>, <span class="at">prefix =</span> <span class="st">&quot;peak_&quot;</span>)</span>
-<span id="cb277-5"><a href="multimodal-expansion.html#cb277-5" tabindex="-1"></a></span>
-<span id="cb277-6"><a href="multimodal-expansion.html#cb277-6" tabindex="-1"></a>multi <span class="ot">&lt;-</span> <span class="fu">RunMultimodalWorkflow</span>(multi, <span class="at">name =</span> <span class="st">&quot;demo_multi&quot;</span>)</span>
-<span id="cb277-7"><a href="multimodal-expansion.html#cb277-7" tabindex="-1"></a></span>
-<span id="cb277-8"><a href="multimodal-expansion.html#cb277-8" tabindex="-1"></a><span class="co"># Two modality records plus the workflow record that points at them.</span></span>
-<span id="cb277-9"><a href="multimodal-expansion.html#cb277-9" tabindex="-1"></a><span class="fu">names</span>(<span class="fu">GetAnalysisLedger</span>(multi, <span class="at">detail =</span> <span class="st">&quot;summary&quot;</span>)<span class="sc">$</span>state_records<span class="sc">$</span>multimodal)</span></code></pre></div>
+<div class="sourceCode" id="cb280"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb280-1"><a href="multimodal-expansion.html#cb280-1" tabindex="-1"></a>multi <span class="ot">&lt;-</span> pbmc[, cell_index]</span>
+<span id="cb280-2"><a href="multimodal-expansion.html#cb280-2" tabindex="-1"></a><span class="fu">colnames</span>(multi) <span class="ot">&lt;-</span> cell_ids</span>
+<span id="cb280-3"><a href="multimodal-expansion.html#cb280-3" tabindex="-1"></a><span class="fu">altExp</span>(multi, <span class="st">&quot;ADT&quot;</span>) <span class="ot">&lt;-</span> <span class="fu">multimodal_alt</span>(cell_ids, <span class="at">prefix =</span> <span class="st">&quot;ADT_feature_&quot;</span>)</span>
+<span id="cb280-4"><a href="multimodal-expansion.html#cb280-4" tabindex="-1"></a><span class="fu">altExp</span>(multi, <span class="st">&quot;ATAC&quot;</span>) <span class="ot">&lt;-</span> <span class="fu">multimodal_alt</span>(cell_ids, <span class="at">n_features =</span> <span class="dv">8</span><span class="dt">L</span>, <span class="at">prefix =</span> <span class="st">&quot;peak_&quot;</span>)</span>
+<span id="cb280-5"><a href="multimodal-expansion.html#cb280-5" tabindex="-1"></a></span>
+<span id="cb280-6"><a href="multimodal-expansion.html#cb280-6" tabindex="-1"></a>multi <span class="ot">&lt;-</span> <span class="fu">RunMultimodalWorkflow</span>(multi, <span class="at">name =</span> <span class="st">&quot;demo_multi&quot;</span>)</span>
+<span id="cb280-7"><a href="multimodal-expansion.html#cb280-7" tabindex="-1"></a></span>
+<span id="cb280-8"><a href="multimodal-expansion.html#cb280-8" tabindex="-1"></a><span class="co"># Two modality records plus the workflow record that points at them.</span></span>
+<span id="cb280-9"><a href="multimodal-expansion.html#cb280-9" tabindex="-1"></a><span class="fu">names</span>(<span class="fu">GetAnalysisLedger</span>(multi, <span class="at">detail =</span> <span class="st">&quot;summary&quot;</span>)<span class="sc">$</span>state_records<span class="sc">$</span>multimodal)</span></code></pre></div>
 <pre><code>## [1] &quot;demo_multi_ADT&quot;  &quot;demo_multi_ATAC&quot;</code></pre>
 <p>The important negative case is the demo object: with no altExps, <code>RunMultimodalWorkflow()</code> returns the object unchanged and says so. It does not invent a record, and it does not fail — a workflow shell that hard-errors on an RNA-only object would be hostile to the common case.</p>
-<div class="sourceCode" id="cb279"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb279-1"><a href="multimodal-expansion.html#cb279-1" tabindex="-1"></a>unchanged <span class="ot">&lt;-</span> <span class="fu">RunMultimodalWorkflow</span>(pbmc)</span>
-<span id="cb279-2"><a href="multimodal-expansion.html#cb279-2" tabindex="-1"></a><span class="fu">identical</span>(unchanged, pbmc)</span></code></pre></div>
+<div class="sourceCode" id="cb282"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb282-1"><a href="multimodal-expansion.html#cb282-1" tabindex="-1"></a>unchanged <span class="ot">&lt;-</span> <span class="fu">RunMultimodalWorkflow</span>(pbmc)</span>
+<span id="cb282-2"><a href="multimodal-expansion.html#cb282-2" tabindex="-1"></a><span class="fu">identical</span>(unchanged, pbmc)</span></code></pre></div>
 <pre><code>## [1] TRUE</code></pre>
 </div>
 <div id="the-ai-layer" class="section level2 hasAnchor" number="15.4">
@@ -624,23 +652,23 @@ on the state record:</p>
 </tbody>
 </table>
 <p>All three have a prerequisite of the same shape: <strong>no multimodal state record means the action refuses</strong>. Attaching an altExp without registering it is not enough for the AI layer, which is why the previous section exists.</p>
-<div class="sourceCode" id="cb281"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb281-1"><a href="multimodal-expansion.html#cb281-1" tabindex="-1"></a>registry <span class="ot">&lt;-</span> <span class="fu">AIDefaultExecutionRegistry</span>(pbmc, <span class="at">include =</span> <span class="st">&quot;multimodal&quot;</span>)</span>
-<span id="cb281-2"><a href="multimodal-expansion.html#cb281-2" tabindex="-1"></a><span class="fu">names</span>(registry)</span></code></pre></div>
+<div class="sourceCode" id="cb284"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb284-1"><a href="multimodal-expansion.html#cb284-1" tabindex="-1"></a>registry <span class="ot">&lt;-</span> <span class="fu">AIDefaultExecutionRegistry</span>(pbmc, <span class="at">include =</span> <span class="st">&quot;multimodal&quot;</span>)</span>
+<span id="cb284-2"><a href="multimodal-expansion.html#cb284-2" tabindex="-1"></a><span class="fu">names</span>(registry)</span></code></pre></div>
 <pre><code>## [1] &quot;check_multimodal_readiness&quot;   
 ## [2] &quot;summarize_multimodal_evidence&quot;
 ## [3] &quot;compare_multimodal_evidence&quot;</code></pre>
-<div class="sourceCode" id="cb283"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb283-1"><a href="multimodal-expansion.html#cb283-1" tabindex="-1"></a><span class="co"># One line of refusal, naming the missing state rather than failing.</span></span>
-<span id="cb283-2"><a href="multimodal-expansion.html#cb283-2" tabindex="-1"></a>registry<span class="sc">$</span>check_multimodal_readiness<span class="sc">$</span><span class="fu">prerequisites</span>(pbmc, <span class="fu">list</span>())</span></code></pre></div>
+<div class="sourceCode" id="cb286"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb286-1"><a href="multimodal-expansion.html#cb286-1" tabindex="-1"></a><span class="co"># One line of refusal, naming the missing state rather than failing.</span></span>
+<span id="cb286-2"><a href="multimodal-expansion.html#cb286-2" tabindex="-1"></a>registry<span class="sc">$</span>check_multimodal_readiness<span class="sc">$</span><span class="fu">prerequisites</span>(pbmc, <span class="fu">list</span>())</span></code></pre></div>
 <pre><code>## [1] &quot;no_multimodal_record: no multimodal state record is available on this object; no multimodal analysis has been recorded yet.&quot;</code></pre>
 <p>Readiness distinguishes the three interesting situations, and reports them in the <code>questions</code> field instead of acting on them:</p>
-<div class="sourceCode" id="cb285"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb285-1"><a href="multimodal-expansion.html#cb285-1" tabindex="-1"></a><span class="co"># 1. Attached, not registered.</span></span>
-<span id="cb285-2"><a href="multimodal-expansion.html#cb285-2" tabindex="-1"></a>attached_only <span class="ot">&lt;-</span> pbmc[, cell_index]</span>
-<span id="cb285-3"><a href="multimodal-expansion.html#cb285-3" tabindex="-1"></a><span class="fu">colnames</span>(attached_only) <span class="ot">&lt;-</span> cell_ids</span>
-<span id="cb285-4"><a href="multimodal-expansion.html#cb285-4" tabindex="-1"></a><span class="fu">altExp</span>(attached_only, <span class="st">&quot;ADT&quot;</span>) <span class="ot">&lt;-</span> <span class="fu">multimodal_alt</span>(cell_ids, <span class="at">prefix =</span> <span class="st">&quot;ADT_feature_&quot;</span>)</span>
-<span id="cb285-5"><a href="multimodal-expansion.html#cb285-5" tabindex="-1"></a>ready <span class="ot">&lt;-</span> <span class="fu">check_multimodal_readiness</span>(attached_only)</span>
-<span id="cb285-6"><a href="multimodal-expansion.html#cb285-6" tabindex="-1"></a>ready<span class="sc">$</span>status</span></code></pre></div>
+<div class="sourceCode" id="cb288"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb288-1"><a href="multimodal-expansion.html#cb288-1" tabindex="-1"></a><span class="co"># 1. Attached, not registered.</span></span>
+<span id="cb288-2"><a href="multimodal-expansion.html#cb288-2" tabindex="-1"></a>attached_only <span class="ot">&lt;-</span> pbmc[, cell_index]</span>
+<span id="cb288-3"><a href="multimodal-expansion.html#cb288-3" tabindex="-1"></a><span class="fu">colnames</span>(attached_only) <span class="ot">&lt;-</span> cell_ids</span>
+<span id="cb288-4"><a href="multimodal-expansion.html#cb288-4" tabindex="-1"></a><span class="fu">altExp</span>(attached_only, <span class="st">&quot;ADT&quot;</span>) <span class="ot">&lt;-</span> <span class="fu">multimodal_alt</span>(cell_ids, <span class="at">prefix =</span> <span class="st">&quot;ADT_feature_&quot;</span>)</span>
+<span id="cb288-5"><a href="multimodal-expansion.html#cb288-5" tabindex="-1"></a>ready <span class="ot">&lt;-</span> <span class="fu">check_multimodal_readiness</span>(attached_only)</span>
+<span id="cb288-6"><a href="multimodal-expansion.html#cb288-6" tabindex="-1"></a>ready<span class="sc">$</span>status</span></code></pre></div>
 <pre><code>## [1] &quot;ready_for_diagnostic&quot;</code></pre>
-<div class="sourceCode" id="cb287"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb287-1"><a href="multimodal-expansion.html#cb287-1" tabindex="-1"></a>ready<span class="sc">$</span>checks[<span class="fu">c</span>(<span class="st">&quot;adt_available&quot;</span>, <span class="st">&quot;adt_registered&quot;</span>, <span class="st">&quot;workflow_record_available&quot;</span>)]</span></code></pre></div>
+<div class="sourceCode" id="cb290"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb290-1"><a href="multimodal-expansion.html#cb290-1" tabindex="-1"></a>ready<span class="sc">$</span>checks[<span class="fu">c</span>(<span class="st">&quot;adt_available&quot;</span>, <span class="st">&quot;adt_registered&quot;</span>, <span class="st">&quot;workflow_record_available&quot;</span>)]</span></code></pre></div>
 <pre><code>## $adt_available
 ## [1] TRUE
 ## 
@@ -649,12 +677,12 @@ on the state record:</p>
 ## 
 ## $workflow_record_available
 ## [1] FALSE</code></pre>
-<div class="sourceCode" id="cb289"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb289-1"><a href="multimodal-expansion.html#cb289-1" tabindex="-1"></a><span class="co"># 2. Nothing multimodal at all.</span></span>
-<span id="cb289-2"><a href="multimodal-expansion.html#cb289-2" tabindex="-1"></a><span class="fu">check_multimodal_readiness</span>(pbmc)<span class="sc">$</span>status</span></code></pre></div>
+<div class="sourceCode" id="cb292"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb292-1"><a href="multimodal-expansion.html#cb292-1" tabindex="-1"></a><span class="co"># 2. Nothing multimodal at all.</span></span>
+<span id="cb292-2"><a href="multimodal-expansion.html#cb292-2" tabindex="-1"></a><span class="fu">check_multimodal_readiness</span>(pbmc)<span class="sc">$</span>status</span></code></pre></div>
 <pre><code>## [1] &quot;not_ready&quot;</code></pre>
 <p>The bounded summaries are length-limited on purpose. They return counts, booleans and the platform labels <code>"ADT"</code> / <code>"ATAC"</code> — never a feature name, an antibody name, a barcode or a per-cell value — so they can be put into a prompt without leaking the dataset.</p>
-<div class="sourceCode" id="cb291"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb291-1"><a href="multimodal-expansion.html#cb291-1" tabindex="-1"></a>summary_of_demo <span class="ot">&lt;-</span> <span class="fu">summarize_multimodal_evidence</span>(demo_multimodal)</span>
-<span id="cb291-2"><a href="multimodal-expansion.html#cb291-2" tabindex="-1"></a>summary_of_demo[<span class="fu">c</span>(<span class="st">&quot;status&quot;</span>, <span class="st">&quot;n_modalities&quot;</span>, <span class="st">&quot;modality_kinds&quot;</span>, <span class="st">&quot;raw_values_included&quot;</span>)]</span></code></pre></div>
+<div class="sourceCode" id="cb294"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb294-1"><a href="multimodal-expansion.html#cb294-1" tabindex="-1"></a>summary_of_demo <span class="ot">&lt;-</span> <span class="fu">summarize_multimodal_evidence</span>(demo_multimodal)</span>
+<span id="cb294-2"><a href="multimodal-expansion.html#cb294-2" tabindex="-1"></a>summary_of_demo[<span class="fu">c</span>(<span class="st">&quot;status&quot;</span>, <span class="st">&quot;n_modalities&quot;</span>, <span class="st">&quot;modality_kinds&quot;</span>, <span class="st">&quot;raw_values_included&quot;</span>)]</span></code></pre></div>
 <pre><code>## $status
 ## [1] &quot;available&quot;
 ## 
@@ -666,7 +694,7 @@ on the state record:</p>
 ## 
 ## $raw_values_included
 ## [1] FALSE</code></pre>
-<div class="sourceCode" id="cb293"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb293-1"><a href="multimodal-expansion.html#cb293-1" tabindex="-1"></a>summary_of_demo<span class="sc">$</span>modalities<span class="sc">$</span>ADT</span></code></pre></div>
+<div class="sourceCode" id="cb296"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb296-1"><a href="multimodal-expansion.html#cb296-1" tabindex="-1"></a>summary_of_demo<span class="sc">$</span>modalities<span class="sc">$</span>ADT</span></code></pre></div>
 <pre><code>## $n_features
 ## [1] 5
 ## 
@@ -675,12 +703,12 @@ on the state record:</p>
 ## 
 ## $raw_values_included
 ## [1] FALSE</code></pre>
-<div class="sourceCode" id="cb295"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb295-1"><a href="multimodal-expansion.html#cb295-1" tabindex="-1"></a><span class="co"># The caveats travel with the summary so no reader quotes the counts as quality.</span></span>
-<span id="cb295-2"><a href="multimodal-expansion.html#cb295-2" tabindex="-1"></a><span class="fu">length</span>(summary_of_demo<span class="sc">$</span>caveats)</span></code></pre></div>
+<div class="sourceCode" id="cb298"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb298-1"><a href="multimodal-expansion.html#cb298-1" tabindex="-1"></a><span class="co"># The caveats travel with the summary so no reader quotes the counts as quality.</span></span>
+<span id="cb298-2"><a href="multimodal-expansion.html#cb298-2" tabindex="-1"></a><span class="fu">length</span>(summary_of_demo<span class="sc">$</span>caveats)</span></code></pre></div>
 <pre><code>## [1] 4</code></pre>
 <p><code>compare_multimodal_evidence()</code> requires <strong>two</strong> registered modalities. This is the case that most often surprises people, and it is not a bug:</p>
-<div class="sourceCode" id="cb297"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb297-1"><a href="multimodal-expansion.html#cb297-1" tabindex="-1"></a><span class="co"># One registered modality: refusal with a reason, not a comparison of one thing.</span></span>
-<span id="cb297-2"><a href="multimodal-expansion.html#cb297-2" tabindex="-1"></a><span class="fu">compare_multimodal_evidence</span>(demo_multimodal)[<span class="fu">c</span>(<span class="st">&quot;status&quot;</span>, <span class="st">&quot;reason&quot;</span>, <span class="st">&quot;n_modalities&quot;</span>)]</span></code></pre></div>
+<div class="sourceCode" id="cb300"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb300-1"><a href="multimodal-expansion.html#cb300-1" tabindex="-1"></a><span class="co"># One registered modality: refusal with a reason, not a comparison of one thing.</span></span>
+<span id="cb300-2"><a href="multimodal-expansion.html#cb300-2" tabindex="-1"></a><span class="fu">compare_multimodal_evidence</span>(demo_multimodal)[<span class="fu">c</span>(<span class="st">&quot;status&quot;</span>, <span class="st">&quot;reason&quot;</span>, <span class="st">&quot;n_modalities&quot;</span>)]</span></code></pre></div>
 <pre><code>## $status
 ## [1] &quot;not_available&quot;
 ## 
@@ -689,9 +717,9 @@ on the state record:</p>
 ## 
 ## $n_modalities
 ## [1] 1</code></pre>
-<div class="sourceCode" id="cb299"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb299-1"><a href="multimodal-expansion.html#cb299-1" tabindex="-1"></a><span class="co"># Two registered modalities: comparison by anonymised code only.</span></span>
-<span id="cb299-2"><a href="multimodal-expansion.html#cb299-2" tabindex="-1"></a>comparison <span class="ot">&lt;-</span> <span class="fu">compare_multimodal_evidence</span>(multi)</span>
-<span id="cb299-3"><a href="multimodal-expansion.html#cb299-3" tabindex="-1"></a>comparison[<span class="fu">c</span>(<span class="st">&quot;status&quot;</span>, <span class="st">&quot;n_modalities&quot;</span>, <span class="st">&quot;modality_codes&quot;</span>)]</span></code></pre></div>
+<div class="sourceCode" id="cb302"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb302-1"><a href="multimodal-expansion.html#cb302-1" tabindex="-1"></a><span class="co"># Two registered modalities: comparison by anonymised code only.</span></span>
+<span id="cb302-2"><a href="multimodal-expansion.html#cb302-2" tabindex="-1"></a>comparison <span class="ot">&lt;-</span> <span class="fu">compare_multimodal_evidence</span>(multi)</span>
+<span id="cb302-3"><a href="multimodal-expansion.html#cb302-3" tabindex="-1"></a>comparison[<span class="fu">c</span>(<span class="st">&quot;status&quot;</span>, <span class="st">&quot;n_modalities&quot;</span>, <span class="st">&quot;modality_codes&quot;</span>)]</span></code></pre></div>
 <pre><code>## $status
 ## [1] &quot;available&quot;
 ## 
@@ -700,7 +728,7 @@ on the state record:</p>
 ## 
 ## $modality_codes
 ## [1] &quot;group_1&quot; &quot;group_2&quot;</code></pre>
-<div class="sourceCode" id="cb301"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb301-1"><a href="multimodal-expansion.html#cb301-1" tabindex="-1"></a>comparison<span class="sc">$</span>modalities</span></code></pre></div>
+<div class="sourceCode" id="cb304"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb304-1"><a href="multimodal-expansion.html#cb304-1" tabindex="-1"></a>comparison<span class="sc">$</span>modalities</span></code></pre></div>
 <pre><code>## $group_1
 ## $group_1$n_features
 ## [1] 5
@@ -723,26 +751,26 @@ on the state record:</p>
 ## [1] FALSE</code></pre>
 <p>Two properties of these results are deliberate and worth stating plainly. First, the comparison is over <strong>stored dimensions of different assay platforms</strong>: a modality with more features is not more informative, and nothing here ranks or prefers one. Second, the modality labels come back as <code>group_1</code> / <code>group_2</code> so that a summary can describe a two-modality object without naming the platform in a result that might be re-sent elsewhere.</p>
 <p>Registration is also what carries the modality into the planning context. Without a record the AI layer has no multimodal state to read, and the action catalog it sees for this object is a plain RNA catalog:</p>
-<div class="sourceCode" id="cb303"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb303-1"><a href="multimodal-expansion.html#cb303-1" tabindex="-1"></a>multimodal_actions <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;check_multimodal_readiness&quot;</span>,</span>
-<span id="cb303-2"><a href="multimodal-expansion.html#cb303-2" tabindex="-1"></a>    <span class="st">&quot;summarize_multimodal_evidence&quot;</span>, <span class="st">&quot;compare_multimodal_evidence&quot;</span>)</span>
-<span id="cb303-3"><a href="multimodal-expansion.html#cb303-3" tabindex="-1"></a></span>
-<span id="cb303-4"><a href="multimodal-expansion.html#cb303-4" tabindex="-1"></a><span class="co"># Registered: the three multimodal actions are visible to a planner.</span></span>
-<span id="cb303-5"><a href="multimodal-expansion.html#cb303-5" tabindex="-1"></a><span class="co"># available_actions is a list of descriptors, so the names are pulled out.</span></span>
-<span id="cb303-6"><a href="multimodal-expansion.html#cb303-6" tabindex="-1"></a>context <span class="ot">&lt;-</span> sclet<span class="sc">:::</span><span class="fu">sclet_ai_context</span>(demo_multimodal, <span class="at">target =</span> <span class="st">&quot;planning&quot;</span>,</span>
-<span id="cb303-7"><a href="multimodal-expansion.html#cb303-7" tabindex="-1"></a>    <span class="at">detail =</span> <span class="st">&quot;summary&quot;</span>, <span class="at">registry =</span> registry)</span>
-<span id="cb303-8"><a href="multimodal-expansion.html#cb303-8" tabindex="-1"></a>offered <span class="ot">&lt;-</span> <span class="fu">vapply</span>(context<span class="sc">$</span>available_actions, <span class="cf">function</span>(a) a<span class="sc">$</span>name, <span class="fu">character</span>(<span class="dv">1</span>))</span>
-<span id="cb303-9"><a href="multimodal-expansion.html#cb303-9" tabindex="-1"></a><span class="co"># `intersect` is ambiguous once `sclet` is attached (dplyr, GenomicRanges and</span></span>
-<span id="cb303-10"><a href="multimodal-expansion.html#cb303-10" tabindex="-1"></a><span class="co"># base all export one), so the base implementation is named explicitly --</span></span>
-<span id="cb303-11"><a href="multimodal-expansion.html#cb303-11" tabindex="-1"></a><span class="co"># `library(conflicted)` turns the silent ambiguity into a hard error rather</span></span>
-<span id="cb303-12"><a href="multimodal-expansion.html#cb303-12" tabindex="-1"></a><span class="co"># than a warning.</span></span>
-<span id="cb303-13"><a href="multimodal-expansion.html#cb303-13" tabindex="-1"></a>base<span class="sc">::</span><span class="fu">intersect</span>(offered, multimodal_actions)</span></code></pre></div>
+<div class="sourceCode" id="cb306"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb306-1"><a href="multimodal-expansion.html#cb306-1" tabindex="-1"></a>multimodal_actions <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;check_multimodal_readiness&quot;</span>,</span>
+<span id="cb306-2"><a href="multimodal-expansion.html#cb306-2" tabindex="-1"></a>    <span class="st">&quot;summarize_multimodal_evidence&quot;</span>, <span class="st">&quot;compare_multimodal_evidence&quot;</span>)</span>
+<span id="cb306-3"><a href="multimodal-expansion.html#cb306-3" tabindex="-1"></a></span>
+<span id="cb306-4"><a href="multimodal-expansion.html#cb306-4" tabindex="-1"></a><span class="co"># Registered: the three multimodal actions are visible to a planner.</span></span>
+<span id="cb306-5"><a href="multimodal-expansion.html#cb306-5" tabindex="-1"></a><span class="co"># available_actions is a list of descriptors, so the names are pulled out.</span></span>
+<span id="cb306-6"><a href="multimodal-expansion.html#cb306-6" tabindex="-1"></a>context <span class="ot">&lt;-</span> sclet<span class="sc">:::</span><span class="fu">sclet_ai_context</span>(demo_multimodal, <span class="at">target =</span> <span class="st">&quot;planning&quot;</span>,</span>
+<span id="cb306-7"><a href="multimodal-expansion.html#cb306-7" tabindex="-1"></a>    <span class="at">detail =</span> <span class="st">&quot;summary&quot;</span>, <span class="at">registry =</span> registry)</span>
+<span id="cb306-8"><a href="multimodal-expansion.html#cb306-8" tabindex="-1"></a>offered <span class="ot">&lt;-</span> <span class="fu">vapply</span>(context<span class="sc">$</span>available_actions, <span class="cf">function</span>(a) a<span class="sc">$</span>name, <span class="fu">character</span>(<span class="dv">1</span>))</span>
+<span id="cb306-9"><a href="multimodal-expansion.html#cb306-9" tabindex="-1"></a><span class="co"># `intersect` is ambiguous once `sclet` is attached (dplyr, GenomicRanges and</span></span>
+<span id="cb306-10"><a href="multimodal-expansion.html#cb306-10" tabindex="-1"></a><span class="co"># base all export one), so the base implementation is named explicitly --</span></span>
+<span id="cb306-11"><a href="multimodal-expansion.html#cb306-11" tabindex="-1"></a><span class="co"># `library(conflicted)` turns the silent ambiguity into a hard error rather</span></span>
+<span id="cb306-12"><a href="multimodal-expansion.html#cb306-12" tabindex="-1"></a><span class="co"># than a warning.</span></span>
+<span id="cb306-13"><a href="multimodal-expansion.html#cb306-13" tabindex="-1"></a>base<span class="sc">::</span><span class="fu">intersect</span>(offered, multimodal_actions)</span></code></pre></div>
 <pre><code>## [1] &quot;check_multimodal_readiness&quot;   
 ## [2] &quot;summarize_multimodal_evidence&quot;
 ## [3] &quot;compare_multimodal_evidence&quot;</code></pre>
-<div class="sourceCode" id="cb305"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb305-1"><a href="multimodal-expansion.html#cb305-1" tabindex="-1"></a><span class="co"># Never invented: a registry that excludes the group cannot offer them.</span></span>
-<span id="cb305-2"><a href="multimodal-expansion.html#cb305-2" tabindex="-1"></a><span class="fu">AIDefaultExecutionRegistry</span>(demo_multimodal, <span class="at">include =</span> <span class="st">&quot;read&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb305-3"><a href="multimodal-expansion.html#cb305-3" tabindex="-1"></a>    <span class="fu">names</span>() <span class="sc">|&gt;</span></span>
-<span id="cb305-4"><a href="multimodal-expansion.html#cb305-4" tabindex="-1"></a>    base<span class="sc">::</span><span class="fu">intersect</span>(multimodal_actions)</span></code></pre></div>
+<div class="sourceCode" id="cb308"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb308-1"><a href="multimodal-expansion.html#cb308-1" tabindex="-1"></a><span class="co"># Never invented: a registry that excludes the group cannot offer them.</span></span>
+<span id="cb308-2"><a href="multimodal-expansion.html#cb308-2" tabindex="-1"></a><span class="fu">AIDefaultExecutionRegistry</span>(demo_multimodal, <span class="at">include =</span> <span class="st">&quot;read&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb308-3"><a href="multimodal-expansion.html#cb308-3" tabindex="-1"></a>    <span class="fu">names</span>() <span class="sc">|&gt;</span></span>
+<span id="cb308-4"><a href="multimodal-expansion.html#cb308-4" tabindex="-1"></a>    base<span class="sc">::</span><span class="fu">intersect</span>(multimodal_actions)</span></code></pre></div>
 <pre><code>## character(0)</code></pre>
 </div>
 <div id="multimodal-not-here-yet" class="section level2 hasAnchor" number="15.5">
@@ -768,31 +796,37 @@ on the state record:</p>
 <li><strong>Keep the RNA analysis on the mainlines.</strong> Clustering, annotation, trajectory and differential analysis all read the RNA assay; a multimodal object is still a valid input to every chapter before this one.</li>
 <li><strong>Use <code>check_multimodal_readiness()</code> as the answer to “what does <code>sclet</code> think this object has?”</strong> — it distinguishes attached from registered and never implies an analysis has been run.</li>
 </ol>
-<div class="sourceCode" id="cb307"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb307-1"><a href="multimodal-expansion.html#cb307-1" tabindex="-1"></a><span class="co"># The end state of the recommended route, on the demo object: attached and</span></span>
-<span id="cb307-2"><a href="multimodal-expansion.html#cb307-2" tabindex="-1"></a><span class="co"># registered, with nothing computed.</span></span>
-<span id="cb307-3"><a href="multimodal-expansion.html#cb307-3" tabindex="-1"></a>registered <span class="ot">&lt;-</span> <span class="fu">summarize_multimodal_evidence</span>(demo_multimodal)</span>
-<span id="cb307-4"><a href="multimodal-expansion.html#cb307-4" tabindex="-1"></a><span class="fu">c</span>(<span class="at">modalities =</span> registered<span class="sc">$</span>n_modalities,</span>
-<span id="cb307-5"><a href="multimodal-expansion.html#cb307-5" tabindex="-1"></a>  <span class="at">kinds =</span> <span class="fu">paste</span>(registered<span class="sc">$</span>modality_kinds, <span class="at">collapse =</span> <span class="st">&quot;,&quot;</span>),</span>
-<span id="cb307-6"><a href="multimodal-expansion.html#cb307-6" tabindex="-1"></a>  <span class="at">raw_values =</span> registered<span class="sc">$</span>raw_values_included)</span></code></pre></div>
+<div class="sourceCode" id="cb310"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb310-1"><a href="multimodal-expansion.html#cb310-1" tabindex="-1"></a><span class="co"># The end state of the recommended route, on the demo object: attached and</span></span>
+<span id="cb310-2"><a href="multimodal-expansion.html#cb310-2" tabindex="-1"></a><span class="co"># registered, with nothing computed.</span></span>
+<span id="cb310-3"><a href="multimodal-expansion.html#cb310-3" tabindex="-1"></a>registered <span class="ot">&lt;-</span> <span class="fu">summarize_multimodal_evidence</span>(demo_multimodal)</span>
+<span id="cb310-4"><a href="multimodal-expansion.html#cb310-4" tabindex="-1"></a><span class="fu">c</span>(<span class="at">modalities =</span> registered<span class="sc">$</span>n_modalities,</span>
+<span id="cb310-5"><a href="multimodal-expansion.html#cb310-5" tabindex="-1"></a>  <span class="at">kinds =</span> <span class="fu">paste</span>(registered<span class="sc">$</span>modality_kinds, <span class="at">collapse =</span> <span class="st">&quot;,&quot;</span>),</span>
+<span id="cb310-6"><a href="multimodal-expansion.html#cb310-6" tabindex="-1"></a>  <span class="at">raw_values =</span> registered<span class="sc">$</span>raw_values_included)</span></code></pre></div>
 <pre><code>## modalities      kinds raw_values 
 ##        &quot;1&quot;      &quot;ADT&quot;    &quot;FALSE&quot;</code></pre>
-<div class="sourceCode" id="cb309"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb309-1"><a href="multimodal-expansion.html#cb309-1" tabindex="-1"></a><span class="co"># A real CITE-seq object: the ADT counts come from your own Cell Ranger run.</span></span>
-<span id="cb309-2"><a href="multimodal-expansion.html#cb309-2" tabindex="-1"></a><span class="co"># Why not executed here: the book has no CITE-seq dataset, and attaching a</span></span>
-<span id="cb309-3"><a href="multimodal-expansion.html#cb309-3" tabindex="-1"></a><span class="co"># fabricated ADT matrix would document a result that cannot be reproduced.</span></span>
-<span id="cb309-4"><a href="multimodal-expansion.html#cb309-4" tabindex="-1"></a>adt_sce <span class="ot">&lt;-</span> <span class="fu">Read10X</span>(<span class="st">&quot;path/to/adt/filtered_feature_bc_matrix/&quot;</span>)</span>
-<span id="cb309-5"><a href="multimodal-expansion.html#cb309-5" tabindex="-1"></a>common <span class="ot">&lt;-</span> <span class="fu">intersect</span>(<span class="fu">colnames</span>(sce), <span class="fu">colnames</span>(adt_sce))</span>
-<span id="cb309-6"><a href="multimodal-expansion.html#cb309-6" tabindex="-1"></a>sce <span class="ot">&lt;-</span> sce[, common]</span>
-<span id="cb309-7"><a href="multimodal-expansion.html#cb309-7" tabindex="-1"></a><span class="fu">altExp</span>(sce, <span class="st">&quot;ADT&quot;</span>) <span class="ot">&lt;-</span> adt_sce[, common]</span>
-<span id="cb309-8"><a href="multimodal-expansion.html#cb309-8" tabindex="-1"></a></span>
-<span id="cb309-9"><a href="multimodal-expansion.html#cb309-9" tabindex="-1"></a>sce <span class="ot">&lt;-</span> <span class="fu">register_multimodal_adt</span>(sce, <span class="at">name =</span> <span class="st">&quot;cite_ADT&quot;</span>)</span>
-<span id="cb309-10"><a href="multimodal-expansion.html#cb309-10" tabindex="-1"></a><span class="fu">check_multimodal_readiness</span>(sce)</span>
-<span id="cb309-11"><a href="multimodal-expansion.html#cb309-11" tabindex="-1"></a><span class="fu">summarize_multimodal_evidence</span>(sce)</span></code></pre></div>
+<div class="sourceCode" id="cb312"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb312-1"><a href="multimodal-expansion.html#cb312-1" tabindex="-1"></a><span class="co"># A real CITE-seq object: the ADT counts come from your own Cell Ranger run.</span></span>
+<span id="cb312-2"><a href="multimodal-expansion.html#cb312-2" tabindex="-1"></a><span class="co"># Why not executed here: the book has no CITE-seq dataset, and attaching a</span></span>
+<span id="cb312-3"><a href="multimodal-expansion.html#cb312-3" tabindex="-1"></a><span class="co"># fabricated ADT matrix would document a result that cannot be reproduced.</span></span>
+<span id="cb312-4"><a href="multimodal-expansion.html#cb312-4" tabindex="-1"></a>adt_sce <span class="ot">&lt;-</span> <span class="fu">Read10X</span>(<span class="st">&quot;path/to/adt/filtered_feature_bc_matrix/&quot;</span>)</span>
+<span id="cb312-5"><a href="multimodal-expansion.html#cb312-5" tabindex="-1"></a>common <span class="ot">&lt;-</span> <span class="fu">intersect</span>(<span class="fu">colnames</span>(sce), <span class="fu">colnames</span>(adt_sce))</span>
+<span id="cb312-6"><a href="multimodal-expansion.html#cb312-6" tabindex="-1"></a>sce <span class="ot">&lt;-</span> sce[, common]</span>
+<span id="cb312-7"><a href="multimodal-expansion.html#cb312-7" tabindex="-1"></a><span class="fu">altExp</span>(sce, <span class="st">&quot;ADT&quot;</span>) <span class="ot">&lt;-</span> adt_sce[, common]</span>
+<span id="cb312-8"><a href="multimodal-expansion.html#cb312-8" tabindex="-1"></a></span>
+<span id="cb312-9"><a href="multimodal-expansion.html#cb312-9" tabindex="-1"></a>sce <span class="ot">&lt;-</span> <span class="fu">register_multimodal_adt</span>(sce, <span class="at">name =</span> <span class="st">&quot;cite_ADT&quot;</span>)</span>
+<span id="cb312-10"><a href="multimodal-expansion.html#cb312-10" tabindex="-1"></a><span class="fu">check_multimodal_readiness</span>(sce)</span>
+<span id="cb312-11"><a href="multimodal-expansion.html#cb312-11" tabindex="-1"></a><span class="fu">summarize_multimodal_evidence</span>(sce)</span></code></pre></div>
 
 </div>
 </div>
 
 
 
+write-up: <strong>does this data support this sentence?</strong> The package answers it with records
+that can be read back, checks that can be re-run, and refusals that name what is
+missing.</p>
+<p>They sit here, before the AI part, because the judgment is the substance and the agent
+is only the operator. An AI that proposes steps is worth trusting exactly as far as the
+records it proposes them against can be checked.</p>
 
 </div>
             </section>
@@ -801,7 +835,7 @@ on the state record:</p>
         </div>
       </div>
 <a href="spatial-context.html" class="navigation navigation-prev " aria-label="Previous page"><i class="fa fa-angle-left"></i></a>
-<a href="visualization.html" class="navigation navigation-next " aria-label="Next page"><i class="fa fa-angle-right"></i></a>
+<a href="judgment-ledger.html" class="navigation navigation-next " aria-label="Next page"><i class="fa fa-angle-right"></i></a>
     </div>
   </div>
 <script src="libs/gitbook-2.6.7/js/app.min.js"></script>
