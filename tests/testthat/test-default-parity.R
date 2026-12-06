@@ -65,3 +65,49 @@ test_that("a cell-level test on paired data differs from the paired one and warn
     expect_true(nrow(get_detest(cell, id = "cell")$artifacts$result) > 0)
     expect_true(nrow(get_detest(paired, id = "paired")$artifacts$result) > 0)
 })
+
+test_that("the default statistic matches a hand-written TMM + voom pipeline", {
+    # The claim "we are not worse than a plain pipeline" has to be measured, not
+    # asserted: same pseudobulk, same design, same model, compared gene by gene
+    # (2026-12-06).
+    set.seed(21)
+    n_genes <- 200; n_donors <- 4; n_cells <- 12
+    cd <- data.frame(
+        condition = factor(rep(c("ctrl", "stim"), each = n_donors * n_cells),
+            levels = c("ctrl", "stim")),
+        donor = rep(rep(paste0("d", seq_len(n_donors)), each = n_cells), 2))
+    counts <- matrix(stats::rpois(n_genes * nrow(cd), 400), n_genes, nrow(cd),
+        dimnames = list(paste0("g", seq_len(n_genes)), NULL))
+    counts[paste0("g", 1:20), cd$condition == "stim"] <-
+        counts[paste0("g", 1:20), cd$condition == "stim"] + 600
+    sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
+    SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(cd)
+    sce <- NormalizeData(sce)
+
+    ours <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+        covariates = "donor", name = "ours")
+    res <- get_detest(ours, id = "ours")$artifacts$result
+
+    # The plain pipeline, written out.
+    pb <- do.call(cbind, lapply(split(seq_len(nrow(cd)), paste(cd$donor,
+        cd$condition, sep = "@")), function(i) Matrix::rowSums(counts[, i, drop = FALSE])))
+    meta <- data.frame(sample = colnames(pb), stringsAsFactors = FALSE)
+    meta$donor <- sub("@.*$", "", meta$sample)
+    meta$condition <- factor(sub("^.*@", "", meta$sample), levels = c("ctrl", "stim"))
+    design <- stats::model.matrix(~ condition + donor, data = meta)
+    keep <- edgeR::filterByExpr(pb, design = design)
+    dge <- edgeR::normLibSizes(edgeR::DGEList(counts = pb[keep, , drop = FALSE]))
+    fit <- limma::eBayes(limma::lmFit(limma::voom(dge, design), design))
+    tt <- limma::topTable(fit, coef = "conditionstim", number = Inf, sort.by = "none")
+    plain <- data.frame(gene = rownames(tt), logFC = tt$logFC, padj = tt$adj.P.Val,
+        stringsAsFactors = FALSE)
+
+    shared <- merge(res, plain, by = "gene")
+    expect_gt(nrow(shared), 10L)
+    expect_gt(stats::cor(shared$avg_log2FC, shared$logFC), 0.999)
+    expect_identical(sum(sign(shared$avg_log2FC) != sign(shared$logFC)), 0L)
+    # Same calls on the genes both tested (sclet drops rows by its post-filter).
+    ours_sig <- sum(res$padj < 0.05 & abs(res$avg_log2FC) >= 0.5)
+    plain_sig <- sum(plain$padj < 0.05 & abs(plain$logFC) >= 0.5)
+    expect_lt(abs(ours_sig - plain_sig), 0.05 * plain_sig + 5)
+})

@@ -23,6 +23,18 @@
   change the spec fingerprint and the download size without changing the speed, and
   `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
+## Added -- measured parity with a plain TMM + voom pipeline
+
+- On Kang IFNB, sclet's paired default and a hand-written TMM + voom pipeline (same pseudobulk,
+  same `filterByExpr`, same `~ condition + donor`) produce the **same statistics**: log2 FC
+  Spearman 1.0000, zero sign disagreements, 46 of the top 50 shared, and on the 5,854 genes both
+  tested, 1,978 vs 1,976 significant at |log2FC| >= 0.5 (835 vs 835 at >= 1).
+- The remaining difference is sclet's post-hoc `min.pct`/`logfc.threshold` row filter, which
+  removes rows *after* testing (both are recorded in the detest params). Setting them to 0 gives
+  the plain pipeline's row set.
+- `test-default-parity.R` pins this: a hand-rolled pipeline in the test, compared gene by gene,
+  so a future change to the default cannot silently drift away from it.
+
 ## Fixed -- the reflection from running real data
 
 Writing a 16-piece series meant sixteen real runs, and real objects are not `mockSCE()`. The
