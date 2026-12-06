@@ -23,6 +23,29 @@
   change the spec fingerprint and the download size without changing the speed, and
   `sclet_env_device()` reports `"cpu"` for them so their records say so.
 
+## Fixed -- the reflection from running real data
+
+Writing a 16-piece series meant sixteen real runs, and real objects are not `mockSCE()`. The
+defects that surfaced are listed in `.dev/reflection-2026-12-real-data.md`; these are the
+fixes:
+
+- **The analysis store is keyed by the record id** (`"cellphonedb::run_a"`), not by the engine
+  name. Two runs of one engine used to overwrite each other; the bare engine key still resolves
+  to the newest run so older objects keep working.
+- **`GetAnalysisResult()` and `ListAnalysisResults()` are exported** -- the public door to the
+  store. Scripts and agents no longer need `sclet:::`.
+- **`NormalizeData()` adopts gene symbols from `rowData` when the row names are empty**, and says
+  so when neither exists. Two real objects in the series arrived that way.
+- **A session that outlives an install refuses at the next call** ("sclet 1.3.0 loaded, 1.4.0
+  installed: restart the MCP server") instead of dying inside lazy-load. The server's version is
+  also what the handshake reports.
+- **`run_scenic` and `run_in_silico_perturbation` are visible to the planner.** Hiding an action
+  that needs user-supplied files stops a plan from asking for them; the handlers still refuse
+  without the parameters.
+
+Tests: test-dirty-objects.R (4), test-default-parity.R (3), test-mcp-session-lifecycle.R (3),
+test-planner-visibility.R (2), and a two-run case in test-communication-compare.R.
+
 ## Fixed -- a record's structural fields are sendable
 
 The outbound ledger payload refused `runtime`, then `analyses.<id>.type`, then `inputs` and

@@ -776,7 +776,11 @@ sclet_ai_registry_mainlines <- function(object, include) {
             allowed_state_types = c("scenic", "ai_evidence"),
             estimated_cost = "high",
             idempotent = FALSE,
-            planner_visible = FALSE
+            # Visible to the planner: a plan that cannot even name the step cannot
+            # ask the user for the three database files (2026-12-06). The handler
+            # refuses without them, so visibility does not make it runnable.
+            planner_visible = TRUE,
+            requires_confirmation = TRUE
         )
     ))
     }
@@ -904,7 +908,10 @@ sclet_ai_registry_mainlines <- function(object, include) {
             allowed_state_types = c("perturbation", "ai_evidence"),
             estimated_cost = "high",
             idempotent = FALSE,
-            planner_visible = FALSE
+            # Same reasoning: the planner must be able to name the step and ask
+            # for a target gene, not pretend the action does not exist.
+            planner_visible = TRUE,
+            requires_confirmation = TRUE
         )
     ))
     }

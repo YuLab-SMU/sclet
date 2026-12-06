@@ -27,6 +27,11 @@ sclet_mcp_new_session <- function(objects = list()) {
     # says it wrote. The server's own getwd() is wherever the client launched
     # it, which is not where the agent works (2026-12-04).
     session$project_dir <- NULL
+    # The lazy-load database is replaced by an install; a session that survives
+    # one then fails with "sclet.rdb is corrupt" at an unrelated call. Pin the
+    # version and say what happened instead (2026-12-06).
+    session$version <- as.character(utils::packageVersion("sclet"))
+    session$project_dir <- session$project_dir %||% NULL
     session
 }
 
@@ -635,6 +640,20 @@ sclet_mcp_tool <- function(name, description, parameters, execute) {
         execute = execute)
 }
 
+sclet_mcp_version_check <- function(session) {
+    loaded <- session$version %||% NULL
+    if (is.null(loaded)) return(invisible(TRUE))
+    on_disk <- tryCatch(as.character(utils::packageVersion("sclet")),
+        error = function(e) NA_character_)
+    if (!is.na(on_disk) && !identical(on_disk, loaded)) {
+        stop("This session loaded sclet ", loaded, " but the installed package is now ",
+            on_disk, ": the package was reinstalled while the session was running, ",
+            "and its lazy-load database is stale. Restart the MCP server ",
+            "(stop it and let the client relaunch ServeMCP()).", call. = FALSE)
+    }
+    invisible(TRUE)
+}
+
 sclet_mcp_tools <- function(session) {
     z <- function(...) aisdk::z_object(...)
     str <- function(d) aisdk::z_string(description = d)
@@ -841,7 +860,19 @@ sclet_mcp_server <- function(objects = list()) {
     }
     session <- sclet_mcp_new_session(objects)
     server <- aisdk.mcp::create_mcp_server("sclet", as.character(utils::packageVersion("sclet")))
-    for (t in sclet_mcp_tools(session)) server$add_tool(t)
+    for (t in sclet_mcp_tools(session)) {
+        # One wrapper for every tool: a session outliving an install must say so
+        # at the next call instead of failing inside lazy-load. The Tool is an
+        # R6 object with locked bindings, so rebuild it rather than assign.
+        original <- t$execute
+        wrapped <- aisdk::tool(name = t$name, description = t$description,
+            parameters = t$parameters,
+            execute = function(...) {
+                sclet_mcp_version_check(session)
+                original(...)
+            })
+        server$add_tool(wrapped)
+    }
     for (s in AISkills()) {
         local({
             skill <- s

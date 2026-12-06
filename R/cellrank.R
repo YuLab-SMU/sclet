@@ -147,7 +147,7 @@ RunCellRank <- function(sce, reduction = "PCA", cluster_key = ActiveIdent(sce),
         timestamp = Sys.time()
     )
     sce <- sclet_record_env_provenance(sce, "sclet_cellrank_env")
-    sce <- sclet_set_analysis(sce, "cellrank", cellrank_analysis)
+    sce <- sclet_set_analysis(sce, sclet_analysis_key("cellrank", name), cellrank_analysis)
     sce <- sclet_set_state_record(
         object = sce,
         type = "trajectory",

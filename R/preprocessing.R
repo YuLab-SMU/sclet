@@ -72,6 +72,7 @@ PercentageFeatureSet <- function(object, pattern = NULL, feature=NULL) {
 #' SummarizedExperiment::assayNames(sce)
 #' }
 NormalizeData <- function(object, scale.factor = 10000, assay = "counts") {
+    object <- sclet_ensure_gene_names(object)
     if (!assay %in% SummarizedExperiment::assayNames(object)) {
         stop(
             "Assay '", assay, "' not found in assays(object). ",
@@ -862,4 +863,24 @@ ScaleData <- function(object, features = NULL, assay = "logcounts") {
         )
     )
     return(object)
+}
+
+# A real object can arrive with empty row names and the symbols in rowData: the
+# 10x Visium fixtures and several published objects do exactly that, and every
+# step that keys on gene names then fails somewhere unrelated (2026-12-06).
+sclet_ensure_gene_names <- function(object) {
+    genes <- rownames(object)
+    if (!is.null(genes) && length(genes) && any(nzchar(genes))) {
+        return(object)
+    }
+    rd <- SummarizedExperiment::rowData(object)
+    candidates <- intersect(c("gene_name", "symbol", "Symbol", "gene_symbol",
+        "SYMBOL", "gene_names"), colnames(rd))
+    if (!length(candidates)) {
+        stop("The object has no row names and its rowData carries no gene-symbol ",
+            "column; set `rownames(object)` before running this step.", call. = FALSE)
+    }
+    symbols <- as.character(rd[[candidates[[1L]]]])
+    rownames(object) <- make.unique(symbols)
+    object
 }

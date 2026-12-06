@@ -90,3 +90,32 @@ test_that("a pair carried by fewer than three donors is not tested", {
     expect_identical(cmp$n_tested, 0L)
     expect_match(paste(cmp$pairs$why_not_tested, collapse = " "), "fewer than 3 donors")
 })
+
+test_that("two runs of one engine keep two result sets", {
+    # The store used to be keyed by engine name, so a second CellPhoneDB run
+    # replaced the first (found while writing CompareCommunication, 2026-12-06).
+    sce <- scuttle::mockSCE(ncells = 40, ngenes = 20)
+    SummarizedExperiment::colData(sce)$cell_type <- rep(c("T", "B"), 20)
+    sce <- NormalizeData(sce)
+    make <- function(sce, name, pairs) {
+        sce <- sclet_set_analysis_state(sce, type = "communication", id = name,
+            method = "CellPhoneDB", inputs = list(group = "cell_type"),
+            artifacts = list(analysis_key = "cellphonedb"),
+            params = list(), summary = list(n_groups = 2))
+        sclet_set_analysis(sce, sclet_analysis_key("cellphonedb", name),
+            list(id = name, method = "CellPhoneDB", interactions = pairs))
+    }
+    a <- data.frame(source_group = "T", target_group = "B", ligand = "g1",
+        receptor = "g2", stringsAsFactors = FALSE)
+    b <- data.frame(source_group = "T", target_group = "B", ligand = "g3",
+        receptor = "g4", stringsAsFactors = FALSE)
+    sce <- make(sce, "run_a", a)
+    sce <- make(sce, "run_b", b)
+    first <- sclet_get_analysis(sce, sclet_analysis_key("cellphonedb", "run_a"))
+    second <- sclet_get_analysis(sce, sclet_analysis_key("cellphonedb", "run_b"))
+    expect_identical(first$interactions$ligand, "g1")
+    expect_identical(second$interactions$ligand, "g3")
+    # The bare key still resolves to the newest run, for older readers.
+    newest <- sclet_get_analysis(sce, "cellphonedb", engine = "cellphonedb")
+    expect_identical(newest$id, "run_b")
+})

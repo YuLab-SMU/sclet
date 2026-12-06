@@ -169,7 +169,7 @@ RunCellChat <- function(sce, group = NULL,
 
     sce <- sclet_set_analysis(
         sce,
-        "cellchat",
+        sclet_analysis_key("cellchat", name),
         list(
             id = name,
             method = "CellChat",
@@ -521,7 +521,7 @@ else:
     sce <- sclet_record_env_provenance(sce, "sclet_cellphonedb_env")
     sce <- sclet_set_analysis(
         sce,
-        "cellphonedb",
+        sclet_analysis_key("cellphonedb", name),
         list(
             id = name,
             method = "CellPhoneDB",
@@ -747,7 +747,7 @@ RunNicheNet <- function(sce, group = NULL,
     # Set state
     sce <- sclet_set_analysis(
         sce,
-        "nichenet",
+        sclet_analysis_key("nichenet", name),
         list(
             id = name,
             method = "NicheNet",

@@ -903,7 +903,18 @@ sclet_legacy_analysis <- function(object, state_type, legacy_key, requested_id, 
     if (is.null(legacy_key)) {
         return(NULL)
     }
-    analysis <- tryCatch(sclet_get_analysis(object, legacy_key), error = function(e) NULL)
+    # Namespaced keys ("<engine>::<id>") keep every run; fall back to the bare
+    # engine key for objects written before that change.
+    analysis <- tryCatch({
+        value <- NULL
+        if (!is.null(requested_id)) {
+            value <- sclet_get_analysis(object, sclet_analysis_key(legacy_key, requested_id))
+        }
+        if (is.null(value)) {
+            value <- sclet_get_analysis(object, legacy_key, engine = legacy_key)
+        }
+        value
+    }, error = function(e) NULL)
     if (is.null(analysis)) {
         return(NULL)
     }
@@ -1661,4 +1672,52 @@ has_program <- function(object, program, source = c("auto", "geneset_scoring", "
         error = function(e) NULL
     )
     !is.null(activity) && length(activity) > 0
+}
+
+#' Read a stored analysis result by engine and run id
+#'
+#' The analysis store keeps one entry per engine run. This is the public door to
+#' it: `engine` is the backend (`"cellphonedb"`, `"scenic"`, `"velocity"`, ...)
+#' and `id` the record id the run used. Without `id` the newest run of that
+#' engine is returned.
+#'
+#' Scripts and external agents should call this rather than reaching into the
+#' internals with `sclet:::`: the key layout has changed once already.
+#'
+#' @param object A SingleCellExperiment.
+#' @param engine Backend name, as used by the run that stored the result.
+#' @param id Record id of the run; NULL returns the newest.
+#' @return The stored result list, or NULL.
+#' @export
+#' @examples
+#' sce <- scuttle::mockSCE(ncells = 20, ngenes = 40)
+#' sce <- NormalizeData(sce)
+#' GetAnalysisResult(sce, "cellphonedb")
+GetAnalysisResult <- function(object, engine, id = NULL) {
+    if (!is.character(engine) || length(engine) != 1L || !nzchar(engine)) {
+        stop("`engine` must be one backend name.", call. = FALSE)
+    }
+    key <- if (is.null(id)) engine else sclet_analysis_key(engine, id)
+    value <- sclet_get_analysis(object, key, engine = engine)
+    value
+}
+
+#' List the stored analysis results
+#'
+#' @param object A SingleCellExperiment.
+#' @return A data.frame with `engine`, `id` and `key`.
+#' @export
+#' @examples
+#' sce <- scuttle::mockSCE(ncells = 20, ngenes = 40)
+#' sce <- NormalizeData(sce)
+#' ListAnalysisResults(sce)
+ListAnalysisResults <- function(object) {
+    keys <- names(sclet_get_state(object)$analyses %||% list())
+    parts <- strsplit(keys, "::", fixed = TRUE)
+    data.frame(
+        key = keys,
+        engine = vapply(parts, function(p) p[[1L]], character(1L)),
+        id = vapply(parts, function(p) if (length(p) > 1L) p[[2L]] else NA_character_,
+            character(1L)),
+        stringsAsFactors = FALSE)
 }
