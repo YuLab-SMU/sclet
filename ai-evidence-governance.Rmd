@@ -36,9 +36,9 @@ GetAnalysisLedger(with_ev)$analyses[grepl("demo", names(GetAnalysisLedger(with_e
 
 ## The claim ceiling
 
-Every interpretive statement has a *claim level*, derived from the evidence behind it — not from the confidence of whoever wrote it. `GetAnalysisLedger()` carries the ceiling, and `ValidateAIPlan()` reports it alongside a plan.
+Every interpretive statement has a *claim level*, derived from the evidence behind it — not from the confidence of whoever wrote it. The levels, the ceiling and how to read them are the subject of [How Much Evidence a Sentence Carries](#judgment-claim-levels); what matters here is that the AI layer reports the ceiling alongside a plan, and that `ValidateAIPlan()` refuses a plan whose steps cannot reach the goal's declared level.
 
-The clearest consequence: two evidence nodes that share a dependency group are **not two lines of support**. Run a second contrast over the same graph and you have a second analysis, not independent confirmation. `sclet_ai_evidence_independence()` answers that question structurally:
+The clearest consequence for an agent: two evidence nodes that share a dependency group are **not two lines of support**. Run a second contrast over the same graph and you have a second analysis, not independent confirmation. `sclet_ai_evidence_independence()` answers that question structurally:
 
 ```{r ai-evidence-independence, eval=eval_chunks}
 a <- list(id = "ev:a", kind = "deterministic_summary",

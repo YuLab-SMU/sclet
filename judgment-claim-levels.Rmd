@@ -1,0 +1,112 @@
+# How Much Evidence a Sentence Carries {#judgment-claim-levels}
+
+The previous three chapters are about what was done, whether it is checkable, and when the
+package declines. This one is about the sentence you finally write — and about the fact
+that four sentences that read alike can carry very different amounts of evidence.
+
+## Four sentences
+
+Take these, from one object:
+
+- scVelo ran on 3,696 cells.
+- CellRank estimated three terminal states, with destination fractions 0.107 / 0.599 / 0.294.
+- `terminal_state_fractions` is the split among the 90 terminal cells, not among all cells.
+- Knocking out Pdx1 would shift endocrine progenitors toward alpha.
+
+All four read like conclusions. The first is a fact about a run; the second is a model
+estimate; the third is a field read out of a table; the fourth is a hypothesis with no
+resolvable evidence behind it. A package that renders them with the same voice is lying by
+formatting.
+
+## Five levels
+
+| level | meaning | example |
+|---|---|---|
+| `observed` | the fact is on the object; reading it is enough | `terminal_state_fractions` splits the 90 terminal cells |
+| `measured` | a quantity computed from the data | 26 regulons; 9,906 cells |
+| `associated` | a statistical association, confounding not excluded | these genes differ with treatment |
+| `consistent_with` | agrees with a model or a hypothesis | communication agrees with ligand-receptor expression |
+| `hypothesis` | a proposal with no resolvable evidence node | knocking it out should shift the fate |
+
+The level is not what the model wrote. It is re-derived:
+
+```
+Claim levels re-derived: every recorded level matches the engine
+```
+
+That line appears at the end of every rendered report. A finding recorded as `measured`
+whose evidence cannot be resolved comes back at a lower level, and the report prints both.
+
+## Why the level is not cosmetic
+
+The three ways an AI-assisted analysis overstates itself are all vocabulary:
+
+- a simulated perturbation written as "causes";
+- an association written as "drives";
+- a model estimate written as "observed".
+
+In an ordinary pipeline this is caught by a supervisor, a reviewer, or nobody. Here it is a
+field. The consequence is narrow and useful: a reader can disagree with the *level* — argue
+that an association deserves `associated` rather than `consistent_with` — but cannot
+disagree that the evidence node is absent.
+
+## The ceiling is computed, not declared
+
+Every analysis carries a ceiling:
+
+```
+Claim ceiling
+- Ceiling: `associated` (2 independent line(s) of support)
+- Reason: 2 independent lines of support; the ceiling is additionally bounded by the
+  weakest supporting node
+```
+
+Two independent lines of support reach `associated`; a single line cannot. Two nodes that
+share a dependency group are one line, not two, and the engine answers that structurally
+rather than taking the analyst's word for it:
+
+```{r claim-independence, eval=eval_chunks}
+set.seed(20241001)
+sce <- scuttle::mockSCE(ncells = 100, ngenes = 60)
+a <- list(id = "ev:a", kind = "deterministic_summary",
+    summary = list(n = 10L), dependency_group = "group_1")
+b <- list(id = "ev:b", kind = "deterministic_summary",
+    summary = list(n = 10L), dependency_group = "group_1")
+sce_a <- RecordAIEvidence(sce, a)
+sce_ab <- RecordAIEvidence(sce_a, b)
+sclet_ai_evidence_independence(sce_ab, c("ev:a", "ev:b"))$independent
+```
+
+Common lineage is not a defect to hide; it is a fact to report. A report that counts the
+same signal twice overstates its case, and this is the mechanism that stops it: two
+communication engines on one expression matrix are one line of support, whatever their
+names.
+
+## Reading a report
+
+The order to read a rendered report is bottom-up:
+
+1. **Verification** — did every citation resolve, and did every level match?
+2. **Claim ceiling** — what is the strongest claim this analysis can carry, and why?
+3. **Primary contrast** — which analysis is the answer, and which are re-checks?
+4. **Findings** — the sentences, each with its level.
+
+If step 3 is missing, the report refuses to give a conclusion:
+
+```
+No `detest` record is marked primary: 2 contrast(s) are on the record and none of them is
+the answer.
+```
+
+A report can render a table from any record. It should not present the table as the answer
+when the record does not say which contrast is the question.
+
+## What levels are not
+
+They do not judge biology, only the relation between a sentence and the evidence behind it.
+
+`associated` is not a synonym for weak; it is the accurate description of a result that has
+not excluded confounding.
+
+The level is a judgment about *this* record at *this* moment. Add an independent line of
+evidence and re-render, and the ceiling rises — that is a feature, not drift.

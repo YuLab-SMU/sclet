@@ -1,10 +1,10 @@
 # Book render record
 
-- Rendered: 2026-12-06 14:42:52 CST
+- Rendered: 2026-12-06 15:07:55 CST
 - sclet version: 1.3.0
 - sclet library: /home/wang/Rlib
 - sclet commit (the package checkout the book was rendered against): 93330b8
-- book commit: f38f945 (working tree has uncommitted changes)
+- book commit: 4578dc0 (working tree has uncommitted changes)
 - R: R version 4.6.2 (2026-10-29)
 - Platform: x86_64-pc-linux-gnu
 - SCLET_BOOKDOWN_EVAL: (unset, defaults to true)
@@ -43,6 +43,7 @@ numbers drop means something stopped running.
 | integration-batch-correction.Rmd | 13 | 4 | 6 | 0 (-) | 3 |
 | interactive.Rmd | 3 | 1 | 0 | 0 (-) | 2 |
 | judgment-checks.Rmd | 8 | 0 | 7 | 0 (-) | 1 |
+| judgment-claim-levels.Rmd | 1 | 0 | 1 | 0 (-) | 0 |
 | judgment-ledger.Rmd | 6 | 0 | 6 | 0 (-) | 0 |
 | judgment-refusals.Rmd | 4 | 0 | 4 | 0 (-) | 0 |
 | milo.Rmd | 10 | 10 | 0 | 0 (-) | 0 |
@@ -61,5 +62,5 @@ numbers drop means something stopped running.
 | svp.Rmd | 16 | 0 | 16 | 0 (-) | 0 |
 | visualization.Rmd | 24 | 22 | 0 | 0 (-) | 2 |
 
-**Totals**: 262 chunks, 118 executed, 112 conditional, 32 off; of the 11 AI-gated chunks, 0 ran.
+**Totals**: 263 chunks, 118 executed, 113 conditional, 32 off; of the 11 AI-gated chunks, 0 ran.
 
