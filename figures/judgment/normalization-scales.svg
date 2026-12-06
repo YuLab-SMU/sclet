@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <rect width="1600" height="900" fill="#F7F4EE"/>
+  <text x="60" y="78" font-family="" font-size="34" font-weight="700" fill="#1F2A33">The scale decides how many genes go down</text>
+  <text x="60" y="118" font-family="" font-size="21" fill="#6B7A85">Same pseudobulk, same model, same threshold: only the normalization differs (Kang IFNB, 8 donors)</text>
+  <line x1="60" y1="142" x2="1540" y2="142" stroke="#D8D2C6" stroke-width="2"/>
+
+  <text x="80" y="220" font-family="" font-size="20" font-weight="700" fill="#1F2A33">CPM + limma (the old default)</text>
+  <rect x="80" y="240" width="258" height="46" rx="6" fill="#2B6777"/>
+  <rect x="342" y="240" width="646" height="46" rx="6" fill="#C9563B"/>
+  <text x="1008" y="272" font-family="" font-size="20" fill="#1F2A33">3,745 genes</text>
+  <text x="80" y="322" font-family="" font-size="17" fill="#2B6777">up 1,073</text>
+  <text x="342" y="322" font-family="" font-size="17" fill="#C9563B">down 2,690</text>
+  <text x="1010" y="322" font-family="" font-size="17" fill="#6B7A85">median log2FC  -0.30</text>
+
+  <text x="80" y="420" font-family="" font-size="20" font-weight="700" fill="#1F2A33">TMM + voom (the default now)</text>
+  <rect x="80" y="440" width="288" height="46" rx="6" fill="#2B6777"/>
+  <rect x="372" y="440" width="187" height="46" rx="6" fill="#7FA5AE"/>
+  <text x="583" y="472" font-family="" font-size="20" fill="#1F2A33">1,978 genes</text>
+  <text x="80" y="522" font-family="" font-size="17" fill="#2B6777">up 1,201</text>
+  <text x="372" y="522" font-family="" font-size="17" fill="#7FA5AE">down 777</text>
+  <text x="1010" y="522" font-family="" font-size="17" fill="#6B7A85">median log2FC  -0.047</text>
+
+  <rect x="80" y="580" width="1440" height="150" rx="14" fill="#FFF3E6" stroke="#E07B39" stroke-width="2"/>
+  <text x="110" y="622" font-family="" font-size="20" font-weight="700" fill="#1F2A33">Why the CPM bar has more down than up</text>
+  <text x="110" y="660" font-family="" font-size="18" fill="#4A5A66">A few strongly induced interferon genes raise every library size to a few percent, so every</text>
+  <text x="110" y="690" font-family="" font-size="18" fill="#4A5A66">other gene is diluted and reads as down-regulated -- ACTB and GAPDH included. Switching scale</text>
+  <text x="110" y="720" font-family="" font-size="18" fill="#4A5A66">keeps 99.6% of the up list and only 44.2% of the down list.</text>
+
+  <text x="60" y="860" font-family="" font-size="16" fill="#98A4AD">sclet :: CheckNormalization(sce, id = "paired")  --  verdict: composition_effect</text>
+</svg>

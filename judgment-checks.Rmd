@@ -59,6 +59,8 @@ normalization <- GetNormalizationCheck(paired, id = "paired_norm")
 unlist(normalization[c("verdict", "n_cpm", "n_tmm", "n_primary", "median_logfc")])
 ```
 
+![The same contrast on two scales: the down list is mostly dilution](figures/judgment/normalization-scales.png){#fig:normalization-scales width="100%"}
+
 A `composition_effect` verdict means the two scales disagree about how many genes are
 down-regulated. On a real dataset that disagreement was 3,745 genes against 1,978, with
 the CPM side reporting 2,690 down-regulated and a whole-genome median log2 fold change

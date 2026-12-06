@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <rect width="1600" height="900" fill="#F7F4EE"/>
+  <text x="60" y="78" font-family="Noto Sans CJK SC" font-size="34" font-weight="700" fill="#1F2A33">One record, four questions it answers</text>
+  <text x="60" y="118" font-family="Noto Sans CJK SC" font-size="21" fill="#6B7A85">A detest record on an object: what ran, with what, on what unit, and what it wrote</text>
+  <line x1="60" y1="142" x2="1540" y2="142" stroke="#D8D2C6" stroke-width="2"/>
+
+  <rect x="60" y="180" width="620" height="620" rx="14" fill="#FFFFFF" stroke="#2B6777" stroke-width="3"/>
+  <text x="90" y="222" font-family="" font-size="22" font-weight="700" fill="#2B6777">record = get_detest(paired, id = "paired")</text>
+  <line x1="90" y1="240" x2="650" y2="240" stroke="#E4E0D7" stroke-width="2"/>
+
+  <text x="90" y="286" font-family="monospace" font-size="19" fill="#1F2A33">$id          "paired"</text>
+  <text x="90" y="322" font-family="monospace" font-size="19" fill="#1F2A33">$type        "detest"</text>
+  <text x="90" y="358" font-family="monospace" font-size="19" fill="#1F2A33">$status      "completed"</text>
+  <text x="90" y="394" font-family="monospace" font-size="19" fill="#1F2A33">$inputs      group, ident.1, ident.2,</text>
+  <text x="140" y="422" font-family="monospace" font-size="19" fill="#1F2A33">covariates, unit</text>
+  <text x="90" y="462" font-family="monospace" font-size="19" fill="#E07B39">$params      role, normalization,</text>
+  <text x="140" y="490" font-family="monospace" font-size="19" fill="#E07B39">gene_filter, median_log2fc</text>
+  <text x="90" y="530" font-family="monospace" font-size="19" fill="#1F2A33">$artifacts   result, declared_outputs,</text>
+  <text x="140" y="558" font-family="monospace" font-size="19" fill="#1F2A33">working_directory</text>
+  <text x="90" y="598" font-family="monospace" font-size="19" fill="#1F2A33">$summary     n_genes, n_up, n_down</text>
+  <text x="90" y="638" font-family="monospace" font-size="19" fill="#1F2A33">$created_at  "2026-12-06 15:07:55"</text>
+
+  <rect x="90" y="672" width="560" height="100" rx="10" fill="#FFF3E6" stroke="#E07B39" stroke-width="2"/>
+  <text x="110" y="706" font-family="" font-size="18" fill="#1F2A33">The orange fields exist because each was</text>
+  <text x="110" y="734" font-family="" font-size="18" fill="#1F2A33">missing or wrong once: a scale that re-ranked</text>
+  <text x="110" y="762" font-family="" font-size="18" fill="#1F2A33">the list, a filter, a role, a dilution check.</text>
+
+  <line x1="700" y1="300" x2="760" y2="300" stroke="#2B6777" stroke-width="3" marker-end="url(#arrow)"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2B6777"/>
+    </marker>
+  </defs>
+
+  <rect x="780" y="180" width="760" height="150" rx="14" fill="#FFFFFF" stroke="#D8D2C6" stroke-width="2"/>
+  <text x="810" y="222" font-family="" font-size="21" font-weight="700" fill="#2B6777">How many cells were removed, on what threshold?</text>
+  <text x="810" y="262" font-family="" font-size="18" fill="#4A5A66">params: min_cells, min.pct -- and the step is checked</text>
+  <text x="810" y="292" font-family="" font-size="18" fill="#4A5A66">for declaring them at all (cells_removed_without_parameters)</text>
+
+  <rect x="780" y="350" width="760" height="150" rx="14" fill="#FFFFFF" stroke="#D8D2C6" stroke-width="2"/>
+  <text x="810" y="392" font-family="" font-size="21" font-weight="700" fill="#2B6777">Which parameters produced these clusters?</text>
+  <text x="810" y="432" font-family="" font-size="18" fill="#4A5A66">resolution and seed are in inputs; a step that clusters</text>
+  <text x="810" y="462" font-family="" font-size="18" fill="#4A5A66">without declaring them is reported (clusters_without_parameters)</text>
+
+  <rect x="780" y="520" width="760" height="150" rx="14" fill="#FFFFFF" stroke="#D8D2C6" stroke-width="2"/>
+  <text x="810" y="562" font-family="" font-size="21" font-weight="700" fill="#2B6777">What would a second person need to re-run this?</text>
+  <text x="810" y="602" font-family="" font-size="18" fill="#4A5A66">covariates and unit name the design; the environment</text>
+  <text x="810" y="632" font-family="" font-size="18" fill="#4A5A66">and versions travel with the object, not with the author</text>
+
+  <rect x="780" y="690" width="760" height="110" rx="14" fill="#FFF3E6" stroke="#E07B39" stroke-width="2"/>
+  <text x="810" y="730" font-family="" font-size="21" font-weight="700" fill="#1F2A33">Is any conclusion stronger than its evidence?</text>
+  <text x="810" y="768" font-family="" font-size="18" fill="#4A5A66">claim levels are re-derived, not taken from the record (next chapters)</text>
+
+  <text x="60" y="860" font-family="" font-size="16" fill="#98A4AD">sclet :: GetAnalysisLedger(object, detail = "full")</text>
+</svg>

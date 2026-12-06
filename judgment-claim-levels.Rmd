@@ -28,6 +28,8 @@ formatting.
 | `consistent_with` | agrees with a model or a hypothesis | communication agrees with ligand-receptor expression |
 | `hypothesis` | a proposal with no resolvable evidence node | knocking it out should shift the fate |
 
+![Five levels, and a ceiling computed from independent lines of support](figures/judgment/claim-levels.png){#fig:claim-levels width="100%"}
+
 The level is not what the model wrote. It is re-derived:
 
 ```
@@ -83,6 +85,8 @@ communication engines on one expression matrix are one line of support, whatever
 names.
 
 ## Reading a report
+
+![The order to read a rendered report](figures/judgment/reading-order.png){#fig:reading-order width="100%"}
 
 The order to read a rendered report is bottom-up:
 

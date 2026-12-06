@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <rect width="1600" height="900" fill="#F7F4EE"/>
+  <text x="60" y="78" font-family="" font-size="34" font-weight="700" fill="#1F2A33">Five levels, one ceiling</text>
+  <text x="60" y="118" font-family="" font-size="21" fill="#6B7A85">The level is re-derived from the evidence; the ceiling comes from how many independent lines support it</text>
+  <line x1="60" y1="142" x2="1540" y2="142" stroke="#D8D2C6" stroke-width="2"/>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2B6777"/>
+    </marker>
+    <marker id="arrowUp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#E07B39"/>
+    </marker>
+  </defs>
+
+  <rect x="80" y="700" width="260" height="90" rx="12" fill="#FFFFFF" stroke="#2B6777" stroke-width="3"/>
+  <text x="210" y="740" text-anchor="middle" font-family="monospace" font-size="21" font-weight="700" fill="#1F2A33">observed</text>
+  <text x="210" y="770" text-anchor="middle" font-family="" font-size="16" fill="#6B7A85">read it off the object</text>
+
+  <rect x="380" y="610" width="260" height="90" rx="12" fill="#FFFFFF" stroke="#2B6777" stroke-width="3"/>
+  <text x="510" y="650" text-anchor="middle" font-family="monospace" font-size="21" font-weight="700" fill="#1F2A33">measured</text>
+  <text x="510" y="680" text-anchor="middle" font-family="" font-size="16" fill="#6B7A85">a quantity computed from data</text>
+
+  <rect x="680" y="520" width="260" height="90" rx="12" fill="#FFFFFF" stroke="#E07B39" stroke-width="3"/>
+  <text x="810" y="560" text-anchor="middle" font-family="monospace" font-size="21" font-weight="700" fill="#E07B39">associated</text>
+  <text x="810" y="590" text-anchor="middle" font-family="" font-size="16" fill="#6B7A85">confounding not excluded</text>
+
+  <rect x="980" y="430" width="260" height="90" rx="12" fill="#FFFFFF" stroke="#2B6777" stroke-width="3"/>
+  <text x="1110" y="470" text-anchor="middle" font-family="monospace" font-size="21" font-weight="700" fill="#1F2A33">consistent_with</text>
+  <text x="1110" y="500" text-anchor="middle" font-family="" font-size="16" fill="#6B7A85">agrees with a model</text>
+
+  <rect x="1240" y="250" width="260" height="90" rx="12" fill="#FFFFFF" stroke="#98A4AD" stroke-width="3" stroke-dasharray="7 6"/>
+  <text x="1370" y="290" text-anchor="middle" font-family="monospace" font-size="21" font-weight="700" fill="#6B7A85">hypothesis</text>
+  <text x="1370" y="320" text-anchor="middle" font-family="" font-size="16" fill="#98A4AD">nothing resolvable behind it</text>
+
+  <line x1="340" y1="745" x2="378" y2="656" stroke="#2B6777" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="640" y1="655" x2="678" y2="566" stroke="#2B6777" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="940" y1="565" x2="978" y2="476" stroke="#E07B39" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="1200" y1="430" x2="1238" y2="342" stroke="#98A4AD" stroke-width="3" marker-end="url(#arrow)"/>
+
+  <text x="700" y="200" font-family="" font-size="20" font-weight="700" fill="#1F2A33">A ceiling is not a target</text>
+  <text x="700" y="232" font-family="" font-size="18" fill="#4A5A66">Two independent lines reach associated; one line</text>
+  <text x="700" y="260" font-family="" font-size="18" fill="#4A5A66">cannot, and two nodes on the same graph are one line.</text>
+
+  <rect x="80" y="180" width="560" height="300" rx="14" fill="#FFFFFF" stroke="#D8D2C6" stroke-width="2"/>
+  <text x="110" y="222" font-family="" font-size="21" font-weight="700" fill="#2B6777">Claim ceiling, as rendered</text>
+  <text x="110" y="264" font-family="monospace" font-size="17" fill="#1F2A33">Ceiling: associated</text>
+  <text x="110" y="294" font-family="monospace" font-size="17" fill="#1F2A33">Reason: 2 independent line(s)</text>
+  <text x="110" y="324" font-family="monospace" font-size="17" fill="#1F2A33">        of support; bounded by the</text>
+  <text x="110" y="354" font-family="monospace" font-size="17" fill="#1F2A33">        weakest supporting node</text>
+  <text x="110" y="404" font-family="" font-size="17" fill="#6B7A85">Same wording in the report and in the payload</text>
+  <text x="110" y="432" font-family="" font-size="17" fill="#6B7A85">the agent plans against.</text>
+
+  <text x="60" y="860" font-family="" font-size="16" fill="#98A4AD">sclet :: RenderAIReport(sce)$verification / GetAnalysisLedger()$warnings</text>
+</svg>

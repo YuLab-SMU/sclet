@@ -21,6 +21,8 @@ each of them is answerable from a record and unanswerable from a plot.
 
 ## What a record holds
 
+![The parts of one record, and the questions each part answers](figures/judgment/ledger-anatomy.png){#fig:ledger-anatomy width="100%"}
+
 One filtering step, read from the ledger:
 
 ```{r ledger-record, eval=eval_chunks}

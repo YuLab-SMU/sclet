@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <rect width="1600" height="900" fill="#F7F4EE"/>
+  <text x="60" y="78" font-family="" font-size="34" font-weight="700" fill="#1F2A33">Read the report backwards</text>
+  <text x="60" y="118" font-family="" font-size="21" fill="#6B7A85">A rendered report is checked, then bounded, then attributed, and only then read as findings</text>
+  <line x1="60" y1="142" x2="1540" y2="142" stroke="#D8D2C6" stroke-width="2"/>
+
+  <defs>
+    <marker id="arrowUp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2B6777"/>
+    </marker>
+  </defs>
+
+  <rect x="120" y="640" width="1300" height="120" rx="14" fill="#FFFFFF" stroke="#2B6777" stroke-width="3"/>
+  <text x="150" y="682" font-family="monospace" font-size="19" font-weight="700" fill="#2B6777">1  Verification</text>
+  <text x="150" y="716" font-family="" font-size="18" fill="#4A5A66">Citations resolve: PASS of 2  |  Claim levels re-derived: every recorded level matches</text>
+  <text x="150" y="744" font-family="" font-size="16" fill="#98A4AD">If this fails, nothing below it can be trusted -- read the failure before the number.</text>
+
+  <rect x="120" y="490" width="1300" height="120" rx="14" fill="#FFFFFF" stroke="#2B6777" stroke-width="3"/>
+  <text x="150" y="532" font-family="monospace" font-size="19" font-weight="700" fill="#2B6777">2  Claim ceiling</text>
+  <text x="150" y="566" font-family="" font-size="18" fill="#4A5A66">associated (2 independent lines of support)</text>
+  <text x="150" y="594" font-family="" font-size="16" fill="#98A4AD">The strongest sentence this analysis can carry, and why it stops there.</text>
+
+  <rect x="120" y="340" width="1300" height="120" rx="14" fill="#FFF3E6" stroke="#E07B39" stroke-width="3"/>
+  <text x="150" y="382" font-family="monospace" font-size="19" font-weight="700" fill="#E07B39">3  Primary contrast</text>
+  <text x="150" y="416" font-family="monospace" font-size="18" fill="#4A5A66">Primary: paired | sensitivity: cpm_check | naive: naive_run</text>
+  <text x="150" y="444" font-family="" font-size="16" fill="#98A4AD">No primary means no conclusion: the report refuses rather than choosing for you.</text>
+
+  <rect x="120" y="190" width="1300" height="120" rx="14" fill="#FFFFFF" stroke="#2B6777" stroke-width="3"/>
+  <text x="150" y="232" font-family="monospace" font-size="19" font-weight="700" fill="#2B6777">4  Findings</text>
+  <text x="150" y="266" font-family="" font-size="18" fill="#4A5A66">Each sentence with its level: observed, measured, associated, consistent_with, hypothesis</text>
+  <text x="150" y="294" font-family="" font-size="16" fill="#98A4AD">This is where a reader usually starts, and the only step that needs everything above it.</text>
+
+  <line x1="770" y1="636" x2="770" y2="614" stroke="#2B6777" stroke-width="3" marker-end="url(#arrowUp)"/>
+  <line x1="770" y1="486" x2="770" y2="464" stroke="#2B6777" stroke-width="3" marker-end="url(#arrowUp)"/>
+  <line x1="770" y1="336" x2="770" y2="314" stroke="#2B6777" stroke-width="3" marker-end="url(#arrowUp)"/>
+
+  <text x="140" y="790" font-family="" font-size="18" font-weight="700" fill="#2B6777">Read in this direction: 1 &#8594; 2 &#8594; 3 &#8594; 4</text>
+  <text x="140" y="176" font-family="" font-size="17" font-weight="700" fill="#98A4AD">The findings are the last thing to read, not the first</text>
+
+  <text x="60" y="860" font-family="" font-size="16" fill="#98A4AD">sclet :: RenderAIReport(sce)</text>
+</svg>
