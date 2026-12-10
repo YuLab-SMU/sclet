@@ -176,16 +176,17 @@ head(res)
 
 `RunIntegration(method = "scVI")` is the one integration route that trains a neural network, and it is the reason to care about the device. The other routes (`fastMNN`, `Harmony`) are CPU work and have no torch backend; passing `device` to them does nothing, which is deliberate rather than an oversight.
 
-### The default is CPU {#integration-gpu-default}
+### The default is auto {#integration-gpu-default}
 
 ```{r integration-device-default, eval=eval_chunks}
-# No `device` argument, no option, no environment variable: CPU. That is the
-# environment the cached object above was built in, and the default every
-# existing user already has.
+# No `device` argument, no option, no environment variable: sclet resolves
+# "auto" against the available environments and uses a GPU when one is usable.
+# The cached object above was built in the CPU environment; a fresh run says
+# which device produced it in its analysis record.
 dim(SingleCellExperiment::reducedDim(rm_scvi_pbmc, "scVI"))
 ```
 
-That is a release decision, not a limitation. `sclet`'s CPU environment is what every user already has built; the GPU one is a ~3 GB download that exists to serve the users who have a card. A package whose default install pulls CUDA libraries to serve a minority is a package nobody installs.
+The GPU environment is a ~3 GB download and is built only when a route asks for it; a plain install does not pull CUDA libraries. `"auto"` picks the card when one is available and otherwise uses CPU, and the record states `device = "cuda"` or `"cpu"` so two runs are never confused.
 
 ### Asking for the card {#integration-gpu-asking}
 
