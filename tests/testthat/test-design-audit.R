@@ -160,3 +160,19 @@ test_that("a QC label is not mistaken for the replicate", {
     expect_identical(audit$unit, "donor")
     expect_false("multiplets" %in% c(audit$unit, audit$confounders$column))
 })
+
+test_that("a design column whose name ends in type is not blacklisted", {
+    # `type$` used to discard genotype / treatment_type / sample_type, so a
+    # perfectly confounded batch went uncorrected (2026-12-10).
+    cd <- data.frame(
+        condition = factor(rep(c("ctrl", "stim"), each = 20),
+            levels = c("ctrl", "stim")),
+        genotype = factor(rep(c("WT", "KO"), each = 20)),
+        batch = factor(rep(c("b1", "b2"), each = 20)),
+        stringsAsFactors = FALSE)
+    sce <- design_object(cd)
+    conf <- sclet:::sclet_batch_confounders(sce, "batch")
+    expect_true("genotype" %in% conf$column)
+    audit <- sclet:::sclet_design_audit_compute(cd, group = "condition")
+    expect_true("genotype" %in% audit$confounders$column)
+})

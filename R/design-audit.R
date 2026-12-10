@@ -115,7 +115,7 @@ sclet_design_audit_compute <- function(cd, group, levels = NULL, exclude = NULL,
     # independent unit on Kang IFNB until this line existed -- a QC label is not
     # a replicate (2026-12-05).
     candidates <- candidates[!grepl(paste0(
-        "clust|cluster|label|annot|ident|cell_?type|type$|",
+        "clust|cluster|label|annot|ident|cell_?type|^type$|",
         "multiplets|doublet|singlet|ambient|qc|ncount|nfeature|percent|mito|ribo|",
         "phase|cycle|size_?factor|is_"), candidates, ignore.case = TRUE)]
     candidates <- candidates[vapply(candidates, function(col) {

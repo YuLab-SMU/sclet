@@ -18,7 +18,7 @@ sclet_batch_confounders <- function(object, batch) {
     }
     candidates <- setdiff(colnames(cd), batch)
     candidates <- candidates[!grepl(paste0(
-        "clust|cluster|label|annot|ident|cell_?type|type$|",
+        "clust|cluster|label|annot|ident|cell_?type|^type$|",
         "multiplets|doublet|singlet|ambient|qc|ncount|nfeature|percent|mito|ribo|",
         "phase|cycle|size_?factor|is_"), candidates, ignore.case = TRUE)]
     out <- list()
