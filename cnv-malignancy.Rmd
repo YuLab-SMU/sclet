@@ -8,7 +8,14 @@ reference is no longer the normal samples — it is the other side of the split.
 Copy-number variation is a different kind of evidence: genomic instability does
 not depend on which transcriptional programme happens to be largest.
 
-`sclet` therefore keeps the two lines separate, and records both.
+`sclet` therefore keeps the two lines separate, and records both. The first
+gate is checkable without running `infercnv`:
+
+```{r cnv-readiness, eval=eval_chunks}
+readiness <- check_cnv_readiness(scuttle::mockSCE(ncells = 20, ngenes = 30))
+readiness$ready
+readiness$questions[[1]]
+```
 
 ## Infer copy number with an external reference
 
