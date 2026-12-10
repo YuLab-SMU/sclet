@@ -119,6 +119,7 @@ Once you have chosen a door, this book treats `sclet` as a map of analysis mainl
 
 - **Data ingress and object interoperability**: start by reading data, moving between `SCE`, `Seurat`, and `AnnData`, and establishing one clean object of record.
 - **Core single-cell workflow**: run QC, normalization, HVG selection, dimensional reduction, clustering, and identity management.
+- **Quality control and data cleaning**: remove doublets, strip ambient RNA and fill dropouts; these share the core-workflow chapter rather than having one of their own.
 - **Integration and batch correction**: align multiple samples into a reusable corrected view for downstream analysis.
 - **Cell identity and reference mapping**: answer "what are these cells?" through annotation, mapping, and confidence inspection.
 - **Cell fate and dynamic processes**: answer "where are these cells going?" with trajectory, velocity, and fate-oriented tools.
@@ -126,8 +127,11 @@ Once you have chosen a door, this book treats `sclet` as a map of analysis mainl
 - **Differential analysis and functional interpretation**: connect marker discovery, pseudobulk testing, and enrichment into one interpretation chain.
 - **Cell-cell communication and microenvironment interaction**: move from isolated cell states to interaction programs and ligand-receptor logic.
 - **State priority and perturbation sensitivity**: reserve the user-facing route for prioritizing sensitive or rare states as the workflow layer matures.
+- **Malignant and CNV inference**: infer copy number and call malignant cells through an explicit multi-state decision; the chapter lives in the specialized part.
 - **Spatial context and niche analysis**: connect deconvolution, niche interpretation, and perturbation-aware spatial reasoning.
 - **Multimodal expansion**: reserve the documentation path for future ADT, ATAC, and multiome support.
+
+These are the same 13 mainlines the README lists; QC shares the core-workflow chapter and malignant/CNV is documented in the specialized part, so the chapter count does not match the mainline count one-for-one.
 
 ## How This Book Is Organized
 
