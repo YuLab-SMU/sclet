@@ -64,10 +64,11 @@ sclet_batch_confounders <- function(object, batch) {
 #' @param allow_confounded_batch Record the correction even when `batch` is collinear
 #'   with a design column. Defaults to `FALSE`, which refuses: correcting such a
 #'   batch also corrects the design column.
-#' @param device Which device the torch-backed methods use: `"cpu"` (the
-#'   default), `"cuda"`, or `"auto"`. Only `method = "scVI"` has a torch backend.
-#'   A session-wide default can be set with `options(sclet.python.device = )`
-#'   or `SCLET_PYTHON_DEVICE`.
+#' @param device Which device the torch-backed methods use: `"auto"` (the
+#'   default), `"cpu"`, or `"cuda"`. `"auto"` uses the GPU when one is usable
+#'   and falls back to CPU otherwise; the analysis record says which one ran.
+#'   Only `method = "scVI"` has a torch backend. A session-wide default can be
+#'   set with `options(sclet.python.device = )` or `SCLET_PYTHON_DEVICE`.
 #' and scVI's training both initialise from random numbers, so the same input
 #' otherwise returns a different embedding on each call; the seed is recorded
 #' with the integration state so the route can actually be reproduced.
