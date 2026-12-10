@@ -1,10 +1,10 @@
 # Book render record
 
-- Rendered: 2026-12-06 16:07:37 CST
+- Rendered: 2026-12-10 20:51:42 CST
 - sclet version: 1.3.0
 - sclet library: /home/wang/Rlib
-- sclet commit (the package checkout the book was rendered against): 93330b8
-- book commit: e8fa834 (working tree has uncommitted changes)
+- sclet commit (the package checkout the book was rendered against): 5dfb176 (working tree has uncommitted changes)
+- book commit: dca0c7c (working tree has uncommitted changes)
 - R: R version 4.6.2 (2026-10-29)
 - Platform: x86_64-pc-linux-gnu
 - SCLET_BOOKDOWN_EVAL: (unset, defaults to true)
@@ -31,11 +31,12 @@ numbers drop means something stopped running.
 | ai-evidence-governance.Rmd | 3 | 0 | 3 | 0 (-) | 0 |
 | ai-foundations.Rmd | 3 | 0 | 2 | 0 (-) | 1 |
 | ai-in-package.Rmd | 8 | 3 | 5 | 5 (skipped) | 0 |
-| ai-quickstart.Rmd | 11 | 0 | 7 | 5 (skipped) | 4 |
+| ai-quickstart.Rmd | 11 | 0 | 7 | 6 (skipped) | 4 |
 | B-references.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
 | cell-cell-communication-microenvironment.Rmd | 19 | 17 | 0 | 0 (-) | 2 |
 | cell-fate-dynamics.Rmd | 26 | 9 | 14 | 0 (-) | 3 |
 | cell-identity-reference-mapping.Rmd | 8 | 4 | 1 | 0 (-) | 3 |
+| cnv-malignancy.Rmd | 2 | 0 | 0 | 0 (-) | 2 |
 | core-single-cell-workflow.Rmd | 18 | 18 | 0 | 0 (-) | 0 |
 | data-ingress-interoperability.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
 | differential-analysis-interpretation.Rmd | 7 | 4 | 2 | 0 (-) | 1 |
@@ -60,7 +61,12 @@ numbers drop means something stopped running.
 | state-aware.Rmd | 3 | 2 | 1 | 0 (-) | 0 |
 | state-priority-perturbation-sensitivity.Rmd | 13 | 5 | 8 | 1 (skipped) | 0 |
 | svp.Rmd | 16 | 0 | 16 | 0 (-) | 0 |
+| three-doors.Rmd | 4 | 0 | 1 | 0 (-) | 3 |
 | visualization.Rmd | 24 | 22 | 0 | 0 (-) | 2 |
 
-**Totals**: 263 chunks, 118 executed, 113 conditional, 32 off; of the 11 AI-gated chunks, 0 ran.
+**Totals**: 269 chunks, 118 executed, 114 conditional, 37 off; of the 12 AI-gated chunks, 0 ran.
+
+## Chapters with chunks but nothing executed
+
+- cnv-malignancy.Rmd
 

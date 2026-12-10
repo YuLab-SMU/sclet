@@ -1,8 +1,9 @@
 # How Much Evidence a Sentence Carries {#judgment-claim-levels}
 
-The previous three chapters are about what was done, whether it is checkable, and when the
-package declines. This one is about the sentence you finally write — and about the fact
-that four sentences that read alike can carry very different amounts of evidence.
+The Judgment Layer chapters are about what was done, whether it is checkable, and when the
+package declines. This chapter, at the end of the AI part, is about the sentence you finally
+write — and about the fact that four sentences that read alike can carry very different
+amounts of evidence.
 
 ## Four sentences
 

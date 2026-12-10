@@ -1,0 +1,101 @@
+# Three Ways In {#three-doors}
+
+This book could start with a list of analysis mainlines. That list tells you what
+the package *has*, but not how *you* would use it on a Tuesday morning with a
+folder of counts. So we start with the question a new user actually asks: **how
+do I get in?**
+
+There are three doors. They lead to the same room.
+
+| Door | You want to... | Smallest action | What you leave behind |
+|---|---|---|---|
+| **Write the functions** | compute it yourself, reproducibly | `Read10X() → RunBasicWorkflow() → Status() → get_detest()` | an updated `SingleCellExperiment` and its analysis records |
+| **Ask AI inside R** | describe a goal, review a plan, then run it | `scletAI(sce, "...")` | a plan, a validation, an execution and a report |
+| **Bring your own agent** | let an external IDE agent work in your R session | `WriteAISkills()` + `WriteAIAgentInstructions()` → `ServeMCP()` | tool calls and code, recorded and checked |
+
+## Door 1 — write the functions
+
+This is the deterministic path, and the one to learn first. All verbs take the
+`SingleCellExperiment` as their first argument and return it with the analysis
+state updated. With your own 10X matrix folder, the whole route is:
+
+```{r three-doors-real, eval=FALSE}
+sce <- Read10X("filtered_feature_bc_matrix/")
+sce <- RunBasicWorkflow(sce, n_features = 2000, n_pcs = 30)
+Status(sce)
+sce <- RunDEtest(sce, ident.1 = "1", ident.2 = "2")
+get_detest(sce)$artifacts$result
+```
+
+`2000` features and `30` PCs are sensible starting values for a few thousand
+cells. To see the contract without any data, run the same route on a tiny
+synthetic object (this is the chunk that executes when the book is built):
+
+```{r three-doors-human, eval=eval_chunks}
+set.seed(20241210)
+sce <- scuttle::mockSCE(ncells = 60, ngenes = 50)
+sce <- RunBasicWorkflow(sce, n_features = 50, n_pcs = 5, verbose = FALSE)
+Status(sce)
+```
+
+Nothing is hidden in a global variable: the active assay, reduction, graph,
+identity and command count all live on the object. `get_detest(sce)` returns the
+whole record; its result table is `get_detest(sce)$artifacts$result`.
+
+## Door 2 — ask AI inside R
+
+Here the package plans the work for you and asks before executing. Use
+`confirm = "no"` to see only the plan; `confirm = "yes"` below means you have
+already approved it, as you would in a script. This door needs the optional
+`aisdk` package and a provider key; the code is shown but not run during a
+routine book build.
+
+```{r three-doors-ai, eval=FALSE}
+# install.packages("aisdk"); then put OPENAI_API_KEY in ~/.Renviron and restart R
+plan_only <- scletAI(sce, "cluster the cells and find markers", confirm = "no")
+analysis <- scletAI(sce, "cluster the cells and find markers", confirm = "yes")
+analysis$status
+```
+
+Two related calls are easy to confuse. `AskAI(sce, "what has been recorded so
+far?")` only answers a question; it records nothing and executes nothing.
+`scletAI()` is the one that plans, validates, asks for approval and runs. The
+triage table for every AI entry point is `?sclet-ai-entry-points`.
+
+## Door 3 — bring your own agent
+
+The third door hands your existing agent (Claude Code, Codex, Cursor) a resident
+R session. Getting on it is three steps: install the two packages, put the
+skills and project rules in your project, then register one command with your
+MCP client. After that the agent discovers the actions and works on the same
+object.
+
+```{r three-doors-mcp, eval=FALSE}
+remotes::install_github("YuLab-SMU/sclet")
+remotes::install_github("YuLab-SMU/aisdk.mcp")  # needs >= 0.1.4 for ServeMCP()
+sclet::WriteAISkills(".sclet/skills")
+sclet::WriteAIAgentInstructions(".")
+# Then register this command with your MCP client:
+#   Rscript -e 'sclet::ServeMCP()'
+```
+
+The agent can write R code (`run_r`) or call a registered action (`run_action`);
+either way the package reads the analysis back with `check_analysis()` before it
+is written up. That is the difference between "an agent wrote a script" and "an
+agent worked inside a contract".
+
+## What all three doors share
+
+Changing doors does not change the analysis. On the same PBMC data all three
+routes reach comparable clusters (the measured run is in the companion article
+series); what differs is how much of the journey you can read back afterwards.
+Three pieces are shared:
+
+- the **object** — `SingleCellExperiment` is the object of record throughout;
+- the **state contract** — which assay, reduction, graph and identity are active;
+- the **ledger** — `GetAnalysisLedger(sce)` lists what was run, with its
+  parameters. An *evidence node* is a recorded finding, and its *claim level*
+  (`observed`, `measured`, `associated`, …) says how strongly it may be worded.
+
+Those three are the subject of [the state contract chapter](#state-aware). Read
+that next, then follow the door that fits your work.

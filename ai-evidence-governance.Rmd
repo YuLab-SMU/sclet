@@ -1,6 +1,6 @@
 # Evidence Governance: Claims, Results, and Reports {#ai-evidence-governance}
 
-An analysis that runs is not an analysis that means anything. The first two chapters of this part get a plan executed; this one is about what may be said afterwards, and why `sclet` refuses to let you say more.
+An analysis that runs is not an analysis that means anything. The chapters before this one get a plan executed; this one is about what may be said afterwards, and why `sclet` refuses to let you say more.
 
 **The rule this chapter exists to enforce: a report may only claim what the evidence supports.** Every other function in the AI layer is upstream of that check.
 
@@ -36,7 +36,7 @@ GetAnalysisLedger(with_ev)$analyses[grepl("demo", names(GetAnalysisLedger(with_e
 
 ## The claim ceiling
 
-Every interpretive statement has a *claim level*, derived from the evidence behind it — not from the confidence of whoever wrote it. The levels, the ceiling and how to read them are the subject of [How Much Evidence a Sentence Carries](#judgment-claim-levels); what matters here is that the AI layer reports the ceiling alongside a plan, and that `ValidateAIPlan()` refuses a plan whose steps cannot reach the goal's declared level.
+Every interpretive statement has a *claim level*, derived from the evidence behind it — not from the confidence of whoever wrote it. The levels, the ceiling and how to read them are the subject of the next chapter, [How Much Evidence a Sentence Carries](#judgment-claim-levels); what matters here is that the AI layer reports the ceiling alongside a plan, and that `ValidateAIPlan()` refuses a plan whose steps cannot reach the goal's declared level.
 
 The clearest consequence for an agent: two evidence nodes that share a dependency group are **not two lines of support**. Run a second contrast over the same graph and you have a second analysis, not independent confirmation. `sclet_ai_evidence_independence()` answers that question structurally:
 
@@ -86,7 +86,7 @@ sce2 <- SingleCellExperiment::SingleCellExperiment(
 sce2 <- NormalizeData(sce2)
 sce2 <- FindVariableFeatures(sce2)
 sce2 <- ScaleData(sce2)
-sce2 <- RunPCA(sce2, ncomponents = 10)
+sce2 <- RunPCA(sce2, n_pcs = 10)
 sce2 <- FindNeighbors(sce2, dims = 1:10)
 sce2 <- FindClusters(sce2, resolution = 1.0)
 sce2 <- RunDEtest(sce2, only.pos = TRUE, name = "markers")

@@ -35,7 +35,7 @@ sce$condition <- rep(c("ctrl", "stim"), each = 200)
 sce$donor <- rep(rep(paste0("d", 1:4), each = 50), 2)
 det <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
     covariates = "donor", name = "stim_vs_ctrl")
-record <- get_detest(det, id = "stim_vs_ctrl")
+record <- get_detest(det, detest_id = "stim_vs_ctrl")
 names(record)
 ```
 

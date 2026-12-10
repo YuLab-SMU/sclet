@@ -23,9 +23,11 @@ tryCatch(
 
 Two things are worth noting. The message names the fact that makes the test impossible
 (no donor measured both conditions), not the line of code that noticed. And the same
-function, called on the same object without `covariates`, does not error — it warns
-instead, because a cell-level test is a legitimate description of the data and an
-illegitimate inferential claim.
+function, called on the same object without `covariates`, does not error: it falls back
+to a cell-level table with a warning and records `pseudoreplication = TRUE` and
+`role = "hypothesis"`, because a cell-level description of the data is legitimate
+while an inferential claim built on it is not. When the design *does* carry a paired
+unit, `RunDEtest()` selects it automatically instead of falling back.
 
 ```{r refusals-warn, eval=eval_chunks}
 cell_level <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",

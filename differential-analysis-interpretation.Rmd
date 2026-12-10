@@ -108,8 +108,9 @@ By leveraging `AggregateExpression()` and `FindMarkers_pseudobulk()`, you comple
 
 The two-step route above is explicit and worth knowing. When the contrast is a
 condition rather than a cluster marker, `RunDEtest()` can do the aggregation and the
-paired test itself: pass the design column as `group` and the replicate as
-`covariates`.
+paired test itself: pass the design column as `group`. The replicate is chosen from
+the design audit; passing `covariates` explicitly still wins when you want to
+override that choice.
 
 ```{r paired_contrast, eval=eval_chunks}
 # The donor must appear in BOTH conditions, or there is nothing to pair: assign
@@ -119,7 +120,7 @@ sce$condition <- rep(c("ctrl", "stim"), each = half)[seq_len(ncol(sce))]
 sce$donor_id <- rep(rep(paste0("donor", 1:4), length.out = half), 2)[seq_len(ncol(sce))]
 paired <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
     covariates = "donor_id", name = "paired_contrast")
-head(get_detest(paired, id = "paired_contrast")$artifacts$result)
+head(get_detest(paired, detest_id = "paired_contrast")$artifacts$result)
 ```
 
 Three defaults are worth knowing, because each of them changed what this table says:
@@ -134,14 +135,20 @@ Three defaults are worth knowing, because each of them changed what this table s
   It removes rows from the table without changing any p-value; set both to 0 to see
   every tested gene.
 
-The cells inside one donor are not replicates. `RunDEtest()` says so when a contrast
-is run without `covariates` but the design has an independent unit:
+The cells inside one donor are not replicates, so the default above aggregates by
+`donor_id` and records `unit = "donor_id"` with the audit verdict in the result.
+Force `unit = "cell"` to keep the old cell-level table and the package says so:
 
 ```
 Warning: Cells are not replicates: the independent unit is `donor_id` (4/4).
-Pass covariates = "donor_id" for a paired pseudobulk test; this result is
-cell-level and its p-values assume every cell is independent.
+This cell-level result is recorded as a hypothesis; pass `unit = "donor_id"`
+for the paired pseudobulk test.
 ```
+
+The record then carries `pseudoreplication = TRUE` and `role = "hypothesis"`: it
+describes the cells but cannot support an inferential claim. When no unit carries
+both conditions, the same downgrade happens automatically with a warning naming
+the limitation.
 
 `AuditDesign()` answers the same question for an object before any test is run: it
 reports the identifiable stratum, the unit, and the columns the contrast is
@@ -149,7 +156,7 @@ confounded with. The next part of the book is about reading those answers.
 
 ## Functional enrichment on top of differential results
 
-Once you have identified robust marker genes (using either standard DE or Pseudobulk, as discussed in the previous chapter), the next logical step is to understand the biological pathways they participate in.
+Once you have identified robust marker genes (using either standard DE or the pseudobulk route discussed above in this chapter), the next logical step is to understand the biological pathways they participate in.
 
 `sclet` provides `RunEnrichment()` to seamlessly perform functional enrichment analysis (GO/KEGG). This function wraps the powerful `clusterProfiler` package and registers its results into the `analysis-state` contract, making it incredibly easy for downstream visualization tools to consume.
 

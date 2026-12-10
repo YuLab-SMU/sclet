@@ -2,8 +2,8 @@
 
 The chapters in this part are about a question that sits between the analysis and its
 write-up: **does this data support this sentence?** The package answers it with records
-that can be read back, checks that can be re-run, refusals that name what is missing, and
-a five-level claim scale that says how much the surviving evidence carries.
+that can be read back, checks that can be re-run, and refusals that name what is missing.
+(The five-level claim scale is the capstone of the AI part, once a report exists to read.)
 
 They sit here, before the AI part, because the judgment is the substance and the agent
 is only the operator. An AI that proposes steps is worth trusting exactly as far as the

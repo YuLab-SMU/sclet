@@ -37,10 +37,15 @@ Three steps, run once:
 
 ```{r ai-quickstart-mcp, eval=FALSE}
 # Not executed: these configure a machine, not this document.
-install.packages("sclet")
+remotes::install_github("YuLab-SMU/sclet")
+remotes::install_github("YuLab-SMU/aisdk.mcp")  # hard prerequisite for ServeMCP()
 sclet::WriteAISkills(".sclet/skills")          # the package's own guidance
 sclet::WriteAIAgentInstructions(".")          # the project's rules for the agent
 ```
+
+`ServeMCP()` has a hard prerequisite of `aisdk.mcp >= 0.1.4`: earlier versions
+cannot read a client's requests under `Rscript`, so install or upgrade it before
+registering the server.
 
 Then register the server with the client. Any MCP client will do; the shape is the
 same (a command and its arguments), and the command here is:
@@ -139,7 +144,7 @@ if (identical(analysis$status, "completed")) {
 4. **It executed one action at a time**, each result recorded as an evidence node.
 5. **A report was rendered from the ledger and re-checked** — which is why the numbers in it can be recomputed rather than retold.
 
-The rest of this part is those five steps in detail, plus the route where you write the plan yourself.
+The later AI-assisted part takes those five steps in detail, plus the route where you write the plan yourself.
 
 ## The three other calls you will meet
 
@@ -163,10 +168,15 @@ RunAIAnalysis(sce, goal = "cluster the cells", confirm = "yes")
 
 ### Read a finished round back
 
-```{r ai-quickstart-graph, eval=eval_chunks}
+```{r ai-quickstart-graph, eval=eval_ai}
 graph <- AnalysisGraph(analysis$object)
 graph
 ```
+
+Like the run it inspects, this chunk is gated on `eval_ai`: `analysis` is created
+by the `ai-quickstart-run` chunk above, so on a routine render (AI evaluation
+off) it is skipped with the rest of the AI material rather than failing on a
+missing object.
 
 `AnalysisGraph()` projects the round onto two tables: which step produced which record, and which step consumed which earlier step's output. It is how you audit a run you did not write, and how an agent picks up where the last one stopped.
 

@@ -1,3 +1,3 @@
 # (PART) Specialized Techniques and Reference {-}
 
-The chapters in this part cover visualization best practices and the specialized modules (supercells, Milo, phenotype association, interactive exploration, SVP). They are not prerequisites for the mainlines, but they are where you go when a specific technique is needed.
+The chapters in this part cover visualization best practices and the specialized modules (supercells, Milo, phenotype association, interactive exploration, SVP), plus copy-number evidence for malignant cells. They are not prerequisites for the mainlines, but they are where you go when a specific technique is needed.

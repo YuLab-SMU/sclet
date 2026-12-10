@@ -49,7 +49,7 @@ demo$batch <- rep(c("donor_1", "donor_2"), each = 100)
 demo <- NormalizeData(demo)
 demo <- FindVariableFeatures(demo)
 demo <- ScaleData(demo)
-demo <- RunPCA(demo, ncomponents = 10)
+demo <- RunPCA(demo, n_pcs = 10)
 demo <- FindNeighbors(demo, dims = 1:10)
 demo <- FindClusters(demo, resolution = 1.0)
 demo$ident <- as.character(SingleCellExperiment::colLabels(demo))
@@ -77,19 +77,18 @@ The result is an ordinary plan — the same structure you wrote by hand in the p
 
 ### The registry has to match the goal
 
-`AIPlanAnalysis()` plans against every action group by default. `RunAIAnalysis()` differs: it defaults to a *beginner* registry — read, preprocess, dimred, graph, cluster — which is the right set for "run a pipeline from raw counts" and the wrong one for "find markers", because `run_de_test` lives in the `annotation` group.
+`AIPlanAnalysis()` plans against every action group by default. `RunAIAnalysis()` differs: it defaults to `c("read", "preprocess", "dimred", "graph", "cluster", "annotation")` — a beginner registry that already includes `annotation`, so a marker goal such as "find markers that distinguish the clusters" normally works without changing `include`.
 
-What that costs you is worth watching once, because the failure is instructive rather than silent. The beginner registry is a closed catalog and `run_de_test` is not in it, so for a marker goal the planner proposes a step it was never offered, and validation refuses the plan:
+The instructive failure is a goal that needs a group the default does NOT include. Ask for pathway enrichment of those markers (`run_enrichment`, in the `enrichment` group), or for small populations the clustering averages over (`run_rare_cell_detection`, in the `rare_cell` group), and the registry has not offered the step:
 
-> `action is not registered: run_de_test; it exists, but in the 'annotation' registry group, which this registry did not request -- add 'annotation' to include (or pass a registry that contains it)`
+> `action is not registered: run_enrichment; it exists, but in the 'enrichment' registry group, which this registry did not request -- add 'enrichment' to include (or pass a registry that contains it)`
 
-Two things are true at once here. The registry you pass **is** part of the question — pass the groups your goal needs. And the engine's refusal tells you exactly how to fix it, because a bare "not registered" would have sent you looking for a typo.
+The refusal names the group, so the fix is specific rather than a guess. Two things are true at once: the registry you pass **is** part of the question — pass the groups your goal needs — and the engine tells you exactly which one was missing. Match `include` to the goal.
 
 ## `RunAIAnalysis`: plan, preview, ask, execute in one call
 
 ```{r ai-in-package-run, eval=eval_ai, warning=FALSE}
 result <- RunAIAnalysis(demo, goal = "find markers that distinguish the clusters",
-    include = c("read", "preprocess", "dimred", "graph", "cluster", "annotation"),
     confirm = "yes")
 
 result$status
@@ -154,6 +153,24 @@ Be aware of which integration method you used:
 The in-package assistant plans against the same registry as everything else, but it is shown a subset: an action whose required input only a person can supply — a gene set, a bulk phenotype matrix, a reference object — is marked `planner_visible = FALSE` and stays out of its catalog. `RunAIAnalysis()` therefore covers the analyses whose inputs live on the object, and a goal that needs external material is a driver-mode job, covered in [the driver chapter](#ai-driver).
 
 That distinction is worth knowing before you blame the model. A goal about gene-set scoring is not a capability the assistant lacks; it is a goal it cannot *plan*, and the honest response is to say which input is missing rather than to propose a step that would fail validation.
+
+## A refusals cheat sheet {#ai-refusals-cheat-sheet}
+
+Most advanced errors are the engine protecting the object, not the model failing.
+The message names the gate; the fix is usually one line in the next call.
+
+| What you see | What it means | What to do |
+|---|---|---|
+| `action is not registered: X; it exists, but in the 'Y' registry group` | The plan was built against a registry that did not request group `Y` | Pass `include = c(..., "Y")` to `RunAIAnalysis()` or `AIPlanAnalysis()`, or build the registry with that group |
+| `sclet_ai_validation_not_object_bound` | The validation has no object fingerprint and cannot authorise a non-dry run | Call `ValidateAIPlan(object = sce, ...)`, then use the validation and its confirmation token from that **same** call |
+| plan refused after the object changed | The plan is bound to the fingerprint it was validated against by design | Validate a new plan against the current object; do not patch the old one |
+| a design promise names the wrong column | A role→column confirmation does not match the column the step uses | Confirm the actual column with `ConfirmAIDesignSemantics()` and validate again |
+| `evidence_id_conflict` | The same evidence id was written twice with different values | Use `replace = TRUE` deliberately, or give the finding a distinct `name` |
+| `sclet_ai_continue_blocked` | The newest round's report says it is not a base for another round | Read the report with `RenderAIReport()`, fix the problem, then pass `force = TRUE` if you accept the override |
+| a script returns `status = "dry_run"` | `confirm = "ask"` cannot prompt outside an interactive session | Use `confirm = "yes"` to execute or `confirm = "no"` to mean "plan only" |
+
+The rule behind all seven rows is the same: the engine is the authority, and a
+refusal is an instruction about which contract was broken.
 
 ## What the package will not do
 

@@ -142,8 +142,8 @@ fixture_counts[seq_len(20), rare_columns] <- fixture_counts[seq_len(20), rare_co
 
 fixture <- SingleCellExperiment(list(counts = fixture_counts))
 fixture <- NormalizeData(fixture)
-fixture <- FindVariableFeatures(fixture, nfeatures = 150)
-fixture <- RunPCA(fixture, ncomponents = 10)
+fixture <- FindVariableFeatures(fixture, n_features = 150)
+fixture <- RunPCA(fixture, n_pcs = 10)
 fixture <- FindNeighbors(fixture, dims = 1:10)
 fixture <- FindClusters(fixture, resolution = 0.5)
 

@@ -111,9 +111,11 @@ That design principle is what makes `sclet` different. Throughout this book, you
 
 The goal of this book is therefore twofold. First, it serves as a practical guide for users who want to analyze single-cell and spatial transcriptomics data within a `SingleCellExperiment`-native workflow without writing endless glue code. Second, it explains the package architecture clearly enough that advanced users and contributors can understand how the pieces fit together.
 
+Before the map of analyses, [Three Ways In](#three-doors) answers the more basic question: how do you actually use this package? There are three doors — writing the functions yourself, asking AI inside R, and bringing your own agent through MCP. They share one object and one ledger.
+
 ## Mainline Map
 
-This book now treats `sclet` as a map of analysis mainlines rather than a bag of disconnected modules.
+Once you have chosen a door, this book treats `sclet` as a map of analysis mainlines rather than a bag of disconnected modules.
 
 - **Data ingress and object interoperability**: start by reading data, moving between `SCE`, `Seurat`, and `AnnData`, and establishing one clean object of record.
 - **Core single-cell workflow**: run QC, normalization, HVG selection, dimensional reduction, clustering, and identity management.
@@ -131,22 +133,25 @@ This book now treats `sclet` as a map of analysis mainlines rather than a bag of
 
 The table of contents now follows the same logic.
 
-First come the **foundations** chapters, which explain the state contract and provenance-aware automation. These are short, but they make the rest of the package much easier to understand.
+First come the **foundations** chapters. They open with [Three Ways In](#three-doors), which orients you to the three entry points, then [AI in One Call](#ai-quickstart) — the shortest route through the second door — before explaining the state contract and provenance logs. These are short, but they make the rest of the package much easier to understand.
 
 Next come the **mainline chapters**, ordered to match the typical analysis story: data ingress -> core workflow -> integration -> reference mapping -> dynamics -> program/regulon -> differential interpretation -> communication -> state priority -> spatial -> multimodal.
 
-Finally, the **AI-assisted analysis** part covers the layer that plans, validates, executes and reports an analysis from a description. It opens with [AI in One Call](#ai-quickstart), which is the shortest path from an installed package to a working AI-assisted run and is the part a new reader should reach first.
+Then comes **The Judgment Layer**: the ledger, the checks that can be re-run, and the refusals that name what is missing. All three ask whether the data supports the sentence you are about to write.
 
-The remaining chapters — cross-cutting plotting helpers, metacells, Milo, phenotype association, interactive exploration, SVP-related material — collect techniques that matter but no longer define the default reading path.
+After that, the **AI-assisted analysis** part opens with [AI Foundations](#ai-foundations), then follows the two AI doors through to the report. It closes with [How Much Evidence a Sentence Carries](#judgment-claim-levels), where the five-level claim scale and the report's ceiling are read together.
+
+The remaining chapters — cross-cutting plotting helpers, metacells, Milo, phenotype association, interactive exploration, SVP-related material, and [copy-number evidence for malignant cells](#cnv-malignancy) — collect techniques that matter but no longer define the default reading path.
 
 ## Reading Paths
 
 You do not need to read every chapter linearly. A few good entry routes are:
 
-- **New users**: read the foundations, then follow the first four mainlines in order. To have the package plan an analysis for you, read [AI in One Call](#ai-quickstart) — it is two commands.
+- **New users**: start with [Three Ways In](#three-doors), take the two-command [AI in One Call](#ai-quickstart) tour, then read the state contract and follow the first four mainlines in order.
 - **Annotation-first users**: jump from the core workflow to integration and reference mapping.
 - **Dynamics-focused users**: start with the core workflow, then read the trajectory, program/regulon, and spatial chapters together.
 - **Mechanism-first users**: combine the program/regulon chapter with the differential interpretation and communication chapters.
+- **Claim-checking users**: read The Judgment Layer, then [How Much Evidence a Sentence Carries](#judgment-claim-levels) at the end of the AI part — together they say what the evidence permits.
 - **Contributors**: read the foundations first, then inspect the mainline chapter that best matches the feature you want to extend.
 
 ## Example Conventions

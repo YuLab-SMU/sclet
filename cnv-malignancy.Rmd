@@ -1,0 +1,68 @@
+# Copy-Number Evidence for Malignant Cells {#cnv-malignancy}
+
+Calling a cell "malignant" from expression alone is fragile. The iterative
+classifier in `ClassifyMalignantEpithelium()` finds the largest transcriptional
+split in the cells you give it, but that split can be metaplastic or intestinal
+identity rather than malignancy, and after the first round the "normal"
+reference is no longer the normal samples — it is the other side of the split.
+Copy-number variation is a different kind of evidence: genomic instability does
+not depend on which transcriptional programme happens to be largest.
+
+`sclet` therefore keeps the two lines separate, and records both.
+
+## Infer copy number with an external reference
+
+`RunCNVInference()` runs `infercnv` and stores a per-cell CNV burden. The
+reference cells must be supplied by you: they are normal cells or normal samples
+named by the caller, never cells chosen by the expression split. Gene order is
+taken from `rowData` when chromosome and position are present.
+
+```{r cnv-inference, eval=FALSE}
+# Template: replace with your object, normal-cell selector and gene order.
+# cnv <- RunCNVInference(
+#     sce,
+#     reference_cells = which(sce$sample_type == "normal"),
+#     reference_col = "sample_type",
+#     gene_order = gene_order,     # data.frame with chromosome and position
+#     species = "human",
+#     name = "cnv"
+# )
+# Status(cnv)                      # the cnv record is on the object
+# GetAnalysisLedger(cnv)           # see ?RunCNVInference for record fields
+```
+
+`infercnv` is a `Suggests` dependency and needs the JAGS system library. When
+it is unavailable the layer reports `status = "unavailable"` with the reason;
+an absent measurement is never silently turned into "no CNV found".
+
+## Combine the two lines, without letting one fake the other
+
+`CallMalignantCells()` reads a recorded CNV result and an expression signature,
+and applies explicit thresholds to each. A cell that clears only the expression
+threshold keeps the identity label but is not promoted to a malignancy claim;
+the result records which threshold decided the call.
+
+```{r cnv-call, eval=FALSE}
+# called <- CallMalignantCells(
+#     cnv,
+#     cnv_id = "cnv",
+#     signature = signature_score,
+#     transcriptomic_cut = 0.75,
+#     cnv_cut = 0.5,
+#     name = "malignant_calls"
+# )
+# get_malignancy(called)$summary
+```
+
+The claim level follows the evidence: a single expression signature supports an
+`associated` statement at most; adding an independent CNV line can raise the
+ceiling, but a borderline call stays a hypothesis. This is the same rule the
+[Judgment Layer](#judgment-ledger) applies everywhere else in the book.
+
+## What is deliberately not here
+
+There is no automatic reference selection, no "top split = malignant" shortcut,
+and no default gene order guessed from symbol names. Those are design decisions
+that belong to the person who knows the tissue. The function reference
+(`?RunCNVInference`, `?CallMalignantCells`, `?ClassifyMalignantEpithelium`)
+documents the record fields and the four-state decision in detail.
