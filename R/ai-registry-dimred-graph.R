@@ -58,7 +58,9 @@ sclet_ai_registry_dimred_graph <- function(object, include) {
                 ),
                 exprs_values = params$exprs_values %||% NULL,
                 layer = params$layer %||% NULL,
-                ncomponents = params$ncomponents %||% 50
+                # The action's schema keeps `ncomponents`; the function's
+                # canonical spelling is `n_pcs`.
+                n_pcs = params$ncomponents %||% 50
             ),
             input_schema = list(
                 subset_row = "character_vector",
@@ -149,7 +151,10 @@ sclet_ai_registry_dimred_graph <- function(object, include) {
             ),
             handler = function(object, params) RunDiffusionMap(
                 object,
-                n_components = params$n_components %||% 50L,
+                # The action's public parameter stays `n_components` (plans and
+                # older objects use it); the function's canonical spelling is
+                # `n_pcs`, so bridge here rather than warning on every plan.
+                n_pcs = params$n_components %||% 50L,
                 reduction = params$reduction %||% NULL
             ),
             input_schema = list(

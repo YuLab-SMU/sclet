@@ -11,7 +11,7 @@
 trap_fixture <- function() {
     sce <- scuttle::mockSCE(ncells = 80, ngenes = 80)
     sce <- sclet::NormalizeData(sce)
-    sclet::RunPCA(sce, ncomponents = 10)
+    sclet::RunPCA(sce, n_pcs = 10)
 }
 
 trap_validate <- function(object, actions, ...) {

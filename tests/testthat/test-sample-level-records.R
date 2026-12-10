@@ -28,7 +28,7 @@ sl_run <- function() {
     sce$sample <- paste0("s", rep(1:8, length.out = 600))
     sce$condition <- ifelse(sce$sample %in% paste0("s", 1:4), "a", "b")
     sce <- suppressWarnings(suppressMessages(NormalizeData(sce)))
-    sce <- suppressWarnings(suppressMessages(RunPCA(sce, ncomponents = 10)))
+    sce <- suppressWarnings(suppressMessages(RunPCA(sce, n_pcs = 10)))
     res <- suppressWarnings(suppressMessages(RunMilo(
         sce, sample_col = "sample", condition_col = "condition",
         contrasts = "b - a", k2 = 20, d2 = 10, d1 = 10, d3 = 10
@@ -414,8 +414,8 @@ test_that("a Milo object that is not the selected record's run is refused", {
     both <- second$sce
     expect_identical(sclet:::sclet_get_active_state(both, "milo"), "milo_b")
     expect_false(identical(
-        dim(get_milo(both, id = "milo")$artifacts$nhood_counts),
-        dim(get_milo(both, id = "milo_b")$artifacts$nhood_counts)
+        dim(get_milo(both, milo_id = "milo")$artifacts$nhood_counts),
+        dim(get_milo(both, milo_id = "milo_b")$artifacts$nhood_counts)
     ))
 
     err <- tryCatch(
@@ -443,7 +443,7 @@ test_that("a Milo object that is not the selected record's run is refused", {
     expect_identical(get_sample_embedding(e)$inputs$milo_id, "milo")
     expect_equal(get_sample_embedding(e)$summary$n_nhoods,
         nrow(sclet:::sclet_sample_residuals(
-            get_milo(both, id = "milo")$artifacts$nhood_counts, "log_cpm")))
+            get_milo(both, milo_id = "milo")$artifacts$nhood_counts, "log_cpm")))
 })
 
 test_that("the dropped-neighbourhood count survives `adjust`", {

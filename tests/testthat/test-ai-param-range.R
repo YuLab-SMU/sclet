@@ -42,8 +42,8 @@ test_that("a plan with dims as a range validates and executes", {
             dimnames = list(paste0("gene_", seq_len(40L)), paste0("c", seq_len(30L)))))
     )
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 20L)
-    sce <- RunPCA(sce, ncomponents = 8L)
+    sce <- FindVariableFeatures(sce, n_features = 20L)
+    sce <- RunPCA(sce, n_pcs = 8L)
     registry <- AIDefaultExecutionRegistry(sce, include = "all")
     plan <- sclet:::new_sclet_ai_plan(
         task = "neighbors from a range spelling",

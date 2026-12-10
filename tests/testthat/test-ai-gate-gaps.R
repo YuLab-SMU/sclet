@@ -47,7 +47,7 @@ gap_milo_fixture <- function(ncomponents) {
     sce <- NormalizeData(scuttle::mockSCE(600, 300))
     sce$sample <- paste0("s", rep(1:8, length.out = ncol(sce)))
     sce$condition <- ifelse(sce$sample %in% paste0("s", 1:4), "a", "b")
-    RunPCA(sce, ncomponents = ncomponents)
+    RunPCA(sce, n_pcs = ncomponents)
 }
 
 gap_milo_params <- function(...) {
@@ -154,7 +154,7 @@ gap_batch_fixture <- function() {
     set.seed(11)
     sce <- NormalizeData(scuttle::mockSCE(ncells = 160, ngenes = 300))
     sce$batch <- rep(c("b1", "b2"), each = 80)
-    RunPCA(sce, ncomponents = 10)
+    RunPCA(sce, n_pcs = 10)
 }
 
 test_that("fastMNN without scran HVG statistics is refused at validation, with a named gate", {
@@ -202,7 +202,7 @@ test_that("fastMNN is accepted when statistics are on the object or genes are su
     confirmed <- ConfirmAIDesignSemantics(sce, design = list(batch = "batch"))
     params <- list(method = "fastMNN", batch = "batch")
 
-    with_hvg <- FindVariableFeatures(confirmed, method = "scran", nfeatures = 50)
+    with_hvg <- FindVariableFeatures(confirmed, method = "scran", n_features = 50)
     expect_true(isTRUE(integ$prerequisites(with_hvg, params)))
     expect_true(isTRUE(integ$prerequisites(confirmed,
         c(params, list(features = rownames(sce)[1:50])))))

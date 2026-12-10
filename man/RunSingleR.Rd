@@ -8,10 +8,11 @@ RunSingleR(
   object,
   ref = NULL,
   labels = NULL,
-  assay.type = NULL,
+  assay = NULL,
   layer = NULL,
   name = "singler",
-  ...
+  ...,
+  assay.type = NULL
 )
 }
 \arguments{
@@ -26,13 +27,15 @@ its \code{colData} columns (e.g. \code{"label.main"}). If NULL, tries to use
 multi-sample reference is rejected rather than passed to SingleR as a
 one-label vector, which fails there with an opaque assertion.}
 
-\item{assay.type}{Assay to use for annotation. If NULL, resolved from \code{layer}.}
+\item{assay}{Assay to use for annotation. If NULL, resolved from \code{layer}.}
 
 \item{layer}{Layer to use for annotation. If NULL, use \code{DefaultLayer(object)}.}
 
 \item{name}{Annotation/mapping record id. Defaults to \code{"singler"}.}
 
 \item{...}{Additional arguments passed to SingleR::SingleR}
+
+\item{assay.type}{Deprecated alias of \code{assay}.}
 }
 \value{
 A SingleCellExperiment object with annotation added to colData

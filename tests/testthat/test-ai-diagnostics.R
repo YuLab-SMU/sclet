@@ -96,8 +96,8 @@ sclet_ai_diag_rare_fixture <- function() {
     counts[1:5, 1:6] <- counts[1:5, 1:6] + 60
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    RunPCA(sce, n_pcs = 10L)
 }
 
 sclet_ai_diag_marker_credited <- function(summary) {

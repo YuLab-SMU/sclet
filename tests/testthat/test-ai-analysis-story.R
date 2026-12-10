@@ -20,7 +20,7 @@ test_that("analysis_story timeline is ordered by created_at and n_steps matches"
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("cell_", seq_len(40L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- RunPCA(sce, ncomponents = 5L)
+    sce <- RunPCA(sce, n_pcs = 5L)
     sce <- FindNeighbors(sce, dims = seq_len(3L), reduction = "PCA")
     sce <- FindClusters(sce, resolution = 0.8)
     ledger <- GetAnalysisLedger(sce)
@@ -43,8 +43,8 @@ test_that("analysis_story conflicts reports multiple rare_cells records", {
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("cell_", seq_len(60L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     SingleCellExperiment::reducedDim(sce, "PCA") <- SingleCellExperiment::reducedDim(sce, "PCA")
     registry <- AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
     plan1 <- sclet:::new_sclet_ai_plan(
@@ -146,8 +146,8 @@ test_that("analysis_story evidence_gaps reports missing doublet evidence when ra
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("cell_", seq_len(60L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     registry <- AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "rare_cell_review",
@@ -197,7 +197,7 @@ test_that("analysis_story never contains raw expression values", {
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("cell_", seq_len(40L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- RunPCA(sce, ncomponents = 5L)
+    sce <- RunPCA(sce, n_pcs = 5L)
     ledger <- GetAnalysisLedger(sce)
     story <- ledger$analysis_story
     expect_false(story$raw_values_included)
@@ -228,7 +228,7 @@ test_that("GetAnalysisLedger is read-only and does not mutate the object", {
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("cell_", seq_len(40L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- RunPCA(sce, ncomponents = 5L)
+    sce <- RunPCA(sce, n_pcs = 5L)
     sce_before <- sce
     ledger <- GetAnalysisLedger(sce)
     expect_identical(sce, sce_before)

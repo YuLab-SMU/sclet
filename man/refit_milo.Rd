@@ -67,7 +67,7 @@ Refit Milo DA after dropping separated neighbourhoods
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-sce <- RunPCA(sce, ncomponents = 5)
+sce <- RunPCA(sce, n_pcs = 5)
 colData(sce)$sample <- rep(c("s1", "s2"), each = 10)
 colData(sce)$condition <- rep(c("a", "b"), each = 10)
 design_df <- data.frame(condition = factor(c("a", "b")),

@@ -26,13 +26,13 @@ test_that("the first contrast of a question is primary, a re-run is sensitivity"
         covariates = "donor", name = "paired")
     sce <- suppressWarnings(RunDEtest(sce, group = "condition", ident.1 = "stim",
         ident.2 = "ctrl", name = "naive_run"))
-    expect_identical(get_detest(sce, id = "paired")$params$role, "primary")
-    expect_identical(get_detest(sce, id = "naive_run")$params$role, "sensitivity")
+    expect_identical(get_detest(sce, detest_id = "paired")$params$role, "primary")
+    expect_identical(get_detest(sce, detest_id = "naive_run")$params$role, "sensitivity")
     # An explicit role wins.
     sce <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
         covariates = "donor", normalization = "cpm", name = "cpm_check",
         role = "sensitivity")
-    expect_identical(get_detest(sce, id = "cpm_check")$params$role, "sensitivity")
+    expect_identical(get_detest(sce, detest_id = "cpm_check")$params$role, "sensitivity")
 })
 
 test_that("SetDERole re-tags a record and the report follows", {
@@ -43,8 +43,8 @@ test_that("SetDERole re-tags a record and the report follows", {
         ident.2 = "ctrl", name = "naive_run"))
     sce <- SetDERole(sce, "naive_run", "naive")
     sce <- SetDERole(sce, "paired", "sensitivity")
-    expect_identical(get_detest(sce, id = "naive_run")$params$role, "naive")
-    expect_identical(get_detest(sce, id = "paired")$params$role, "sensitivity")
+    expect_identical(get_detest(sce, detest_id = "naive_run")$params$role, "naive")
+    expect_identical(get_detest(sce, detest_id = "paired")$params$role, "sensitivity")
     # With nothing primary the report says so rather than presenting a conclusion.
     line <- sclet:::sclet_ai_report_primary_contrast(GetAnalysisLedger(sce))
     expect_match(line, "No `detest` record is marked primary")

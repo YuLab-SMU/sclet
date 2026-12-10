@@ -30,7 +30,7 @@ Dimensional reduction plot that defaults to the active reduction and active iden
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 sce <- NormalizeData(sce)
-sce <- RunPCA(sce, ncomponents = 5)
+sce <- RunPCA(sce, n_pcs = 5)
 SingleCellExperiment::colLabels(sce) <- factor(rep(c("c1", "c2"), 10))
 p <- CellDimPlot(sce)
 nrow(p$data)

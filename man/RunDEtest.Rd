@@ -13,6 +13,7 @@ RunDEtest(
   covariates = NULL,
   min_cells = 10L,
   role = NULL,
+  unit = NULL,
   ...
 )
 }
@@ -32,17 +33,24 @@ that column.}
 \item{covariates}{Optional colData columns to adjust the group contrast
 for. With covariates the test is pseudobulk per covariate combination
 and limma, design \code{~ group + covariates} (a paired analysis when the
-covariate is the donor). Without covariates the existing cell-level
-FindMarkers is used and donor/batch structure is NOT adjusted; the state
-records which.}
+covariate is the donor). Leave this \code{NULL} to let the design audit choose
+the unit; an explicit value always wins.}
 
 \item{min_cells}{Minimum cells per pseudobulk sample (default 10).}
 
 \item{role}{What this contrast is for: \code{"primary"} (the answer),
-\code{"sensitivity"} (a re-run under another setting) or \code{"naive"} (a
-deliberately wrong version kept to show the cost). Defaults to \code{"primary"}
-for the first contrast of a question and \code{"sensitivity"} for later ones;
-\code{\link[=SetDERole]{SetDERole()}} changes it afterwards.}
+\code{"sensitivity"} (a re-run under another setting), \code{"naive"} (a
+deliberately wrong version kept to show the cost) or \code{"hypothesis"} (a
+cell-level description that cannot support an inferential claim).
+Defaults to \code{"primary"} for the first contrast of a question and
+\code{"sensitivity"} for later ones; \code{\link[=SetDERole]{SetDERole()}} changes it afterwards.}
+
+\item{unit}{How to choose the independent unit for a \code{group} contrast:
+\code{"auto"} (the default) uses the unit named by the design audit, \code{"cell"}
+forces a cell-level test, or a colData column name selects that unit
+directly. A forced or unavailable unit is recorded as \code{pseudoreplication}
+and downgraded to \code{hypothesis}; the audit's verdict and scope travel with
+the record. Ignored when \code{group = NULL}.}
 
 \item{...}{Passed to FindMarkers or FindAllMarkers}
 }

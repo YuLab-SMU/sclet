@@ -20,6 +20,6 @@ Access highly variable feature metadata
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 sce <- NormalizeData(sce)
-sce <- FindVariableFeatures(sce, nfeatures = 20)
+sce <- FindVariableFeatures(sce, n_features = 20)
 get_hvg(sce)$n
 }

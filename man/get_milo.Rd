@@ -4,14 +4,16 @@
 \alias{get_milo}
 \title{get_milo}
 \usage{
-get_milo(object, element = NULL, id = NULL)
+get_milo(object, element = NULL, milo_id = NULL, id = NULL)
 }
 \arguments{
 \item{object}{a SingleCellExperiment object}
 
 \item{element}{optional element name to extract from the selected milo record}
 
-\item{id}{optional milo record id. If NULL, use the active milo record.}
+\item{milo_id}{optional milo record id. If NULL, use the active milo record.}
+
+\item{id}{Deprecated alias of \code{milo_id}.}
 }
 \value{
 the full milo analysis record, a selected element, or \code{NULL}

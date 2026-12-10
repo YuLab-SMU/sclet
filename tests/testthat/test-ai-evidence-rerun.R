@@ -284,7 +284,7 @@ test_that("re-running marker detection with other thresholds does not leave a st
     sce$cluster <- factor(rep(c("a", "b"), each = 60))
     ActiveIdent(sce) <- "cluster"
     sce <- NormalizeData(sce)
-    sce <- RunPCA(sce, ncomponents = 10)
+    sce <- RunPCA(sce, n_pcs = 10)
 
     run_round <- function(object, task, params) {
         registry <- AIDefaultExecutionRegistry(object, include = "all")

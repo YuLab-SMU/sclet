@@ -22,8 +22,8 @@ sclet_ai_test_vx_object <- function(n_cells = 40L) {
 sclet_ai_test_vx_ready_object <- function(n_cells = 40L) {
     sce <- sclet_ai_test_vx_object(n_cells)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 20L)
-    sce <- RunPCA(sce, ncomponents = 5L)
+    sce <- FindVariableFeatures(sce, n_features = 20L)
+    sce <- RunPCA(sce, n_pcs = 5L)
     sce
 }
 

@@ -6,25 +6,31 @@
 \usage{
 RunStandardPipeline(
   object,
-  nfeatures = 2000,
-  npcs = 50,
+  n_features = 2000,
+  n_pcs = 50,
   dims = 1:30,
   resolution = 0.8,
-  ...
+  ...,
+  nfeatures = NULL,
+  npcs = NULL
 )
 }
 \arguments{
 \item{object}{a SingleCellExperiment object}
 
-\item{nfeatures}{number of highly variable features to select, default is 2000}
+\item{n_features}{number of highly variable features to select, default is 2000}
 
-\item{npcs}{number of principal components to compute, default is 50}
+\item{n_pcs}{number of principal components to compute, default is 50}
 
 \item{dims}{dimensions of PCA to use for neighbor finding and UMAP, default is 1:30}
 
 \item{resolution}{clustering resolution, default is 0.8}
 
 \item{...}{additional parameters passed to individual steps (currently not fully forwarded)}
+
+\item{nfeatures}{Deprecated alias of \code{n_features}.}
+
+\item{npcs}{Deprecated alias of \code{n_pcs}.}
 }
 \value{
 an updated SingleCellExperiment object
@@ -58,7 +64,7 @@ and the downstream steps directly.
 
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-sce <- RunStandardPipeline(sce, nfeatures = 20, npcs = 5, dims = 1:5)
+sce <- RunStandardPipeline(sce, n_features = 20, n_pcs = 5, dims = 1:5)
 SingleCellExperiment::reducedDimNames(sce)
 
 # The supported spelling of the same pipeline:

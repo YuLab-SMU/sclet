@@ -58,7 +58,7 @@ test_that("the DE call itself reports the dilution signature", {
     sce <- suppressWarnings(RunDEtest(dilution_fixture(takeover = TRUE),
         group = "condition", ident.1 = "stim", ident.2 = "ctrl",
         covariates = "donor", normalization = "cpm", name = "p"))
-    rec <- get_detest(sce, id = "p")
+    rec <- get_detest(sce, detest_id = "p")
     design <- attr(rec$artifacts$result, "pseudobulk_design")
     expect_true(design$composition_suspected)
     expect_true(is.numeric(design$median_log2fc))
@@ -68,8 +68,9 @@ test_that("the check refuses a contrast that has no pseudobulk matrix", {
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 40)
     SummarizedExperiment::colData(sce)$condition <- rep(c("ctrl", "stim"), each = 30)
     sce <- NormalizeData(sce)
-    sce <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
-        name = "cells")
+    sce <- suppressWarnings(RunDEtest(sce, group = "condition", ident.1 = "stim",
+        ident.2 = "ctrl", unit = "cell", name = "cells"))
+    expect_true(isTRUE(get_detest(sce, detest_id = "cells")$params$pseudoreplication))
     expect_error(CheckNormalization(sce, id = "cells"), "no covariates")
 })
 

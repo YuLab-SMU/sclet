@@ -13,8 +13,8 @@ test_that("a nonexistent id returns nothing, instead of another record", {
     expect_false(has_velocity(sce, id = "typo"))
     expect_null(get_trajectory(sce, id = "typo"))
     expect_false(has_trajectory(sce, id = "typo"))
-    expect_null(get_milo(sce, id = "typo"))
-    expect_false(has_milo(sce, id = "typo"))
+    expect_null(get_milo(sce, milo_id = "typo"))
+    expect_false(has_milo(sce, milo_id = "typo"))
 })
 
 test_that("the legacy record is still reachable without an id", {

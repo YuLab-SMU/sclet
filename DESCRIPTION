@@ -104,6 +104,7 @@ Suggests:
     iSEE,
     jsonlite,
     infercnv,
+    knitr,
     limma,
     mgcv,
     miloR,
@@ -137,6 +138,7 @@ License: Artistic-2.0
 URL: https://yulab-smu.top/sclet, https://github.com/YuLab-SMU/sclet
 BugReports: https://github.com/YuLab-SMU/sclet/issues
 Encoding: UTF-8
+VignetteBuilder: knitr
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 Remotes:
@@ -219,6 +221,7 @@ Collate:
     'copilot.R'
     'state.R'
     'data_cleaning.R'
+    'deprecation.R'
     'design-audit.R'
     'dimred.R'
     'env-provenance.R'

@@ -52,7 +52,7 @@ sclet_ai_registry_preprocess <- function(object, include) {
             description = "Identify highly variable genes using sclet's variance model.",
             handler = function(object, params) FindVariableFeatures(
                 object,
-                nfeatures = params$nfeatures %||% 2000,
+                n_features = params$nfeatures %||% 2000,
                 method = params$method %||% "scran"
             ),
             input_schema = list(

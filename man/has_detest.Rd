@@ -4,12 +4,14 @@
 \alias{has_detest}
 \title{has_detest}
 \usage{
-has_detest(object, id = NULL)
+has_detest(object, detest_id = NULL, id = NULL)
 }
 \arguments{
 \item{object}{A SingleCellExperiment object}
 
-\item{id}{Analysis record id. If NULL, uses the active detest state.}
+\item{detest_id}{Analysis record id. If NULL, uses the active detest state.}
+
+\item{id}{Deprecated alias of \code{detest_id}.}
 }
 \value{
 Logical indicating if the detest state exists

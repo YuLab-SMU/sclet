@@ -118,7 +118,7 @@ test_that("an annotation OUTPUT column written by a real analysis is withheld by
     query <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = query_counts))
     query$Batch_Design <- rep(c("lane_one", "lane_two"), length.out = 50)
     query <- NormalizeData(query)
-    query <- FindVariableFeatures(query, nfeatures = 10)
+    query <- FindVariableFeatures(query, n_features = 10)
     query <- RunKNNPredict(query, ref = ref, labels = "label", k = 3)
     expect_true("knn_map_labels" %in% colnames(SummarizedExperiment::colData(query)))
 

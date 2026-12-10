@@ -12,7 +12,7 @@
 #' @importFrom rlang .data
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' p <- ElbowPlot(sce)
 #' nrow(p$data)
 ElbowPlot <- function(object) {
@@ -44,7 +44,7 @@ ElbowPlot <- function(object) {
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' DefaultReduction(sce)
 #' DefaultReduction(sce) <- "PCA"
 #' DefaultReduction(sce)
@@ -229,7 +229,7 @@ DefaultAssay <- function(object) {
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' sce <- FindNeighbors(sce, dims = 1:5)
 #' DefaultGraph(sce)
 DefaultGraph <- function(object) {
@@ -362,17 +362,21 @@ CommandLog <- function(object, details = FALSE) {
 #' @param exprs_values assay used for PCA. If NULL, sclet resolves it from the
 #' selected `layer`.
 #' @param layer layer used for PCA. If NULL, use `DefaultLayer(object)`.
-#' @param ncomponents number of components
+#' @param n_pcs number of components
+#' @param ncomponents Deprecated alias of `n_pcs`.
 #' @param ... additional parameters passed to 'scater::runPCA'
 #' @return an updated SingleCellExperiment object with PCA dimension reduction 
 #' @export
 #' @importFrom scater runPCA
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' ncol(SingleCellExperiment::reducedDim(sce, "PCA"))
 RunPCA <- function(object, subset_row = NULL, exprs_values = NULL, layer = NULL,
-    ncomponents = 50, seed = 1L, ...) {
+    n_pcs = 50, seed = 1L, ..., ncomponents = NULL) {
+    n_pcs <- sclet_resolve_arg_alias(n_pcs, ncomponents,
+        "ncomponents", "n_pcs", "RunPCA",
+        missing(n_pcs), !missing(ncomponents))
     prev_state <- sclet_get_state(object)
     source <- sclet_resolve_expression_source(
         object = object,
@@ -406,7 +410,7 @@ RunPCA <- function(object, subset_row = NULL, exprs_values = NULL, layer = NULL,
             object,
             subset_row = subset_row,
             exprs_values = exprs_values,
-            ncomponents = ncomponents,
+            ncomponents = n_pcs,
             ...
         ),
         patterns = c(
@@ -431,7 +435,8 @@ RunPCA <- function(object, subset_row = NULL, exprs_values = NULL, layer = NULL,
             reduction = "PCA"
         ),
         params = list(
-            ncomponents = ncomponents,
+            ncomponents = n_pcs,
+            n_pcs = n_pcs,
             seed = seed
         ),
         summary = list(
@@ -445,7 +450,8 @@ RunPCA <- function(object, subset_row = NULL, exprs_values = NULL, layer = NULL,
             layer = source$layer,
             subset_row = subset_row,
             exprs_values = exprs_values,
-            ncomponents = ncomponents
+            ncomponents = n_pcs,
+            n_pcs = n_pcs
         )
     )
     object
@@ -474,7 +480,7 @@ RunPCA <- function(object, subset_row = NULL, exprs_values = NULL, layer = NULL,
 #' @importFrom scater runUMAP
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' sce <- RunUMAP(sce)
 #' ncol(SingleCellExperiment::reducedDim(sce, "UMAP"))
 RunUMAP <- function(object, dims = NULL, reduction = NULL, layer = NULL, seed = 1L) {
@@ -570,7 +576,8 @@ RunUMAP <- function(object, dims = NULL, reduction = NULL, layer = NULL, seed = 
 #'
 #' @title RunDiffusionMap
 #' @param sce a SingleCellExperiment object
-#' @param n_components number of diffusion components to compute. Defaults to 50.
+#' @param n_pcs number of diffusion components to compute. Defaults to 50.
+#' @param n_components Deprecated alias of `n_pcs`.
 #' @param reduction the name of the dimensional reduction to use as input (e.g. 'PCA'). Defaults to NULL (uses the computation space: PCA or an integrated embedding, never a UMAP/tSNE).
 #' @param ... additional arguments passed to \code{destiny::DiffusionMap}
 #' @return an updated SingleCellExperiment object with a 'DM' reduction
@@ -579,13 +586,17 @@ RunUMAP <- function(object, dims = NULL, reduction = NULL, layer = NULL, seed = 
 #' @importFrom SingleCellExperiment reducedDimNames
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' \dontrun{
 #' # needs the 'destiny' Suggests package
-#' sce <- RunDiffusionMap(sce, n_components = 5)
+#' sce <- RunDiffusionMap(sce, n_pcs = 5)
 #' SingleCellExperiment::reducedDimNames(sce)
 #' }
-RunDiffusionMap <- function(sce, n_components = 50, reduction = NULL, ...) {
+RunDiffusionMap <- function(sce, n_pcs = 50, reduction = NULL, ...,
+                            n_components = NULL) {
+    n_pcs <- sclet_resolve_arg_alias(n_pcs, n_components,
+        "n_components", "n_pcs", "RunDiffusionMap",
+        missing(n_pcs), !missing(n_components))
     if (!requireNamespace("destiny", quietly = TRUE)) {
         stop("Please install 'destiny' via BiocManager::install('destiny')")
     }
@@ -605,7 +616,7 @@ RunDiffusionMap <- function(sce, n_components = 50, reduction = NULL, ...) {
     dm <- destiny::DiffusionMap(rd, n_pcs = NA, ...)
     
     # Extract the eigenvectors
-    dm_coords <- dm@eigenvectors[, seq_len(min(n_components, ncol(dm@eigenvectors))), drop = FALSE]
+    dm_coords <- dm@eigenvectors[, seq_len(min(n_pcs, ncol(dm@eigenvectors))), drop = FALSE]
     rownames(dm_coords) <- rownames(rd)
     colnames(dm_coords) <- paste0("DC_", seq_len(ncol(dm_coords)))
     
@@ -616,7 +627,10 @@ RunDiffusionMap <- function(sce, n_components = 50, reduction = NULL, ...) {
     sce <- sclet_log_command(
         sce,
         "RunDiffusionMap",
-        params = list(n_components = n_components, reduction = reduction, ...)
+        # Keep the old record field for readers of existing ledgers; the new
+        # spelling travels with it so a fresh record is self-describing.
+        params = list(n_components = n_pcs, n_pcs = n_pcs,
+            reduction = reduction, ...)
     )
     
     # A record, so the diffusion map's source space is traceable (and the

@@ -62,7 +62,7 @@ test_that("the planning context carries the field name but no gene name", {
     sce <- hvg_reference_fixture()
     # Give the object a real HVG set so the names exist and could leak.
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 20L)
+    sce <- FindVariableFeatures(sce, n_features = 20L)
     real_hvgs <- VariableFeatures(sce)
     expect_true(length(real_hvgs) > 0L)
 
@@ -118,7 +118,7 @@ test_that("the execution summary carries the real names, downstream or not", {
     sce <- hvg_reference_fixture()
     sce <- NormalizeData(sce)
     descriptor <- AIDefaultExecutionRegistry(sce, include = "all")$find_variable_features
-    after <- FindVariableFeatures(sce, nfeatures = 20L)
+    after <- FindVariableFeatures(sce, n_features = 20L)
 
     summary <- sclet:::sclet_ai_execution_summary(after, descriptor)
     hvg <- VariableFeatures(after)
@@ -200,7 +200,7 @@ test_that("only the reference form is deferred; a literal marker is not", {
 test_that("the resolver turns the promise into the real set, or explains itself", {
     sce <- hvg_reference_fixture()
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 20L)
+    sce <- FindVariableFeatures(sce, n_features = 20L)
     hvg <- VariableFeatures(sce)
 
     resolved <- sclet:::sclet_ai_resolve_deferred_selector(

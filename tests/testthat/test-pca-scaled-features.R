@@ -7,15 +7,15 @@ pca_fixture <- function() {
     set.seed(5)
     sce <- scuttle::mockSCE(ncells = 120, ngenes = 400)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 60)
+    sce <- FindVariableFeatures(sce, n_features = 60)
     hvg <- VariableFeatures(sce)
     list(sce = ScaleData(sce, features = hvg), hvg = hvg)
 }
 
 test_that("PCA on the scaled layer defaults to the features that were scaled", {
     fx <- pca_fixture()
-    implicit <- RunPCA(fx$sce, ncomponents = 5)
-    explicit <- RunPCA(fx$sce, ncomponents = 5, subset_row = fx$hvg)
+    implicit <- RunPCA(fx$sce, n_pcs = 5)
+    explicit <- RunPCA(fx$sce, n_pcs = 5, subset_row = fx$hvg)
     a <- SingleCellExperiment::reducedDim(implicit, "PCA")
     b <- SingleCellExperiment::reducedDim(explicit, "PCA")
     # Same subspace: each component agrees up to sign.
@@ -26,7 +26,7 @@ test_that("PCA on the scaled layer defaults to the features that were scaled", {
 
 test_that("an explicit subset_row is respected, and all rows can still be asked for", {
     fx <- pca_fixture()
-    all_rows <- RunPCA(fx$sce, ncomponents = 5, subset_row = rownames(fx$sce))
+    all_rows <- RunPCA(fx$sce, n_pcs = 5, subset_row = rownames(fx$sce))
     rec <- sclet_get_state_record(all_rows, "reduction", "pca")
     expect_length(rec$inputs$subset_row, nrow(fx$sce))
 })
@@ -35,6 +35,6 @@ test_that("a scaled assay over all genes keeps the all-gene PCA", {
     set.seed(5)
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 100)
     sce <- ScaleData(NormalizeData(sce))
-    out <- RunPCA(sce, ncomponents = 5)
+    out <- RunPCA(sce, n_pcs = 5)
     expect_null(sclet_get_state_record(out, "reduction", "pca")$inputs$subset_row)
 })

@@ -63,22 +63,36 @@ test_that("RunStandardPipeline announces its deprecation once and still works", 
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 100)
     msgs <- character()
     out <- withCallingHandlers(
-        RunStandardPipeline(sce, nfeatures = 30, npcs = 5, dims = 1:5),
+        RunStandardPipeline(sce, n_features = 30, n_pcs = 5, dims = 1:5),
         message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") },
         warning = function(w) stop("deprecation must be a message, not a warning: ", conditionMessage(w))
     )
-    # once-per-session: the first call in the process may have been earlier
-    # (another test); when it fires it points at the replacement.
-    if (length(msgs)) {
+    # cli's "once" state is session-wide: under R CMD check the examples may
+    # have fired this message before the tests run. What must hold either way
+    # is that a deprecation message, when present, names the replacement -- and
+    # that no alias warning is mistaken for it.
+    if (any(grepl("deprecated", msgs, fixed = TRUE))) {
         expect_match(paste(msgs, collapse = " "), "RunBasicWorkflow")
-        expect_match(paste(msgs, collapse = " "), "deprecated")
     }
     expect_true(all(c("PCA", "UMAP") %in% SingleCellExperiment::reducedDimNames(out)))
     # second call in the same session is silent
     msgs2 <- character()
     withCallingHandlers(
-        RunStandardPipeline(sce, nfeatures = 30, npcs = 5, dims = 1:5),
+        RunStandardPipeline(sce, n_features = 30, n_pcs = 5, dims = 1:5),
         message = function(m) { msgs2 <<- c(msgs2, conditionMessage(m)); invokeRestart("muffleMessage") }
     )
     expect_false(any(grepl("deprecated", msgs2)))
+})
+
+test_that("RunBasicWorkflow names reordered steps and clamped PCs", {
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
+    expect_message(
+        RunBasicWorkflow(sce,
+            steps = c("umap", "pca", "normalize", "variable_features",
+                "scale", "neighbors", "clusters"),
+            n_features = 20L, n_pcs = 3L, verbose = FALSE),
+        "dependency order")
+    expect_message(
+        RunBasicWorkflow(sce, n_features = 20L, n_pcs = 50L, verbose = FALSE),
+        "reduced from 50")
 })

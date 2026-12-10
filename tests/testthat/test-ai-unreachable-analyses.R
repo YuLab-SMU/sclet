@@ -27,8 +27,8 @@ kegg_fixture <- function(n_cells = 100L, n_genes = 2000L) {
             paste0("cell_", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = counts))
     sce <- sclet::NormalizeData(sce)
-    sce <- sclet::FindVariableFeatures(sce, nfeatures = 500L)
-    sclet::RunPCA(sce, ncomponents = 10L)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 500L)
+    sclet::RunPCA(sce, n_pcs = 10L)
 }
 
 new_run <- function(object, action, params = list()) {

@@ -223,8 +223,8 @@ test_that("run_integration succeeds only after ConfirmAIDesignSemantics is calle
     colnames(sce) <- paste0("c", seq_len(4))
     SummarizedExperiment::colData(sce)$batch <- c("a", "a", "b", "b")
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 5)
-    sce <- RunPCA(sce, ncomponents = 2)
+    sce <- FindVariableFeatures(sce, n_features = 5)
+    sce <- RunPCA(sce, n_pcs = 2)
 
     sce <- ConfirmAIDesignSemantics(sce, design = list(batch = "batch"))
 
@@ -336,8 +336,8 @@ test_that("run_de_test end-to-end via ValidateAIPlan + ExecuteAIPlan writes acti
             dimnames = list(paste0("gene_", seq_len(50L)), paste0("c", seq_len(40L)))))
     )
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
     # 1.2 on a 40-cell Poisson fixture puts single cells in their own group under
     # the Jaccard graph, and run_de_test refuses a group of one (measured
@@ -407,8 +407,8 @@ sclet_ai_test_rare_object <- function(n_cells = 60L) {
     counts[1:8, 1:6] <- counts[1:8, 1:6] + 40L
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    RunPCA(sce, n_pcs = 10L)
 }
 
 sclet_ai_test_rare_plan <- function(sce, registry, name, rare_threshold = 1000L) {
@@ -573,8 +573,8 @@ sclet_ai_test_trajectory_object <- function(n_cells = 80L) {
         dimnames = list(paste0("gene_", seq_len(60L)), paste0("cell_", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     set.seed(4L)
     embedding <- matrix(stats::rnorm(n_cells * 2L), ncol = 2L)
     embedding[1:30, 1] <- embedding[1:30, 1] - 4
@@ -723,8 +723,8 @@ test_that("run_annotation writes consistent_with evidence without per-cell vecto
             dimnames = list(paste0("gene_", seq_len(50L)), paste0("c", seq_len(40L)))))
     )
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
     sce <- FindClusters(sce, resolution = 1.2)
 

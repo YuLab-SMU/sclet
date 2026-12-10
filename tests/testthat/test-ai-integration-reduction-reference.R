@@ -64,7 +64,7 @@ integration_reference_plan <- function(method = "Harmony") {
 test_that("a plan can reference the reduction run_integration registers", {
     sce <- integration_reference_fixture()
     sce <- NormalizeData(sce)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     sce <- ConfirmAIDesignSemantics(sce,
         design = list(batch = "batch", condition = "condition",
             subject = "donor"))
@@ -90,8 +90,8 @@ test_that("the declared name matches what each method really registers", {
     skip_if_not_installed("harmony")
     sce <- integration_reference_fixture()
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 40L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 40L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     integrated <- RunIntegration(sce, method = "Harmony", batch = "batch",
         name = "harmony")
     expect_true("HARMONY" %in%

@@ -47,7 +47,7 @@ gn_bare <- function() scuttle::mockSCE(ncells = 40, ngenes = 50)
 
 gn_pca <- function() {
     sce <- suppressMessages(NormalizeData(gn_bare()))
-    suppressMessages(RunPCA(sce, ncomponents = 10))
+    suppressMessages(RunPCA(sce, n_pcs = 10))
 }
 
 test_that("each of the eight actions refuses a bare mockSCE with a named gate", {

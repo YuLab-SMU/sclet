@@ -51,7 +51,7 @@ into a single stable workflow shell.
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 sce <- NormalizeData(sce)
-sce <- FindVariableFeatures(sce, nfeatures = 20)
+sce <- FindVariableFeatures(sce, n_features = 20)
 ref <- scuttle::mockSCE(ncells = 10, ngenes = 50)
 SummarizedExperiment::colData(ref)$label.main <- rep(c("alpha", "beta"), 5)
 \dontrun{

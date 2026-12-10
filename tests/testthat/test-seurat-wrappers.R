@@ -40,7 +40,7 @@ test_that("FindVariableFeatures legacy seurat method redirects to scran", {
   sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
   sce <- NormalizeData(sce)
   expect_warning(
-    sce <- FindVariableFeatures(sce, nfeatures = 10, method = "seurat"),
+    sce <- FindVariableFeatures(sce, n_features = 10, method = "seurat"),
     "deprecated"
   )
   expect_equal(sclet::get_hvg(sce, "method"), "scran")

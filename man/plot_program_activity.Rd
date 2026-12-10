@@ -43,7 +43,7 @@ activity results produced by either \code{RunGeneSetScoring()} or \code{RunSCENI
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-sce <- RunPCA(sce, ncomponents = 5)
+sce <- RunPCA(sce, n_pcs = 5)
 \dontrun{
 # needs the 'UCell', 'AUCell' or 'GSVA' Suggests package
 gs <- list(Program1 = c("Gene_0001", "Gene_0002", "Gene_0003"))

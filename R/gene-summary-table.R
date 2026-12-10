@@ -20,16 +20,19 @@
 #' @importFrom yulab.utils o
 #' @examples 
 #' \dontrun{
-#' n <- 3
-#' topn <- pbmc.markers |>
-#'     group_by(cluster) |>
-#'     dplyr::filter(avg_log2FC > 1) |>
-#'     slice_head(n = n) |>
-#'     ungroup()
-#' 
-#' gene_summary_table(topn, gene_col = 'gene', keyType='SYMBOL')
-#' 
-#' gene_summary_table(topn, gene_col = 'gene', cluster_col = 'cluster', keyType='SYMBOL')
+#' # A marker table like the one RunDEtest() returns. The package does not ship
+#' # pbmc.markers, so build a small one here.
+#' topn <- data.frame(
+#'     gene = c("CD3D", "MS4A1", "LYZ", "NKG7", "CD3D", "MS4A1"),
+#'     cluster = c("1", "1", "2", "2", "3", "3"),
+#'     avg_log2FC = c(2.1, 1.8, 2.4, 1.6, 2.0, 1.9),
+#'     stringsAsFactors = FALSE
+#' )
+#'
+#' gene_summary_table(topn, gene_col = "gene", keyType = "SYMBOL")
+#'
+#' gene_summary_table(topn, gene_col = "gene", cluster_col = "cluster",
+#'     keyType = "SYMBOL")
 #' }
 #' @export
 gene_summary_table <- function(gene, gene_col = "gene", orgDb = "org.Hs.eg.db", keyType = "SYMBOL", cluster_col, output = "html", browse = TRUE) {

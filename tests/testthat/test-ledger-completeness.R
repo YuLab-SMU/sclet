@@ -24,15 +24,15 @@ test_that("the object records which package, R and backends produced it", {
 test_that("the runtime block is written once, not on every call", {
     sce <- NormalizeData(scuttle::mockSCE(ncells = 40, ngenes = 80))
     first <- sclet_get_state(sce)$runtime
-    again <- sclet_get_state(FindVariableFeatures(sce, nfeatures = 20L))$runtime
+    again <- sclet_get_state(FindVariableFeatures(sce, n_features = 20L))$runtime
     expect_identical(first$recorded_at, again$recorded_at)
 })
 
 test_that("RunPCA records the seed it used and is reproducible", {
     sce <- scuttle::mockSCE(ncells = 80, ngenes = 150)
     sce <- NormalizeData(sce)
-    one <- RunPCA(sce, ncomponents = 5, seed = 7)
-    two <- RunPCA(sce, ncomponents = 5, seed = 7)
+    one <- RunPCA(sce, n_pcs = 5, seed = 7)
+    two <- RunPCA(sce, n_pcs = 5, seed = 7)
     expect_equal(sclet_get_state_record(one, "reduction", "pca")$params$seed, 7)
     expect_equal(SingleCellExperiment::reducedDim(one, "PCA"),
         SingleCellExperiment::reducedDim(two, "PCA"), tolerance = 0)

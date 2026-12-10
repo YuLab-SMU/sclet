@@ -52,12 +52,14 @@ RunCCI <- function(object, method = c("CellChat", "CellPhoneDB", "NicheNet"), ke
 #' 
 #' @title RunCellChat
 #' @param sce A SingleCellExperiment object.
-#' @param group Grouping variable used for communication analysis. If `NULL`,
+#' @param group_by Grouping variable used for communication analysis. If `NULL`,
 #' sclet resolves it from `ActiveIdent(sce)`. When the active identity is
 #' `colLabels`, sclet uses a temporary metadata column derived from
 #' `SingleCellExperiment::colLabels(sce)`.
-#' @param assay_name the name of assay. If NULL, sclet resolves it from the
+#' @param group Deprecated alias of `group_by`.
+#' @param assay the name of assay. If NULL, sclet resolves it from the
 #' selected `layer`.
+#' @param assay_name Deprecated alias of `assay`.
 #' @param layer layer used for communication analysis. If NULL, use
 #' `DefaultLayer(sce)`.
 #' @param species one of human, mouse
@@ -77,10 +79,10 @@ RunCCI <- function(object, method = c("CellChat", "CellPhoneDB", "NicheNet"), ke
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
 #' # needs the CellChat package
-#' sce <- RunCellChat(sce, group = "Treatment", min.cells = 5)
+#' sce <- RunCellChat(sce, group_by = "Treatment", min.cells = 5)
 #' }
-RunCellChat <- function(sce, group = NULL,
-                        assay_name = NULL,
+RunCellChat <- function(sce, group_by = NULL,
+                        assay = NULL,
                         layer = NULL,
                         species = "human",
                         db_item = c("Secreted Signaling"),
@@ -89,7 +91,14 @@ RunCellChat <- function(sce, group = NULL,
                         min.cells = 10,
                         name = "cellchat",
                         return = c("cellchat", "sce", "both"),
-                        keep_object = FALSE) {
+                        keep_object = FALSE,
+                        group = NULL, assay_name = NULL) {
+    group_by <- sclet_resolve_arg_alias(group_by, group,
+        "group", "group_by", "RunCellChat",
+        missing(group_by), !missing(group))
+    assay <- sclet_resolve_arg_alias(assay, assay_name,
+        "assay_name", "assay", "RunCellChat",
+        missing(assay), !missing(assay_name))
 
     if (!requireNamespace("CellChat", quietly = TRUE)) {
         stop("Package 'CellChat' is needed for this function to work. Please install it.")
@@ -109,20 +118,20 @@ RunCellChat <- function(sce, group = NULL,
     source <- sclet_resolve_expression_source(
         object = sce,
         layer = layer,
-        assay = assay_name,
+        assay = assay,
         prefer_nonscaled = TRUE,
         context = "CellChat analysis"
     )
-    assay_name <- source$assay
-    data <- assay(sce, assay_name)
+    assay <- source$assay
+    data <- assay(sce, assay)
     meta <- as.data.frame(colData(sce))
-    resolved_group <- sclet_resolve_group_column(sce, meta = meta, group = group)
+    resolved_group <- sclet_resolve_group_column(sce, meta = meta, group = group_by)
     meta <- resolved_group$meta
-    group <- resolved_group$group
+    group_by <- resolved_group$group
 
-    cellchat_obj <- CellChat::createCellChat(object = data, 
-                                             meta = meta, 
-                                             group.by = group)
+    cellchat_obj <- CellChat::createCellChat(object = data,
+                                             meta = meta,
+                                             group.by = group_by)
 
 
     db <- switch(species,
@@ -175,8 +184,8 @@ RunCellChat <- function(sce, group = NULL,
             method = "CellChat",
             object = if (keep_object) cellchat_obj else NULL,
             interactions = cci_interactions,
-            group = group,
-            assay = assay_name,
+            group = group_by,
+            assay = assay,
             layer = source$layer,
             species = species,
             db_item = db_item,
@@ -193,9 +202,9 @@ RunCellChat <- function(sce, group = NULL,
         id = name,
         method = "CellChat",
         inputs = list(
-            assay = assay_name,
+            assay = assay,
             layer = source$layer,
-            group = group
+            group = group_by
         ),
         artifacts = list(
             analysis_key = "cellchat"
@@ -208,7 +217,7 @@ RunCellChat <- function(sce, group = NULL,
             min.cells = min.cells
         ),
         summary = list(
-            n_groups = length(unique(meta[[group]]))
+            n_groups = length(unique(meta[[group_by]]))
         ),
         active = TRUE
     )
@@ -216,8 +225,8 @@ RunCellChat <- function(sce, group = NULL,
         sce,
         "RunCellChat",
         params = list(
-            group = group,
-            assay_name = assay_name,
+            group = group_by,
+            assay_name = assay,
             layer = source$layer,
             species = species,
             db_item = db_item,

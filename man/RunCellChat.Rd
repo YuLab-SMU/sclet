@@ -6,8 +6,8 @@
 \usage{
 RunCellChat(
   sce,
-  group = NULL,
-  assay_name = NULL,
+  group_by = NULL,
+  assay = NULL,
   layer = NULL,
   species = "human",
   db_item = c("Secreted Signaling"),
@@ -16,18 +16,20 @@ RunCellChat(
   min.cells = 10,
   name = "cellchat",
   return = c("cellchat", "sce", "both"),
-  keep_object = FALSE
+  keep_object = FALSE,
+  group = NULL,
+  assay_name = NULL
 )
 }
 \arguments{
 \item{sce}{A SingleCellExperiment object.}
 
-\item{group}{Grouping variable used for communication analysis. If \code{NULL},
+\item{group_by}{Grouping variable used for communication analysis. If \code{NULL},
 sclet resolves it from \code{ActiveIdent(sce)}. When the active identity is
 \code{colLabels}, sclet uses a temporary metadata column derived from
 \code{SingleCellExperiment::colLabels(sce)}.}
 
-\item{assay_name}{the name of assay. If NULL, sclet resolves it from the
+\item{assay}{the name of assay. If NULL, sclet resolves it from the
 selected \code{layer}.}
 
 \item{layer}{layer used for communication analysis. If NULL, use
@@ -48,6 +50,10 @@ selected \code{layer}.}
 \item{return}{one of \code{"cellchat"}, \code{"sce"} or \code{"both"}}
 
 \item{keep_object}{Logical, whether to store the complete CellChat object in the SCE metadata. Defaults to FALSE.}
+
+\item{group}{Deprecated alias of \code{group_by}.}
+
+\item{assay_name}{Deprecated alias of \code{assay}.}
 }
 \value{
 by default a CellChat object; if \code{return = "sce"}, returns the
@@ -63,6 +69,6 @@ https://htmlpreview.github.io/?https://github.com/jinworks/CellChat/blob/master/
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 \dontrun{
 # needs the CellChat package
-sce <- RunCellChat(sce, group = "Treatment", min.cells = 5)
+sce <- RunCellChat(sce, group_by = "Treatment", min.cells = 5)
 }
 }

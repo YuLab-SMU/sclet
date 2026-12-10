@@ -117,13 +117,17 @@ Match the question to the analysis, not to the tool you reach for most
 often:
 
 The action you pick has to be IN the registry you were given. `include` defaults
-to `c("read", "preprocess", "dimred", "graph", "cluster")`, which is enough to
-get from raw counts to clusters and to nothing else -- EVERY action in the table
-below lives in a group the default does not request (`annotation`, `enrichment`,
-`rare_cell`, `malignant`). If you are
-building the registry yourself, pass the groups your plan uses; if a plan comes
-back with "action is not registered", read the rest of the message (it names the
-group) rather than concluding the package cannot do it.
+to `c("read", "preprocess", "dimred", "graph", "cluster", "annotation")`, which
+gets you from raw counts through clustering to cluster markers and cell types,
+but nothing beyond them. `run_enrichment` (`enrichment`),
+`run_rare_cell_detection` (`rare_cell`), CNV and malignant-cell calls
+(`malignant`), integration (`integration`), velocity and fate (`velocity`,
+`fate`), and spatial/multimodal actions (`spatial`, `multimodal`) live in groups
+the default does NOT request, so a goal that needs one of them is refused unless
+you pass that group in `include`. If you are building the registry yourself, pass
+the groups your plan uses; if a plan comes back with "action is not registered",
+read the rest of the message (it names the group) rather than concluding the
+package cannot do it.
 
 | The user asks about... | The right action | Not the answer |
 |---|---|---|

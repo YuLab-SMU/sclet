@@ -23,8 +23,10 @@
 #'
 #' @title RunStandardPipeline
 #' @param object a SingleCellExperiment object
-#' @param nfeatures number of highly variable features to select, default is 2000
-#' @param npcs number of principal components to compute, default is 50
+#' @param n_features number of highly variable features to select, default is 2000
+#' @param n_pcs number of principal components to compute, default is 50
+#' @param nfeatures Deprecated alias of `n_features`.
+#' @param npcs Deprecated alias of `n_pcs`.
 #' @param dims dimensions of PCA to use for neighbor finding and UMAP, default is 1:30
 #' @param resolution clustering resolution, default is 0.8
 #' @param ... additional parameters passed to individual steps (currently not fully forwarded)
@@ -33,12 +35,20 @@
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' sce <- RunStandardPipeline(sce, nfeatures = 20, npcs = 5, dims = 1:5)
+#' sce <- RunStandardPipeline(sce, n_features = 20, n_pcs = 5, dims = 1:5)
 #' SingleCellExperiment::reducedDimNames(sce)
 #'
 #' # The supported spelling of the same pipeline:
 #' sce <- RunBasicWorkflow(sce, n_features = 20, n_pcs = 5, verbose = FALSE)
-RunStandardPipeline <- function(object, nfeatures = 2000, npcs = 50, dims = 1:30, resolution = 0.8, ...) {
+RunStandardPipeline <- function(object, n_features = 2000, n_pcs = 50,
+                                dims = 1:30, resolution = 0.8, ...,
+                                nfeatures = NULL, npcs = NULL) {
+    n_features <- sclet_resolve_arg_alias(n_features, nfeatures,
+        "nfeatures", "n_features", "RunStandardPipeline",
+        missing(n_features), !missing(nfeatures))
+    n_pcs <- sclet_resolve_arg_alias(n_pcs, npcs,
+        "npcs", "n_pcs", "RunStandardPipeline",
+        missing(n_pcs), !missing(npcs))
     cli::cli_inform(
         c(
             "{.fn RunStandardPipeline} is deprecated; use {.fn RunBasicWorkflow} instead.",
@@ -48,9 +58,11 @@ RunStandardPipeline <- function(object, nfeatures = 2000, npcs = 50, dims = 1:30
         .frequency_id = "sclet_RunStandardPipeline_deprecated"
     )
     object <- NormalizeData(object)
-    object <- FindVariableFeatures(object, nfeatures = nfeatures)
+    # FindVariableFeatures()/RunPCA() still use their own spellings internally;
+    # the public API of this deprecated shell is already canonical.
+    object <- FindVariableFeatures(object, n_features = n_features)
     object <- ScaleData(object)
-    object <- RunPCA(object, ncomponents = npcs)
+    object <- RunPCA(object, n_pcs = n_pcs)
     object <- FindNeighbors(object, dims = dims)
     object <- FindClusters(object, resolution = resolution)
     object <- RunUMAP(object, dims = dims)

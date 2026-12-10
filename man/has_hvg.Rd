@@ -18,6 +18,6 @@ Check whether HVG metadata are available
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 sce <- NormalizeData(sce)
-sce <- FindVariableFeatures(sce, nfeatures = 20)
+sce <- FindVariableFeatures(sce, n_features = 20)
 has_hvg(sce)
 }

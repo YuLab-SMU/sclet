@@ -18,8 +18,8 @@ test_that("a dgTMatrix counts assay normalises and clusters", {
     dimnames(counts) <- list(paste0("g", seq_len(30)), paste0("c", seq_len(20)))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 10L)
-    sce <- RunPCA(sce, ncomponents = 3L)
+    sce <- FindVariableFeatures(sce, n_features = 10L)
+    sce <- RunPCA(sce, n_pcs = 3L)
     expect_true("PCA" %in% SingleCellExperiment::reducedDimNames(sce))
 })
 
@@ -29,7 +29,7 @@ test_that("colData with no columns does not stop preprocessing", {
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     expect_identical(ncol(SummarizedExperiment::colData(sce)), 0L)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 10L)
     expect_true("logcounts" %in% SummarizedExperiment::assayNames(sce))
 })
 

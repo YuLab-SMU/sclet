@@ -4,12 +4,14 @@
 \alias{has_milo}
 \title{has_milo}
 \usage{
-has_milo(object, id = NULL)
+has_milo(object, milo_id = NULL, id = NULL)
 }
 \arguments{
 \item{object}{a SingleCellExperiment object}
 
-\item{id}{optional milo record id}
+\item{milo_id}{optional milo record id}
+
+\item{id}{Deprecated alias of \code{milo_id}}
 }
 \value{
 logical

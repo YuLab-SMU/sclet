@@ -9,9 +9,10 @@ RunPCA(
   subset_row = NULL,
   exprs_values = NULL,
   layer = NULL,
-  ncomponents = 50,
+  n_pcs = 50,
   seed = 1L,
-  ...
+  ...,
+  ncomponents = NULL
 )
 }
 \arguments{
@@ -27,7 +28,7 @@ selected \code{layer}.}
 
 \item{layer}{layer used for PCA. If NULL, use \code{DefaultLayer(object)}.}
 
-\item{ncomponents}{number of components}
+\item{n_pcs}{number of components}
 
 \item{seed}{integer seed for the solver. \code{scater::runPCA()} takes its top
 components from \code{irlba}, which starts from a random basis: without a fixed
@@ -36,6 +37,8 @@ inherits it (a UMAP rebuilt from raw data sat 14 units from the stored one
 while correlating at .99). The seed is recorded with the reduction.}
 
 \item{...}{additional parameters passed to 'scater::runPCA'}
+
+\item{ncomponents}{Deprecated alias of \code{n_pcs}.}
 }
 \value{
 an updated SingleCellExperiment object with PCA dimension reduction
@@ -45,6 +48,6 @@ Run PCA
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-sce <- RunPCA(sce, ncomponents = 5)
+sce <- RunPCA(sce, n_pcs = 5)
 ncol(SingleCellExperiment::reducedDim(sce, "PCA"))
 }

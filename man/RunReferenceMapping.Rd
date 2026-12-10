@@ -55,7 +55,7 @@ KNN mapper.
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 sce <- NormalizeData(sce)
-sce <- FindVariableFeatures(sce, method = "scran", nfeatures = 20)
+sce <- FindVariableFeatures(sce, method = "scran", n_features = 20)
 \dontrun{
 # needs a reference dataset and the 'BiocNeighbors' Suggests package
 ref <- scuttle::mockSCE(ncells = 20, ngenes = 50)

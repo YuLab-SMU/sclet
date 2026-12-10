@@ -43,7 +43,7 @@ rs_sample_level <- function() {
     sce$sample <- paste0("s", rep(1:8, length.out = 600))
     sce$condition <- ifelse(sce$sample %in% paste0("s", 1:4), "a", "b")
     sce <- rs_quiet(NormalizeData(sce))
-    sce <- rs_quiet(RunPCA(sce, ncomponents = 10))
+    sce <- rs_quiet(RunPCA(sce, n_pcs = 10))
     res <- rs_quiet(RunMilo(sce, sample_col = "sample", condition_col = "condition",
         contrasts = "b - a", k2 = 20, d2 = 10, d1 = 10, d3 = 10))
     e <- rs_quiet(RunSampleEmbedding(res$sce, normalization = "log_cpm"))

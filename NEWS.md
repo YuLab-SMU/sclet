@@ -1,5 +1,56 @@
 # sclet 1.3.0
 
+## Changed -- five usability fixes from the post-release audit
+
+- Naming debt, second tranche: `FindVariableFeatures()` and `RunPCA()` now take
+  `n_features` / `n_pcs`; `nfeatures` / `ncomponents` warn once per session and
+  every internal call and example uses the canonical spelling. The getters
+  `get_detest()`, `get_enrichment()`, `get_cellchat()` and `get_milo()` (and
+  their `has_*` counterparts) accept typed record selectors such as `detest_id`
+  and `milo_id`; a bare `id` still works but warns once.
+- `RunBasicWorkflow()` now says when it reorders `steps` into dependency order
+  or clamps `n_pcs` to what the object can support.
+- The `gene_summary_table()` example builds its own marker table instead of
+  referring to an undefined `pbmc.markers`; the `ServeMCP()` example builds a
+  temporary RDS instead of pointing at an unshipped `data/pbmc3k.rds`.
+- The README now includes the MCP path (`aisdk.mcp >= 0.1.4`, skills, client
+  command) and points at the new book chapters for CNV and multimodal scope;
+  the book has a CNV chapter and an AI refusals cheat sheet.
+
+## Added -- the first naming-deprecation bridges
+
+- Canonical argument spellings are `assay`, `group_by`, `name` (output records),
+  `<type>_id` (input records), `n_features` and `n_pcs` (decision D1). A
+  once-per-session warning now marks the first use of a legacy spelling;
+  supplying both spellings is an error rather than a silent choice. The first
+  tranche covers `RunStandardPipeline()` (`nfeatures`/`npcs`),
+  `RunDiffusionMap()` (`n_components`), `AggregateExpression()`/`RunSingleR()`
+  (`assay.type`) and `RunCellChat()` (`assay_name`/`group`). See
+  `.dev/plan-2026-12-naming-deprecation.md` for the full vocabulary and the
+  remaining tranches.
+- `RunDiffusionMap()` keeps the `n_components` fields in its analysis records
+  and the AI registry's action schema; only the R function argument changed.
+
+## Changed -- the design audit now chooses the DE unit by default
+
+- `RunDEtest(sce, group = )` no longer treats cells as independent by default.
+  It computes the design audit on the contrast, uses the paired unit it names
+  (e.g. `donor`) for the pseudobulk test, and records `unit`, `audit_verdict`,
+  `audit_scope` and any recorded `audit_id` beside the result. If the contrast
+  only exists inside one stratum, that stratum is used and recorded rather than
+  silently mixed with the rest.
+- `unit = "cell"` keeps the cell-level table, but records
+  `pseudoreplication = TRUE` and downgrades the result to `role = "hypothesis"`:
+  it describes the cells without supporting an inferential claim. The same
+  downgrade happens when the audit finds no paired unit. `SetDERole()` and the
+  AI report understand the new role. Explicit `covariates` still wins.
+- First-run documentation: the README install list now names the packages its
+  quickstart actually needs, the version badge reads from `DESCRIPTION`, the
+  five-part book map is current, and an installed `getting-started` vignette
+  accompanies the online book. The AI chapters now use the GitHub install,
+  name the `aisdk.mcp` prerequisite, and describe the real `RunAIAnalysis()`
+  registry; a routine book render no longer embeds an error chunk.
+
 ## Changed -- GPU by default when a card is visible
 
 - **`device` now defaults to `"auto"`** (it was `"cpu"`), and `"auto"` resolves against the

@@ -6,11 +6,12 @@
 #' @param object A SingleCellExperiment object
 #' @param group_by A character vector of column names in colData(object) to group by. 
 #'        Typically c("cluster", "sample").
-#' @param assay.type Assay to aggregate. Default is "counts".
+#' @param assay Assay to aggregate. Default is "counts".
+#' @param assay.type Deprecated alias of `assay`.
 #' @param fun Aggregation function. Default is "sum".
 #' @return A SummarizedExperiment (or SingleCellExperiment) with one column per
 #'   observed combination of the grouping variables. The summed assay comes
-#'   first and is named after `assay.type` (`counts` by default); `colData` holds
+#'   first and is named after `assay` (`counts` by default); `colData` holds
 #'   the grouping variables, `ncells` (cells per group) and any per-cell column
 #'   that is constant within a group (`NA` otherwise). Per-cell size factors are
 #'   not carried over: a pseudobulk sample has no per-cell `sizeFactor`, and an
@@ -28,8 +29,12 @@
 #' agg <- AggregateExpression(sce, group_by = "sample")
 #' dim(agg)
 #' }
-AggregateExpression <- function(object, group_by, assay.type = "counts", fun = "sum") {
-    
+AggregateExpression <- function(object, group_by, assay = "counts", fun = "sum",
+                                assay.type = NULL) {
+    assay <- sclet_resolve_arg_alias(assay, assay.type,
+        "assay.type", "assay", "AggregateExpression",
+        missing(assay), !missing(assay.type))
+
     if (!all(group_by %in% colnames(colData(object)))) {
         stop("Not all grouping variables are present in colData.")
     }
@@ -44,7 +49,7 @@ AggregateExpression <- function(object, group_by, assay.type = "counts", fun = "
         warning("Currently only 'sum' is supported optimally. Using 'sum'.")
     }
     
-    if (requireNamespace("scrapper", quietly = TRUE) && identical(assay.type, "counts") && identical(fun, "sum")) {
+    if (requireNamespace("scrapper", quietly = TRUE) && identical(assay, "counts") && identical(fun, "sum")) {
         ids_list <- stats::setNames(lapply(group_by, function(x) colData(object)[[x]]), group_by)
         agg_sce <- tryCatch(
             scrapper::aggregateAcrossCells.se(object, ids_list),
@@ -56,12 +61,12 @@ AggregateExpression <- function(object, group_by, assay.type = "counts", fun = "
 
     if (is.null(agg_sce)) {
         agg_sce <- sclet_muffle_known_warnings(
-            scuttle::aggregateAcrossCells(object, ids = ids, use.assay.type = assay.type, statistics = "sum"),
+            scuttle::aggregateAcrossCells(object, ids = ids, use.assay.type = assay, statistics = "sum"),
             patterns = c("'aggregateAcrossCells' is deprecated")
         )
     }
 
-    sclet_tidy_pseudobulk(agg_sce, group_by = group_by, assay.type = assay.type)
+    sclet_tidy_pseudobulk(agg_sce, group_by = group_by, assay.type = assay)
 }
 
 # Bring the scrapper and scuttle aggregation outputs to one shape that a

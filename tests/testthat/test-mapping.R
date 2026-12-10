@@ -17,7 +17,7 @@ test_that("RunKNNPredict and ProjectionPlot work correctly", {
     colnames(query_counts) <- paste0("QueryCell", 1:50)
     query <- SingleCellExperiment(assays = list(counts = query_counts))
     query <- NormalizeData(query)
-    query <- FindVariableFeatures(query, nfeatures=10)
+    query <- FindVariableFeatures(query, n_features=10)
     reducedDim(query, "UMAP") <- matrix(rnorm(100), ncol=2)
 
     # Test RunKNNPredict

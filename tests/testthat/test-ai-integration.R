@@ -321,8 +321,8 @@ test_that("run_integration survives RunAIAnalysis end to end after design confir
     SummarizedExperiment::colData(sce)$batch <- rep(c("b1", "b2"), each = 6L)
     SummarizedExperiment::colData(sce)$condition <- rep(c("ctrl", "stim"), 6L)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 5L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 5L)
 
     old <- options(sclet.ai.call = function(task, context, ...) {
         list(

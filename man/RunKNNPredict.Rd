@@ -46,7 +46,7 @@ using KNN in a shared feature space (e.g., highly variable genes).
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 sce <- NormalizeData(sce)
-sce <- FindVariableFeatures(sce, method = "scran", nfeatures = 20)
+sce <- FindVariableFeatures(sce, method = "scran", n_features = 20)
 \dontrun{
 # needs the 'BiocNeighbors' Suggests package and a reference dataset
 ref <- scuttle::mockSCE(ncells = 20, ngenes = 50)

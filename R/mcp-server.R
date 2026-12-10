@@ -920,7 +920,10 @@ sclet_mcp_server <- function(objects = list()) {
 #' # In the agent's MCP configuration:
 #' #   command: Rscript
 #' #   args: ["-e", "sclet::ServeMCP()"]
-#' sclet::ServeMCP(c(sce = "data/pbmc3k.rds"))
+#' # Use a real .rds path from your own project, or make a small one:
+#' #   sce_path <- tempfile(fileext = ".rds")
+#' #   saveRDS(scuttle::mockSCE(), sce_path)
+#' #   sclet::ServeMCP(c(sce = sce_path))
 #' }
 #' @export
 ServeMCP <- function(objects = list()) {

@@ -19,7 +19,7 @@ test_that("milo accepts a design confirmed earlier in the same plan", {
     # residual degrees of freedom under ~ 0 + condition.
     cd$condition <- rep(c("ctrl", "ctrl", "stim"), each = 40)
     SummarizedExperiment::colData(sce) <- cd
-    sce <- RunPCA(sce, ncomponents = 10)
+    sce <- RunPCA(sce, n_pcs = 10)
 
     registry <- AIDefaultExecutionRegistry(sce, include = "all")
     with_design <- list(plan_id = "milo_design", task = "da", actions = list(

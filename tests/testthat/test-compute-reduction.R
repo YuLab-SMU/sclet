@@ -14,8 +14,8 @@ sclet_cr_pca_umap <- function(ncells = 80L, ncomp = 10L) {
     sce <- scuttle::mockSCE(ncells = ncells, ngenes = 200)
     sce$batch <- rep(c("b1", "b2"), length.out = ncells)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 100)
-    sce <- RunPCA(sce, ncomponents = ncomp)
+    sce <- FindVariableFeatures(sce, n_features = 100)
+    sce <- RunPCA(sce, n_pcs = ncomp)
     RunUMAP(sce)
 }
 
@@ -142,7 +142,7 @@ sclet_cr_clustered <- function() {
     set.seed(1)
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 100)
     sce <- NormalizeData(sce)
-    sce <- RunPCA(sce, ncomponents = 5)
+    sce <- RunPCA(sce, n_pcs = 5)
     sce <- FindNeighbors(sce, dims = 1:5)
     FindClusters(sce, resolution = 1)
 }

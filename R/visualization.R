@@ -77,7 +77,7 @@ FeatureScatter <- function(object, feature1, feature2) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' sce <- NormalizeData(sce)
-#' sce <- FindVariableFeatures(sce, method = "scran", nfeatures = 20)
+#' sce <- FindVariableFeatures(sce, method = "scran", n_features = 20)
 #' p <- VariableFeaturePlot(sce)
 #' nrow(p$data)
 VariableFeaturePlot <- function(object, label = NULL, method = NULL) {
@@ -145,7 +145,7 @@ VariableFeaturePlot <- function(object, label = NULL, method = NULL) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' sce <- NormalizeData(sce)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' SingleCellExperiment::colLabels(sce) <- factor(rep(c("c1", "c2"), 10))
 #' p <- DimPlot(sce, reduction = "PCA")
 #' nrow(p$data)
@@ -173,7 +173,7 @@ DimPlot <- function(object, reduction = NULL, ...) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' sce <- NormalizeData(sce)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' SingleCellExperiment::colLabels(sce) <- factor(rep(c("c1", "c2"), 10))
 #' p <- CellDimPlot(sce)
 #' nrow(p$data)
@@ -231,7 +231,7 @@ CellDimPlot <- function(object, group.by = NULL, reduction = NULL, ...) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' sce <- NormalizeData(sce)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' p <- FeatureDimPlot(sce, features = rownames(sce)[1:3])
 #' class(p)[1]
 FeatureDimPlot <- function(object, features, layer = NULL, reduction = NULL, ...) {
@@ -476,9 +476,9 @@ EnrichmentPlot <- function(object, id = NULL, showCategory = 10, ...) {
 #' @export
 #' @examples
 #' query <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' query <- RunPCA(query, ncomponents = 5)
+#' query <- RunPCA(query, n_pcs = 5)
 #' ref <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' ref <- RunPCA(ref, ncomponents = 5)
+#' ref <- RunPCA(ref, n_pcs = 5)
 #' colData(query)$label.main <- rep(c("A", "B"), length.out = ncol(query))
 #' colData(ref)$label.main <- rep(c("A", "B"), length.out = ncol(ref))
 #' p <- ProjectionPlot(query, ref, reduction = "PCA", group.by = "label.main")

@@ -85,7 +85,8 @@ sclet_resolve_singleR_labels <- function(ref, labels) {
 #'   'label.main'. A single string that is not a `colData` column of a
 #'   multi-sample reference is rejected rather than passed to SingleR as a
 #'   one-label vector, which fails there with an opaque assertion.
-#' @param assay.type Assay to use for annotation. If NULL, resolved from `layer`.
+#' @param assay Assay to use for annotation. If NULL, resolved from `layer`.
+#' @param assay.type Deprecated alias of `assay`.
 #' @param layer Layer to use for annotation. If NULL, use `DefaultLayer(object)`.
 #' @param name Annotation/mapping record id. Defaults to `"singler"`.
 #' @param ... Additional arguments passed to SingleR::SingleR
@@ -102,8 +103,11 @@ sclet_resolve_singleR_labels <- function(ref, labels) {
 #' sce <- RunSingleR(sce, ref = ref, labels = "label.main")
 #' colnames(colData(sce))
 #' }
-RunSingleR <- function(object, ref = NULL, labels = NULL, assay.type = NULL,
-                       layer = NULL, name = "singler", ...) {
+RunSingleR <- function(object, ref = NULL, labels = NULL, assay = NULL,
+                       layer = NULL, name = "singler", ..., assay.type = NULL) {
+    assay <- sclet_resolve_arg_alias(assay, assay.type,
+        "assay.type", "assay", "RunSingleR",
+        missing(assay), !missing(assay.type))
     if (!requireNamespace("SingleR", quietly = TRUE)) {
         stop("Package 'SingleR' is needed for this function to work. Please install it.")
     }
@@ -155,7 +159,7 @@ RunSingleR <- function(object, ref = NULL, labels = NULL, assay.type = NULL,
     source <- sclet_resolve_expression_source(
         object = object,
         layer = layer,
-        assay = assay.type,
+        assay = assay,
         prefer_nonscaled = TRUE,
         context = "SingleR"
     )
@@ -278,7 +282,7 @@ RunSingleR <- function(object, ref = NULL, labels = NULL, assay.type = NULL,
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' sce <- NormalizeData(sce)
-#' sce <- FindVariableFeatures(sce, method = "scran", nfeatures = 20)
+#' sce <- FindVariableFeatures(sce, method = "scran", n_features = 20)
 #' \dontrun{
 #' # needs a reference dataset and the 'BiocNeighbors' Suggests package
 #' ref <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -351,7 +355,7 @@ RunReferenceMapping <- function(object, ref, labels = NULL,
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' sce <- NormalizeData(sce)
-#' sce <- FindVariableFeatures(sce, method = "scran", nfeatures = 20)
+#' sce <- FindVariableFeatures(sce, method = "scran", n_features = 20)
 #' \dontrun{
 #' # needs the 'BiocNeighbors' Suggests package and a reference dataset
 #' ref <- scuttle::mockSCE(ncells = 20, ngenes = 50)

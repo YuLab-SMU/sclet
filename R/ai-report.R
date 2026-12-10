@@ -554,7 +554,7 @@ sclet_ai_report_primary_contrast <- function(ledger) {
         if (length(ids)) sprintf("%s: %s", kind, paste0("`", ids, "`", collapse = ", ")) else NULL
     }
     parts <- c(paste0("Primary: `", primary[[1L]], "`"),
-        label("sensitivity"), label("naive"))
+        label("sensitivity"), label("naive"), label("hypothesis"))
     paste(parts, collapse = "  \n")
 }
 

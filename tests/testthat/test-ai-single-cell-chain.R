@@ -136,7 +136,7 @@ test_that("a planned DE -> enrichment chain executes end to end", {
     ## Both stages really produced content, not empty records.
     markers <- get_detest(executed$object, "chain_de")$artifacts$result
     expect_gt(nrow(markers), 0L)
-    enrichment <- as.data.frame(get_enrichment(executed$object, id = "chain_enr")$artifacts$result)
+    enrichment <- as.data.frame(get_enrichment(executed$object, enrichment_id = "chain_enr")$artifacts$result)
     expect_gt(nrow(enrichment), 0L)
 })
 
@@ -218,7 +218,7 @@ test_that("the executed chain leaks no gene or GO-term identity into evidence", 
     ## The genes and terms below come from what the run actually produced, so
     ## this checks the real payload rather than a guessed one.
     markers <- get_detest(executed$object, "chain_de")$artifacts$result
-    enrichment <- as.data.frame(get_enrichment(executed$object, id = "chain_enr")$artifacts$result)
+    enrichment <- as.data.frame(get_enrichment(executed$object, enrichment_id = "chain_enr")$artifacts$result)
     real_genes <- unique(c(rownames(markers),
         unlist(strsplit(as.character(enrichment$geneID), "/"), use.names = FALSE)))
     real_genes <- real_genes[nzchar(real_genes) & real_genes != "NA"]

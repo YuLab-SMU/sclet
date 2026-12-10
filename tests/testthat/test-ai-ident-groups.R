@@ -200,8 +200,8 @@ test_that("execution resolves code to real label", {
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("c", seq_len(60L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
     # A fixed seed for the fixture, and one whose partition has no singleton
     # cluster: Louvain is seeded now (FindClusters default seed = 1), and the

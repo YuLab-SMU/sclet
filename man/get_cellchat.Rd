@@ -4,14 +4,16 @@
 \alias{get_cellchat}
 \title{get_cellchat}
 \usage{
-get_cellchat(object, element = NULL, id = NULL)
+get_cellchat(object, element = NULL, cellchat_id = NULL, id = NULL)
 }
 \arguments{
 \item{object}{a SingleCellExperiment object}
 
 \item{element}{optional element name to extract from the selected CellChat record}
 
-\item{id}{optional communication record id. If NULL, use the active communication record.}
+\item{cellchat_id}{optional communication record id. If NULL, use the active communication record.}
+
+\item{id}{Deprecated alias of \code{cellchat_id}.}
 }
 \value{
 the full CellChat record, a selected element, or \code{NULL}

@@ -10,7 +10,7 @@ test_that("RunIntegration fastMNN works correctly", {
     sce$batch <- sample(c("B1", "B2"), 100, replace = TRUE)
     
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures=10)
+    sce <- FindVariableFeatures(sce, n_features=10)
     
     suppressWarnings({
         sce <- RunIntegration(sce, method = "fastMNN", batch = "batch", PARAM = batchelor::FastMnnParam(d=5))
@@ -38,7 +38,7 @@ test_that("RunIntegration fastMNN works correctly", {
     expect_equal(get_integration(sce, "artifacts")$reduction, "corrected")
     
     # Check downstream
-    sce <- RunPCA(sce, ncomponents=5)
+    sce <- RunPCA(sce, n_pcs=5)
     expect_equal(get_analysis_context(sce)$active$reduction, "PCA")
     
     # PCA should depend on integration batchcorrect
@@ -56,9 +56,9 @@ test_that("RunIntegration Harmony works correctly", {
     sce$batch <- sample(c("B1", "B2"), 100, replace = TRUE)
     
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures=10)
+    sce <- FindVariableFeatures(sce, n_features=10)
     sce <- ScaleData(sce)
-    sce <- RunPCA(sce, ncomponents=5)
+    sce <- RunPCA(sce, n_pcs=5)
     
     sce <- RunIntegration(sce, method = "Harmony", batch = "batch")
     

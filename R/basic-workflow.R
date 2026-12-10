@@ -41,8 +41,8 @@ RunBasicWorkflow <- function(
     }
     supported <- c("normalize", "variable_features", "scale", "pca",
         "neighbors", "clusters", "umap")
-    steps <- unique(as.character(steps))
-    steps <- steps[nzchar(steps)]
+    requested_steps <- unique(as.character(steps))
+    steps <- requested_steps[nzchar(requested_steps)]
     unknown <- setdiff(steps, supported)
     if (length(unknown)) {
         stop("unknown step(s): ", paste(unknown, collapse = ", "),
@@ -52,8 +52,16 @@ RunBasicWorkflow <- function(
     if (!length(steps)) {
         stop("`steps` must name at least one step", call. = FALSE)
     }
+    # The steps have a dependency order. Reordering silently makes the record
+    # describe a different run than the caller asked for, so say so.
+    if (!identical(requested_steps, steps)) {
+        cli::cli_inform(
+            "{.fn RunBasicWorkflow} runs steps in dependency order: {.val {steps}} ",
+            "(requested {.val {requested_steps}})."
+        )
+    }
     n_features <- as.numeric(n_features)
-    n_pcs <- as.numeric(n_pcs)
+    requested_n_pcs <- n_pcs <- as.numeric(n_pcs)
     if (length(n_features) != 1L || !is.finite(n_features) || n_features < 1) {
         stop("n_features must be one positive number", call. = FALSE)
     }
@@ -62,6 +70,12 @@ RunBasicWorkflow <- function(
     }
     # a principal component count can never exceed what the data supports
     n_pcs <- max(1L, min(as.integer(n_pcs), nrow(object), ncol(object)))
+    if (!identical(as.integer(requested_n_pcs), n_pcs)) {
+        cli::cli_inform(
+            "{.arg n_pcs} reduced from {requested_n_pcs} to {n_pcs}: ",
+            "the data has {nrow(object)} features and {ncol(object)} cells."
+        )
+    }
 
     announce <- function(step, label) {
         if (isTRUE(verbose)) {
@@ -75,7 +89,7 @@ RunBasicWorkflow <- function(
     }
     if ("variable_features" %in% steps) {
         announce("variable_features", "FindVariableFeatures()")
-        object <- FindVariableFeatures(object, nfeatures = n_features)
+        object <- FindVariableFeatures(object, n_features = n_features)
     }
     if ("scale" %in% steps) {
         announce("scale", "ScaleData()")
@@ -83,7 +97,7 @@ RunBasicWorkflow <- function(
     }
     if ("pca" %in% steps) {
         announce("pca", "RunPCA()")
-        object <- RunPCA(object, ncomponents = n_pcs)
+        object <- RunPCA(object, n_pcs = n_pcs)
     }
     # neighbors, clusters and UMAP all consume leading dimensions of a reduction
     use_dims <- if ("PCA" %in% SingleCellExperiment::reducedDimNames(object)) {

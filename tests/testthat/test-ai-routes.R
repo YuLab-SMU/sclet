@@ -61,8 +61,8 @@ test_that("RunIntegrationRoutes confirm=always with raw baseline registers metri
     SummarizedExperiment::colData(sce)$sample_id <- rep(c("group_1", "group_2"), each = 2)
     SummarizedExperiment::colData(sce)$condition <- rep(c("group_1", "group_2"), each = 2)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 10)
-    sce <- RunPCA(sce, ncomponents = 2)
+    sce <- FindVariableFeatures(sce, n_features = 10)
+    sce <- RunPCA(sce, n_pcs = 2)
 
     r <- RunIntegrationRoutes(sce, design = list(batch = "sample_id", condition = "condition"),
         routes = "raw", confirm = "always")
@@ -89,8 +89,8 @@ test_that("RunIntegrationRoutes with mocked fastMNN preserves original counts", 
     colnames(sce) <- paste0("c", seq_len(4))
     SummarizedExperiment::colData(sce)$sample_id <- rep(c("group_1", "group_2"), each = 2)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 10)
-    sce <- RunPCA(sce, ncomponents = 2)
+    sce <- FindVariableFeatures(sce, n_features = 10)
+    sce <- RunPCA(sce, n_pcs = 2)
     original_counts <- SummarizedExperiment::assay(sce, "counts")
 
     fake_integration <- function(object, ...) {
@@ -125,8 +125,8 @@ test_that("RunIntegrationRoutes metrics have at least name/value/direction or no
     colnames(sce) <- paste0("c", seq_len(4))
     SummarizedExperiment::colData(sce)$sample_id <- rep(c("group_1", "group_2"), each = 2)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 10)
-    sce <- RunPCA(sce, ncomponents = 2)
+    sce <- FindVariableFeatures(sce, n_features = 10)
+    sce <- RunPCA(sce, n_pcs = 2)
     r <- RunIntegrationRoutes(sce, design = list(batch = "sample_id"),
         routes = "raw", confirm = "always")
     rec <- sclet_get_state_record(r$object, "integration", "raw")

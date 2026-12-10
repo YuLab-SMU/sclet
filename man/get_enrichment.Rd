@@ -4,12 +4,14 @@
 \alias{get_enrichment}
 \title{get_enrichment}
 \usage{
-get_enrichment(object, id = NULL)
+get_enrichment(object, enrichment_id = NULL, id = NULL)
 }
 \arguments{
 \item{object}{A SingleCellExperiment object}
 
-\item{id}{Analysis record id. If NULL, uses the active enrichment state.}
+\item{enrichment_id}{Analysis record id. If NULL, uses the active enrichment state.}
+
+\item{id}{Deprecated alias of \code{enrichment_id}.}
 }
 \value{
 The enrichment state record

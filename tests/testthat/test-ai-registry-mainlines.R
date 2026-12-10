@@ -223,7 +223,7 @@ test_that("each mainline refuses a fixture that lacks its input, naming the gate
 test_that("the identity gate accepts what the callees accept and rejects what they reject", {
     sce <- ml_sce()
     SingleCellExperiment::colLabels(sce) <- rep(c("a", "b"), length.out = ncol(sce))
-    sce <- RunPCA(sce, ncomponents = 5)
+    sce <- RunPCA(sce, n_pcs = 5)
     grn <- tempfile(fileext = ".txt")
     on.exit(unlink(grn), add = TRUE)
     writeLines("x", grn)
@@ -269,7 +269,7 @@ test_that("the identity gate accepts what the callees accept and rejects what th
 
 test_that("an object-replacing action cannot share a plan with other steps", {
     sce <- ml_sce_normalized(ncells = 60)
-    sce <- RunPCA(sce, ncomponents = 5)
+    sce <- RunPCA(sce, n_pcs = 5)
     registry <- AIDefaultExecutionRegistry(sce, include = c("read", "metacell"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "supercell_mid_plan",
@@ -520,14 +520,14 @@ test_that("the oracle action passes the real identity column, not the sentinel",
     by_labels <- ml_sce()
     SingleCellExperiment::colLabels(by_labels) <- rep(c("a", "b"),
         length.out = ncol(by_labels))
-    by_labels <- RunPCA(by_labels, ncomponents = 5)
+    by_labels <- RunPCA(by_labels, n_pcs = 5)
     expect_identity(by_labels, "label")
 
     by_column <- ml_sce()
     SummarizedExperiment::colData(by_column)$grp <- rep(c("a", "b"),
         length.out = ncol(by_column))
     ActiveIdent(by_column) <- "grp"
-    by_column <- RunPCA(by_column, ncomponents = 5)
+    by_column <- RunPCA(by_column, n_pcs = 5)
     expect_identity(by_column, "grp")
 })
 
@@ -582,7 +582,7 @@ test_that("a same-id re-run is a refreshed edge, not a stale producer", {
     # would make the test pass with that stamp removed.
     sce <- ml_sce()
     SingleCellExperiment::colLabels(sce) <- rep(c("a", "b"), length.out = ncol(sce))
-    sce <- RunPCA(sce, ncomponents = 5)
+    sce <- RunPCA(sce, n_pcs = 5)
     target <- rownames(sce)[1L]
     grn <- tempfile(fileext = ".txt")
     on.exit(unlink(grn), add = TRUE)

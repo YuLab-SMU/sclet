@@ -58,7 +58,7 @@ using the existing atomic interfaces in \code{sclet}.
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 SummarizedExperiment::colData(sce)$cluster <- rep(c("alpha", "beta"), length.out = 20)
-sce <- RunPCA(sce, ncomponents = 5)
+sce <- RunPCA(sce, n_pcs = 5)
 \dontrun{
 # needs the slingshot and destiny packages
 sce <- RunTrajectoryWorkflow(sce, group = "cluster")

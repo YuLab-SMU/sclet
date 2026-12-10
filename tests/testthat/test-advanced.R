@@ -8,7 +8,7 @@ test_that("RunSuperCell works", {
   set.seed(21)
   sce <- scuttle::mockSCE(ncells = 40, ngenes = 80)
   sce <- NormalizeData(sce)
-  sce <- FindVariableFeatures(sce, nfeatures = 20, method = "scran")
+  sce <- FindVariableFeatures(sce, n_features = 20, method = "scran")
   sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 5)
   sce <- FindNeighbors(sce, dims = 1:5)
   sce <- FindClusters(sce)

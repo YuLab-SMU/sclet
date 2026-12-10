@@ -4,14 +4,18 @@
 \alias{SetDERole}
 \title{Change the role of a differential-expression record}
 \usage{
-SetDERole(object, id, role = c("primary", "sensitivity", "naive"))
+SetDERole(
+  object,
+  id,
+  role = c("primary", "sensitivity", "naive", "hypothesis")
+)
 }
 \arguments{
 \item{object}{A SingleCellExperiment.}
 
 \item{id}{The \code{detest} record id.}
 
-\item{role}{One of \code{"primary"}, \code{"sensitivity"}, \code{"naive"}.}
+\item{role}{One of \code{"primary"}, \code{"sensitivity"}, \code{"naive"}, \code{"hypothesis"}.}
 }
 \value{
 The object with the role recorded.

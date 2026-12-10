@@ -78,15 +78,70 @@ test_that("the audit is recorded and bound to the object", {
     expect_identical(GetDesignAudit(sce)$unit, "donor")
 })
 
-test_that("a cell-level test on a paired design warns and names the unit", {
+test_that("a paired design defaults to the audited unit, not to pseudoreplication", {
+    sce <- design_object(paired_design(n = 15, donors = c("d1", "d2")))
+    expect_silent(
+        paired <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+            name = "paired"))
+    rec <- get_detest(paired, detest_id = "paired")
+    expect_identical(rec$params$unit, "donor")
+    expect_false(isTRUE(rec$params$pseudoreplication))
+    expect_identical(rec$params$role, "primary")
+    expect_match(rec$inputs$adjustment, "design audit")
+    # An explicit covariate still wins and is not relabelled as automatic.
+    expect_silent(
+        explicit <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+            covariates = "donor", name = "explicit"))
+    expect_false(grepl("design audit", get_detest(explicit, detest_id = "explicit")$inputs$adjustment,
+        fixed = TRUE))
+})
+
+test_that("forcing a cell-level test records pseudoreplication and a hypothesis role", {
     sce <- design_object(paired_design(n = 15, donors = c("d1", "d2")))
     expect_warning(
-        RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl"),
+        cell <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+            unit = "cell", name = "cell"),
         "Cells are not replicates")
-    # With the unit named, the test is the paired pseudobulk and does not warn.
-    expect_silent(
+    rec <- get_detest(cell, detest_id = "cell")
+    expect_true(isTRUE(rec$params$pseudoreplication))
+    expect_identical(rec$params$role, "hypothesis")
+    expect_identical(rec$params$unit, "cell")
+    expect_error(
         RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
-            covariates = "donor", name = "paired"))
+            unit = "cell", covariates = "donor"),
+        "cannot be combined")
+})
+
+test_that("a contrast with no paired unit stays a cell-level hypothesis", {
+    cd <- data.frame(
+        condition = factor(rep(c("ctrl", "stim"), each = 15),
+            levels = c("ctrl", "stim")),
+        sample = rep(c("s1", "s2"), each = 15), stringsAsFactors = FALSE)
+    sce <- design_object(cd)
+    expect_warning(
+        out <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl"),
+        "No independent unit")
+    rec <- get_detest(out)
+    expect_true(isTRUE(rec$params$pseudoreplication))
+    expect_identical(rec$params$audit_verdict, "not_identifiable")
+    expect_identical(rec$params$role, "hypothesis")
+})
+
+test_that("a within-scope contrast records the scope and tests only that scope", {
+    cd <- data.frame(
+        condition = factor(c(rep("ctrl", 30), rep("ctrl", 20), rep("stim", 20)),
+            levels = c("ctrl", "stim")),
+        donor = c(rep(c("d5", "d6", "d7"), each = 10),
+            rep(c("d1", "d2"), each = 10), rep(c("d1", "d2"), each = 10)),
+        batch = c(rep("b1", 30), rep("b2", 40)), stringsAsFactors = FALSE)
+    sce <- design_object(cd)
+    out <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+        name = "within")
+    rec <- get_detest(out, detest_id = "within")
+    expect_identical(rec$params$audit_verdict, "identifiable_within")
+    expect_identical(rec$params$audit_scope, "batch = b2")
+    expect_identical(rec$params$unit, "donor")
+    expect_false(isTRUE(rec$params$pseudoreplication))
 })
 
 test_that("a QC label is not mistaken for the replicate", {

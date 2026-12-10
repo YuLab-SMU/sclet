@@ -100,7 +100,7 @@ test_that("run_pca ncomponents larger than object dimensions fails data_scale ch
     rownames(sce) <- paste0("g", seq_len(10))
     colnames(sce) <- paste0("c", seq_len(4))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 5)
+    sce <- FindVariableFeatures(sce, n_features = 5)
     registry <- AIDefaultExecutionRegistry(sce, include = c("read", "dimred"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "too_many_pcs",
@@ -123,7 +123,7 @@ test_that("run_pca ncomponents within range passes data_scale check", {
     rownames(sce) <- paste0("g", seq_len(10))
     colnames(sce) <- paste0("c", seq_len(4))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 5)
+    sce <- FindVariableFeatures(sce, n_features = 5)
     registry <- AIDefaultExecutionRegistry(sce, include = c("read", "dimred"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "ok_pcs",

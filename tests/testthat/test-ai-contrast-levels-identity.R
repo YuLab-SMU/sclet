@@ -12,8 +12,8 @@ test_that("the clustering is not offered as a contrast column on the standard pa
     skip_if_not_installed("scuttle")
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 200)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 50)
-    sce <- RunPCA(sce, ncomponents = 5)
+    sce <- FindVariableFeatures(sce, n_features = 50)
+    sce <- RunPCA(sce, n_pcs = 5)
     sce <- FindNeighbors(sce, dims = 1:5)
     sce <- FindClusters(sce, resolution = 1.0)
 
@@ -36,8 +36,8 @@ test_that("the identity exclusion does not over-withhold a real design column", 
     skip_if_not_installed("scuttle")
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 200)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 50)
-    sce <- RunPCA(sce, ncomponents = 5)
+    sce <- FindVariableFeatures(sce, n_features = 50)
+    sce <- RunPCA(sce, n_pcs = 5)
     sce <- FindNeighbors(sce, dims = 1:5)
     sce <- FindClusters(sce, resolution = 1.0)
 
@@ -54,8 +54,8 @@ test_that("a renamed copy of the clustering is withheld too", {
     skip_if_not_installed("scuttle")
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 200)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 50)
-    sce <- RunPCA(sce, ncomponents = 5)
+    sce <- FindVariableFeatures(sce, n_features = 50)
+    sce <- RunPCA(sce, n_pcs = 5)
     sce <- FindNeighbors(sce, dims = 1:5)
     sce <- FindClusters(sce, resolution = 1.0)
 
@@ -90,8 +90,8 @@ test_that("the withheld columns are named, so nothing vanishes silently", {
     skip_if_not_installed("scuttle")
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 200)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 50)
-    sce <- RunPCA(sce, ncomponents = 5)
+    sce <- FindVariableFeatures(sce, n_features = 50)
+    sce <- RunPCA(sce, n_pcs = 5)
     sce <- FindNeighbors(sce, dims = 1:5)
     sce <- FindClusters(sce, resolution = 1.0)
     # Precondition: the clustering has to have more than one level, or there is

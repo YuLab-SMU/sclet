@@ -4,16 +4,18 @@
 \alias{RunDiffusionMap}
 \title{RunDiffusionMap}
 \usage{
-RunDiffusionMap(sce, n_components = 50, reduction = NULL, ...)
+RunDiffusionMap(sce, n_pcs = 50, reduction = NULL, ..., n_components = NULL)
 }
 \arguments{
 \item{sce}{a SingleCellExperiment object}
 
-\item{n_components}{number of diffusion components to compute. Defaults to 50.}
+\item{n_pcs}{number of diffusion components to compute. Defaults to 50.}
 
 \item{reduction}{the name of the dimensional reduction to use as input (e.g. 'PCA'). Defaults to NULL (uses the computation space: PCA or an integrated embedding, never a UMAP/tSNE).}
 
 \item{...}{additional arguments passed to \code{destiny::DiffusionMap}}
+
+\item{n_components}{Deprecated alias of \code{n_pcs}.}
 }
 \value{
 an updated SingleCellExperiment object with a 'DM' reduction
@@ -23,10 +25,10 @@ Run Diffusion Map for complex trajectory inference
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-sce <- RunPCA(sce, ncomponents = 5)
+sce <- RunPCA(sce, n_pcs = 5)
 \dontrun{
 # needs the 'destiny' Suggests package
-sce <- RunDiffusionMap(sce, n_components = 5)
+sce <- RunDiffusionMap(sce, n_pcs = 5)
 SingleCellExperiment::reducedDimNames(sce)
 }
 }

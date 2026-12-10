@@ -25,7 +25,7 @@
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' sce <- FindNeighbors(sce, dims = 1:5)
 #' DefaultGraph(sce)
 FindNeighbors <- function(object, dims, reduction = NULL, k = 10,
@@ -135,7 +135,7 @@ FindNeighbors <- function(object, dims, reduction = NULL, k = 10,
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' sce <- FindNeighbors(sce, dims = 1:5)
 #' sce <- FindClusters(sce, resolution = 1)
 #' table(Idents(sce))
@@ -211,7 +211,7 @@ FindClusters <- function(object, resolution = 0.5, seed = 1L) {
 #' @importFrom stats setNames
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' sce <- FindNeighbors(sce, dims = 1:5)
 #' sce <- FindClusters(sce, resolution = 1)
 #' head(Idents(sce))

@@ -249,7 +249,7 @@ sclet_adjust_sample_residuals <- function(residuals, adjust, quiet = FALSE) {
 # must be the ones that record stored (RunMilo() keeps them), or -- for a
 # record that predates that -- its samples must be the record's samples.
 sclet_sample_resolve_milo <- function(sce, milo = NULL, milo_id = NULL) {
-    record <- get_milo(sce, id = milo_id)
+    record <- get_milo(sce, milo_id = milo_id)
     if (is.null(record) && !is.null(milo_id)) {
         have <- names(sclet_get_state_records(sce, "milo"))
         sclet_sample_error("sclet_sample_milo_record_missing",

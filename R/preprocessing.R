@@ -140,7 +140,8 @@ NormalizeData <- function(object, scale.factor = 10000, assay = "counts") {
 #' 
 #' @title FindVariableFeatures
 #' @param object a SingleCellExperiment object
-#' @param nfeatures number of features to be selected as highly variable features
+#' @param n_features number of features to be selected as highly variable features
+#' @param nfeatures Deprecated alias of `n_features`.
 #' @param method one of 'scran' or 'scrapper'. The legacy value `'seurat'`
 #'   is accepted for transition but is deprecated and redirected to `'scran'`.
 #' @param ... additional parameters for variance modelling. For `method = "scran"`,
@@ -160,10 +161,14 @@ NormalizeData <- function(object, scale.factor = 10000, assay = "counts") {
 #' sce <- NormalizeData(sce)
 #' \dontrun{
 #' # the 'scrapper' method needs the 'scrapper' Suggests package
-#' sce <- FindVariableFeatures(sce, method = "scrapper", nfeatures = 20)
+#' sce <- FindVariableFeatures(sce, method = "scrapper", n_features = 20)
 #' head(VariableFeatures(sce))
 #' }
-FindVariableFeatures <- function(object, nfeatures = 2000, method = "scran", ...) {
+FindVariableFeatures <- function(object, n_features = 2000, method = "scran", ...,
+                                 nfeatures = NULL) {
+    n_features <- sclet_resolve_arg_alias(n_features, nfeatures,
+        "nfeatures", "n_features", "FindVariableFeatures",
+        missing(n_features), !missing(nfeatures))
     method <- match.arg(method, c("seurat", "scran", "scrapper"))
     if (identical(method, "seurat")) {
         warning(
@@ -186,7 +191,7 @@ FindVariableFeatures <- function(object, nfeatures = 2000, method = "scran", ...
             hvf.info <- sclet_model_gene_var(object, ...)
             method <- "scran"
         } else {
-            hvf.info <- sclet_choose_hvgs_scrapper(object, nfeatures = nfeatures, ...)
+            hvf.info <- sclet_choose_hvgs_scrapper(object, nfeatures = n_features, ...)
         }
     } else {
         hvf.info <- sclet_model_gene_var(object, ...)
@@ -198,14 +203,14 @@ FindVariableFeatures <- function(object, nfeatures = 2000, method = "scran", ...
     object <- sclet_restore_state(object, prev_state)
     object <- sclet_set_hvg_state(
         object,
-        nfeatures = nfeatures,
+        nfeatures = n_features,
         method = method,
         hvgcols = names(hvf.info)
     )
     object <- sclet_log_command(
         object,
         "FindVariableFeatures",
-        params = list(nfeatures = nfeatures, method = method)
+        params = list(nfeatures = n_features, n_features = n_features, method = method)
     )
 
     return(object)
@@ -225,7 +230,7 @@ FindVariableFeatures <- function(object, nfeatures = 2000, method = "scran", ...
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' sce <- NormalizeData(sce)
-#' sce <- FindVariableFeatures(sce, method = "scran", nfeatures = 20)
+#' sce <- FindVariableFeatures(sce, method = "scran", n_features = 20)
 #' head(VariableFeatures(sce))
 VariableFeatures <- function(object, method = "scran", ...) {
     if (missing(method)) {

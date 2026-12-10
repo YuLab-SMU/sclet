@@ -7,7 +7,7 @@
 graph_sce <- function() {
     sce <- scuttle::mockSCE(ncells = 80, ngenes = 200)
     sce <- scuttle::logNormCounts(sce)
-    RunPCA(sce, ncomponents = 10)
+    RunPCA(sce, n_pcs = 10)
 }
 
 test_that("the default graph is Jaccard, and its weights are bounded", {

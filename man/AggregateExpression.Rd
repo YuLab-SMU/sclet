@@ -4,7 +4,13 @@
 \alias{AggregateExpression}
 \title{AggregateExpression}
 \usage{
-AggregateExpression(object, group_by, assay.type = "counts", fun = "sum")
+AggregateExpression(
+  object,
+  group_by,
+  assay = "counts",
+  fun = "sum",
+  assay.type = NULL
+)
 }
 \arguments{
 \item{object}{A SingleCellExperiment object}
@@ -12,14 +18,16 @@ AggregateExpression(object, group_by, assay.type = "counts", fun = "sum")
 \item{group_by}{A character vector of column names in colData(object) to group by.
 Typically c("cluster", "sample").}
 
-\item{assay.type}{Assay to aggregate. Default is "counts".}
+\item{assay}{Assay to aggregate. Default is "counts".}
 
 \item{fun}{Aggregation function. Default is "sum".}
+
+\item{assay.type}{Deprecated alias of \code{assay}.}
 }
 \value{
 A SummarizedExperiment (or SingleCellExperiment) with one column per
 observed combination of the grouping variables. The summed assay comes
-first and is named after \code{assay.type} (\code{counts} by default); \code{colData} holds
+first and is named after \code{assay} (\code{counts} by default); \code{colData} holds
 the grouping variables, \code{ncells} (cells per group) and any per-cell column
 that is constant within a group (\code{NA} otherwise). Per-cell size factors are
 not carried over: a pseudobulk sample has no per-cell \code{sizeFactor}, and an

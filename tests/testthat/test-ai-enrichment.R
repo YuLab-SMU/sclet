@@ -159,7 +159,7 @@ test_that("readiness blocks the single-pooled-group degeneracy instead of report
     degenerate <- suppressWarnings(
         RunEnrichment(sce, db = "GO", name = "degenerate_run")
     )
-    table <- as.data.frame(get_enrichment(degenerate, id = "degenerate_run")$artifacts$result)
+    table <- as.data.frame(get_enrichment(degenerate, enrichment_id = "degenerate_run")$artifacts$result)
     expect_gt(nrow(table), 0L)
     expect_equal(length(unique(as.character(table$cluster))), 1L)
 })
@@ -181,7 +181,7 @@ test_that("run_enrichment executes a real enrichment and records bounded evidenc
     expect_equal(nodes[["ev:enrichment_run1"]]$claim_level, "consistent_with")
 
     ## It really computed something: the result table is non-empty.
-    table <- as.data.frame(get_enrichment(executed$object, id = "run1")$artifacts$result)
+    table <- as.data.frame(get_enrichment(executed$object, enrichment_id = "run1")$artifacts$result)
     expect_gt(nrow(table), 0L)
 })
 
@@ -197,7 +197,7 @@ test_that("enrichment evidence leaks no gene symbol, category name or accession"
     node <- sclet:::sclet_ai_evidence_get_all(executed$object)[["ev:enrichment_run2"]]
     dumped <- paste(capture.output(str(node)), collapse = "\n")
 
-    result <- as.data.frame(get_enrichment(executed$object, id = "run2")$artifacts$result)
+    result <- as.data.frame(get_enrichment(executed$object, enrichment_id = "run2")$artifacts$result)
     real_genes <- unique(unlist(strsplit(as.character(result$geneID), "/"), use.names = FALSE))
     real_terms <- unique(as.character(result$Description))
     real_ids <- unique(as.character(result$ID))
@@ -346,7 +346,7 @@ test_that("summarize_enrichment_evidence is bounded and offers no recommendation
         sclet_ai_test_enrichment_characters(summary$cluster_codes))))
 
     ## Same identity ban as the evidence node.
-    result <- as.data.frame(get_enrichment(executed$object, id = "run4")$artifacts$result)
+    result <- as.data.frame(get_enrichment(executed$object, enrichment_id = "run4")$artifacts$result)
     dumped <- paste(capture.output(str(summary)), collapse = "\n")
     for (gene in unique(unlist(strsplit(as.character(result$geneID), "/"), use.names = FALSE))) {
         expect_false(grepl(gene, dumped, fixed = TRUE))

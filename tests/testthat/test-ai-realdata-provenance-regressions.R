@@ -27,8 +27,8 @@ regression_clustered_object <- function(n_cells = 60L) {
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("c", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
     sce <- FindClusters(sce, resolution = 1.2)
     sce

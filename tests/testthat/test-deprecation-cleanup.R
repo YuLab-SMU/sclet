@@ -22,9 +22,9 @@ test_that("preprocess and batch helpers avoid legacy deprecation warnings", {
 
     warning_messages <- collect_warning_messages({
         sce1 <- NormalizeData(sce1)
-        sce1 <- FindVariableFeatures(sce1, nfeatures = 20, method = "scran")
+        sce1 <- FindVariableFeatures(sce1, n_features = 20, method = "scran")
         sce2 <- NormalizeData(sce2)
-        sce2 <- FindVariableFeatures(sce2, nfeatures = 20, method = "scran")
+        sce2 <- FindVariableFeatures(sce2, n_features = 20, method = "scran")
         merged <- sce_merge(list(a = sce1, b = sce2))
         BatchRemover(merged, nHVG = 20, correct.all = FALSE)
     })

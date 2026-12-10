@@ -80,7 +80,7 @@ test_that("a sample-level chain validates before anything has run", {
     cd$donor <- rep(paste0("d", 1:4), each = 30)
     cd$condition <- rep(c("ctrl", "ctrl", "stim", "stim"), each = 30)
     SummarizedExperiment::colData(sce) <- cd
-    sce <- RunPCA(sce, ncomponents = 10)
+    sce <- RunPCA(sce, n_pcs = 10)
 
     registry <- AIDefaultExecutionRegistry(sce, include = "all")
     plan <- list(plan_id = "sample_level", task = "sample level structure",

@@ -45,7 +45,7 @@ build KNN graph
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-sce <- RunPCA(sce, ncomponents = 5)
+sce <- RunPCA(sce, n_pcs = 5)
 sce <- FindNeighbors(sce, dims = 1:5)
 DefaultGraph(sce)
 }

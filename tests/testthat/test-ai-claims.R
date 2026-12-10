@@ -351,8 +351,8 @@ test_that("evidence from a real two-source pipeline yields two independent lines
     SummarizedExperiment::colData(sce)$scDblFinder.class <- rep(c("singlet", "doublet"), length.out = ncol(sce))
     SummarizedExperiment::colData(sce)$sample_id <- rep(c("sample_a", "sample_b"), length.out = ncol(sce))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
     # 1.2 on a 40-cell Poisson fixture puts single cells in their own group under
     # the Jaccard graph, and run_de_test refuses a group of one (measured

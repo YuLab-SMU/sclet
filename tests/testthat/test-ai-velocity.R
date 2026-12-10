@@ -22,8 +22,8 @@ sclet_ai_test_velocity_object <- function(n_cells = 40L) {
 sclet_ai_test_velocity_ready_object <- function(n_cells = 40L) {
     sce <- sclet_ai_test_velocity_object(n_cells)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 20L)
-    sce <- RunPCA(sce, ncomponents = 5L)
+    sce <- FindVariableFeatures(sce, n_features = 20L)
+    sce <- RunPCA(sce, n_pcs = 5L)
     sce
 }
 
@@ -77,7 +77,7 @@ test_that("run_velocity prerequisites reject a plan missing spliced/unspliced as
     counts <- matrix(rpois(30L * 20L, lambda = 5L), nrow = 30L, ncol = 20L,
         dimnames = list(paste0("g", seq_len(30L)), paste0("c", seq_len(20L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- RunPCA(sce, ncomponents = 5L)
+    sce <- RunPCA(sce, n_pcs = 5L)
     registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
     validation <- sclet_ai_test_velocity_plan(sce, registry, list(name = "vel_missing"))
     expect_false(validation$valid)
@@ -151,7 +151,7 @@ test_that("a velocity readiness failure surfaces as invalid_plan through RunAIAn
     counts <- matrix(rpois(30L * 20L, lambda = 5L), nrow = 30L, ncol = 20L,
         dimnames = list(paste0("g", seq_len(30L)), paste0("c", seq_len(20L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- RunPCA(sce, ncomponents = 5L)
+    sce <- RunPCA(sce, n_pcs = 5L)
 
     old <- options(sclet.ai.call = function(task, context, ...) {
         list(

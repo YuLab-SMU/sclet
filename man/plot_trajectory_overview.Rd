@@ -37,7 +37,7 @@ lineage, velocity, and fate plots one by one.
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 colData(sce)$cellrank_terminal_state <- rep(c("alpha", "beta"), length.out = 20)
-sce <- RunPCA(sce, ncomponents = 5)
+sce <- RunPCA(sce, n_pcs = 5)
 record <- list(id = "fate", type = "trajectory", method = "CellRank",
     artifacts = list(terminal_state_col = "cellrank_terminal_state"))
 workflow <- list(id = "trajectory_workflow", artifacts = list(fate = "fate"))

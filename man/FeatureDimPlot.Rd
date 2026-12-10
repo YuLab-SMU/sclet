@@ -32,7 +32,7 @@ Plot feature expression on a dimensional reduction, defaulting to the active red
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 sce <- NormalizeData(sce)
-sce <- RunPCA(sce, ncomponents = 5)
+sce <- RunPCA(sce, n_pcs = 5)
 p <- FeatureDimPlot(sce, features = rownames(sce)[1:3])
 class(p)[1]
 }

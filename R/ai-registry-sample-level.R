@@ -63,7 +63,7 @@ sclet_ai_registry_sample_level <- function(object, include) {
                         "install it via BiocManager::install('miloR')."
                     ))
                 }
-                record <- get_milo(object, id = params$milo_id)
+                record <- get_milo(object, milo_id = params$milo_id)
                 promised <- length(planned$state_records[["milo"]] %||% character()) > 0L
                 if (is.null(record)) {
                     # Deferred projection: run_milo earlier in this plan has
@@ -306,7 +306,7 @@ sclet_ai_number_or_na <- function(value) {
 sclet_ai_sample_level_dependency_group <- function(object, milo_id = NULL) {
     # The Milo record the sample-level record was built from (`inputs$milo_id`),
     # not whichever Milo record happens to be active now.
-    record <- get_milo(object, id = milo_id)
+    record <- get_milo(object, milo_id = milo_id)
     if (is.null(record)) return("sample_level")
     roles <- sclet_ai_milo_design_roles(object,
         sample_col = record$inputs$sample_col,

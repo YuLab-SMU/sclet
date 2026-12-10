@@ -4,7 +4,7 @@ test_that("FindVariableFeatures stores HVG state under metadata sclet", {
     set.seed(1)
     sce <- scuttle::mockSCE(ncells = 30, ngenes = 100)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 20, method = "scran")
+    sce <- FindVariableFeatures(sce, n_features = 20, method = "scran")
 
     state <- S4Vectors::metadata(sce)$sclet
 
@@ -41,7 +41,7 @@ test_that("FindNeighbors stores graph under metadata sclet and FindClusters can 
     set.seed(2)
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 120)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30, method = "scran")
+    sce <- FindVariableFeatures(sce, n_features = 30, method = "scran")
     sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 10)
     sce <- FindNeighbors(sce, dims = 1:5)
 
@@ -75,7 +75,7 @@ test_that("VariableFeatures remains compatible with legacy metadata fields", {
     set.seed(3)
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 80)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 15, method = "scran")
+    sce <- FindVariableFeatures(sce, n_features = 15, method = "scran")
 
     md <- S4Vectors::metadata(sce)
     md$sclet <- NULL
@@ -97,7 +97,7 @@ test_that("FindVariableFeatures supports optional scrapper backend", {
     set.seed(31)
     sce <- scuttle::mockSCE(ncells = 24, ngenes = 90)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 20, method = "scrapper")
+    sce <- FindVariableFeatures(sce, n_features = 20, method = "scrapper")
 
     expect_equal(get_hvg(sce, "method"), "scrapper")
     expect_true("hvg" %in% get_hvg(sce, "rowData_cols"))
@@ -204,7 +204,7 @@ test_that("CommandLog records preprocessing and dimred steps", {
     set.seed(4)
     sce <- scuttle::mockSCE(ncells = 24, ngenes = 80)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 20, method = "scran")
+    sce <- FindVariableFeatures(sce, n_features = 20, method = "scran")
     sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 5)
 
     log_df <- CommandLog(sce)
@@ -233,7 +233,7 @@ test_that("main pipeline updates active assay, graph and ident", {
     expect_equal(DefaultAssay(sce), "logcounts")
     expect_equal(DefaultLayer(sce), "logcounts")
 
-    sce <- FindVariableFeatures(sce, nfeatures = 20, method = "scran")
+    sce <- FindVariableFeatures(sce, n_features = 20, method = "scran")
     sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 5)
     expect_equal(sclet_get_active_state(sce, "reduction"), "pca")
     expect_equal(sclet_get_state_record(sce, "reduction")$artifacts$reduction, "PCA")
@@ -276,7 +276,7 @@ test_that("RunUMAP can infer source reduction when dims are omitted", {
     set.seed(6)
     sce <- scuttle::mockSCE(ncells = 30, ngenes = 100)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 20, method = "scran")
+    sce <- FindVariableFeatures(sce, n_features = 20, method = "scran")
     sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 5)
     sce <- RunUMAP(sce)
 
@@ -294,7 +294,7 @@ test_that("RunPCA resolves assay from corrected layer", {
     SummarizedExperiment::assay(sce, "reconstructed") <- SummarizedExperiment::assay(sce, "counts")
     sce <- sclet_set_layer(sce, "corrected", assay = "reconstructed", role = "corrected")
 
-    sce <- RunPCA(sce, layer = "corrected", ncomponents = 5)
+    sce <- RunPCA(sce, layer = "corrected", n_pcs = 5)
     pca_state <- sclet_get_state_record(sce, "reduction", "pca")
     expect_equal(pca_state$inputs$layer, "corrected")
     expect_equal(pca_state$inputs$assay, "reconstructed")
@@ -324,7 +324,7 @@ test_that("downstream states inherit integration provenance from corrected layer
         artifacts = list(layer = "corrected", assay = "reconstructed")
     )
 
-    sce <- RunPCA(sce, layer = "corrected", ncomponents = 5)
+    sce <- RunPCA(sce, layer = "corrected", n_pcs = 5)
     sce <- FindNeighbors(sce, dims = 1:5)
     sce <- FindClusters(sce)
     sce <- RunUMAP(sce)
@@ -485,8 +485,8 @@ test_that("analysis-state registry stores typed records and active selections", 
         artifacts = list(analysis_key = "cellchat"),
         active = FALSE
     )
-    expect_true(has_cellchat(sce, id = "cellchat_alt"))
-    expect_equal(get_cellchat(sce, id = "cellchat_alt")$inputs$group, "sample")
+    expect_true(has_cellchat(sce, cellchat_id = "cellchat_alt"))
+    expect_equal(get_cellchat(sce, cellchat_id = "cellchat_alt")$inputs$group, "sample")
 })
 
 test_that("analysis getters return stored records and prefer current contract", {
@@ -538,9 +538,9 @@ test_that("analysis getters return stored records and prefer current contract", 
         active = FALSE
     )
     expect_true(has_milo(sce))
-    expect_true(has_milo(sce, id = "milo_alt"))
+    expect_true(has_milo(sce, milo_id = "milo_alt"))
     expect_equal(get_milo(sce, "inputs")$sample_col, "sample")
-    expect_equal(nrow(get_milo(sce, id = "milo_alt", element = "artifacts")$da_results), 2)
+    expect_equal(nrow(get_milo(sce, milo_id = "milo_alt", element = "artifacts")$da_results), 2)
 
     sce <- sclet_set_analysis(sce, "supercell", list(object = list(membership = 1:4)))
     expect_equal(get_supercell(sce, "object")$membership, 1:4)
@@ -668,7 +668,7 @@ test_that("get_analysis_context summarizes active analysis records", {
         inputs = list(layer = "corrected", assay = "reconstructed"),
         artifacts = list(layer = "corrected", assay = "reconstructed")
     )
-    sce <- RunPCA(sce, layer = "corrected", ncomponents = 5)
+    sce <- RunPCA(sce, layer = "corrected", n_pcs = 5)
     sce <- sclet_set_graph(sce, structure(list(), class = "igraph"), name = "knn_graph")
     SingleCellExperiment::colLabels(sce) <- factor(rep(c("a", "b"), each = 9))
     sce <- sclet_set_active_ident(sce, "colLabels")
@@ -844,7 +844,7 @@ test_that("get_hvg, get_batch and get_graph expose unified records", {
     set.seed(8)
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 80)
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 12, method = "scran")
+    sce <- FindVariableFeatures(sce, n_features = 12, method = "scran")
     hvg <- get_hvg(sce)
     expect_true(has_hvg(sce))
     expect_equal(hvg$method, "scran")
@@ -1041,14 +1041,14 @@ test_that("the five remaining getters match the pre-consolidation behaviour", {
     expect_identical(get_velocity(sce, id = "velocity")$method,
         "velociraptor::scvelo")
     expect_identical(get_scenic(sce, id = "scenic")$method, "pySCENIC")
-    expect_identical(get_cellchat(sce, id = "cellchat")$method, "CellChat")
+    expect_identical(get_cellchat(sce, cellchat_id = "cellchat")$method, "CellChat")
     expect_identical(get_cellphonedb(sce, id = "cellphonedb")$method,
         "CellPhoneDB")
     expect_identical(get_nichenet(sce, id = "nichenet")$method, "NicheNet")
 
     # An id that matches nothing returns NULL rather than the active record.
     expect_null(get_velocity(sce, id = "typo"))
-    expect_null(get_cellchat(sce, id = "typo"))
+    expect_null(get_cellchat(sce, cellchat_id = "typo"))
 
     # Element extraction goes through the same path.
     expect_identical(get_velocity(sce, "method"), "velociraptor::scvelo")

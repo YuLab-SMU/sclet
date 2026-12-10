@@ -4,7 +4,7 @@
 
 [![License:
 Artistic-2.0](https://img.shields.io/badge/license-Artistic--2.0-blue.svg)](https://cran.r-project.org/web/licenses/Artistic-2.0)
-[![](https://img.shields.io/badge/devel%20version-1.2.0-blue.svg)](https://github.com/YuLab-SMU/sclet)
+[![](https://img.shields.io/badge/devel%20version-1.3.0-blue.svg)](https://github.com/YuLab-SMU/sclet)
 [![](https://img.shields.io/github/languages/code-size/YuLab-SMU/sclet.svg)](https://github.com/YuLab-SMU/sclet)
 [![](https://img.shields.io/github/last-commit/YuLab-SMU/sclet.svg)](https://github.com/YuLab-SMU/sclet/commits/devel)
 [![R-CMD-check](https://github.com/YuLab-SMU/sclet/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/YuLab-SMU/sclet/actions/workflows/R-CMD-check.yaml)
@@ -43,7 +43,10 @@ analysis state updated.
 ## Quickstart
 
 A complete analysis from raw counts, with the state recorded at every
-step:
+step. This quickstart needs four optional packages on top of `sclet`:
+`DropletUtils` for `Read10X()`, `presto` for `RunDEtest()`, and
+`clusterProfiler` plus `org.Hs.eg.db` for `RunEnrichment()` (see
+Installation below).
 
 ``` r
 library(sclet)
@@ -128,8 +131,10 @@ a concrete question in a single-cell or spatial project.
     `RunSpatialColocalization()`, `RunSpatialNiche()`. Spatial
     deconvolution (cell2location), colocalization (SVP GLOBALBV), and
     niche detection (SVP LISA).
-13. **Multimodal expansion** — `RunMultimodalWorkflow()`. Reserved
-    documentation path for future ADT / ATAC / multiome support.
+13. **Multimodal expansion** — `RunMultimodalWorkflow()`. Currently the
+    object contract for ADT / ATAC / multiome (detect the modality,
+    register a typed state record); modality-specific analysis is not
+    implemented yet, as the book chapter states.
 
 The `Run<Mainline>Workflow()` shells sequence the modules of one
 mainline and record the result as a single journey:
@@ -153,8 +158,31 @@ get_integration(sce)           # the recorded run, with its parameters and artif
 ActiveIdent(sce)               # current clustering identity
 PipelineSummary(sce)           # human-readable log of every command, in order
 CommandLog(sce)                # the same log as a data.frame
-GetAnalysisLedger(sce)         # every citable evidence node, with ids
+GetAnalysisLedger(sce)         # bounded AI context: fingerprint, dataset, analyses, capabilities, ...
 ```
+
+**Start here:** `?sclet-ai-entry-points` is the triage table for which
+AI call fits your question, and `AnalysisGraph()` reads a finished round
+back as a graph. For a first runnable tour see
+`vignette("getting-started", package = "sclet")`; the full set of
+chapters is in the [online book](https://yulab-smu.top/sclet).
+
+### The short cheat sheet
+
+You can do a great deal with a dozen functions. The argument vocabulary
+is being unified: write `assay`, `group_by`, `n_features`, `n_pcs`,
+`name` for an output record and `<type>_id` for an input record; a
+legacy spelling still works but warns once per session.
+
+| You want to…                                   | Call                                                        |
+|------------------------------------------------|-------------------------------------------------------------|
+| read 10X counts                                | `Read10X()`                                                 |
+| run QC → clusters → UMAP in one call           | `RunBasicWorkflow()`                                        |
+| see what is on the object                      | `Status()`, `ActiveIdent()`, `PipelineSummary()`            |
+| ask whether a contrast is identifiable         | `AuditDesign()`, `GetDesignAudit()`                         |
+| test a contrast, then check its interpretation | `RunDEtest()`, `CheckNormalization()`, `CheckComposition()` |
+| read a result back                             | `get_detest()`, `GetAnalysisLedger()`                       |
+| let a model plan a round                       | `scletAI()`, then `?sclet-ai-entry-points`                  |
 
 Results live in the record’s `artifacts`, not in ad hoc slots —
 `get_detest(sce)$artifacts$result` is the marker table,
@@ -202,32 +230,51 @@ scletAI(sce, "cluster the cells and find markers")
 `scletAI()` prints the proposed plan and asks for approval in an
 interactive session.
 
+If you already use an IDE agent, the same engine is available over MCP
+instead. Install `aisdk.mcp` from GitHub (`YuLab-SMU/aisdk.mcp`, version
+\>= 0.1.4), then:
+
+``` r
+sclet::WriteAISkills(".sclet/skills")
+sclet::WriteAIAgentInstructions(".")
+# Register this command with your MCP client:
+#   Rscript -e 'sclet::ServeMCP()'
+```
+
 The layer is inert unless used: no model is called during normal
 analysis, and `aisdk` is a `Suggests` dependency, not a `Depends`.
 
 ## Documentation
 
 The [online book](https://yulab-smu.top/sclet) covers these mainlines as
-chapters, organized into four parts:
+chapters, organized into five parts:
 
-- **Part I — How sclet Thinks** (2 chapters): the state contract and
-  provenance-aware automation.
+- **Part I — How sclet Thinks** (4 chapters): the three ways in, the
+  two-command AI tour, the state contract and provenance-aware
+  automation.
 - **Part II — From Data to Discovery** (11 chapters): the analysis
   mainlines in project order. QC, doublet/ambient cleanup and imputation
   share the core workflow chapter rather than having one of their own.
-- **Part III — Specialized Techniques** (6 chapters, plus a references
+- **Part III — The Judgment Layer** (3 chapters): the judgment ledger,
+  checks and refusals — does the data support this sentence? Claim
+  levels close the AI part instead.
+- **Part IV — AI-Assisted Analysis** (5 chapters): foundations, driving
+  sclet from an external agent, the in-package AI entry points, evidence
+  governance, and the claim-level chapter.
+- **Part V — Specialized Techniques** (7 chapters, plus a references
   appendix): visualization, metacells (SuperCell), differential
   abundance (Milo, including sample-level embedding and trajectories),
-  phenotype association (scPAS), interactive exploration (iSEE), and
-  spatial variance (SVP).
-- **Part IV — AI-Assisted Analysis** (5 chapters): a one-call
-  quickstart, the foundations (state, privacy, evidence), driving sclet
-  from an external agent, the in-package AI entry points, and evidence
-  governance.
+  phenotype association (scPAS), interactive exploration (iSEE), spatial
+  variance (SVP), and copy-number evidence for malignant cells.
 
-Malignant/CNV inference is documented in the reference manual
-(`?RunCNVInference`, `?ClassifyMalignantEpithelium`) and does not yet
-have a book chapter.
+Malignant/CNV inference now has a [book
+chapter](https://yulab-smu.top/sclet#cnv-malignancy) as well as the
+reference manual (`?RunCNVInference`, `?CallMalignantCells`,
+`?ClassifyMalignantEpithelium`). Multimodal support currently supplies
+the object contract and typed state records, not modality-specific
+analysis; the [book
+chapter](https://yulab-smu.top/sclet#multimodal-expansion) says exactly
+what is and is not there.
 
 The book is rendered on the maintainer’s machine, not by CI: the full
 render executes the mainline code chunks against real data and the
@@ -257,20 +304,22 @@ Get the development version from github:
 remotes::install_github("YuLab-SMU/sclet")
 ```
 
-`sclet` declares 60 packages in `Suggests` and 1 in `Enhances`, so the
-analysis verbs that wrap them are opt-in: `RunGeneSetScoring()` needs
-`UCell`/`AUCell`/`GSVA`, `RunPerturbationPriority()` needs `Augur`,
-`RunPhenotypeAssociation()` needs `scPAS`, `RunMilo()` needs `miloR`,
-and so on. Each one stops with a `Please install ...` message naming the
-package it needs, so nothing fails silently. Install the ones your
-project uses:
+`sclet` declares a large set of packages in `Suggests` (see
+`DESCRIPTION`) and 1 in `Enhances`, so the analysis verbs that wrap them
+are opt-in: `RunGeneSetScoring()` needs `UCell`/`AUCell`/`GSVA`,
+`RunPerturbationPriority()` needs `Augur`, `RunPhenotypeAssociation()`
+needs `scPAS`, `RunMilo()` needs `miloR`, and so on. Each one stops with
+a `Please install ...` message naming the package it needs, so nothing
+fails silently. Install the ones your project uses:
 
 ``` r
-BiocManager::install(c("scDblFinder", "miloR", "SingleR", "slingshot", "infercnv"))
+BiocManager::install(c("scDblFinder", "miloR", "SingleR", "slingshot", "infercnv",
+                       "DropletUtils", "presto", "clusterProfiler", "org.Hs.eg.db"))
 ```
 
 ## :book: Vignette
 
 For more details, please refer to the online documents:
 
+- Installed vignette: `vignette("getting-started", package = "sclet")`
 - [vignette](https://yulab-smu.top/sclet)

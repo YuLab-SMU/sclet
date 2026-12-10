@@ -10,7 +10,8 @@
 #   2. roxygen output is in sync (`make rd` changes nothing);
 #   3. `make check` is 0 errors / 0 warnings / 0 notes (it runs the whole suite);
 #   4. the package installs into ~/Rlib, so the book renders against THIS tree;
-#   5. the full book renders (bookdown/ `make gitbook`) with no `## Error` chunk
+#   5. the README quickstart smoke test runs against that INSTALLED package;
+#   6. the full book renders (bookdown/ `make gitbook`) with no `## Error` chunk
 #      and no stray top-level chapter.
 #
 # It prints a summary and exits non-zero at the first failure. It does not push
@@ -28,13 +29,13 @@ commit="$(git rev-parse --short HEAD)"
 say()  { printf '\n== %s\n' "$*"; }
 fail() { printf '\nRELEASE CHECK FAILED at %s (commit %s). Log: %s\n' "$1" "$commit" "$2"; exit 1; }
 
-say "1/5 tracked tree is clean ($commit)"
+say "1/6 tracked tree is clean ($commit)"
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     git status --short --untracked-files=no
     fail "clean tree" "-"
 fi
 
-say "2/5 roxygen output in sync"
+say "2/6 roxygen output in sync"
 Rscript -e 'roxygen2::roxygenise(".")' > "$log_dir/rd.log" 2>&1 || fail "roxygenise" "$log_dir/rd.log"
 if [ -n "$(git status --porcelain)" ]; then
     git status --short
@@ -42,7 +43,7 @@ if [ -n "$(git status --porcelain)" ]; then
     fail "roxygen sync" "$log_dir/rd.log"
 fi
 
-say "3/5 make check (whole test suite inside)"
+say "3/6 make check (whole test suite inside)"
 # `_R_CHECK_SYSTEM_CLOCK_=false`: the clock check needs the network, and this
 # machine has none (a dead proxy), which otherwise adds a NOTE that has nothing
 # to do with the code. Documented in R-exts for exactly this situation.
@@ -83,10 +84,15 @@ echo "environmental warnings/notes ignored (no network):"
 grep -hE "unable to access index for repository|Unable to verify current time|not available for checking" "$log_dir/check.log" \
     | sed 's/^[[:space:]]*/  /' | sort -u | head -6
 
-say "4/5 install into $R_LIBS_USER"
+say "4/6 install into $R_LIBS_USER"
 R CMD INSTALL --no-docs . > "$log_dir/install.log" 2>&1 || fail "install" "$log_dir/install.log"
 
-say "5/5 full book render"
+say "5/6 README quickstart smoke test (installed package)"
+Rscript .dev/readme-smoke.R > "$log_dir/readme-smoke.log" 2>&1 \
+    || fail "README quickstart smoke test" "$log_dir/readme-smoke.log"
+cat "$log_dir/readme-smoke.log"
+
+say "6/6 full book render"
 if [ -d bookdown ]; then
     book_out="$root/bookdown/_book_full"
     case "$book_out" in

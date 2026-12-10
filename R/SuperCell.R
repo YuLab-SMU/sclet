@@ -32,7 +32,7 @@ RunSuperCell <- function(object, assay = "logcounts", layer = NULL, nHVG = 2000,
   
   # Ensure VariableFeatures are computed
   if (is.null(sclet_get_hvg_nfeatures(object))) {
-      object <- FindVariableFeatures(object, nfeatures = nHVG, method = hvg_method)
+      object <- FindVariableFeatures(object, n_features = nHVG, method = hvg_method)
   }
 
   # gene expression matrix

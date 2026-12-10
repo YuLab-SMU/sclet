@@ -4,12 +4,18 @@
 \alias{FindVariableFeatures}
 \title{FindVariableFeatures}
 \usage{
-FindVariableFeatures(object, nfeatures = 2000, method = "scran", ...)
+FindVariableFeatures(
+  object,
+  n_features = 2000,
+  method = "scran",
+  ...,
+  nfeatures = NULL
+)
 }
 \arguments{
 \item{object}{a SingleCellExperiment object}
 
-\item{nfeatures}{number of features to be selected as highly variable features}
+\item{n_features}{number of features to be selected as highly variable features}
 
 \item{method}{one of 'scran' or 'scrapper'. The legacy value \code{'seurat'}
 is accepted for transition but is deprecated and redirected to \code{'scran'}.}
@@ -19,6 +25,8 @@ they are passed to \code{scran::modelGeneVar()}. For \code{method = "scrapper"},
 function-level arguments such as \code{block}, \code{num.threads}, \code{assay.type},
 \code{include.per.block}, \code{more.var.args} and \code{more.choose.args} are supported;
 any remaining named arguments are forwarded into \code{more.var.args}.}
+
+\item{nfeatures}{Deprecated alias of \code{n_features}.}
 }
 \value{
 an updated SingleCellExperiment object with identified highly variable features
@@ -31,7 +39,7 @@ sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 sce <- NormalizeData(sce)
 \dontrun{
 # the 'scrapper' method needs the 'scrapper' Suggests package
-sce <- FindVariableFeatures(sce, method = "scrapper", nfeatures = 20)
+sce <- FindVariableFeatures(sce, method = "scrapper", n_features = 20)
 head(VariableFeatures(sce))
 }
 }

@@ -139,7 +139,7 @@ test_that("an analysis record's type, inputs and artifacts survive the scanner",
     # un-sendable: the record's own structural fields are allowlisted
     # (2026-12-05, after `runtime` and then `analyses.<id>.type` were refused).
     sce <- NormalizeData(scuttle::mockSCE(ncells = 40, ngenes = 20))
-    sce <- RunPCA(sce, ncomponents = 3)
+    sce <- RunPCA(sce, n_pcs = 3)
     payload <- GetAIAgentPayload(sce, what = "ledger", detail = "full")
     expect_true(length(payload$payload$analyses) > 0L)
     expect_false(any(grepl("Unknown outbound payload field",

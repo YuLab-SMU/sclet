@@ -209,15 +209,21 @@ FindMarkers <- function(
 #' @param covariates Optional colData columns to adjust the group contrast
 #'    for. With covariates the test is pseudobulk per covariate combination
 #'    and limma, design `~ group + covariates` (a paired analysis when the
-#'    covariate is the donor). Without covariates the existing cell-level
-#'    FindMarkers is used and donor/batch structure is NOT adjusted; the state
-#'    records which.
+#'    covariate is the donor). Leave this `NULL` to let the design audit choose
+#'    the unit; an explicit value always wins.
+#' @param unit How to choose the independent unit for a `group` contrast:
+#'   `"auto"` (the default) uses the unit named by the design audit, `"cell"`
+#'   forces a cell-level test, or a colData column name selects that unit
+#'   directly. A forced or unavailable unit is recorded as `pseudoreplication`
+#'   and downgraded to `hypothesis`; the audit's verdict and scope travel with
+#'   the record. Ignored when `group = NULL`.
 #' @param min_cells Minimum cells per pseudobulk sample (default 10).
 #' @param role What this contrast is for: `"primary"` (the answer),
-#'   `"sensitivity"` (a re-run under another setting) or `"naive"` (a
-#'   deliberately wrong version kept to show the cost). Defaults to `"primary"`
-#'   for the first contrast of a question and `"sensitivity"` for later ones;
-#'   [SetDERole()] changes it afterwards.
+#'   `"sensitivity"` (a re-run under another setting), `"naive"` (a
+#'   deliberately wrong version kept to show the cost) or `"hypothesis"` (a
+#'   cell-level description that cannot support an inferential claim).
+#'   Defaults to `"primary"` for the first contrast of a question and
+#'   `"sensitivity"` for later ones; [SetDERole()] changes it afterwards.
 #' @return A SingleCellExperiment object with detest state added
 #' @export
 #' @examples
@@ -231,7 +237,7 @@ FindMarkers <- function(
 #' }
 RunDEtest <- function(object, ident.1 = NULL, ident.2 = NULL, name = "detest",
                       group = NULL, covariates = NULL, min_cells = 10L,
-                      role = NULL, ...) {
+                      role = NULL, unit = NULL, ...) {
     # The thresholds are the run's own. They travel in `...` to FindMarkers /
     # FindAllMarkers, whose defaults are 0.01 / 0.1, so they were invisible to
     # anyone reading the detest record alone: a reader re-running from
@@ -264,7 +270,7 @@ sclet_de_resolve_role <- function(object, role = NULL, group = NULL,
         ident.1 = NULL, ident.2 = NULL) {
     if (!is.null(role)) {
         role <- match.arg(as.character(role)[[1L]],
-            c("primary", "sensitivity", "naive"))
+            c("primary", "sensitivity", "naive", "hypothesis"))
         return(role)
     }
     records <- tryCatch(sclet_get_state_records(object, "detest"),
@@ -294,6 +300,7 @@ sclet_de_resolve_role <- function(object, role = NULL, group = NULL,
             name = name,
             min_cells = min_cells,
             role = role,
+            unit = unit,
             ...
         ))
     }
@@ -338,7 +345,8 @@ sclet_de_resolve_role <- function(object, role = NULL, group = NULL,
 #'
 #' @title get_detest
 #' @param object A SingleCellExperiment object
-#' @param id Analysis record id. If NULL, uses the active detest state.
+#' @param detest_id Analysis record id. If NULL, uses the active detest state.
+#' @param id Deprecated alias of `detest_id`.
 #' @return The detest state record
 #' @export
 #' @examples
@@ -351,17 +359,21 @@ sclet_de_resolve_role <- function(object, role = NULL, group = NULL,
 #' rec <- get_detest(sce)
 #' rec$summary$n_markers
 #' }
-get_detest <- function(object, id = NULL) {
-    if (is.null(id)) id <- sclet_get_active_state(object, "detest")
-    if (is.null(id)) return(NULL)
-    sclet_get_state_record(object, "detest", id)
+get_detest <- function(object, detest_id = NULL, id = NULL) {
+    detest_id <- sclet_resolve_arg_alias(detest_id, id,
+        "id", "detest_id", "get_detest",
+        missing(detest_id), !missing(id))
+    if (is.null(detest_id)) detest_id <- sclet_get_active_state(object, "detest")
+    if (is.null(detest_id)) return(NULL)
+    sclet_get_state_record(object, "detest", detest_id)
 }
 
 #' Check if Differential Expression Test Results exist
 #'
 #' @title has_detest
 #' @param object A SingleCellExperiment object
-#' @param id Analysis record id. If NULL, uses the active detest state.
+#' @param detest_id Analysis record id. If NULL, uses the active detest state.
+#' @param id Deprecated alias of `detest_id`.
 #' @return Logical indicating if the detest state exists
 #' @export
 #' @examples
@@ -373,8 +385,11 @@ get_detest <- function(object, id = NULL) {
 #' sce <- RunDEtest(sce)
 #' has_detest(sce)
 #' }
-has_detest <- function(object, id = NULL) {
-    !is.null(get_detest(object, id))
+has_detest <- function(object, detest_id = NULL, id = NULL) {
+    detest_id <- sclet_resolve_arg_alias(detest_id, id,
+        "id", "detest_id", "has_detest",
+        missing(detest_id), !missing(id))
+    !is.null(get_detest(object, detest_id = detest_id))
 }
 
 resolve_marker_assay <- function(object, assay = NULL, layer = NULL) {
@@ -479,9 +494,14 @@ FindMarkers_Presto <- function(object, ident.1 = NULL, ident.2 = NULL, clusters,
 # padj, pct.1, pct.2) so downstream evidence/claims code is unchanged; `cluster`
 # names the contrast and the state inputs record `design` and `adjustment`.
 sclet_run_condition_de <- function(object, group, ident.1, ident.2,
-        covariates = NULL, name = "detest", min_cells = 10L, ...) {
+        covariates = NULL, name = "detest", min_cells = 10L,
+        role = NULL, unit = NULL, ...) {
     dots <- list(...)
-    role <- dots$role %||% NULL
+    # `role` used to travel in `...` into FindMarkers, where it was silently
+    # ignored; take it out before the dots are forwarded (2026-12-10).
+    role <- role %||% dots$role
+    dots$role <- NULL
+    role <- role %||% "primary"
     if (!is.character(group) || length(group) != 1L || is.na(group) || !nzchar(group)) {
         stop("`group` must be one colData column name.")
     }
@@ -505,30 +525,88 @@ sclet_run_condition_de <- function(object, group, ident.1, ident.2,
             "; both ident.1 and ident.2 must be among them.")
     }
 
+    unit <- unit %||% "auto"
+    if (!is.character(unit) || length(unit) != 1L || is.na(unit) || !nzchar(unit)) {
+        stop("`unit` must be \"auto\", \"cell\", or one colData column name.")
+    }
+    if (unit %in% c("auto", "cell")) {
+        unit_policy <- unit
+        # Forcing a cell-level test with an explicit adjustment is a
+        # contradiction; say so instead of silently ignoring one of them.
+        if (unit_policy == "cell" && !is.null(covariates) && length(covariates)) {
+            stop("`unit = \"cell\"` cannot be combined with `covariates`.")
+        }
+    } else {
+        if (!unit %in% colnames(cd)) {
+            stop("`unit` column '", unit, "' not found in colData.")
+        }
+        unit_policy <- "column"
+        if (is.null(covariates) || !length(covariates)) {
+            covariates <- unit
+        } else if (!identical(as.character(covariates), unit)) {
+            stop("give either `unit` or `covariates` for the unit, not different columns.")
+        }
+    }
+
     # Who is the replicate? The audit is cheap (contingency tables) and the
-    # answer decides whether this test is a cell-level test of independent
-    # observations or a pseudoreplicated one. It does not change the numbers;
-    # it records what they are.
+    # answer decides whether this test can be a pseudobulk test or is only a
+    # pseudoreplicated description. Computing it here never writes a record:
+    # an audit is an explicit call (`AuditDesign()`), not a side effect.
     audit <- tryCatch(sclet_design_audit_compute(cd, group = group,
         levels = c(ident.1, ident.2)), error = function(e) NULL)
+    audit_unit <- if (!is.null(audit)) audit$unit %||% NA_character_ else NA_character_
+    audit_verdict <- if (!is.null(audit)) audit$verdict %||% NA_character_ else NA_character_
+    audit_within <- if (!is.null(audit)) audit$within %||% NA_character_ else NA_character_
+    audit_scope <- if (!is.na(audit_within) && length(audit$strata)) {
+        paste0(audit_within, " = ", paste(audit$strata, collapse = ", "))
+    } else NA_character_
+    audit_records <- tryCatch(sclet_get_state_records(object, "design_audit"),
+        error = function(e) list()) %||% list()
+    audit_hits <- names(audit_records)[vapply(audit_records, function(rec) {
+        identical(as.character(rec$inputs$group %||% NA_character_), group)
+    }, logical(1L))]
+    audit_id <- if (length(audit_hits)) audit_hits[[length(audit_hits)]] else NA_character_
+
+    pseudoreplication <- FALSE
+    auto_unit <- FALSE
+    if (unit_policy == "auto" && (is.null(covariates) || !length(covariates)) &&
+        !is.na(audit_unit)) {
+        covariates <- audit_unit
+        auto_unit <- TRUE
+        if (!is.na(audit_within) && length(audit$strata)) {
+            # The contrast only exists inside one stratum: analyse that stratum,
+            # and say so in the record instead of mixing it with the rest.
+            keep <- as.character(cd[[audit_within]]) %in% audit$strata
+            object <- object[, keep, drop = FALSE]
+            cd <- SummarizedExperiment::colData(object)
+        }
+    }
+    if (unit_policy == "cell" ||
+        (!auto_unit && (is.null(covariates) || !length(covariates)))) {
+        pseudoreplication <- TRUE
+        if (!is.na(audit_unit)) {
+            warning("Cells are not replicates: the independent unit is `",
+                audit_unit, "` (", paste(audit$n_units, collapse = "/"),
+                "). This cell-level result is recorded as a hypothesis; pass `unit = \"",
+                audit_unit, "\"` for the paired pseudobulk test.", call. = FALSE)
+        } else {
+            warning("No independent unit carries both `", group, "` levels: this ",
+                "cell-level result is pseudoreplicated and recorded as a hypothesis, ",
+                "not as an answer.", call. = FALSE)
+        }
+    }
+    if (pseudoreplication && identical(role, "primary")) role <- "hypothesis"
 
     if (is.null(covariates) || !length(covariates)) {
         adjustment <- "none (cell-level test; donor/batch structure not adjusted)"
         design_label <- paste0("~ ", group)
-        if (!is.null(audit) && !is.na(audit$unit)) {
-            warning("Cells are not replicates: the independent unit is `",
-                audit$unit, "` (", paste(audit$n_units, collapse = "/"),
-                "). Pass covariates = \"", audit$unit,
-                "\" for a paired pseudobulk test; this result is cell-level and ",
-                "its p-values assume every cell is independent.", call. = FALSE)
-        }
         previous <- ActiveIdent(object)
         object <- `ActiveIdent<-`(object, group)
         res <- tryCatch(FindMarkers(object, ident.1 = ident.1,
             ident.2 = ident.2, ...), error = function(e) e)
         if (!is.null(previous)) object <- `ActiveIdent<-`(object, previous)
         if (inherits(res, "error")) stop(conditionMessage(res))
-        method <- paste0("FindMarkers (", group, " contrast)")
+        method <- paste0("FindMarkers (", group, " contrast, cell-level hypothesis)")
     } else {
         covariates <- as.character(covariates)
         missing <- setdiff(covariates, colnames(cd))
@@ -542,7 +620,8 @@ sclet_run_condition_de <- function(object, group, ident.1, ident.2,
         }
         adjustment <- paste0("pseudobulk per ", paste(covariates, collapse = " x "),
             " and limma, design ~ ", group, " + ",
-            paste(covariates, collapse = " + "))
+            paste(covariates, collapse = " + "),
+            if (auto_unit) " (unit chosen by the design audit)" else "")
         design_label <- paste0("~ ", group, " + ", paste(covariates, collapse = " + "))
         res <- sclet_pseudobulk_condition_de(object, group = group,
             ident.1 = ident.1, ident.2 = ident.2, covariates = covariates,
@@ -562,6 +641,11 @@ sclet_run_condition_de <- function(object, group, ident.1, ident.2,
             ident.2 = ident.2,
             group = group,
             covariates = covariates %||% character(),
+            unit_requested = unit,
+            unit_used = if (pseudoreplication) "cell" else (covariates %||% NA_character_),
+            audit_id = audit_id,
+            audit_verdict = audit_verdict,
+            audit_scope = audit_scope,
             design = design_label,
             adjustment = adjustment,
             n_pseudobulk_samples = as.integer(design_detail$n_samples %||% NA_integer_),
@@ -579,6 +663,10 @@ sclet_run_condition_de <- function(object, group, ident.1, ident.2,
             logfc.threshold = dots$logfc.threshold %||% 0.1,
             min_cells = as.integer(min_cells),
             role = role,
+            unit = if (pseudoreplication) "cell" else (covariates %||% NA_character_),
+            pseudoreplication = pseudoreplication,
+            audit_verdict = audit_verdict,
+            audit_scope = audit_scope,
             # The scale is part of the answer: a reader of this record has to be
             # able to see which one produced the table.
             normalization = design_detail$normalization %||% "unknown",
@@ -590,7 +678,8 @@ sclet_run_condition_de <- function(object, group, ident.1, ident.2,
             n_markers = nrow(res),
             role = role,
             contrast = paste0(ident.1, "_vs_", ident.2),
-            adjustment = adjustment
+            adjustment = adjustment,
+            pseudoreplication = pseudoreplication
         ),
         active = TRUE
     )
@@ -809,7 +898,7 @@ sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
 #'
 #' @param object A SingleCellExperiment.
 #' @param id The `detest` record id.
-#' @param role One of `"primary"`, `"sensitivity"`, `"naive"`.
+#' @param role One of `"primary"`, `"sensitivity"`, `"naive"`, `"hypothesis"`.
 #' @return The object with the role recorded.
 #' @export
 #' @examples
@@ -820,7 +909,8 @@ sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
 #' sce <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
 #'     covariates = "donor", name = "paired")
 #' sce <- SetDERole(sce, "paired", "primary")
-SetDERole <- function(object, id, role = c("primary", "sensitivity", "naive")) {
+SetDERole <- function(object, id, role = c("primary", "sensitivity", "naive",
+    "hypothesis")) {
     role <- match.arg(role)
     rec <- sclet_get_state_record(object, "detest", id)
     if (is.null(rec)) {

@@ -78,7 +78,7 @@ sclet_batch_confounders <- function(object, batch) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' sce <- NormalizeData(sce)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' colData(sce)$batch <- rep(c("b1", "b2"), length.out = ncol(sce))
 #' \dontrun{
 #' # needs the 'harmony' Suggests package (scVI also needs a Python environment)

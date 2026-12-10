@@ -23,8 +23,8 @@ render_report_object <- function(n_cells = 40L) {
             paste0("c", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 10L)
-    sce <- RunPCA(sce, ncomponents = 5L)
+    sce <- FindVariableFeatures(sce, n_features = 10L)
+    sce <- RunPCA(sce, n_pcs = 5L)
     sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
     sce <- FindClusters(sce, resolution = 0.8, seed = 1L)
     ## Two identity groups are planted so the marker test has something to

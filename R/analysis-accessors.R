@@ -43,7 +43,8 @@ has_trajectory <- function(object, id = NULL) {
 #' @title get_milo
 #' @param object a SingleCellExperiment object
 #' @param element optional element name to extract from the selected milo record
-#' @param id optional milo record id. If NULL, use the active milo record.
+#' @param milo_id optional milo record id. If NULL, use the active milo record.
+#' @param id Deprecated alias of `milo_id`.
 #' @return the full milo analysis record, a selected element, or `NULL`
 #' @export
 #' @examples
@@ -53,18 +54,22 @@ has_trajectory <- function(object, id = NULL) {
 #'     records = list(milo = list(run1 = record))))
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_milo(sce)$method
-get_milo <- function(object, element = NULL, id = NULL) {
+get_milo <- function(object, element = NULL, milo_id = NULL, id = NULL) {
+    milo_id <- sclet_resolve_arg_alias(milo_id, id,
+        "id", "milo_id", "get_milo",
+        missing(milo_id), !missing(id))
     sclet_get_analysis_by_type(object,
         type = "milo",
         default_method = "miloR", method = "miloR", analysis_key = "milo",
-        element = element, id = id)
+        element = element, id = milo_id)
 }
 
 #' Check whether milo results are available
 #'
 #' @title has_milo
 #' @param object a SingleCellExperiment object
-#' @param id optional milo record id
+#' @param milo_id optional milo record id
+#' @param id Deprecated alias of `milo_id`
 #' @return logical
 #' @export
 #' @examples
@@ -74,8 +79,11 @@ get_milo <- function(object, element = NULL, id = NULL) {
 #'     records = list(milo = list(run1 = record))))
 #' S4Vectors::metadata(sce)$sclet <- state
 #' has_milo(sce)
-has_milo <- function(object, id = NULL) {
-    !is.null(get_milo(object, id = id))
+has_milo <- function(object, milo_id = NULL, id = NULL) {
+    milo_id <- sclet_resolve_arg_alias(milo_id, id,
+        "id", "milo_id", "has_milo",
+        missing(milo_id), !missing(id))
+    !is.null(get_milo(object, milo_id = milo_id))
 }
 
 #' Access the sample-level embedding built from Milo neighbourhood counts
@@ -314,7 +322,8 @@ has_supercell <- function(object, id = NULL) {
 #' @title get_cellchat
 #' @param object a SingleCellExperiment object
 #' @param element optional element name to extract from the selected CellChat record
-#' @param id optional communication record id. If NULL, use the active communication record.
+#' @param cellchat_id optional communication record id. If NULL, use the active communication record.
+#' @param id Deprecated alias of `cellchat_id`.
 #' @return the full CellChat record, a selected element, or `NULL`
 #' @export
 #' @examples
@@ -324,24 +333,27 @@ has_supercell <- function(object, id = NULL) {
 #'     records = list(communication = list(run1 = record))))
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_cellchat(sce)$method
-get_cellchat <- function(object, element = NULL, id = NULL) {
-    requested_id <- id
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "communication")
+get_cellchat <- function(object, element = NULL, cellchat_id = NULL, id = NULL) {
+    cellchat_id <- sclet_resolve_arg_alias(cellchat_id, id,
+        "id", "cellchat_id", "get_cellchat",
+        missing(cellchat_id), !missing(id))
+    requested_id <- cellchat_id
+    if (is.null(cellchat_id)) {
+        cellchat_id <- sclet_get_active_state(object, "communication")
     }
     result <- NULL
-    if (!is.null(id)) {
-        candidate <- sclet_get_state_record(object, "communication", id = id)
+    if (!is.null(cellchat_id)) {
+        candidate <- sclet_get_state_record(object, "communication", id = cellchat_id)
         if (!is.null(candidate) && (identical(candidate$method, "CellChat") ||
             identical(candidate$artifacts$analysis_key, "cellchat"))) {
             result <- candidate
         }
     }
     analysis <- sclet_legacy_analysis(object, "cellchat",
-        "cellchat", requested_id, id)
+        "cellchat", requested_id, cellchat_id)
     result <- sclet_normalize_analysis_record(
         type = "communication",
-        id = if (is.null(id)) "cellchat" else id,
+        id = if (is.null(cellchat_id)) "cellchat" else cellchat_id,
         record = result,
         analysis = analysis,
         default_method = "CellChat"
@@ -353,7 +365,8 @@ get_cellchat <- function(object, element = NULL, id = NULL) {
 #'
 #' @title has_cellchat
 #' @param object a SingleCellExperiment object
-#' @param id optional communication record id
+#' @param cellchat_id optional communication record id
+#' @param id Deprecated alias of `cellchat_id`
 #' @return logical
 #' @export
 #' @examples
@@ -363,8 +376,11 @@ get_cellchat <- function(object, element = NULL, id = NULL) {
 #'     records = list(communication = list(run1 = record))))
 #' S4Vectors::metadata(sce)$sclet <- state
 #' has_cellchat(sce)
-has_cellchat <- function(object, id = NULL) {
-    !is.null(get_cellchat(object, id = id))
+has_cellchat <- function(object, cellchat_id = NULL, id = NULL) {
+    cellchat_id <- sclet_resolve_arg_alias(cellchat_id, id,
+        "id", "cellchat_id", "has_cellchat",
+        missing(cellchat_id), !missing(id))
+    !is.null(get_cellchat(object, cellchat_id = cellchat_id))
 }
 
 #' Access CellPhoneDB analysis results
@@ -510,7 +526,7 @@ get_cci <- function(object, id = NULL) {
     if (is.null(record)) return(NULL)
     
     if (identical(record$method, "CellChat") || identical(record$artifacts$analysis_key, "cellchat")) {
-        return(get_cellchat(object, element = "interactions", id = id))
+        return(get_cellchat(object, element = "interactions", cellchat_id = id))
     }
     
     if (identical(record$method, "CellPhoneDB") || identical(record$artifacts$analysis_key, "cellphonedb")) {
@@ -1080,7 +1096,7 @@ has_integration <- function(object, id = NULL) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' sce <- NormalizeData(sce)
-#' sce <- FindVariableFeatures(sce, nfeatures = 20)
+#' sce <- FindVariableFeatures(sce, n_features = 20)
 #' get_hvg(sce)$n
 get_hvg <- function(object, element = NULL) {
     rd <- SummarizedExperiment::rowData(object)
@@ -1111,7 +1127,7 @@ get_hvg <- function(object, element = NULL) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' sce <- NormalizeData(sce)
-#' sce <- FindVariableFeatures(sce, nfeatures = 20)
+#' sce <- FindVariableFeatures(sce, n_features = 20)
 #' has_hvg(sce)
 has_hvg <- function(object) {
     !is.null(get_hvg(object))
@@ -1127,7 +1143,7 @@ has_hvg <- function(object) {
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' sce <- FindNeighbors(sce, dims = 1:5)
 #' get_graph(sce)$name
 get_graph <- function(object, name = NULL, element = NULL) {
@@ -1157,7 +1173,7 @@ get_graph <- function(object, name = NULL, element = NULL) {
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' sce <- RunPCA(sce, ncomponents = 5)
+#' sce <- RunPCA(sce, n_pcs = 5)
 #' sce <- FindNeighbors(sce, dims = 1:5)
 #' has_graph(sce)
 has_graph <- function(object, name = NULL) {

@@ -4,12 +4,14 @@
 \alias{has_cellchat}
 \title{has_cellchat}
 \usage{
-has_cellchat(object, id = NULL)
+has_cellchat(object, cellchat_id = NULL, id = NULL)
 }
 \arguments{
 \item{object}{a SingleCellExperiment object}
 
-\item{id}{optional communication record id}
+\item{cellchat_id}{optional communication record id}
+
+\item{id}{Deprecated alias of \code{cellchat_id}}
 }
 \value{
 logical

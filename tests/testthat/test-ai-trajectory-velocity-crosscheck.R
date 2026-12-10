@@ -17,8 +17,8 @@ sclet_ai_test_tv_combined_object <- function(n_cells = 80L) {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = counts, spliced = spliced, unspliced = unspliced))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     set.seed(4L)
     embedding <- matrix(stats::rnorm(n_cells * 2L), ncol = 2L)
     embedding[1:30, 1] <- embedding[1:30, 1] - 4

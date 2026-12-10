@@ -26,8 +26,8 @@ Inspect the current sclet object status
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 sce <- NormalizeData(sce)
-sce <- FindVariableFeatures(sce, nfeatures = 20)
-sce <- RunPCA(sce, ncomponents = 5)
+sce <- FindVariableFeatures(sce, n_features = 20)
+sce <- RunPCA(sce, n_pcs = 5)
 Status(sce)$available$analyses
 Status(sce)$health$mainline_missing
 }

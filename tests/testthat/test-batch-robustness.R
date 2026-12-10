@@ -18,11 +18,11 @@ test_that("BatchRemover and subsequent clustering workflow works", {
     
     # Pre-process (simulate user workflow)
     # We use scran method by default now
-    sce1 <- FindVariableFeatures(sce1, nfeatures = 50)
+    sce1 <- FindVariableFeatures(sce1, n_features = 50)
     sce1 <- RunPCA(sce1, subset_row = VariableFeatures(sce1), ncomponents = 5)
     sce1 <- FindNeighbors(sce1, dims = 1:5)
     sce1 <- FindClusters(sce1)
-    sce2 <- FindVariableFeatures(sce2, nfeatures = 50)
+    sce2 <- FindVariableFeatures(sce2, n_features = 50)
     sce2 <- RunPCA(sce2, subset_row = VariableFeatures(sce2), ncomponents = 5)
     sce2 <- FindNeighbors(sce2, dims = 1:5)
     sce2 <- FindClusters(sce2)
@@ -95,7 +95,7 @@ test_that("VariableFeatures handles missing assays gracefully (scran method)", {
     sce <- NormalizeData(sce)
     
     # Run modelGeneVar (via FindVariableFeatures)
-    sce <- FindVariableFeatures(sce, method="scran", nfeatures=20)
+    sce <- FindVariableFeatures(sce, method="scran", n_features=20)
     
     # Simulate a scenario where logcounts/counts are missing or not found
     # This mimics the state where `assay(sce, i="logcounts")` failed in the bug report
@@ -118,12 +118,12 @@ test_that("BatchRemover preserves scrapper HVG workflow", {
     sce1 <- scuttle::mockSCE(ncells = 36, ngenes = 120)
     sce1 <- NormalizeData(sce1)
     sce1$batch <- "batch1"
-    sce1 <- FindVariableFeatures(sce1, nfeatures = 30, method = "scrapper")
+    sce1 <- FindVariableFeatures(sce1, n_features = 30, method = "scrapper")
 
     sce2 <- scuttle::mockSCE(ncells = 34, ngenes = 120)
     sce2 <- NormalizeData(sce2)
     sce2$batch <- "batch2"
-    sce2 <- FindVariableFeatures(sce2, nfeatures = 30, method = "scrapper")
+    sce2 <- FindVariableFeatures(sce2, n_features = 30, method = "scrapper")
 
     combined <- sce_merge(list(pbmc1 = sce1, pbmc2 = sce2))
     rm_batch <- BatchRemover(combined, nHVG = 30)

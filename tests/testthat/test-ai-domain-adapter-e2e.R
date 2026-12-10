@@ -11,8 +11,8 @@ sclet_ai_test_e2e_clustered_object <- function(n_cells = 60L) {
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("c", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
     ## Seeded (Louvain now defaults to seed = 1); 42 is a partition of this
     ## fixture with no singleton cluster, which the marker test requires.
@@ -101,8 +101,8 @@ test_that("run_doublet_detection + run_rare_cell_detection survive RunAIAnalysis
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("cell_", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 10L)
 
     old <- options(sclet.ai.call = function(task, context, ...) {
         list(
@@ -140,8 +140,8 @@ test_that("run_trajectory survives RunAIAnalysis end to end with bounded evidenc
         dimnames = list(paste0("gene_", seq_len(60L)), paste0("cell_", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     set.seed(4L)
     embedding <- matrix(stats::rnorm(n_cells * 2L), ncol = 2L)
     embedding[1:30, 1] <- embedding[1:30, 1] - 4
@@ -191,8 +191,8 @@ test_that("a prerequisite failure surfaces as invalid_plan with structured clari
         dimnames = list(paste0("gene_", seq_len(60L)), paste0("cell_", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, nfeatures = 30L)
-    sce <- RunPCA(sce, ncomponents = 10L)
+    sce <- FindVariableFeatures(sce, n_features = 30L)
+    sce <- RunPCA(sce, n_pcs = 10L)
     set.seed(4L)
     embedding <- matrix(stats::rnorm(n_cells * 2L), ncol = 2L)
     SingleCellExperiment::reducedDim(sce, "UMAP") <- embedding

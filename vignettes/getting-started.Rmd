@@ -1,0 +1,89 @@
+---
+title: "Getting started with sclet"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with sclet}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+library(sclet)
+set.seed(1)
+```
+
+`sclet` is a state-aware toolkit built around `SingleCellExperiment`. Every
+analysis verb updates the object and records what it did, so a workflow stays
+inspectable. This vignette runs end to end on a tiny synthetic object: it needs
+no external data and no optional packages.
+
+## An object to work on
+
+`scuttle::mockSCE()` (an `Imports` dependency) gives a small counts-only object:
+
+```{r mock}
+sce <- scuttle::mockSCE(ncells = 60, ngenes = 50)
+dim(sce)
+```
+
+## One call for the standard route
+
+`RunBasicWorkflow()` chains normalize -> HVG -> scale -> PCA -> neighbors ->
+clusters -> UMAP in the conventional order. The feature and PC counts are kept
+small here so the example finishes in seconds.
+
+```{r workflow}
+sce <- RunBasicWorkflow(sce, n_features = 50, n_pcs = 5, verbose = FALSE)
+Status(sce)
+```
+
+`Status()` is the one-screen view: the active assay, layer, reduction, graph and
+identity, plus which analyses are present and how many commands were recorded.
+
+## Reading the state back
+
+The active clustering and the recorded command log are the two most useful
+things to look at after a run:
+
+```{r inspect}
+ActiveIdent(sce)
+PipelineSummary(sce)
+```
+
+Everything else follows the same paired-accessor contract: `has_*()` answers
+whether a result exists and `get_*()` returns it. Both HVG selection and the kNN
+graph were recorded by `RunBasicWorkflow()`:
+
+```{r accessors}
+has_hvg(sce)
+get_hvg(sce)$n
+has_graph(sce)
+names(get_graph(sce))
+```
+
+A verb's results live in its record's `artifacts` rather than in ad hoc slots —
+for example `get_detest(sce)$artifacts$result` is the marker table. That example
+is not run here because `RunDEtest()` needs the optional `presto` package; the
+README quickstart shows the full route.
+
+## Does the design support the contrast?
+
+Before a differential test, ask whether the contrast is identifiable at all.
+`AuditDesign()` reads the design columns (no expression test, no extra package)
+and reports the independent unit, any confounding column, and whether the
+contrast holds across the data or only inside one level of another column:
+
+```{r design}
+sce <- AuditDesign(sce, group = "Treatment")
+GetDesignAudit(sce)$verdict
+```
+
+A refusal or a `within`-only verdict is a finding about the design, not a failed
+analysis — do not run a marker test and present it as the answer the design
+cannot support.
+
+## Where to go next
+
+The [online book](https://yulab-smu.top/sclet) has the full set of mainlines and
+the AI layer; `?sclet-ai-entry-points` is the short triage table for the AI
+calls.

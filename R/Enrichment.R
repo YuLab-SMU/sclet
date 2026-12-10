@@ -128,7 +128,8 @@ RunEnrichment <- function(object, id = NULL, p_val_cutoff = 0.05, logfc_cutoff =
 #'
 #' @title get_enrichment
 #' @param object A SingleCellExperiment object
-#' @param id Analysis record id. If NULL, uses the active enrichment state.
+#' @param enrichment_id Analysis record id. If NULL, uses the active enrichment state.
+#' @param id Deprecated alias of `enrichment_id`.
 #' @return The enrichment state record
 #' @export
 #' @examples
@@ -142,17 +143,21 @@ RunEnrichment <- function(object, id = NULL, p_val_cutoff = 0.05, logfc_cutoff =
 #' rec <- get_enrichment(sce)
 #' rec$summary$n_enriched
 #' }
-get_enrichment <- function(object, id = NULL) {
-    if (is.null(id)) id <- sclet_get_active_state(object, "enrichment")
-    if (is.null(id)) return(NULL)
-    sclet_get_state_record(object, "enrichment", id)
+get_enrichment <- function(object, enrichment_id = NULL, id = NULL) {
+    enrichment_id <- sclet_resolve_arg_alias(enrichment_id, id,
+        "id", "enrichment_id", "get_enrichment",
+        missing(enrichment_id), !missing(id))
+    if (is.null(enrichment_id)) enrichment_id <- sclet_get_active_state(object, "enrichment")
+    if (is.null(enrichment_id)) return(NULL)
+    sclet_get_state_record(object, "enrichment", enrichment_id)
 }
 
 #' Check if Enrichment Analysis Results exist
 #'
 #' @title has_enrichment
 #' @param object A SingleCellExperiment object
-#' @param id Analysis record id. If NULL, uses the active enrichment state.
+#' @param enrichment_id Analysis record id. If NULL, uses the active enrichment state.
+#' @param id Deprecated alias of `enrichment_id`.
 #' @return Logical indicating if the enrichment state exists
 #' @export
 #' @examples
@@ -165,6 +170,9 @@ get_enrichment <- function(object, id = NULL) {
 #' sce <- RunEnrichment(sce, db = "GO")
 #' has_enrichment(sce)
 #' }
-has_enrichment <- function(object, id = NULL) {
-    !is.null(get_enrichment(object, id))
+has_enrichment <- function(object, enrichment_id = NULL, id = NULL) {
+    enrichment_id <- sclet_resolve_arg_alias(enrichment_id, id,
+        "id", "enrichment_id", "has_enrichment",
+        missing(enrichment_id), !missing(id))
+    !is.null(get_enrichment(object, enrichment_id = enrichment_id))
 }
