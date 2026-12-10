@@ -1,10 +1,10 @@
 # Book render record
 
-- Rendered: 2026-12-10 20:51:42 CST
+- Rendered: 2026-12-10 22:25:43 CST
 - sclet version: 1.3.0
 - sclet library: /home/wang/Rlib
-- sclet commit (the package checkout the book was rendered against): 5dfb176 (working tree has uncommitted changes)
-- book commit: dca0c7c (working tree has uncommitted changes)
+- sclet commit (the package checkout the book was rendered against): 368c1f4
+- book commit: 63ecdf9
 - R: R version 4.6.2 (2026-10-29)
 - Platform: x86_64-pc-linux-gnu
 - SCLET_BOOKDOWN_EVAL: (unset, defaults to true)
@@ -36,7 +36,7 @@ numbers drop means something stopped running.
 | cell-cell-communication-microenvironment.Rmd | 19 | 17 | 0 | 0 (-) | 2 |
 | cell-fate-dynamics.Rmd | 26 | 9 | 14 | 0 (-) | 3 |
 | cell-identity-reference-mapping.Rmd | 8 | 4 | 1 | 0 (-) | 3 |
-| cnv-malignancy.Rmd | 2 | 0 | 0 | 0 (-) | 2 |
+| cnv-malignancy.Rmd | 3 | 0 | 1 | 0 (-) | 2 |
 | core-single-cell-workflow.Rmd | 18 | 18 | 0 | 0 (-) | 0 |
 | data-ingress-interoperability.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
 | differential-analysis-interpretation.Rmd | 7 | 4 | 2 | 0 (-) | 1 |
@@ -64,9 +64,5 @@ numbers drop means something stopped running.
 | three-doors.Rmd | 4 | 0 | 1 | 0 (-) | 3 |
 | visualization.Rmd | 24 | 22 | 0 | 0 (-) | 2 |
 
-**Totals**: 269 chunks, 118 executed, 114 conditional, 37 off; of the 12 AI-gated chunks, 0 ran.
-
-## Chapters with chunks but nothing executed
-
-- cnv-malignancy.Rmd
+**Totals**: 270 chunks, 118 executed, 115 conditional, 37 off; of the 12 AI-gated chunks, 0 ran.
 
