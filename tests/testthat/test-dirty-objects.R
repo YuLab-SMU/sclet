@@ -2,6 +2,17 @@
 # the counts can be a dgTMatrix, and colData can have no columns. Each of these
 # broke a core step during the writing of the series (2026-12-06).
 
+test_that("an empty cell does not poison the normalised assay with NaN", {
+    counts <- matrix(0, 20, 5,
+        dimnames = list(paste0("g", seq_len(20)), paste0("c", seq_len(5))))
+    counts[1:10, 2:5] <- 1
+    sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
+    expect_warning(sce <- NormalizeData(sce), "zero library size")
+    lc <- SummarizedExperiment::assay(sce, "logcounts")
+    expect_false(anyNA(lc))
+    expect_true(all(lc[, 1] == 0))
+})
+
 test_that("an object with empty row names still normalises", {
     counts <- Matrix::Matrix(stats::rpois(30 * 20, 20), 30, 20, sparse = TRUE)
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))

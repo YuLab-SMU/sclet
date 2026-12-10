@@ -80,6 +80,16 @@ NormalizeData <- function(object, scale.factor = 10000, assay = "counts") {
         )
     }
     libsize <- MatrixGenerics::colSums(SummarizedExperiment::assay(object, assay))
+    # An empty cell gives libsize 0 -> size_factor 0 -> Inf/NaN logcounts,
+    # which poisons PCA, clustering and DE without ever raising an error.
+    # Keep such cells (they are real) and give them an all-zero log profile.
+    zero_lib <- which(libsize == 0)
+    if (length(zero_lib)) {
+        warning("NormalizeData: ", length(zero_lib),
+            " cell(s) have zero library size; their logcounts are all zero ",
+            "rather than NaN.", call. = FALSE)
+        libsize[zero_lib] <- 1
+    }
     size_factors <- libsize / scale.factor
     prev_state <- sclet_get_state(object)
     counts_mat <- SummarizedExperiment::assay(object, assay)
