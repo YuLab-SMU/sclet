@@ -4,12 +4,16 @@
 \alias{Read10X}
 \title{Read10X}
 \usage{
-Read10X(data.dir, backend = c("memory", "HDF5"), ...)
+Read10X(data.dir, backend = c("memory", "HDF5"), backend_dir = NULL, ...)
 }
 \arguments{
 \item{data.dir}{directory of the data}
 
 \item{backend}{backend of the data, default is "memory", support "HDF5"}
+
+\item{backend_dir}{Persistent directory for the HDF5 backing store when
+\code{backend = "HDF5"}. Without it the backing files live in a session temp
+directory and a saved/reloaded object will point at missing data.}
 
 \item{...}{additional parameters passed to 'DropletUtils::read10xCounts()'}
 }
