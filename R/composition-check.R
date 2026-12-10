@@ -83,8 +83,13 @@ CheckComposition <- function(object, id = NULL, cell_type_col = NULL,
     # Only the samples the contrast actually used: the ctrl-only donors are not
     # part of a paired comparison, and pairing them with a treated sample that
     # does not exist yields NA p-values for every type (measured 2026-12-05).
-    cell_key <- paste(cd[[covariates[[1L]]]], cd[[group]], sep = "@")
-    used_keys <- paste(meta[[covariates[[1L]]]], meta$condition, sep = "@")
+    # The key must use EVERY covariate the DE paired on; using only the first
+    # pooled distinct batches and tested samples that were not in the contrast.
+    cell_combo <- do.call(paste, c(lapply(covariates, function(v) {
+        as.character(cd[[v]])
+    }), list(sep = "|")))
+    cell_key <- paste(cell_combo, as.character(cd[[group]]), sep = "@")
+    used_keys <- as.character(meta$sample)
     cell_types <- split(types, cell_key)[intersect(used_keys, unique(cell_key))]
     type_levels <- sort(unique(types))
     props <- do.call(rbind, lapply(names(cell_types), function(k) {
@@ -205,6 +210,7 @@ CheckComposition <- function(object, id = NULL, cell_type_col = NULL,
         detest = id, group = group, contrast = c(ident.1, ident.2),
         covariates = covariates, cell_type_col = cell_type_col,
         n_types = nrow(proportions), proportions = proportions,
+        sample_keys = names(cell_types),
         shifted = shifted, suggestive = suggestive, marker_rule = marker_rule,
         n_calls = nrow(calls), n_attributed = length(attributed),
         attributed_share = share, attributed_genes = attributed,

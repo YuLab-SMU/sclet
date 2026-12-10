@@ -89,3 +89,30 @@ test_that("a shifted composition is found under arbitrary level names", {
     expect_match(check$verdict, "^composition_")
     expect_false(identical(check$verdict, "composition_stable"))
 })
+
+test_that("composition pairs on every covariate the DE used", {
+    set.seed(5)
+    n_donors <- 4L; n_cells <- 20L
+    cd <- data.frame(
+        condition = factor(rep(c("ctrl", "stim"), each = n_donors * n_cells),
+            levels = c("ctrl", "stim")),
+        donor = rep(rep(paste0("d", seq_len(n_donors)), each = n_cells), 2),
+        batch = rep(rep(c("b1", "b2"), each = n_cells / 2), 2 * n_donors),
+        stringsAsFactors = FALSE)
+    types <- vapply(seq_len(nrow(cd)), function(i) {
+        p <- if (cd$condition[i] == "stim") 0.6 else 0.25
+        if (stats::runif(1) < p) "Mono" else "T"
+    }, character(1))
+    cd$cell_type <- types
+    counts <- matrix(stats::rpois(40 * nrow(cd), 20), 40, nrow(cd),
+        dimnames = list(paste0("g", seq_len(40)), NULL))
+    sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
+    SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(cd)
+    sce <- NormalizeData(sce)
+    sce <- RunDEtest(sce, group = "condition", ident.1 = "stim",
+        ident.2 = "ctrl", covariates = c("donor", "batch"), name = "paired")
+    sce <- CheckComposition(sce, id = "paired", cell_type_col = "cell_type")
+    keys <- GetCompositionCheck(sce)$sample_keys
+    expect_true(any(grepl("d1\\|b1@", keys)))
+    expect_gt(length(keys), 0L)
+})
