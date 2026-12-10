@@ -5,17 +5,17 @@
 # share falls 2.1 pp in 7 of 8 donors (paired p 0.018, BH over 8 types 0.071)
 # and the "down" markers are exactly its genes (2026-12-05).
 
-composition_fixture <- function(shift = TRUE, n_donors = 4, n_cells = 20) {
+composition_fixture <- function(shift = TRUE, n_donors = 4, n_cells = 20,
+                                levels = c("ctrl", "stim")) {
     set.seed(3)
     types <- rep(c("T", "Mono"), each = n_donors * n_cells)
     donor <- rep(rep(paste0("d", seq_len(n_donors)), each = n_cells), 2)
-    condition <- factor(rep(c("ctrl", "stim"), each = length(types) / 2),
-        levels = c("ctrl", "stim"))
-    # Mono share is 25% in the controls and 60% in the treated samples, with
+    condition <- factor(rep(levels, each = length(types) / 2), levels = levels)
+    # Mono share is 25% in the first condition and 60% in the second, with
     # per-donor sampling noise, so the test has variation to work with.
     if (shift) {
         for (i in seq_along(types)) {
-            p_mono <- if (condition[i] == "stim") 0.6 else 0.25
+            p_mono <- if (condition[i] == levels[[2L]]) 0.6 else 0.25
             types[i] <- if (stats::runif(1) < p_mono) "Mono" else "T"
         }
     }
@@ -74,4 +74,18 @@ test_that("the check is recorded beside the contrast it attributes", {
     expect_identical(rec$inputs$detest, "paired")
     expect_identical(rec$inputs$cell_type_col, "cell_type")
     expect_identical(GetCompositionCheck(sce)$detest, "paired")
+})
+
+test_that("a shifted composition is found under arbitrary level names", {
+    # The paired test used to hardcode ctrl/stim and called every other
+    # contrast "composition_stable" with p = NA (2026-12-10).
+    sce <- composition_fixture(shift = TRUE, levels = c("untreated", "treated"))
+    sce <- RunDEtest(sce, group = "condition", ident.1 = "treated",
+        ident.2 = "untreated", covariates = "donor", name = "paired")
+    sce <- CheckComposition(sce, id = "paired", cell_type_col = "cell_type")
+    check <- GetCompositionCheck(sce)
+    expect_gt(nrow(check$shifted), 0L)
+    expect_true(any(is.finite(check$proportions$p)))
+    expect_match(check$verdict, "^composition_")
+    expect_false(identical(check$verdict, "composition_stable"))
 })

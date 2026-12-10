@@ -101,38 +101,33 @@ CheckComposition <- function(object, id = NULL, cell_type_col = NULL,
         d$pair <- sub("@.*$", "", d$sample)
         d <- d[order(d$pair, d$condition), , drop = FALSE]
         if (length(unique(d$condition)) < 2L) return(NULL)
-        # Paired by covariate: one row per covariate level in each condition.
+        # Pair by the covariate level, using the contrast's ACTUAL level names.
+        # A hardcoded ctrl/stim pair silently called every other design
+        # "composition_stable" (found 2026-12-10 with treated/untreated).
+        by_pair <- split(d, d$pair)
+        by_pair <- Filter(function(x) {
+            all(c(ident.1, ident.2) %in% as.character(x$condition))
+        }, by_pair)
+        if (length(by_pair) < 2L) return(NULL)
+        v1 <- vapply(by_pair, function(x) {
+            x$prop[match(ident.1, as.character(x$condition))]
+        }, numeric(1L))
+        v2 <- vapply(by_pair, function(x) {
+            x$prop[match(ident.2, as.character(x$condition))]
+        }, numeric(1L))
         # Paired t, then a paired Wilcoxon when the differences are constant
         # (a 0% -> 100% shift has no variance and t.test() refuses it).
-        fit <- tryCatch({
-            wide <- stats::reshape(d, idvar = "pair", timevar = "condition",
-                direction = "wide")
-            if (!all(c("prop.ctrl", "prop.stim") %in% colnames(wide))) {
-                NULL
-            } else {
-                stats::t.test(wide[["prop.stim"]], wide[["prop.ctrl"]], paired = TRUE)
-            }
-        }, error = function(e) {
-            tryCatch({
-                wide <- stats::reshape(d, idvar = "pair", timevar = "condition",
-                    direction = "wide")
-                stats::wilcox.test(wide[["prop.stim"]], wide[["prop.ctrl"]],
-                    paired = TRUE)
-            }, error = function(e2) NULL)
+        fit <- tryCatch(stats::t.test(v1, v2, paired = TRUE), error = function(e) {
+            tryCatch(stats::wilcox.test(v1, v2, paired = TRUE),
+                error = function(e2) NULL)
         })
-        delta <- mean(d$prop[d$condition == ident.1], na.rm = TRUE) -
-            mean(d$prop[d$condition == ident.2], na.rm = TRUE)
+        delta <- mean(v1, na.rm = TRUE) - mean(v2, na.rm = TRUE)
         # Direction consistency per covariate, independent of the p-value: a
         # modest shift in the same direction in every donor is a hypothesis
         # worth reporting even when BH over the cell types does not pass.
-        wide <- tryCatch(stats::reshape(d, idvar = "pair", timevar = "condition",
-            direction = "wide"), error = function(e) NULL)
-        consistent <- if (!is.null(wide) && all(c("prop.ctrl", "prop.stim") %in%
-            colnames(wide))) {
-            d2 <- wide$prop.stim - wide$prop.ctrl
-            d2 <- d2[is.finite(d2)]
-            if (length(d2)) max(mean(d2 > 0), mean(d2 < 0)) else NA_real_
-        } else NA_real_
+        d2 <- v1 - v2
+        d2 <- d2[is.finite(d2)]
+        consistent <- if (length(d2)) max(mean(d2 > 0), mean(d2 < 0)) else NA_real_
         data.frame(type = tp, delta = delta,
             p = if (is.null(fit)) NA_real_ else fit$p.value,
             consistent = consistent,
