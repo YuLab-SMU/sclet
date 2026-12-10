@@ -862,12 +862,17 @@ sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
     # the signature and say so, rather than leaving it to be discovered
     # (a plain-R run found it against sclet's own default, 2026-12-05).
     median_lfc <- stats::median(tt$logFC, na.rm = TRUE)
+    # A takeover depresses every other gene in log2 CPM. Reversing ident.1 and
+    # ident.2 flips the sign: a one-sided <= -0.1 test missed the same artifact
+    # for half of contrast orientations (2026-12-10).
     composition <- identical(normalization, "cpm") &&
-        isTRUE(!is.na(median_lfc) && median_lfc <= -0.1)
+        isTRUE(!is.na(median_lfc) && abs(median_lfc) >= 0.1)
     if (composition) {
+        affected_side <- if (median_lfc < 0) "down" else "up"
         warning("The CPM scale shifts every gene: the genome-wide median log2FC ",
             "is ", round(median_lfc, 3), ", which is the signature of a few genes ",
-            "taking over the libraries. The 'down' side cannot be read literally; ",
+            "taking over the libraries. The '", affected_side,
+            "' side cannot be read literally; ",
             "CheckNormalization() reports how much of it survives TMM.", call. = FALSE)
     }
     attr(out, "pseudobulk_design") <- list(
@@ -879,6 +884,7 @@ sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
         gene_filter = gene_filter,
         median_log2fc = median_lfc,
         composition_suspected = composition,
+        composition_direction = if (!composition) NA_character_ else if (median_lfc < 0) "down" else "up",
         design = paste0("~ ", group, " + ", paste(covariates, collapse = " + ")),
         n_samples = nrow(sample_meta),
         samples = sample_meta,

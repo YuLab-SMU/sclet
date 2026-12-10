@@ -57,6 +57,19 @@ test_that("a failed TMM comparison is reported, not 0% retained", {
     expect_true(is.na(check$down_retained))
 })
 
+test_that("a reversed contrast still reports the dilution signature", {
+    # Reversing ident.1/ident.2 flips the median log2FC sign; the one-sided
+    # <= -0.1 test used to call the same dilution "scale_stable".
+    sce <- suppressWarnings(RunDEtest(dilution_fixture(takeover = TRUE),
+        group = "condition", ident.1 = "ctrl", ident.2 = "stim",
+        covariates = "donor", normalization = "cpm", name = "reversed"))
+    sce <- CheckNormalization(sce, id = "reversed", name = "reversed_norm")
+    check <- GetNormalizationCheck(sce, id = "reversed_norm")
+    expect_true(check$composition_suspected)
+    expect_identical(check$composition_direction, "up")
+    expect_identical(check$verdict, "composition_effect")
+})
+
 test_that("a contrast without a takeover is stable across the scale", {
     sce <- CheckNormalization(dilution_fixture(takeover = FALSE), id = "paired")
     check <- GetNormalizationCheck(sce)

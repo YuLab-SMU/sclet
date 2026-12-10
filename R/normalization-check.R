@@ -139,7 +139,10 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
     lib_up <- sum(pb[up_genes, meta$condition == levels(meta$condition)[2], drop = FALSE])
     total_up <- sum(pb[, meta$condition == levels(meta$condition)[2], drop = FALSE])
     up_share <- if (total_up > 0) lib_up / total_up else NA_real_
-    composition <- isTRUE(!is.na(median_lfc) && median_lfc <= -0.1)
+    # The takeover signature is a genome-wide shift in EITHER direction;
+    # reversing ident.1/ident.2 flips the sign (2026-12-10).
+    composition <- isTRUE(!is.na(median_lfc) && abs(median_lfc) >= 0.1)
+    affected_side <- if (!composition) NA_character_ else if (median_lfc < 0) "down" else "up"
 
     notes <- c(
         if (is.null(tmm_error)) NULL else sprintf(
@@ -152,9 +155,11 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
             round(retained(up_primary), 3), round(retained(down_primary), 3)),
         sprintf("genome-wide median log2FC on the CPM scale: %.3f", round(median_lfc, 3)),
         if (composition) paste0(
-            "composition signature: a genome-wide downward shift means a few genes ",
-            "took over the libraries -- the 'down' side cannot be read literally (",
-            round(up_share * 100), "% of the treated counts sit in up genes)")
+            "composition signature: a genome-wide shift (median ", round(median_lfc, 3),
+            ") means a few genes took over the libraries -- the '", affected_side,
+            "' side of this contrast cannot be read literally (",
+            round(up_share * 100), "% of the counts in ",
+            levels(meta$condition)[2L], " sit in up genes)")
         else "no composition signature: the fold changes do not move genome-wide"
     )
 
@@ -171,6 +176,7 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
         up_retained = retained(up_primary), down_retained = retained(down_primary),
         median_logfc = median_lfc, up_share = up_share,
         composition_suspected = composition,
+        composition_direction = affected_side,
         tmm_status = if (is.null(tmm_error)) "ok" else paste0("unavailable: ", tmm_error),
         verdict = if (!is.null(tmm_error)) "comparison_unavailable" else if (composition) {
             "composition_effect"
