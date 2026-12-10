@@ -60,6 +60,8 @@ refit_milo <- function(
         stop("Package 'miloR' is needed for this function to work. Please install it.")
     }
 
+    saved_rng <- sclet_save_rng()
+    on.exit(sclet_restore_rng(saved_rng), add = TRUE)
     set.seed(seed)
 
     milo2 <- if (length(bad_hood) > 0) milo[-bad_hood, ] else milo

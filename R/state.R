@@ -1009,3 +1009,21 @@ sclet_with_seed <- function(seed, expr) {
     set.seed(as.integer(seed))
     force(expr)
 }
+
+# For functions that call set.seed() deep in their body: save the caller's RNG
+# state and restore it on exit, rather than silently moving their stream.
+sclet_save_rng <- function() {
+    had <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+    list(had = had, previous = if (had) {
+        get(".Random.seed", envir = globalenv(), inherits = FALSE)
+    } else NULL)
+}
+
+sclet_restore_rng <- function(saved) {
+    if (isTRUE(saved$had)) {
+        assign(".Random.seed", saved$previous, envir = globalenv())
+    } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+        rm(".Random.seed", envir = globalenv())
+    }
+    invisible(TRUE)
+}

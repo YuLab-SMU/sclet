@@ -105,6 +105,8 @@ RunMilo <- function(
         stop("The input must be a SingleCellExperiment object.")
     }
 
+    saved_rng <- sclet_save_rng()
+    on.exit(sclet_restore_rng(saved_rng), add = TRUE)
     set.seed(seed)
 
     if (!("PCA" %in% reducedDimNames(sce))) stop("PCA not found in reducedDims(sce).")

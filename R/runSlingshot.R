@@ -55,6 +55,8 @@ RunSlingshot <- function(
   }
 
   ## run slingshot
+  saved_rng <- sclet_save_rng()
+  on.exit(sclet_restore_rng(saved_rng), add = TRUE)
   set.seed(seed)
   prev_state <- sclet_get_state(sce)
   
