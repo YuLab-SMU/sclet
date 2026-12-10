@@ -82,7 +82,12 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
         sort.by = "none")
 
     # (2) TMM normalisation with voom: the same design, a different scale
+    tmm_error <- NULL
     tmm <- tryCatch({
+        if (!requireNamespace("edgeR", quietly = TRUE)) {
+            stop("edgeR is required for the TMM + voom comparison; install it or ",
+                "read the CPM result without this check.")
+        }
         dge <- edgeR::DGEList(counts = pb[keep, , drop = FALSE])
         # edgeR renamed this in 5.0; the old name still works and warns.
         dge <- if ("normLibSizes" %in% getNamespaceExports("edgeR")) {
@@ -93,7 +98,16 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
         v <- suppressMessages(limma::voom(dge, design))
         fit <- limma::eBayes(limma::lmFit(v, design))
         limma::topTable(fit, coef = coef_name, number = Inf, sort.by = "none")
-    }, error = function(e) NULL)
+    }, error = function(e) {
+        # A failed comparison is not evidence that no call survives: recording
+        # 0% retained with no warning made a missing package look like a result.
+        tmm_error <<- conditionMessage(e)
+        NULL
+    })
+    if (!is.null(tmm_error)) {
+        warning("TMM comparison could not run: ", tmm_error,
+            ". Retained shares are NA, not 0.", call. = FALSE)
+    }
 
     shared <- intersect(rownames(tt_cpm), if (is.null(tmm)) character() else rownames(tmm))
     vs <- if (length(shared) >= 10L) {
@@ -103,7 +117,9 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
     call_tmm <- if (is.null(tmm)) character() else
         rownames(tmm)[tmm$adj.P.Val < alpha & abs(tmm$logFC) >= lfc]
     union_n <- length(union(call_cpm, call_tmm))
-    jaccard <- if (union_n) length(intersect(call_cpm, call_tmm)) / union_n else NA_real_
+    jaccard <- if (is.null(tmm_error) && union_n) {
+        length(intersect(call_cpm, call_tmm)) / union_n
+    } else NA_real_
     # Retained shares are asked of the scale the record used, whichever it is:
     # "does the other scale keep this call?" is a property of the call.
     primary_calls <- if (identical(primary, "tmm")) call_tmm else call_cpm
@@ -111,9 +127,10 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
     primary_fc <- if (identical(primary, "tmm")) tmm else tt_cpm
     up_primary <- primary_calls[primary_fc[primary_calls, "logFC"] > 0]
     down_primary <- primary_calls[primary_fc[primary_calls, "logFC"] < 0]
-    retained <- function(genes) if (length(genes)) {
+    retained <- function(genes) {
+        if (!is.null(tmm_error) || !length(genes)) return(NA_real_)
         mean(genes %in% other_calls)
-    } else NA_real_
+    }
 
     # (3) the dilution signature itself: a genome-wide shift in log2 FC, with a
     #     few genes carrying a large share of the library in one condition.
@@ -125,10 +142,12 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
     composition <- isTRUE(!is.na(median_lfc) && median_lfc <= -0.1)
 
     notes <- c(
-        sprintf("CPM calls %d genes, TMM-voom calls %d, %d shared (Jaccard %.3f); the record used %s",
+        if (is.null(tmm_error)) NULL else sprintf(
+            "TMM comparison unavailable: %s", tmm_error),
+        sprintf("CPM calls %d genes, TMM-voom calls %d, %d shared (Jaccard %s); the record used %s",
             length(call_cpm), length(call_tmm),
             length(intersect(call_cpm, call_tmm)),
-            round(jaccard, 3), primary),
+            if (is.na(jaccard)) "n/a" else round(jaccard, 3), primary),
         sprintf("of the recorded scale's calls, up retained in the other scale: %s; down retained: %s",
             round(retained(up_primary), 3), round(retained(down_primary), 3)),
         sprintf("genome-wide median log2FC on the CPM scale: %.3f", round(median_lfc, 3)),
@@ -152,7 +171,10 @@ CheckNormalization <- function(object, id = NULL, name = NULL, alpha = 0.05,
         up_retained = retained(up_primary), down_retained = retained(down_primary),
         median_logfc = median_lfc, up_share = up_share,
         composition_suspected = composition,
-        verdict = if (composition) "composition_effect" else "scale_stable",
+        tmm_status = if (is.null(tmm_error)) "ok" else paste0("unavailable: ", tmm_error),
+        verdict = if (!is.null(tmm_error)) "comparison_unavailable" else if (composition) {
+            "composition_effect"
+        } else "scale_stable",
         notes = notes
     )
     rid <- name %||% paste0(id, "_normalization")

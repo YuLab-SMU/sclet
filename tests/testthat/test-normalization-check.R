@@ -37,6 +37,26 @@ test_that("a few genes taking over the libraries is reported as a composition ef
     expect_match(paste(check$notes, collapse = " "), "cannot be read literally")
 })
 
+test_that("a failed TMM comparison is reported, not 0% retained", {
+    sce <- dilution_fixture(takeover = TRUE)
+    expect_warning(
+        out <- testthat::with_mocked_bindings(
+            CheckNormalization(sce, id = "paired", name = "no_edgeR"),
+            requireNamespace = function(package, quietly = FALSE) {
+                if (identical(package, "edgeR")) FALSE else {
+                    base::requireNamespace(package, quietly = quietly)
+                }
+            },
+            .package = "base"
+        ),
+        "TMM comparison could not run")
+    check <- GetNormalizationCheck(out, id = "no_edgeR")
+    expect_identical(check$verdict, "comparison_unavailable")
+    expect_match(check$tmm_status, "^unavailable:")
+    expect_true(is.na(check$up_retained))
+    expect_true(is.na(check$down_retained))
+})
+
 test_that("a contrast without a takeover is stable across the scale", {
     sce <- CheckNormalization(dilution_fixture(takeover = FALSE), id = "paired")
     check <- GetNormalizationCheck(sce)
