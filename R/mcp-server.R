@@ -242,6 +242,13 @@ sclet_mcp_run_code <- function(session, code, name = NULL, rationale = "",
         # that existed and changed, so a half-done step is not mistaken for a
         # result.
         for (n in tracked) assign(n, before_values[[n]], envir = session$env)
+        # A failing step may have created a new SCE. Leaving it in the session
+        # contradicts the "left as they were" contract and lets an agent build
+        # on an object the ledger never recorded (2026-12-10).
+        created <- setdiff(sclet_mcp_sce_names(session), tracked)
+        if (length(created)) {
+            rm(list = created, envir = session$env)
+        }
     }
 
     after_names <- sclet_mcp_sce_names(session)
