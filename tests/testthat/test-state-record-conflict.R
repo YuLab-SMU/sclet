@@ -17,3 +17,14 @@ test_that("replacing a state record warns and keeps the earlier version", {
             list(method = "third"), id = "same_id", replace = FALSE),
         "already exists")
 })
+
+test_that("replacing an analysis warns and keeps the earlier value", {
+    sce <- scuttle::mockSCE(ncells = 10, ngenes = 20)
+    sce <- sclet:::sclet_set_analysis(sce, "velocity", list(seed = 1))
+    expect_warning(
+        sce <- sclet:::sclet_set_analysis(sce, "velocity", list(seed = 2)),
+        "was replaced")
+    state <- sclet:::sclet_get_state(sce)
+    expect_identical(state$analyses$velocity$seed, 2)
+    expect_identical(state$superseded_analyses$velocity[[1L]]$seed, 1)
+})

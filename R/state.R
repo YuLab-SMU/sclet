@@ -683,6 +683,17 @@ sclet_set_analysis <- function(object, name, value) {
     object <- sclet_record_runtime(object)
     md <- S4Vectors::metadata(object)
     state <- sclet_get_state(object)
+    # A second run of one engine used to erase the earlier analysis while the
+    # command log still cited the same key (2026-12-10). Keep the old value.
+    previous <- state$analyses[[name]]
+    if (!is.null(previous) && !identical(previous, value)) {
+        superseded <- state$superseded_analyses
+        if (is.null(superseded)) superseded <- list()
+        superseded[[name]] <- c(superseded[[name]], list(previous))
+        state$superseded_analyses <- superseded
+        warning("Analysis '", name, "' was replaced; the previous version is ",
+            "kept in state$superseded_analyses[[", name, "]].", call. = FALSE)
+    }
     state$analyses[[name]] <- value
     md$sclet <- state
     S4Vectors::metadata(object) <- md
