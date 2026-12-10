@@ -56,7 +56,7 @@ RunTrajectoryWorkflow <- function(
     component_ids <- list()
 
     if (isTRUE(run_diffusion_map)) {
-        sce <- RunDiffusionMap(sce, n_components = diffusion_components, reduction = reduction)
+        sce <- RunDiffusionMap(sce, n_pcs = diffusion_components, reduction = reduction)
         component_ids$diffusion_map <- "DM"
     }
 

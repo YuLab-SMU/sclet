@@ -77,7 +77,7 @@ CompareCommunication <- function(object, cell_type_col, condition_col, donor_col
         if (method == "CellPhoneDB") {
             RunCellPhoneDB(sub, group = cell_type_col, name = tag, ...)
         } else {
-            RunCellChat(sub, group = cell_type_col, name = tag, ...)
+            RunCellChat(sub, group_by = cell_type_col, name = tag, ...)
         }
     }
     analysis_keys <- paste0(if (method == "CellPhoneDB") "cellphonedb" else "cellchat",
