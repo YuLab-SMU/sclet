@@ -86,10 +86,11 @@ agent worked inside a contract".
 
 ## What all three doors share
 
-Changing doors does not change the analysis. On the same PBMC data all three
-routes reach comparable clusters (the measured run is in the companion article
-series); what differs is how much of the journey you can read back afterwards.
-Three pieces are shared:
+Changing doors does not change the analysis. The companion article series
+measured two arms on the same PBMC data — a bare Seurat agent and an external
+agent connected through sclet's MCP — and both reached 9 clusters; the in-R AI
+route was not part of that comparison. What differs between doors is how much
+of the journey you can read back afterwards. Three pieces are shared:
 
 - the **object** — `SingleCellExperiment` is the object of record throughout;
 - the **state contract** — which assay, reduction, graph and identity are active;
