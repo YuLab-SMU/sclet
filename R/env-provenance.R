@@ -47,8 +47,10 @@ sclet_env_provenance <- function(envname, packages = NULL, refresh = FALSE) {
     modules <- packages %||% entry$modules %||% character()
     probe <- list(env = envname, path = path,
         spec = sub("^.*-", "", basename(path)),
-        python = NA_character_, packages = character(), available = built)
+        python = NA_character_, packages = character(), available = built,
+        probe_status = NA_character_)
     if (!built) {
+        probe$probe_status <- "unavailable: environment not built"
         # Not cached: "this environment is not there" is cheap to re-check, and
         # caching it means a directory that appears later (or a test that points
         # the path elsewhere) leaves a stale empty answer behind.
@@ -86,20 +88,37 @@ sclet_env_provenance <- function(envname, packages = NULL, refresh = FALSE) {
     script_file <- tempfile(fileext = ".py")
     writeLines(script, script_file)
     on.exit(unlink(script_file), add = TRUE)
+    probe_error <- NULL
     output <- tryCatch(
         suppressWarnings(system2(python, script_file, stdout = TRUE,
             stderr = FALSE, timeout = 60, env = sclet_env_clean_vars(path))),
-        error = function(e) character()
+        error = function(e) {
+            probe_error <<- conditionMessage(e)
+            character()
+        }
     )
     parsed <- tryCatch(jsonlite::fromJSON(paste(output, collapse = "")),
-        error = function(e) NULL)
+        error = function(e) {
+            if (is.null(probe_error)) probe_error <<- conditionMessage(e)
+            NULL
+        })
+    if (is.null(parsed) && is.null(probe_error)) {
+        probe_error <- "no JSON returned by the probe"
+    }
     if (!is.null(parsed)) {
         probe$python <- as.character(parsed$python %||% NA_character_)
         pkgs <- unlist(parsed$packages)
         pkgs <- pkgs[!is.na(pkgs)]
         probe$packages <- pkgs
     }
-    .sclet_env_provenance_cache[[key]] <- probe
+    # A failed probe is not provenance: do not cache it as if it were a
+    # successful measurement for the rest of the session (2026-12-10).
+    probe$probe_status <- if (is.null(probe_error)) {
+        "ok"
+    } else paste0("unavailable: ", probe_error)
+    if (is.null(probe_error)) {
+        .sclet_env_provenance_cache[[key]] <- probe
+    }
     probe
 }
 
