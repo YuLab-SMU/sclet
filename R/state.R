@@ -878,7 +878,8 @@ sclet_get_state_record <- function(object, type, id = NULL) {
     NULL
 }
 
-sclet_set_state_record <- function(object, type, value, id = NULL, active = TRUE) {
+sclet_set_state_record <- function(object, type, value, id = NULL, active = TRUE,
+                                   replace = TRUE) {
     sclet_validate_state_type(type)
     if (!is.list(value)) {
         stop("`value` must be a list.")
@@ -910,6 +911,27 @@ sclet_set_state_record <- function(object, type, value, id = NULL, active = TRUE
         ),
         value
     )
+    # An overwritten id used to destroy the earlier result while the command
+    # log still pointed at that id: older provenance described newer numbers.
+    # Keep the previous version and say so, unless the value is unchanged.
+    previous <- type_records[[id]]
+    if (!is.null(previous) && !identical(previous, record)) {
+        if (!isTRUE(replace)) {
+            stop("state record '", id, "' of type '", type,
+                "' already exists with different values; pass replace = TRUE ",
+                "or use a new id.", call. = FALSE)
+        }
+        superseded <- state$states$superseded
+        if (is.null(superseded)) superseded <- list()
+        bucket <- superseded[[type]]
+        if (is.null(bucket)) bucket <- list()
+        bucket[[id]] <- c(bucket[[id]], list(previous))
+        superseded[[type]] <- bucket
+        state$states$superseded <- superseded
+        warning("State record '", id, "' of type '", type,
+            "' was replaced; the previous version is kept in ",
+            "states$superseded$", type, "[[", id, "]].", call. = FALSE)
+    }
     type_records[[id]] <- record
     records[[type]] <- type_records
     state$states$records <- records
