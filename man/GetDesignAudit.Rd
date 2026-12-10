@@ -22,6 +22,6 @@ sce <- scuttle::mockSCE(ncells = 40, ngenes = 30)
 colData(sce)$condition <- rep(c("ctrl", "stim"), each = 20)
 colData(sce)$donor <- rep(rep(c("d1", "d2"), each = 10), 2)
 sce <- NormalizeData(sce)
-sce <- AuditDesign(sce, group = "condition")
+sce <- AuditDesign(sce, group_by = "condition")
 GetDesignAudit(sce)$verdict
 }

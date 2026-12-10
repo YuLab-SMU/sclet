@@ -74,7 +74,7 @@ and reports the independent unit, any confounding column, and whether the
 contrast holds across the data or only inside one level of another column:
 
 ```{r design}
-sce <- AuditDesign(sce, group = "Treatment")
+sce <- AuditDesign(sce, group_by = "Treatment")
 GetDesignAudit(sce)$verdict
 ```
 
