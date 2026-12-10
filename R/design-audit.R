@@ -20,7 +20,8 @@
 #' object's fingerprint, and read back with [GetDesignAudit()].
 #'
 #' @param object A SingleCellExperiment.
-#' @param group colData column holding the contrast.
+#' @param group_by colData column holding the contrast.
+#' @param group Deprecated alias of `group_by`.
 #' @param levels Optional character vector of length 2: the levels to compare.
 #'   Defaults to all levels when there are exactly two.
 #' @param exclude Character vector of colData columns to ignore.
@@ -33,23 +34,29 @@
 #' colData(sce)$condition <- rep(c("ctrl", "stim"), each = 30)
 #' colData(sce)$donor <- rep(rep(c("d1", "d2"), each = 15), 2)
 #' sce <- NormalizeData(sce)
-#' sce <- AuditDesign(sce, group = "condition")
+#' sce <- AuditDesign(sce, group_by = "condition")
 #' GetDesignAudit(sce)$unit
-AuditDesign <- function(object, group, levels = NULL, exclude = NULL,
-                        name = NULL) {
+AuditDesign <- function(object, group_by = NULL, levels = NULL, exclude = NULL,
+                        name = NULL, group = NULL) {
+    group_by <- sclet_resolve_arg_alias(group_by, group,
+        "group", "group_by", "AuditDesign",
+        missing(group_by), !missing(group))
     if (!inherits(object, "SingleCellExperiment")) {
         stop("`object` must be a SingleCellExperiment.", call. = FALSE)
     }
+    if (is.null(group_by)) {
+        stop("`group_by` must name a colData column.", call. = FALSE)
+    }
     result <- sclet_design_audit_compute(SummarizedExperiment::colData(object),
-        group = group, levels = levels, exclude = exclude,
+        group = group_by, levels = levels, exclude = exclude,
         roles = sclet_design_roles(object))
-    id <- name %||% paste0("design_audit_", group)
+    id <- name %||% paste0("design_audit_", group_by)
     sclet_set_analysis_state(
         object = object,
         type = "design_audit",
         id = id,
         method = "contingency tables of the design columns",
-        inputs = list(group = group, levels = result$levels, exclude = exclude),
+        inputs = list(group = group_by, levels = result$levels, exclude = exclude),
         artifacts = list(audit = result),
         params = list(unit = result$unit, verdict = result$verdict,
             within = result$within),
@@ -255,7 +262,7 @@ sclet_design_audit_compute <- function(cd, group, levels = NULL, exclude = NULL,
 #' colData(sce)$condition <- rep(c("ctrl", "stim"), each = 20)
 #' colData(sce)$donor <- rep(rep(c("d1", "d2"), each = 10), 2)
 #' sce <- NormalizeData(sce)
-#' sce <- AuditDesign(sce, group = "condition")
+#' sce <- AuditDesign(sce, group_by = "condition")
 #' GetDesignAudit(sce)$verdict
 GetDesignAudit <- function(object, id = NULL) {
     if (is.null(id)) id <- sclet_get_active_state(object, "design_audit")

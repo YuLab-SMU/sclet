@@ -27,7 +27,7 @@ test_that("a paired design reports the donor as the unit, cells as not replicate
     # subject so the fixture does not depend on column order.
     sce <- ConfirmAIDesignSemantics(sce, design = list(subject = "donor",
         condition = "condition", batch = "batch"))
-    sce <- AuditDesign(sce, group = "condition")
+    sce <- AuditDesign(sce, group_by = "condition")
     audit <- GetDesignAudit(sce)
     expect_identical(audit$verdict, "identifiable")
     expect_identical(audit$unit, "donor")
@@ -45,7 +45,7 @@ test_that("a contrast that only exists inside one batch is reported as such", {
             rep(c("d1", "d2"), each = 10)),
         batch = c(rep("b1", 30), rep("b2", 40)),
         stringsAsFactors = FALSE)
-    sce <- AuditDesign(design_object(cd), group = "condition", exclude = "Mutation_Status")
+    sce <- AuditDesign(design_object(cd), group_by = "condition", exclude = "Mutation_Status")
     audit <- GetDesignAudit(sce)
     expect_identical(audit$verdict, "identifiable_within")
     expect_identical(audit$within, "batch")
@@ -58,7 +58,7 @@ test_that("one sample per condition is not identifiable at all", {
     cd <- data.frame(
         condition = factor(rep(c("ctrl", "stim"), each = 15), levels = c("ctrl", "stim")),
         sample = rep(c("s1", "s2"), each = 15), stringsAsFactors = FALSE)
-    sce <- AuditDesign(design_object(cd), group = "condition", exclude = "Mutation_Status")
+    sce <- AuditDesign(design_object(cd), group_by = "condition", exclude = "Mutation_Status")
     audit <- GetDesignAudit(sce)
     expect_identical(audit$verdict, "not_identifiable")
     expect_true(is.na(audit$unit))
@@ -66,7 +66,7 @@ test_that("one sample per condition is not identifiable at all", {
 })
 
 test_that("the audit is recorded and bound to the object", {
-    sce <- AuditDesign(design_object(paired_design()), group = "condition")
+    sce <- AuditDesign(design_object(paired_design()), group_by = "condition")
     ledger <- GetAnalysisLedger(sce)
     expect_true("design_audit::design_audit_condition" %in% names(ledger$analyses))
     # The summary view of the ledger is for reading; the state record is the
@@ -155,7 +155,7 @@ test_that("a QC label is not mistaken for the replicate", {
         multiplets = rep(c("singlet", "doublet", "amb"), length.out = 80),
         percent.mt = rep(c(1, 2, 3, 4), length.out = 80),
         stringsAsFactors = FALSE)
-    sce <- AuditDesign(design_object(cd), group = "condition")
+    sce <- AuditDesign(design_object(cd), group_by = "condition")
     audit <- GetDesignAudit(sce)
     expect_identical(audit$unit, "donor")
     expect_false("multiplets" %in% c(audit$unit, audit$confounders$column))

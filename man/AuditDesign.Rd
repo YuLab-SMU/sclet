@@ -4,12 +4,19 @@
 \alias{AuditDesign}
 \title{Audit whether a contrast is identifiable, and at which unit}
 \usage{
-AuditDesign(object, group, levels = NULL, exclude = NULL, name = NULL)
+AuditDesign(
+  object,
+  group_by = NULL,
+  levels = NULL,
+  exclude = NULL,
+  name = NULL,
+  group = NULL
+)
 }
 \arguments{
 \item{object}{A SingleCellExperiment.}
 
-\item{group}{colData column holding the contrast.}
+\item{group_by}{colData column holding the contrast.}
 
 \item{levels}{Optional character vector of length 2: the levels to compare.
 Defaults to all levels when there are exactly two.}
@@ -17,6 +24,8 @@ Defaults to all levels when there are exactly two.}
 \item{exclude}{Character vector of colData columns to ignore.}
 
 \item{name}{Record id. Defaults to \code{"design_audit_<group>"}.}
+
+\item{group}{Deprecated alias of \code{group_by}.}
 }
 \value{
 The object with the audit in its ledger.
@@ -36,7 +45,7 @@ sce <- scuttle::mockSCE(ncells = 60, ngenes = 40)
 colData(sce)$condition <- rep(c("ctrl", "stim"), each = 30)
 colData(sce)$donor <- rep(rep(c("d1", "d2"), each = 15), 2)
 sce <- NormalizeData(sce)
-sce <- AuditDesign(sce, group = "condition")
+sce <- AuditDesign(sce, group_by = "condition")
 GetDesignAudit(sce)$unit
 }
 \seealso{

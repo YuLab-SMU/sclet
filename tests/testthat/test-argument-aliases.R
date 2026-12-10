@@ -118,3 +118,14 @@ test_that("getters accept typed record selectors instead of a bare id", {
     expect_identical(via_id$method, via_typed$method)
     expect_error(get_detest(sce, detest_id = "run1", id = "run1"), "Use only one")
 })
+
+test_that("AuditDesign accepts group_by and warns on the old group spelling", {
+    sclet:::sclet_reset_arg_deprecation()
+    sce <- alias_fixture()
+    SummarizedExperiment::colData(sce)$condition <- rep(c("ctrl", "stim"),
+        length.out = ncol(sce))
+    canonical <- AuditDesign(sce, group_by = "condition")
+    expect_warning(legacy <- AuditDesign(sce, group = "condition"),
+        "group.*deprecated")
+    expect_identical(GetDesignAudit(legacy)$group, GetDesignAudit(canonical)$group)
+})
