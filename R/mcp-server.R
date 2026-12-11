@@ -173,7 +173,9 @@ sclet_mcp_record_step <- function(object, id, method, code, rationale, params,
         artifacts = list(
             code = code,
             rationale = rationale %||% "",
-            printed = sclet_mcp_clip(printed, 2000L),
+            # Store the same window the tool shows: a later round could not
+            # reproduce what the agent actually saw (2026-12-11).
+            printed = sclet_mcp_clip(printed, 4000L),
             warnings = as.list(utils::head(unique(warnings), 10L)),
             error = error %||% "",
             declared_outputs = sclet_mcp_declared_outputs(params %||% list(),

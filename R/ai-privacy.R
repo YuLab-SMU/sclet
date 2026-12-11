@@ -435,7 +435,8 @@ sclet_ai_payload_atomic <- function(
         result <- list(
             kind = "bounded_vector",
             class = class(value),
-            length = as.integer(length(value))
+            length = as.integer(length(value)),
+            truncated = TRUE
         )
     } else {
         result <- unname(value)
@@ -630,13 +631,18 @@ sclet_ai_payload_bound_text <- function(value) {
     value <- as.character(value)[[1L]]
     value <- gsub("(?i)(DEEPSEEK_API_KEY|[A-Z][A-Z0-9_]*(API[_-]?KEY|TOKEN|SECRET))\\s*[:=]\\s*[^[:space:]]+", "[REDACTED]", value, perl = TRUE)
     value <- gsub("(^|[[:space:]])(~[/\\\\]|/home/|/Users/|/tmp/|[A-Za-z]:[/\\\\])[^[:space:]]+", "\\1[REDACTED_PATH]", value, perl = TRUE)
-    substr(value, 1L, 500L)
+    long <- nchar(value) > 500L
+    out <- substr(value, 1L, 500L)
+    if (long) out <- paste0(out, "... [truncated]")
+    out
 }
 
 sclet_ai_payload_bound_character <- function(value) {
     value <- as.character(value)
-    value <- substr(value, 1L, 120L)
-    unname(value)
+    long <- nchar(value) > 120L
+    out <- substr(value, 1L, 120L)
+    if (any(long)) out[long] <- paste0(out[long], "... [truncated]")
+    unname(out)
 }
 
 sclet_ai_payload_canonical <- function(value) {

@@ -1,5 +1,20 @@
 sclet_ai_claim_levels <- c("observed", "measured", "associated", "consistent_with")
 
+#' Claim and finding level vocabularies
+#'
+#' The authoritative vocabularies an agent needs when writing findings and
+#' checking claim ceilings. `causal` is accepted by the structured-output
+#' validator only when backed by evidence; it is not a general claim level.
+#'
+#' @return A list with `evidence` and `finding` character vectors.
+#' @export
+#' @examples
+#' AIClaimLevels()$evidence
+AIClaimLevels <- function() {
+    list(evidence = sclet_ai_claim_levels,
+        finding = sclet_ai_finding_claim_levels())
+}
+
 sclet_ai_claim_rank <- function(level) {
     match(as.character(level), sclet_ai_claim_levels)
 }

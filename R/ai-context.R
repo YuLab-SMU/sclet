@@ -742,18 +742,44 @@ sclet_ai_previous_round_summary <- function(raw_state, max_warnings = 8L,
         x <- as.character(x %||% character())
         utils::head(x[!is.na(x) & nzchar(x)], 12L)
     }
+    # The answer, findings and citations live in artifacts, not params. A
+    # resuming agent used to see only warnings and could not continue from what
+    # the previous round concluded (2026-12-11).
+    artifacts <- rec$artifacts %||% list()
+    findings <- if (is.list(artifacts$findings)) artifacts$findings else list()
+    cited <- unique(as.character(unlist(lapply(findings, function(f) {
+        f$evidence_refs %||% f$evidence_ids %||% character()
+    }), use.names = FALSE)))
+    bounded_actions_with_count <- function(x) {
+        x <- as.character(x %||% character())
+        x <- x[!is.na(x) & nzchar(x)]
+        list(values = utils::head(x, 12L), n_omitted = max(0L, length(x) - 12L))
+    }
     list(
         report_id = key,
         execution_id = as.character(params$execution_id %||% NA_character_)[1L],
         status = as.character(params$round_status %||% "unknown")[1L],
         blocked = length(blocked) > 0L,
         reason = if (length(blocked)) clip(blocked[[1L]]) else NULL,
+        answer = if (!is.null(artifacts$answer)) {
+            clip(as.character(artifacts$answer)[[1L]])
+        } else NULL,
+        findings = lapply(utils::head(findings, 12L), function(f) {
+            list(statement = if (!is.null(f$statement)) {
+                clip(as.character(f$statement)[[1L]])
+            } else "",
+                claim_level = as.character(f$claim_level %||% "observed")[[1L]],
+                evidence_refs = as.character(f$evidence_refs %||% character()))
+        }),
+        n_findings = length(findings),
+        n_findings_omitted = max(0L, length(findings) - 12L),
+        evidence_refs = cited,
         n_warnings = length(warnings),
         n_warnings_omitted = length(warnings) - length(shown),
         warnings = if (length(shown)) clip(shown) else character(),
-        unexplored_planned = bounded_actions(params$unexplored_planned),
-        unexplored_declined = bounded_actions(params$unexplored_declined),
-        unexplored_unmentioned = bounded_actions(params$unexplored_unmentioned)
+        unexplored_planned = bounded_actions_with_count(params$unexplored_planned),
+        unexplored_declined = bounded_actions_with_count(params$unexplored_declined),
+        unexplored_unmentioned = bounded_actions_with_count(params$unexplored_unmentioned)
     )
 }
 
