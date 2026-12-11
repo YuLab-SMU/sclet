@@ -26,7 +26,7 @@ of how much the reference decides, see the mouse coronal Visium demonstration in
 `sclet-spatial/reference_choice.R`: the same 4,992 spots, two marker references, and
 7.2% of the spots change their dominant type when four cell types are added.
 
-`sclet` now provides `RunSpatialWorkflow()` as the semantic shell, with `RunSpatialDeconvolution()` as the primary backend and `RunSpatialColocalization()` and `RunSpatialNiche()` reserved for future integration. All spatial functions now follow the same state contract as other `sclet` modules: each runs records a `name` identifier, writes into the typed state record layer, and logs the command for downstream provenance tracking.
+`sclet` provides `RunSpatialWorkflow()` as the semantic shell, with `RunSpatialDeconvolution()` as the deconvolution backend. `RunSpatialColocalization()` (SVP GLOBALBV) and `RunSpatialNiche()` (SVP LISA) are available too; they are documented in [the SVP chapter](#svp-gene-set-activity-in-spatial-and-single-cell-data) and use cached results here rather than re-running the Python stack during a book build. All spatial functions follow the same state contract as other `sclet` modules: each run records a `name` identifier, writes into the typed state record layer, and logs the command for downstream provenance tracking.
 
 ## Spatial Mainline Workflow
 
