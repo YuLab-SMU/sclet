@@ -36,7 +36,7 @@ When you get a list of marker genes, you're often left staring at cryptic acrony
 
 ```{r gene_summary, eval=requireNamespace("org.Hs.eg.db", quietly = TRUE)}
 # Get the raw DE results from the state
-de_results <- get_detest(sce)$results
+de_results <- get_detest(sce)$artifacts$result
 
 # Take the top 5 markers
 top_genes <- head(de_results$gene, 5)
