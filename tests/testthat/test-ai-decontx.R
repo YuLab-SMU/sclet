@@ -189,10 +189,10 @@ test_that("a changed input under the same node name is a conflict, not a silent 
     subset <- first[, seq_len(20L)]
     conflict <- tryCatch(
         action$handler(subset, list(assay = "counts", name = "det")),
-        error = function(e) conditionMessage(e)
+        error = function(e) e
     )
-    expect_true(is.character(conflict))
-    expect_true(grepl("evidence_id_conflict", conflict, fixed = TRUE))
+    expect_s3_class(conflict, "evidence_id_conflict")
+    expect_match(conditionMessage(conflict), "already exists with different values")
 
     # and replace = TRUE is the documented way through
     refreshed <- tryCatch(

@@ -40,7 +40,7 @@ test_that("changed data without replace refuses loudly instead of keeping the ol
     SummarizedExperiment::colData(first)$scDblFinder.class <- "singlet"
     expect_error(
         sclet:::sclet_ai_record_doublet_evidence(first, name = "doublet_finder"),
-        "evidence_id_conflict"
+        class = "evidence_id_conflict"
     )
 })
 
@@ -236,7 +236,7 @@ test_that("every recorder refuses a changed re-run with evidence_id_conflict and
         changed <- case$change(first)
         err <- tryCatch(case$record(changed), error = function(e) e)
         expect_s3_class(err, "error")
-        expect_match(conditionMessage(err), "evidence_id_conflict", fixed = TRUE, info = info)
+        expect_s3_class(err, "evidence_id_conflict")
         expect_identical(
             sclet:::sclet_ai_evidence_get_all(changed)[[node_id]]$values,
             nodes[[node_id]]$values, info = info)
@@ -308,7 +308,8 @@ test_that("re-running marker detection with other thresholds does not leave a st
     refused <- run_round(first$object, "markers2", strict)
     expect_equal(refused$status, "failed")
     failed_step <- Filter(function(r) identical(r$status, "failed"), refused$results)[[1L]]
-    expect_true(grepl("evidence_id_conflict", failed_step$error, fixed = TRUE))
+    expect_match(failed_step$error %||% "",
+        "already exists with different values")
 
     ## With replace_evidence = TRUE the node follows the object.
     strict$replace_evidence <- TRUE

@@ -159,7 +159,7 @@ test_that("a second doublet run refuses loudly instead of citing the first run's
     expect_false(identical(rescored$scDblFinder.score, once$scDblFinder.score))
     expect_error(
         sclet:::sclet_ai_record_doublet_evidence(rescored, name = "doublet_finder"),
-        "evidence_id_conflict"
+        class = "evidence_id_conflict"
     )
 
     ## With replace = TRUE the node follows the object, and stays unique.

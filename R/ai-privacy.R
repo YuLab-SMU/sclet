@@ -632,6 +632,7 @@ sclet_ai_payload_bound_text <- function(value) {
     value <- gsub("(?i)(DEEPSEEK_API_KEY|[A-Z][A-Z0-9_]*(API[_-]?KEY|TOKEN|SECRET))\\s*[:=]\\s*[^[:space:]]+", "[REDACTED]", value, perl = TRUE)
     value <- gsub("(^|[[:space:]])(~[/\\\\]|/home/|/Users/|/tmp/|[A-Za-z]:[/\\\\])[^[:space:]]+", "\\1[REDACTED_PATH]", value, perl = TRUE)
     long <- nchar(value) > 500L
+    long[is.na(long)] <- FALSE
     out <- substr(value, 1L, 500L)
     if (long) out <- paste0(out, "... [truncated]")
     out
@@ -640,6 +641,7 @@ sclet_ai_payload_bound_text <- function(value) {
 sclet_ai_payload_bound_character <- function(value) {
     value <- as.character(value)
     long <- nchar(value) > 120L
+    long[is.na(long)] <- FALSE
     out <- substr(value, 1L, 120L)
     if (any(long)) out[long] <- paste0(out[long], "... [truncated]")
     unname(out)

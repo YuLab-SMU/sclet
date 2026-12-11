@@ -45,9 +45,12 @@ test_that("registry lists what this object can run, with parameter names", {
     expect_true("normalize_data" %in% names_all)
     expect_true("run_pca" %in% names_all)
     pca <- payload$actions[[which(names_all == "run_pca")]]
-    expect_true("ncomponents" %in% pca$params)
-    # Bounded: a description is clipped, not the whole skill text.
-    expect_lte(max(nchar(vapply(payload$actions, function(a) a$description, ""))), 160L)
+    # Full contract: typed schema, not a clipped list of parameter names.
+    # The registry keeps the action's published parameter key (a stable
+    # external contract), even though the R function now prefers n_pcs.
+    expect_true("ncomponents" %in% names(pca$input_schema))
+    expect_true(is.list(pca$output_schema))
+    expect_true("requires_confirmation" %in% names(pca))
 })
 
 test_that("registry payload contains no result labels of the object", {
