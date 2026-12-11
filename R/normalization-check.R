@@ -217,5 +217,5 @@ GetNormalizationCheck <- function(object, id = NULL) {
     if (is.null(id)) id <- sclet_get_active_state(object, "normalization_check")
     if (is.null(id)) return(NULL)
     rec <- sclet_get_state_record(object, "normalization_check", id)
-    rec$artifacts$result
+    sclet_check_result(rec$artifacts$result, "normalization")
 }

@@ -42,3 +42,16 @@ test_that("readiness checks print a plain-language verdict", {
     expect_true(any(grepl("Next: satisfy the items above", out, fixed = TRUE)))
     expect_false(any(grepl("ready_for_diagnostic|not_ready", out)))
 })
+
+test_that("check getters print a verdict in plain language", {
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
+    colData(sce)$condition <- rep(c("ctrl", "stim"), 10)
+    colData(sce)$donor <- rep(c("d1", "d2"), 10)
+    sce <- AuditDesign(sce, group_by = "condition")
+    audit <- GetDesignAudit(sce)
+    expect_s3_class(audit, "sclet_check_result")
+    out <- capture.output(print(audit))
+    expect_true(any(grepl("Design audit", out, fixed = TRUE)))
+    expect_true(any(grepl("Next: str(x)", out, fixed = TRUE)))
+    expect_false(any(grepl("not_identifiable|identifiable_within", out)))
+})

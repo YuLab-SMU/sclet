@@ -239,5 +239,5 @@ GetCommunicationComparison <- function(object, id = NULL) {
     if (is.null(id)) id <- sclet_get_active_state(object, "communication_compare")
     if (is.null(id)) return(NULL)
     rec <- sclet_get_state_record(object, "communication_compare", id)
-    rec$artifacts$result
+    sclet_check_result(rec$artifacts$result, "communication")
 }

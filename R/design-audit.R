@@ -268,5 +268,5 @@ GetDesignAudit <- function(object, id = NULL) {
     if (is.null(id)) id <- sclet_get_active_state(object, "design_audit")
     if (is.null(id)) return(NULL)
     rec <- sclet_get_state_record(object, "design_audit", id)
-    rec$artifacts$audit
+    sclet_check_result(rec$artifacts$audit, "design")
 }
