@@ -100,6 +100,14 @@ sclet_ai_build_context <- function(
     include_data = FALSE
 ) {
     detail <- match.arg(detail)
+    # The documented public door (GetAnalysisLedger) used to return an empty
+    # available_actions list because only model-bound callers injected a
+    # registry. Fill it for every ledger: an agent reading the ledger must see
+    # the real action catalog (2026-12-11). The fingerprint projection drops
+    # this field below, so a catalog refresh does not look like an object change.
+    if (is.null(registry)) {
+        registry <- AIDefaultExecutionRegistry(object, include = "all")
+    }
     status <- Status(object)
     state <- sclet_get_state(object)
     target <- sclet_ai_normalize_target(target)
@@ -1373,6 +1381,7 @@ sclet_ai_fingerprint_projection <- function(value) {
         return(value)
     }
     value$artifacts <- NULL
+    value$available_actions <- NULL
     if (identical(value[["kind"]], "vector")) {
         value$values <- NULL
     }
