@@ -4,6 +4,8 @@ This mainline is about turning cluster or state differences into interpretable b
 
 `sclet` already provides a clean chain for this problem: run a differential test, retrieve the structured result through accessors, and move directly into enrichment and visualization. This chapter brings those pieces together under one mainline instead of splitting them into isolated algorithm pages.
 
+Before the first contrast, `check_de_readiness(sce)` names the missing identity, assay or package; `Status(sce)` shows what the object already records.
+
 ## Differential expression and pseudobulk testing
 
 Finding marker genes is the bread and butter of single-cell analysis. But single-cell Differential Expression (DE) is notoriously tricky. Due to the vast number of cells (which inflates statistical power) and the zero-inflated nature of the data, standard single-cell DE often yields an overwhelming number of "significant" genes that turn out to be false positives or artifacts of biological replicates.

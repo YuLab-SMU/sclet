@@ -4,6 +4,8 @@ This mainline answers the multi-sample question: how do we move several batches,
 
 In `sclet`, integration is not treated as an isolated algorithm demo. It is a reusable infrastructure step that downstream mainlines can inherit. This chapter therefore focuses on how `RunIntegration()` records corrected layers or reductions and how those results remain available to later analysis steps.
 
+Start with `check_integration_readiness(sce)`: it names the missing assay, batch column or package before a deep call fails. `Status(sce)` shows which corrected views the object already carries.
+
 ## Load datasets
 
 We load the PBMC 3k and 4k datasets using `TENxPBMCData`. Note that these datasets use Ensembl IDs as row names by default. To facilitate downstream analysis (e.g., cell type annotation with `SingleR` which requires Gene Symbols matching the reference), we map the Ensembl IDs to Gene Symbols. We use `scuttle::uniquifyFeatureNames()` to perform this mapping while ensuring that the resulting row names remain unique.
