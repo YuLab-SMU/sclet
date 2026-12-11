@@ -790,7 +790,7 @@ sclet_mcp_tools <- function(session) {
                 paste(sprintf("- [%s] %s: %s", ch$status, ch$check, ch$detail), collapse = "\n")
             }),
         sclet_mcp_tool("report",
-            "Record the analysis result on the object and render the report: summary, findings, recorded analyses, the code-step table, checks and the self-check.",
+            "Record the analysis result on the object and render the report: summary, findings, recorded analyses, the code-step table, checks and the self-check. Each finding is {statement, claim_level, evidence_refs}; claim_level is one of observed/measured/estimated/associated/consistent_with/suggestive/hypothesis (causal is not allowed), and evidence_refs must be ids of evidence nodes on this object, e.g. ev:findallmarkers.",
             z(name = str("Session object name"),
                 answer = str("What the analysis established, in a few sentences"),
                 findings = any("Optional list of findings: [{statement, claim_level, evidence_refs}] where evidence_refs are evidence node ids on the object, e.g. ev:findallmarkers"),
@@ -854,13 +854,23 @@ sclet_mcp_tools <- function(session) {
                 session$project_dir <- normalizePath(args$dir)
                 paste("project directory:", session$project_dir)
             }),
-        sclet_mcp_tool("list_actions", "List the registered sclet actions (tested recipes) that can run on an object, with their parameters.",
+        sclet_mcp_tool("list_actions", "List the registered sclet actions that can run on an object, with each parameter's type or allowed values; pass only these names to run_action.",
             z(name = str("Session object name")),
             function(args) {
-                payload <- GetAIAgentPayload(sclet_mcp_get_object(session, args$name),
-                    what = "registry")$payload
-                paste(vapply(payload$actions, function(a) {
-                    sprintf("- %s(%s)", a$action, paste(a$params, collapse = ", "))
+                registry <- AIDefaultExecutionRegistry(
+                    sclet_mcp_get_object(session, args$name), include = "all")
+                paste(vapply(names(registry), function(key) {
+                    action <- registry[[key]]
+                    schema <- action$input_schema %||% list()
+                    params <- vapply(names(schema), function(param) {
+                        value <- schema[[param]]
+                        type <- if (is.character(value) && length(value) > 1L) {
+                            paste0("one of ", paste(value, collapse = "/"))
+                        } else as.character(value)[[1L]]
+                        sprintf("%s: %s", param, type)
+                    }, character(1L))
+                    sprintf("- %s(%s): %s", key, paste(params, collapse = ", "),
+                        action$description %||% "")
                 }, ""), collapse = "\n")
             })
     )
