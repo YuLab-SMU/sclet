@@ -90,6 +90,21 @@ Until the migration is complete, these are the spellings you will meet in the ma
 
 Results live in the record's `artifacts`, not in ad hoc slots — `get_detest(sce)$artifacts$result` is the marker table, `get_enrichment(sce)$artifacts$result` the enrichment result.
 
+### The words sclet uses
+
+| Word | Meaning for a newcomer |
+|---|---|
+| `SCE` | `SingleCellExperiment`: the object that carries your counts and every analysis result. |
+| assay / layer | A named expression matrix on the SCE (`counts`, `logcounts`, `scaled`). "Layer" is the older word for the same idea. |
+| reduction | A coordinate matrix for plotting or neighbours, e.g. `PCA` or `UMAP`. |
+| graph | The cell-neighbour graph used by clustering; sclet names it `knn_graph`. |
+| identity | The current cluster label for each cell, read or set with `ActiveIdent()`. |
+| state record | A structured log entry on the SCE: which function ran, with which parameters. |
+| artifact | A result object inside a state record; the marker table is `get_detest(sce)$artifacts$result`. |
+| ledger | `GetAnalysisLedger(sce)`: the bounded view of records, capabilities and evidence an agent can read. |
+| readiness gate | A `check_*_readiness()` call that names the assay, column or package still missing. |
+| claim level | How strongly a finding may be worded (`observed` … `hypothesis`), derived from evidence, not confidence. |
+
 ## Analysis Mainlines
 
 The package is organized around 13 user-facing mainlines, each answering a concrete question in a single-cell or spatial project.
