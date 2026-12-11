@@ -735,6 +735,39 @@ sclet_mcp_tools <- function(session) {
             "Step 2 of the bootstrap: describe a session object (dimensions, assays, reductions, colData levels, state records, recorded steps) before planning any work.",
             z(name = str("Session object name")),
             function(args) sclet_mcp_inspect(sclet_mcp_get_object(session, args$name), args$name)),
+        sclet_mcp_tool("inspect_object_data",
+            "Structured, untruncated object inventory as JSON: every assay, reduction, colData column with ALL levels, active state and recorded step ids. Use this when inspect_object's prose rounds or drops a value.",
+            z(name = str("Session object name")),
+            function(args) {
+                object <- sclet_mcp_get_object(session, args$name)
+                cd <- as.data.frame(SummarizedExperiment::colData(object))
+                columns <- lapply(names(cd), function(nm) {
+                    v <- cd[[nm]]
+                    if (is.factor(v) || is.character(v) || is.logical(v)) {
+                        list(name = nm, class = class(v)[1L],
+                            levels = as.character(unique(v[!is.na(v)])),
+                            n_missing = sum(is.na(v)))
+                    } else {
+                        list(name = nm, class = class(v)[1L],
+                            min = suppressWarnings(min(v, na.rm = TRUE)),
+                            max = suppressWarnings(max(v, na.rm = TRUE)),
+                            n_missing = sum(is.na(v)))
+                    }
+                })
+                state <- tryCatch(sclet_get_state(object), error = function(e) list())
+                payload <- list(
+                    name = args$name, n_genes = nrow(object), n_cells = ncol(object),
+                    assays = SummarizedExperiment::assayNames(object),
+                    reductions = SingleCellExperiment::reducedDimNames(object),
+                    colData = unname(columns),
+                    active_ident = tryCatch(as.character(ActiveIdent(object)),
+                        error = function(e) character()),
+                    record_ids = unlist(lapply(state$states$records %||% list(), names),
+                        use.names = FALSE),
+                    n_commands = nrow(CommandLog(object))
+                )
+                jsonlite::toJSON(payload, auto_unbox = TRUE, null = "null")
+            }),
         sclet_mcp_tool("explain_object",
             "Plain-language summary of a session object for newcomers: what it contains, what is active, and what to do next. Prefer this over decoding inspect_object output when starting out.",
             z(name = str("Session object name")),
@@ -771,12 +804,30 @@ sclet_mcp_tools <- function(session) {
                     error = function(e) list())
                 ids <- names(records)
                 if (!length(ids)) return("no evidence nodes recorded yet")
-                paste(vapply(ids, function(id) {
+                # Evidence nodes store `values`, not `summary$statement`; the
+                # old reader printed an empty line for every node. Keep the
+                # full node as JSON so an agent can check source, fingerprint,
+                # dependency group and parents before citing it (2026-12-11).
+                nodes <- unname(lapply(ids, function(id) {
                     rec <- records[[id]]
-                    level <- rec$summary$claim_level %||% rec$params$claim_level %||% "ungraded"
-                    sprintf("- %s (%s): %s", id, level,
-                        as.character(rec$summary$statement %||% rec$summary$value %||% ""))
-                }, ""), collapse = "\n")
+                    list(id = id,
+                        claim_level = rec$claim_level %||% "ungraded",
+                        kind = rec$kind %||% "",
+                        values = rec$values %||% list(),
+                        label = rec$label %||% "",
+                        source = rec$source %||% "",
+                        parents = rec$parents %||% character(),
+                        object_fingerprint = rec$object_fingerprint %||% NA_character_,
+                        dependency_group = rec$dependency_group %||% NA_character_,
+                        status = rec$status %||% "")
+                }))
+                paste(c(
+                    vapply(nodes, function(n) {
+                        sprintf("- %s (%s): %s", n$id, n$claim_level, n$label)
+                    }, ""),
+                    "evidence_json:",
+                    jsonlite::toJSON(nodes, auto_unbox = TRUE, null = "null")
+                ), collapse = "\n")
             }),
         sclet_mcp_tool("run_r",
             paste("Run R code in the session (objects are variables, e.g. `sce`). Any package may be used.",
@@ -831,6 +882,13 @@ sclet_mcp_tools <- function(session) {
             function(args) {
                 ch <- CheckAnalysis(sclet_mcp_get_object(session, args$name))
                 paste(sprintf("- [%s] %s: %s", ch$status, ch$check, ch$detail), collapse = "\n")
+            }),
+        sclet_mcp_tool("check_analysis_data",
+            "Structured CheckAnalysis output as JSON (one row per check with check, status and detail), for programmatic filtering by check or status.",
+            z(name = str("Session object name")),
+            function(args) {
+                ch <- CheckAnalysis(sclet_mcp_get_object(session, args$name))
+                jsonlite::toJSON(ch, auto_unbox = TRUE, dataframe = "rows", null = "null")
             }),
         sclet_mcp_tool("report",
             "Record the analysis result on the object and render the report: summary, findings, recorded analyses, the code-step table, checks and the self-check. Each finding is {statement, claim_level, evidence_refs}; claim_level is one of observed/measured/estimated/associated/consistent_with/suggestive/hypothesis (causal is not allowed), and evidence_refs must be ids of evidence nodes on this object, e.g. ev:findallmarkers.",

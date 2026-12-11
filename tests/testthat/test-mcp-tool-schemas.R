@@ -89,15 +89,34 @@ test_that("explain_object gives a newcomer-readable summary", {
     expect_match(out, "Next: call list_actions")
 })
 
-test_that("list_evidence exposes real citation ids", {
+test_that("structured inspect and check tools exist", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
-    sce <- sclet:::sclet_set_analysis_state(sce, "ai_evidence", id = "ev:demo",
-        method = "test", inputs = list(),
-        artifacts = list(result = list(value = 1)), summary = list(), active = FALSE)
+    colData(sce)$donor <- factor(rep(c("d1", "d2"), 10))
+    session <- sclet:::sclet_mcp_new_session(list(sce = sce))
+    tools <- sclet:::sclet_mcp_tools(session)
+    get <- function(n) Filter(function(x) identical(x$name, n), tools)[[1L]]
+    inspect <- get("inspect_object_data")$run(list(name = "sce"))
+    expect_match(inspect, "d1")
+    expect_match(inspect, "d2")
+    expect_match(inspect, "colData")
+    checks <- get("check_analysis_data")$run(list(name = "sce"))
+    expect_match(checks, "check")
+})
+
+test_that("list_evidence exposes real citation ids and node metadata", {
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
+    sce <- sclet:::sclet_set_state_record(sce, "detest", list(method = "a"), id = "x")
+    ev <- list(id = "ev:demo", values = list(n = 1), kind = "deterministic_summary",
+        claim_level = "observed", label = "demo")
+    sce <- sclet:::sclet_ai_record_evidence_for_run(sce, ev, source = "x")
     session <- sclet:::sclet_mcp_new_session(list(sce = sce))
     tool <- Filter(function(x) identical(x$name, "list_evidence"),
         sclet:::sclet_mcp_tools(session))[[1L]]
-    expect_match(tool$run(list(name = "sce")), "ev:demo")
+    out <- tool$run(list(name = "sce"))
+    expect_match(out, "ev:demo")
+    expect_match(out, "evidence_json:")
+    expect_match(out, "dependency_group")
+    expect_match(out, "object_fingerprint")
 })
 
 test_that("the report tool names the claim vocabulary and evidence rule", {
