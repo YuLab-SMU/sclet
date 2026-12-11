@@ -329,7 +329,7 @@ check_de_readiness <- function(object, group = NULL) {
     }
 
     ready <- group_resolvable && enough_groups && enough_cells && de_package_available
-    list(
+    sclet_readiness_result(list(
         status = if (ready) "ready_for_diagnostic" else "not_ready",
         checks = list(
             counts_assay_available = counts_available,
@@ -353,7 +353,7 @@ check_de_readiness <- function(object, group = NULL) {
             "quantities, and they are the input to enrichment rather than a second independent line of",
             "evidence for it. No cell is removed or filtered by this diagnostic."
         )
-    )
+    ))
 }
 
 # ---------------------------------------------------------------------------
@@ -502,7 +502,7 @@ check_milo_readiness <- function(object, sample_col = NULL, condition_col = NULL
     }
 
     ready <- milo_available && pca_available && design_testable && isTRUE(roles$confirmed)
-    list(
+    sclet_readiness_result(list(
         status = if (ready) "ready_for_diagnostic" else "not_ready",
         checks = list(
             milo_package_available = milo_available,
@@ -527,7 +527,7 @@ check_milo_readiness <- function(object, sample_col = NULL, condition_col = NULL
             "between neighbourhoods and conditions under a chosen graph and test, not causal or measured",
             "effects, and no per-neighbourhood or per-cell value is returned here."
         )
-    )
+    ))
 }
 
 # A count that cannot be determined is reported as NA, not 0: a zero reads as

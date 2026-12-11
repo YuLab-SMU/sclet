@@ -293,7 +293,7 @@ check_rare_cell_readiness <- function(object, cluster = NULL) {
         ))
     }
     status <- if (!has_idents && !has_cluster_column) "not_ready" else if (!has_pca) "not_ready" else "ready_for_diagnostic"
-    list(
+    sclet_readiness_result(list(
         status = status,
         checks = list(
             has_idents = has_idents,
@@ -315,7 +315,7 @@ check_rare_cell_readiness <- function(object, cluster = NULL) {
         } else {
             "doublet evidence missing: without scDblFinder.class the number of independent signals for any small population stays below the required minimum"
         }
-    )
+    ))
 }
 
 sclet_ai_diag_cluster_column <- function(object, requested = NULL) {
@@ -736,7 +736,7 @@ check_trajectory_readiness <- function(object, reduction = NULL) {
     } else {
         "ready_for_diagnostic"
     }
-    list(
+    sclet_readiness_result(list(
         status = status,
         checks = list(
             has_idents = has_idents,
@@ -753,7 +753,7 @@ check_trajectory_readiness <- function(object, reduction = NULL) {
             "No root or start cluster is suggested here: choosing the trajectory origin is a biological",
             "assumption reserved for the user, and run_trajectory requires an explicit start_cluster."
         )
-    )
+    ))
 }
 
 #' Summarize cluster position within a trajectory embedding
@@ -935,7 +935,7 @@ check_annotation_readiness <- function(object, design = NULL) {
     blocked_actions <- if (identical(status, "not_ready")) c("run_annotation", "run_de_test")
         else if (identical(status, "clarification_required")) c("run_annotation", "run_de_test")
         else character()
-    list(
+    sclet_readiness_result(list(
         status = status,
         checks = list(
             assay_available = has_assay,
@@ -950,7 +950,7 @@ check_annotation_readiness <- function(object, design = NULL) {
         ),
         blocked_actions = blocked_actions,
         questions = questions
-    )
+    ))
 }
 
 #' Check whether an object is ready for a protected integration analysis
@@ -989,7 +989,7 @@ check_integration_readiness <- function(object, design = NULL) {
     } else {
         "ready_for_diagnostic"
     }
-    list(
+    sclet_readiness_result(list(
         status = status,
         design = resolved,
         protected_variables = if (!is.null(condition$column)) condition$column else character(),
@@ -1001,7 +1001,7 @@ check_integration_readiness <- function(object, design = NULL) {
         ),
         blocked_actions = if (identical(status, "clarification_required")) "integration" else character(),
         questions = if (identical(status, "clarification_required")) "Which colData column represents technical batch?" else character()
-    )
+    ))
 }
 
 #' Check whether an object is ready for RNA velocity analysis
@@ -1045,7 +1045,7 @@ check_velocity_readiness <- function(object, reduction = NULL) {
         ))
     }
     status <- if (!has_spliced || !has_unspliced || !has_reduction) "not_ready" else "ready_for_diagnostic"
-    list(
+    sclet_readiness_result(list(
         status = status,
         checks = list(
             spliced_assay_available = has_spliced,
@@ -1062,6 +1062,6 @@ check_velocity_readiness <- function(object, reduction = NULL) {
             "confirmation is required for this domain -- velocity has no sample/batch/root semantic",
             "parameter the way trajectory or integration do."
         )
-    )
+    ))
 }
 

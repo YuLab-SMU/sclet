@@ -238,7 +238,7 @@ check_spatial_readiness <- function(object, analysis = NULL) {
         ))
     }
 
-    list(
+    sclet_readiness_result(list(
         status = if (record_available) "ready_for_diagnostic" else "not_ready",
         checks = list(
             spatial_record_available = record_available,
@@ -259,7 +259,7 @@ check_spatial_readiness <- function(object, analysis = NULL) {
             "cell-type composition or ground-truth tissue architecture, and no cell is removed or filtered",
             "by this diagnostic."
         )
-    )
+    ))
 }
 
 #' Summarize the stored spatial analyses

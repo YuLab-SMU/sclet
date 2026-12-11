@@ -113,7 +113,7 @@ check_fate_readiness <- function(object, reduction = NULL, velocity_id = NULL) {
     } else {
         "ready_for_diagnostic"
     }
-    list(
+    sclet_readiness_result(list(
         status = status,
         checks = list(
             velocity_record_available = velocity_record_available,
@@ -134,7 +134,7 @@ check_fate_readiness <- function(object, reduction = NULL, velocity_id = NULL) {
             "estimates derived from the velocity field, not measured cell fate, and no cell is removed or filtered by",
             "this diagnostic."
         )
-    )
+    ))
 }
 
 # Record a bounded aggregate evidence node for a CellRank fate analysis.

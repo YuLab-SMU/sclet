@@ -126,7 +126,7 @@ check_enrichment_readiness <- function(object, detest_id = NULL) {
     # meaningless comparison is worse for a planning AI than a blocked one.
     ready <- detest_available && marker_has_cluster && cluster_resolvable &&
         packages_available
-    list(
+    sclet_readiness_result(list(
         status = if (ready) "ready_for_diagnostic" else "not_ready",
         checks = list(
             detest_state_available = detest_available,
@@ -147,7 +147,7 @@ check_enrichment_readiness <- function(object, detest_id = NULL) {
             "inherit that table's thresholds and confounders, and enrichment by itself does not",
             "constitute a second line of independent evidence for a claim ceiling."
         )
-    )
+    ))
 }
 
 # Resolve the enrichment record the AI layer should read, or NULL.

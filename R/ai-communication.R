@@ -121,7 +121,7 @@ check_communication_readiness <- function(object, method = NULL) {
 
     blocked <- !group_resolvable || !expression_available || !length(available_engines) ||
         unknown_method || (!is.null(requested) && !isTRUE(packages_available[[requested]]))
-    list(
+    sclet_readiness_result(list(
         status = if (blocked) "not_ready" else "ready_for_diagnostic",
         checks = list(
             group_column_resolvable = group_resolvable,
@@ -144,7 +144,7 @@ check_communication_readiness <- function(object, method = NULL) {
             "the same expression matrix and the same group labels are not independent measurements, and the",
             "evidence layer enforces that by sharing a dependency group across communication runs."
         )
-    )
+    ))
 }
 
 # Resolve the group column the same way the CCI runners do, so anonymized codes

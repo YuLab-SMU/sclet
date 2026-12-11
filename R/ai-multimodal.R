@@ -258,7 +258,7 @@ check_multimodal_readiness <- function(object, modalities = NULL) {
         "ready_for_diagnostic"
     }
 
-    list(
+    sclet_readiness_result(list(
         status = status,
         checks = list(
             alt_exp_names = alt_exp_names,
@@ -281,7 +281,7 @@ check_multimodal_readiness <- function(object, modalities = NULL) {
             "batch correction and no modality-specific analysis. No modality is ranked or preferred, no downstream",
             "multimodal method is recommended, and no cell is removed or filtered by this diagnostic."
         )
-    )
+    ))
 }
 
 #' Summarize the registered multimodal modalities

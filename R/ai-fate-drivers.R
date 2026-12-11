@@ -240,7 +240,7 @@ check_fate_drivers_readiness <- function(object, id = NULL) {
         ))
     }
 
-    list(
+    sclet_readiness_result(list(
         status = if (record_available) "ready_for_diagnostic" else "not_ready",
         checks = list(
             cellrank_record_available = record_available,
@@ -260,7 +260,7 @@ check_fate_drivers_readiness <- function(object, id = NULL) {
             "Lineage drivers are CellRank model estimates derived from the velocity kernel, not measured biology,",
             "and no cell is removed or filtered by this diagnostic."
         )
-    )
+    ))
 }
 
 #' Summarize the lineage drivers of one user-specified lineage

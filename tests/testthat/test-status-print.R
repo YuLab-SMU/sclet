@@ -32,3 +32,13 @@ test_that("analysis getters print a short human summary", {
     expect_true(any(grepl("Next: str(x)", out, fixed = TRUE)))
     expect_false(any(grepl("rowData_cols", out)))
 })
+
+test_that("readiness checks print a plain-language verdict", {
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
+    r <- check_de_readiness(sce)
+    expect_s3_class(r, "sclet_readiness")
+    out <- capture.output(print(r))
+    expect_true(any(grepl("sclet readiness:", out, fixed = TRUE)))
+    expect_true(any(grepl("Next: satisfy the items above", out, fixed = TRUE)))
+    expect_false(any(grepl("ready_for_diagnostic|not_ready", out)))
+})

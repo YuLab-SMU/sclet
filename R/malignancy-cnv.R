@@ -164,7 +164,7 @@ check_cnv_readiness <- function(object,
         ))
     }
 
-    list(
+    sclet_readiness_result(list(
         ready = length(issues) == 0,
         status = if (length(issues) == 0) "ready" else "not_ready",
         # `checks` / `blocked_actions` / `questions` are the shared readiness
@@ -194,7 +194,7 @@ check_cnv_readiness <- function(object,
         notes = notes,
         gene_order_source = attr(order, "source"),
         infercnv_version = if (has_infercnv) as.character(utils::packageVersion("infercnv")) else NA_character_
-    )
+    ))
 }
 
 #' Infer copy-number burden per cell with inferCNV
