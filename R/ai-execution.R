@@ -1843,6 +1843,9 @@ sclet_ai_execution_gate_problem <- function(descriptor, object, params) {
     } else {
         return(NULL)
     }
+    # A gate without a next action stalls the agent's repair loop (2026-12-11).
+    message <- paste0(message,
+        ". Fix the named gate on the object, then re-validate the plan.")
     gate <- if (grepl("^[A-Za-z0-9_]+:", message)) {
         sub(":.*$", "", message)
     } else {

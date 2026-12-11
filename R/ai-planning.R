@@ -995,7 +995,9 @@ ValidateAIPlan <- function(
             if (length(forward_dependencies)) {
                 errors <- c(errors, paste0(
                     "action ", step$id, " depends on a later step: ",
-                    paste(forward_dependencies, collapse = ", ")
+                    paste(forward_dependencies, collapse = ", "),
+                    ". Move it after ", paste(forward_dependencies, collapse = ", "),
+                    " in `actions`, or remove that dependency."
                 ))
             }
             # Dependency analysis uses only well-formed references. A malformed
@@ -1172,7 +1174,12 @@ ValidateAIPlan <- function(
                 identical(as.character(planned_fingerprint), as.character(current_fingerprint)),
                 identical(as.character(planned_fingerprint), as.character(full_fingerprint))
             )) {
-                errors <- c(errors, "plan context fingerprint does not match the current object")
+                errors <- c(errors, paste0(
+                    "plan context fingerprint does not match the current object: ",
+                    "the object changed since validation. Re-run ValidateAIPlan(object, plan) ",
+                    "on this object and use the NEW validation and confirmation token, ",
+                    "or rebuild the plan. Do not patch the old plan."
+                ))
             }
             planned <- sclet_ai_plan_capabilities(object)
             planned_outputs <- list()
@@ -1225,9 +1232,17 @@ ValidateAIPlan <- function(
                     if (inherits(check, "error")) {
                         errors <- c(errors, paste0("prerequisite check failed for ", step$id, ": ", conditionMessage(check)))
                     } else if (isFALSE(check)) {
-                        errors <- c(errors, paste0("prerequisites not met for action ", step$id))
+                        gate <- tryCatch(sclet_ai_execution_gate_problem(
+                            descriptor, object, planned_params)$gate,
+                            error = function(e) NULL)
+                        errors <- c(errors, paste0(
+                            "prerequisites not met for action ", step$id,
+                            if (!is.null(gate)) paste0(" (gate: ", gate, ")") else "",
+                            ". Satisfy that gate on the object, then re-validate the plan."
+                        ))
                     } else if (is.character(check) && length(check)) {
-                        errors <- c(errors, paste0("prerequisites not met for action ", step$id, ": ", paste(check, collapse = "; ")))
+                        errors <- c(errors, paste0("prerequisites not met for action ", step$id, ": ", paste(check, collapse = "; "),
+                            ". Fix the named gate on the object, then re-validate the plan."))
                     }
                 }
                 planned <- sclet_ai_apply_planned_output(planned, descriptor, planned_params)
