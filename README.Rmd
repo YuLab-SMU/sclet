@@ -64,6 +64,32 @@ EnrichmentPlot(sce, showCategory = 5)
 
 Anything that needs a class the object does not yet record tells you what is missing rather than guessing — `check_de_readiness()`, `check_enrichment_readiness()`, `check_fate_readiness()` and eleven more cover every analysis stage.
 
+### The short cheat sheet
+
+You can do a great deal with a dozen functions. The argument vocabulary is being unified: write `assay`, `group_by`, `n_features`, `n_pcs`, `name` for an output record and `<type>_id` for an input record; a legacy spelling still works but warns once per session.
+
+Until the migration is complete, these are the spellings you will meet in the mainline verbs. The canonical name works on the verbs that have been bridged; on the others, follow the function's own formals.
+
+| Concept | Prefer | Still seen in |
+|---|---|---|
+| grouping column | `group_by` | `group` (`RunDEtest`, `RunSlingshot`), `batch` (`RunIntegration`), `condition_col`/`sample_col` (`RunMilo`, `CompareCommunication`) |
+| assay / layer | `assay` | `layer` or `exprs_values` (`RunPCA`), legacy `assay.type`/`assay_use` on some verbs |
+| output record | `name` | bare `id` in older getters |
+| input record | `<type>_id` | bare `id` in older getters and plots |
+| feature / PC counts | `n_features`, `n_pcs` | `nfeatures`, `ncomponents`, `n_components` (deprecated aliases warn) |
+
+| You want to… | Call |
+|---|---|
+| read 10X counts | `Read10X()` |
+| run QC → clusters → UMAP in one call | `RunBasicWorkflow()` |
+| see what is on the object | `Status()`, `ActiveIdent()`, `PipelineSummary()` |
+| ask whether a contrast is identifiable | `AuditDesign()`, `GetDesignAudit()` |
+| test a contrast, then check its interpretation | `RunDEtest()`, `CheckNormalization()`, `CheckComposition()` |
+| read a result back | `get_detest()`, `GetAnalysisLedger()` |
+| let a model plan a round | `scletAI()`, then `?sclet-ai-entry-points` |
+
+Results live in the record's `artifacts`, not in ad hoc slots — `get_detest(sce)$artifacts$result` is the marker table, `get_enrichment(sce)$artifacts$result` the enrichment result.
+
 ## Analysis Mainlines
 
 The package is organized around 13 user-facing mainlines, each answering a concrete question in a single-cell or spatial project.
@@ -104,31 +130,6 @@ GetAnalysisLedger(sce)         # bounded AI context: fingerprint, dataset, analy
 
 **Start here:** `?sclet-ai-entry-points` is the triage table for which AI call fits your question, and `AnalysisGraph()` reads a finished round back as a graph. For a first runnable tour see `vignette("getting-started", package = "sclet")`; the full set of chapters is in the [online book](https://yulab-smu.top/sclet).
 
-### The short cheat sheet
-
-You can do a great deal with a dozen functions. The argument vocabulary is being unified: write `assay`, `group_by`, `n_features`, `n_pcs`, `name` for an output record and `<type>_id` for an input record; a legacy spelling still works but warns once per session.
-
-Until the migration is complete, these are the spellings you will meet in the mainline verbs. The canonical name works on the verbs that have been bridged; on the others, follow the function's own formals.
-
-| Concept | Prefer | Still seen in |
-|---|---|---|
-| grouping column | `group_by` | `group` (`RunDEtest`, `RunSlingshot`), `batch` (`RunIntegration`), `condition_col`/`sample_col` (`RunMilo`, `CompareCommunication`) |
-| assay / layer | `assay` | `layer` or `exprs_values` (`RunPCA`), legacy `assay.type`/`assay_use` on some verbs |
-| output record | `name` | bare `id` in older getters |
-| input record | `<type>_id` | bare `id` in older getters and plots |
-| feature / PC counts | `n_features`, `n_pcs` | `nfeatures`, `ncomponents`, `n_components` (deprecated aliases warn) |
-
-| You want to… | Call |
-|---|---|
-| read 10X counts | `Read10X()` |
-| run QC → clusters → UMAP in one call | `RunBasicWorkflow()` |
-| see what is on the object | `Status()`, `ActiveIdent()`, `PipelineSummary()` |
-| ask whether a contrast is identifiable | `AuditDesign()`, `GetDesignAudit()` |
-| test a contrast, then check its interpretation | `RunDEtest()`, `CheckNormalization()`, `CheckComposition()` |
-| read a result back | `get_detest()`, `GetAnalysisLedger()` |
-| let a model plan a round | `scletAI()`, then `?sclet-ai-entry-points` |
-
-Results live in the record's `artifacts`, not in ad hoc slots — `get_detest(sce)$artifacts$result` is the marker table, `get_enrichment(sce)$artifacts$result` the enrichment result.
 
 ## AI layer
 
