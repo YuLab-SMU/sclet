@@ -39,6 +39,11 @@ Status(sce)
 
 `Status()` is the one-screen view: the active assay, layer, reduction, graph and
 identity, plus which analyses are present and how many commands were recorded.
+The first visual payoff is one line:
+
+```{r first-plot}
+DimPlot(sce, reduction = "UMAP")
+```
 
 ## Reading the state back
 

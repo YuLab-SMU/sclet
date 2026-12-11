@@ -27,31 +27,30 @@ Key integration pattern: Python backends (scVI, scVelo, CellRank, SCENIC, cell2l
 
 ## Quickstart
 
-A complete analysis from raw counts, with the state recorded at every step. This
-quickstart needs four optional packages on top of `sclet`: `DropletUtils` for
-`Read10X()`, `presto` for `RunDEtest()`, and `clusterProfiler` plus
-`org.Hs.eg.db` for `RunEnrichment()` (see Installation below).
+Start with the shortest path that needs **no data file and no optional
+package**. It goes from a synthetic object to a plot in five lines:
 
 ```r
 library(sclet)
-
-## 1. Read data (Read10X also computes nFeature_RNA / nCount_RNA) and add mito fraction
-sce <- Read10X("filtered_feature_bc_matrix/")
-sce[["percent.mt"]] <- PercentageFeatureSet(sce, "^MT-")
-
-## 2. Filter, then normalize -> HVG -> scale -> PCA -> neighbors -> clusters -> UMAP
-sce <- subset_feature(sce, mincell = 3, peek = FALSE)
-sce <- RunBasicWorkflow(sce, n_features = 2000, n_pcs = 30, cluster_resolution = 0.8)
-
-## 3. What is on the object now
+sce <- scuttle::mockSCE(ncells = 60, ngenes = 50)
+sce <- RunBasicWorkflow(sce, n_features = 50, n_pcs = 5, verbose = FALSE)
 Status(sce)
-
-## 4. Visualize and test
 DimPlot(sce, reduction = "UMAP")
-sce <- RunDEtest(sce, ident.1 = "1", ident.2 = "2")
-get_detest(sce)$artifacts$result
+```
 
-## 5. Functional interpretation of those markers
+With your own 10X data, replace the second line with
+`sce <- Read10X("filtered_feature_bc_matrix/")` and use
+`n_features = 2000, n_pcs = 30`. That route, and the downstream testing and
+enrichment steps, need four optional packages: `DropletUtils` for `Read10X()`,
+`presto` for `RunDEtest()`, and `clusterProfiler` plus `org.Hs.eg.db` for
+`RunEnrichment()` (see Installation below).
+
+```r
+sce[["percent.mt"]] <- PercentageFeatureSet(sce, "^MT-")
+sce <- subset_feature(sce, mincell = 3, peek = FALSE)
+clusters <- as.character(unique(ActiveIdent(sce)))
+sce <- RunDEtest(sce, ident.1 = clusters[[1L]], ident.2 = clusters[[2L]])
+get_detest(sce)$artifacts$result
 sce <- RunEnrichment(sce, id = "detest", keyType = "SYMBOL", ont = "BP")
 EnrichmentPlot(sce, showCategory = 5)
 ```
