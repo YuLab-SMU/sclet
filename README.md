@@ -40,10 +40,16 @@ minutes; later calls reuse it. The first argument is always the
 `SingleCellExperiment`; the return value is always an `SCE` with the
 analysis state updated.
 
-## Quickstart
+## First five minutes
 
-Start with the shortest path that needs **no data file and no optional
-package**. It goes from a synthetic object to a plot in five lines:
+Install once:
+
+``` r
+install.packages("remotes")
+remotes::install_github("YuLab-SMU/sclet")
+```
+
+Then run this **as-is**. It needs no data file and no optional package:
 
 ``` r
 library(sclet)
@@ -53,12 +59,13 @@ Status(sce)
 DimPlot(sce, reduction = "UMAP")
 ```
 
-With your own 10X data, replace the second line with
-`sce <- Read10X("filtered_feature_bc_matrix/")` and use
-`n_features = 2000, n_pcs = 30`. That route, and the downstream testing
-and enrichment steps, need four optional packages: `DropletUtils` for
-`Read10X()`, `presto` for `RunDEtest()`, and `clusterProfiler` plus
-`org.Hs.eg.db` for `RunEnrichment()` (see Installation below).
+Your own 10X data works by replacing the second line with
+`sce <- Read10X("filtered_feature_bc_matrix/")` and using
+`n_features = 2000, n_pcs = 30`; that route plus DE/enrichment needs
+four optional packages (`DropletUtils`, `presto`, `clusterProfiler`,
+`org.Hs.eg.db`, installed under [Installation](#installation)).
+
+## Going further with your own data
 
 ``` r
 sce[["percent.mt"]] <- PercentageFeatureSet(sce, "^MT-")
