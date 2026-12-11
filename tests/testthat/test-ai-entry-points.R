@@ -71,9 +71,13 @@ test_that("the six question-style entry points differ in task, ledger target and
     expect_setequal(seen[[3L]]$analyses, c("qc1", "c1"))                 # AIReviewQC: qc target
     expect_setequal(seen[[4L]]$analyses, "w1")                           # recommend: planning target
     expect_setequal(seen[[5L]]$analyses, c("qc1", "c1", "w1", "m1"))   # explain, no filter
-    # Only AIRecommendNextStep is handed the action registry.
+    # Every ledger door now carries the action catalog; an agent reading an
+    # answer must not have to guess action names. AIInvestigate runs its
+    # readiness checks without a model, so it still sees no registry.
     expect_gt(seen[[4L]]$n_actions, 0L)
-    expect_identical(vapply(seen[-4L], `[[`, integer(1L), "n_actions"), rep(0L, 5L))
+    expect_true(all(vapply(seen[1:3], `[[`, integer(1L), "n_actions") > 0L))
+    expect_identical(seen[[5L]]$n_actions > 0L, TRUE)
+    expect_identical(seen[[6L]]$n_actions, 0L)
     # Only AIInvestigate runs without the tool loop.
     expect_identical(vapply(seen, `[[`, integer(1L), "n_tools"), c(6L, 6L, 6L, 6L, 6L, 0L))
 })
