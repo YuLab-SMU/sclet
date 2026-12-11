@@ -282,6 +282,16 @@ sclet::WriteAIAgentInstructions(".")
 #   Rscript -e 'sclet::ServeMCP()'
 ```
 
+**What to tell the agent, and what to check.** Give it a goal in your
+own words (“cluster these cells and tell me what each group is”) plus
+the path to a saved `.rds`, and ask it to show the plan before
+executing. Expect it to inspect the object, read its skills, propose an
+action list, and sometimes refuse a step with a named reason. Before
+trusting the result, check three things yourself: the plan’s steps and
+parameters, `CheckAnalysis(sce)` for missing provenance, and the
+report’s Verification and Claim ceiling sections. The agent records code
+and parameters; it does not decide what your experiment means.
+
 The layer is inert unless used: no model is called during normal
 analysis, and `aisdk` is a `Suggests` dependency, not a `Depends`.
 
