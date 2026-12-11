@@ -172,6 +172,18 @@ is being unified: write `assay`, `group_by`, `n_features`, `n_pcs`,
 `name` for an output record and `<type>_id` for an input record; a
 legacy spelling still works but warns once per session.
 
+Until the migration is complete, these are the spellings you will meet
+in the mainline verbs. The canonical name works on the verbs that have
+been bridged; on the others, follow the function’s own formals.
+
+| Concept             | Prefer                | Still seen in                                                                                                                       |
+|---------------------|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| grouping column     | `group_by`            | `group` (`RunDEtest`, `RunSlingshot`), `batch` (`RunIntegration`), `condition_col`/`sample_col` (`RunMilo`, `CompareCommunication`) |
+| assay / layer       | `assay`               | `layer` or `exprs_values` (`RunPCA`), legacy `assay.type`/`assay_use` on some verbs                                                 |
+| output record       | `name`                | bare `id` in older getters                                                                                                          |
+| input record        | `<type>_id`           | bare `id` in older getters and plots                                                                                                |
+| feature / PC counts | `n_features`, `n_pcs` | `nfeatures`, `ncomponents`, `n_components` (deprecated aliases warn)                                                                |
+
 | You want to…                                   | Call                                                        |
 |------------------------------------------------|-------------------------------------------------------------|
 | read 10X counts                                | `Read10X()`                                                 |
