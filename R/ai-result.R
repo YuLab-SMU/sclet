@@ -140,13 +140,21 @@ validate_sclet_ai_result <- function(result, error = TRUE) {
 
 #' @export
 print.sclet_ai_result <- function(x, ...) {
-    cat("sclet AI result [", x$task, "]\n", sep = "")
+    task <- as.character(x$task %||% "")[[1L]]
+    label <- switch(task,
+        status_review = "Status review",
+        analysis_explanation = "Analysis explanation",
+        qc_review = "QC review",
+        report = "Report",
+        task)
+    cat("sclet AI result: ", label, "\n", sep = "")
     if (!is.null(x$answer) && nzchar(x$answer)) {
         cat(x$answer, "\n", sep = "")
     }
     cat("Findings:", length(x$findings),
         " Recommendations:", length(x$recommendations),
         " Proposed actions:", length(x$proposed_actions), "\n", sep = "")
+    cat("Full details: str(x).\n")
     invisible(x)
 }
 

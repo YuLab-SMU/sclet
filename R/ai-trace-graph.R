@@ -717,5 +717,6 @@ print.sclet_trace_graph <- function(x, ...) {
     if (isTRUE(meta$object_replaced)) {
         cat("  note: a step replaced the object; earlier rounds are not on it\n")
     }
+    cat("Next: read a finished round with AnalysisGraph(object); str(x) has every edge.\n")
     invisible(x)
 }

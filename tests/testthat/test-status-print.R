@@ -55,3 +55,21 @@ test_that("check getters print a verdict in plain language", {
     expect_true(any(grepl("Next: str(x)", out, fixed = TRUE)))
     expect_false(any(grepl("not_identifiable|identifiable_within", out)))
 })
+
+test_that("AI print methods translate codes into human labels", {
+    result <- structure(list(task = "qc_review", answer = "QC looks mixed.",
+        findings = list(), recommendations = list(), proposed_actions = list()),
+        class = c("sclet_ai_result", "list"))
+    out <- capture.output(print(result))
+    expect_true(any(grepl("QC review", out, fixed = TRUE)))
+    expect_true(any(grepl("Full details: str(x)", out, fixed = TRUE)))
+
+    execution <- structure(list(status = "failed", dry_run = FALSE,
+        results = list(list(id = "s1", action = "run_de_test",
+            status = "failed", gate = "identity_levels_insufficient"))),
+        class = c("sclet_ai_execution", "list"))
+    out2 <- capture.output(print(execution))
+    expect_true(any(grepl("Failed steps", out2, fixed = TRUE)))
+    expect_true(any(grepl("identity_levels_insufficient", out2, fixed = TRUE)))
+    expect_true(any(grepl("Next: fix the named gate", out2, fixed = TRUE)))
+})

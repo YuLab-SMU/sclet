@@ -1133,11 +1133,15 @@ print.sclet_ai_analysis <- function(x, ...) {
         cat("Actions: ", paste(x$report$actions, collapse = " -> "), "\n", sep = "")
     }
     if (!is.null(x$report$verification_status)) {
-        cat("Report self-check: ", x$report$verification_status, "\n", sep = "")
+        passed <- isTRUE(x$report$verification_passed)
+        cat("Report self-check: ", if (passed) "passed" else "did not pass",
+            " (", x$report$verification_status, ")\n", sep = "")
     }
     if (!is.null(x$report$continue_blocked)) {
         cat("Next round blocked: ", x$report$continue_blocked, "\n", sep = "")
+        cat("Next: read RenderAIReport(object), fix the reported gap, then start a new round.\n")
     }
+    cat("Full details: str(x); report text: RenderAIReport(x$object).\n")
     invisible(x)
 }
 

@@ -2357,5 +2357,17 @@ print.sclet_ai_execution <- function(x, ...) {
     if (!is.null(x$execution_id)) {
         cat("Execution record:", x$execution_id, "\n", sep = "")
     }
+    failed <- Filter(function(r) identical(r$status %||% "", "failed"), x$results)
+    if (length(failed)) {
+        cat("Failed steps:\n", sep = "")
+        for (r in failed) {
+            cause <- as.character(r$error %||% "unknown reason")[[1L]]
+            if (!is.null(r$gate)) {
+                cause <- paste0("gate '", r$gate, "' was not met")
+            }
+            cat("  - ", r$id, " (", r$action, "): ", cause, "\n", sep = "")
+        }
+        cat("Next: fix the named gate on the object, then validate a fresh plan.\n")
+    }
     invisible(x)
 }

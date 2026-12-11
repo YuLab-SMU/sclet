@@ -2273,12 +2273,15 @@ print.sclet_ai_plan <- function(x, ...) {
     if (!is.null(x$validation)) {
         cat("Validation: ", if (isTRUE(x$validation$valid)) "valid" else "INVALID", "\n", sep = "")
         if (!isTRUE(x$validation$valid) && length(x$validation$errors)) {
+            cat("Why it was refused:\n")
             cat("  - ", paste(x$validation$errors, collapse = "\n  - "), "\n", sep = "")
+            cat("Next: fix the named gate in the plan or on the object, then validate again.\n")
         }
     }
     if (!is.null(x$rationale) && nzchar(x$rationale)) {
         cat(x$rationale, "\n", sep = "")
     }
+    cat("Full details: str(x).\n")
     invisible(x)
 }
 
