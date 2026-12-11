@@ -92,9 +92,9 @@ GetAIAgentPayload <- function(
             # `status` (not `note`: `note` is on the privacy deny list).
         }
     } else if (identical(what, "registry")) {
-        # What can run on THIS object, with the parameter names each action
-        # accepts. Descriptions are clipped: the agent needs to choose, not read
-        # four hundred words per action.
+        # The agent needs the full contract, not a clipped catalog: types,
+        # enums, output schema and side-effect flags decide which action it may
+        # call and which parameters it must supply (2026-12-11).
         registry <- AIDefaultExecutionRegistry(object, include = "all")
         surface <- list(
             fingerprint = GetAnalysisLedger(object)$fingerprint,
@@ -103,10 +103,17 @@ GetAIAgentPayload <- function(
                 descriptor <- registry[[name]]
                 list(
                     action = name,
-                    description = substr(
-                        as.character(descriptor$description %||% "")[[1L]], 1L, 160L),
-                    params = names(descriptor$input_schema %||% list()),
-                    returns = as.character(descriptor$returns %||% NA_character_)[[1L]]
+                    description = as.character(descriptor$description %||% "")[[1L]],
+                    input_schema = descriptor$input_schema %||% list(),
+                    output_schema = descriptor$output_schema %||% list(),
+                    returns = as.character(descriptor$returns %||% NA_character_)[[1L]],
+                    requires_confirmation = isTRUE(descriptor$requires_confirmation),
+                    mutates_object = isTRUE(descriptor$mutates_object),
+                    estimated_cost = descriptor$estimated_cost %||% NA_character_,
+                    idempotent = isTRUE(descriptor$idempotent),
+                    replaces_object = isTRUE(descriptor$replaces_object),
+                    planner_visible = isTRUE(descriptor$planner_visible),
+                    has_prerequisites = is.function(descriptor$prerequisites)
                 )
             }))
         )
