@@ -686,7 +686,7 @@ sclet_mcp_tools <- function(session) {
     none <- function() z(detail = str("Unused; leave empty"), .required = character())
     list(
         sclet_mcp_tool("list_skills",
-            "List sclet's skills: the knowledge about single-cell analysis an agent should read before planning (stage order, traps, calibration, which decisions belong to the user).",
+            "Step 3 of the bootstrap: list sclet's skills. Read sclet-driver first, then sclet-analysis, before planning; they carry stage order, traps, calibration and which decisions belong to the user.",
             none(), function(args) {
                 paste(vapply(AISkills(), function(s) {
                     text <- readLines(system.file("skills", s, "SKILL.md", package = "sclet"),
@@ -701,11 +701,11 @@ sclet_mcp_tools <- function(session) {
                     paste0("- ", s, ": ", desc)
                 }, ""), collapse = "\n")
             }),
-        sclet_mcp_tool("read_skill", "Read one sclet skill in full.",
+        sclet_mcp_tool("read_skill", "Step 3-4 of the bootstrap: read one sclet skill in full. Start with sclet-driver, then sclet-analysis.",
             z(skill = str("Skill name from list_skills, e.g. sclet-analysis")),
             function(args) ReadAISkill(args$skill)),
         sclet_mcp_tool("load_object",
-            "Load a SingleCellExperiment from an .rds file into the session under a name.",
+            "Step 1 of the bootstrap: load a SingleCellExperiment from an .rds file under a session name, then call inspect_object.",
             z(path = str("Path to an .rds file"), name = str("Session name for the object, e.g. sce"),
                 .required = c("path", "name")),
             function(args) {
@@ -722,7 +722,7 @@ sclet_mcp_tools <- function(session) {
                 saveRDS(sclet_mcp_get_object(session, args$name), args$path)
                 paste("saved", args$name, "to", args$path)
             }),
-        sclet_mcp_tool("list_objects", "List the SingleCellExperiment objects in the session.",
+        sclet_mcp_tool("list_objects", "Step 1 of the bootstrap: list SingleCellExperiment objects already in the session; call inspect_object on the one you will use.",
             none(), function(args) {
                 n <- sclet_mcp_sce_names(session)
                 if (!length(n)) return("no objects; use load_object()")
@@ -732,7 +732,7 @@ sclet_mcp_tools <- function(session) {
                 }, ""), collapse = "\n")
             }),
         sclet_mcp_tool("inspect_object",
-            "Describe a session object: dimensions, assays, reductions, colData columns with their levels, state records, recorded steps.",
+            "Step 2 of the bootstrap: describe a session object (dimensions, assays, reductions, colData levels, state records, recorded steps) before planning any work.",
             z(name = str("Session object name")),
             function(args) sclet_mcp_inspect(sclet_mcp_get_object(session, args$name), args$name)),
         sclet_mcp_tool("run_r",

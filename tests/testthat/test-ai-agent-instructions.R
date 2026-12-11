@@ -12,6 +12,9 @@ test_that("both instruction files get the block, and only one block", {
         expect_length(grep("^<!-- sclet:end -->", lines), 1L)
         expect_true(any(grepl("sclet-driver/SKILL.md", lines, fixed = TRUE)))
         expect_true(any(grepl("Do NOT write an ad-hoc Seurat", lines, fixed = TRUE)))
+        expect_true(any(grepl("Start here, in this order", lines, fixed = TRUE)))
+        expect_true(any(grepl("list_objects", lines, fixed = TRUE)))
+        expect_true(any(grepl("read_skill", lines, fixed = TRUE)))
     }
     suppressMessages(WriteAIAgentInstructions(dir))
     expect_length(grep("^<!-- sclet:begin", readLines(file.path(dir, "AGENTS.md"))), 1L)
