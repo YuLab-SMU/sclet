@@ -11,6 +11,17 @@ test_that("list_actions emits parameter types and allowed values", {
     expect_match(text, "integer")
 })
 
+test_that("run_action refusals name the next MCP call", {
+    session <- sclet:::sclet_mcp_new_session(
+        list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
+    tool <- Filter(function(x) identical(x$name, "run_action"),
+        sclet:::sclet_mcp_tools(session))[[1L]]
+    out <- tool$run(list(name = "sce", action = "not_a_registered_action"))
+    expect_match(out, "refused:")
+    expect_match(out, "MCP fix:")
+    expect_match(out, "run_action again")
+})
+
 test_that("run_action can preview without changing the object", {
     session <- sclet:::sclet_mcp_new_session(
         list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))

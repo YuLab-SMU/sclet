@@ -828,10 +828,12 @@ sclet_mcp_tools <- function(session) {
                 dry_run = aisdk::z_boolean(
                     "Preview only: validate and show what would run; change nothing",
                     default = FALSE),
+                include = str("Registry groups to allow; default 'all'. Set to the group named in a refusal to retry."),
                 .required = c("name", "action")),
             function(args) {
                 object <- sclet_mcp_get_object(session, args$name)
-                registry <- AIDefaultExecutionRegistry(object, include = "all")
+                registry <- AIDefaultExecutionRegistry(object,
+                    include = args$include %||% "all")
                 plan <- new_sclet_ai_plan(task = args$action,
                     rationale = args$rationale %||% NULL,
                     context_fingerprint = GetAnalysisLedger(object)$fingerprint,
@@ -840,7 +842,25 @@ sclet_mcp_tools <- function(session) {
                         description = args$rationale %||% NULL)))
                 v <- ValidateAIPlan(plan, object = object, registry = registry, strict = FALSE)
                 if (!isTRUE(v$valid)) {
-                    return(paste(c("refused:", paste0("- ", unlist(v$errors))), collapse = "\n"))
+                    errs <- unlist(v$errors)
+                    hints <- character()
+                    if (base::any(grepl("registry group|not registered", errs, ignore.case = TRUE))) {
+                        hints <- c(hints, paste0("MCP fix: call run_action again with ",
+                            "include set to the group named above (e.g. ",
+                            "include = \"annotation\")."))
+                    }
+                    if (base::any(grepl("prerequisite", errs, ignore.case = TRUE))) {
+                        hints <- c(hints, paste0("MCP fix: satisfy the named gate on the object ",
+                            "with run_r (e.g. run normalize_data), then retry run_action."))
+                    }
+                    if (base::any(grepl("fingerprint", errs, ignore.case = TRUE))) {
+                        hints <- c(hints, paste0("MCP fix: run_action rebuilds the plan on each ",
+                            "call; retry it on the current object. If using a saved plan, ",
+                            "re-validate it with run_r."))
+                    }
+                    return(paste(c("refused:", paste0("- ", errs),
+                        if (length(hints)) c("", "Next MCP calls:", paste0("- ", hints))),
+                        collapse = "\n"))
                 }
                 preview <- isTRUE(args$dry_run)
                 ex <- ExecuteAIPlan(object, plan, registry, validation = v,
