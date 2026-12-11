@@ -141,6 +141,13 @@ mainline and record the result as a single journey:
 `RunSpatialWorkflow()`, `RunStatePriorityWorkflow()`,
 `RunMultimodalWorkflow()`.
 
+Before starting a mainline, run its readiness gate:
+`check_de_readiness()`, `check_integration_readiness()`,
+`check_spatial_readiness()`, `check_cnv_readiness()` and the other
+`check_*_readiness()` functions answer “what is missing” with the exact
+assay, column, record or package, instead of letting a deep call fail.
+`Status(sce)` tells you what the object already has.
+
 ## The State Contract, and how to read it
 
 `Status()` gives the one-screen summary. Everything below it is a paired
