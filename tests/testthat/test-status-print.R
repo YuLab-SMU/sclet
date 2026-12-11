@@ -1,0 +1,21 @@
+# A newcomer typing Status(sce) should see where they are and what to do next,
+# not 40 lines of internal health flags (2026-12-11).
+
+test_that("Status prints a short, actionable summary before any workflow", {
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
+    out <- capture.output(print(Status(sce)))
+    expect_true(any(grepl("Expression matrices", out, fixed = TRUE)))
+    expect_true(any(grepl("Next: run RunBasicWorkflow", out, fixed = TRUE)))
+    expect_false(any(grepl("has_velocity|mainline_missing", out)))
+})
+
+test_that("Status print still exposes the full list to code", {
+    sce <- RunBasicWorkflow(scuttle::mockSCE(ncells = 20, ngenes = 30),
+        n_features = 20L, n_pcs = 3L, verbose = FALSE)
+    status <- Status(sce)
+    expect_s3_class(status, "sclet_status")
+    expect_true(all(c("active", "available", "health", "n_commands") %in%
+        names(status)))
+    out <- capture.output(print(status))
+    expect_true(any(grepl("Next: pick a mainline", out, fixed = TRUE)))
+})

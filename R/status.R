@@ -104,5 +104,34 @@ Status <- function(object, details = FALSE) {
         result$commands <- commands
     }
 
+    # Printed by a newcomer at the console this was ~40 lines of health flags
+    # (has_velocity, mainline_missing, ...), none of which say what to do next.
+    # The list is unchanged for code; only what the console shows is curated.
+    attr(result, "class") <- c("sclet_status", "list")
     result
+}
+
+#' @export
+print.sclet_status <- function(x, ...) {
+    cat("Expression matrices:", paste(x$available$assays, collapse = ", "), "\n")
+    cat("Plots available:",
+        if (length(x$available$reductions)) paste(x$available$reductions, collapse = ", ") else "none",
+        "\n")
+    cat("Neighbour graph:",
+        if (length(x$available$graphs)) paste(x$available$graphs, collapse = ", ") else "none",
+        "\n")
+    done <- x$available$analyses
+    cat("Recorded analyses:",
+        if (length(done)) paste(done, collapse = ", ") else "none", "\n")
+    cat("Commands recorded:", x$n_commands, "\n")
+    next_step <- if (!"logcounts" %in% x$available$assays) {
+        "run RunBasicWorkflow(sce) for the standard route (normalize to UMAP)."
+    } else if (!length(x$available$graphs)) {
+        "run RunBasicWorkflow(sce) to finish clustering, or FindNeighbors() then FindClusters()."
+    } else {
+        "pick a mainline from the README's 'You want to...' table and run its check_*_readiness() first."
+    }
+    cat("Next:", next_step, "\n")
+    cat("Full structure: str(Status(sce)) or Status(sce, details = TRUE).\n")
+    invisible(x)
 }
