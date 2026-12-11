@@ -939,9 +939,9 @@ sclet_set_state_record <- function(object, type, value, id = NULL, active = TRUE
         bucket[[id]] <- c(bucket[[id]], list(previous))
         superseded[[type]] <- bucket
         state$states$superseded <- superseded
-        warning("State record '", id, "' of type '", type,
-            "' was replaced; the previous version is kept in ",
-            "states$superseded$", type, "[[", id, "]].", call. = FALSE)
+        warning("The '", id, "' ", type, " record was replaced by this run. ",
+            "The earlier version is still kept on the object; ",
+            "see GetAnalysisLedger() for the record history.", call. = FALSE)
     }
     type_records[[id]] <- record
     records[[type]] <- type_records

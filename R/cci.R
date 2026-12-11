@@ -725,7 +725,10 @@ RunNicheNet <- function(sce, group = NULL,
     
     # Format into standard interactions dataframe
     if (is.null(lr_links) || nrow(lr_links) == 0) {
-        warning("NicheNet returned empty ligand-receptor matrix.")
+        warning("NicheNet found no ligand-receptor pairs in this object. ",
+            "Check that the gene names match the NicheNet network and that ",
+            "the sender/receiver groups are labelled; the result is empty ",
+            "rather than wrong.", call. = FALSE)
         cci_interactions <- data.frame()
     } else {
         # lr_links usually has format: from, to, weight

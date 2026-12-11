@@ -189,14 +189,13 @@ sclet_ai_record_evidence_for_run <- function(object, evidence, source = NULL,
         return(object)
     }
     if (!isTRUE(replace)) {
-        stop(paste0(
-            "evidence_id_conflict: evidence node '", id,
-            "' already exists with DIFFERENT values, and this recorder was not asked ",
-            "to replace it. The previous node describes an earlier run of the same ",
-            "analysis; keeping it would cite stale numbers under the current object. ",
-            "Re-run with replace = TRUE to refresh it, or use a different `name` so ",
-            "the two runs are separately citable."
-        ), call. = FALSE)
+        sclet_ai_error("evidence_id_conflict", paste0(
+            "Evidence node '", id, "' already exists with different values. ",
+            "The earlier node describes an earlier run, so recording this one ",
+            "would cite stale numbers under the current object. Re-run with ",
+            "replace = TRUE to refresh it, or give this finding a different ",
+            "name so both runs remain citable."
+        ))
     }
     RecordAIEvidence(object, evidence, source = source, parents = parents,
         scope = scope, replace = TRUE, optional = optional)
