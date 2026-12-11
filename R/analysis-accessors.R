@@ -358,7 +358,7 @@ get_cellchat <- function(object, element = NULL, cellchat_id = NULL, id = NULL) 
         analysis = analysis,
         default_method = "CellChat"
     )
-    extract_analysis_element(result, element)
+    extract_analysis_element(sclet_analysis_record(result, "communication"), element)
 }
 
 #' Check whether CellChat results are available
@@ -912,7 +912,7 @@ sclet_get_analysis_by_type <- function(object, type, legacy_key = type,
         analysis = analysis,
         default_method = resolved_method
     )
-    extract_analysis_element(result, element)
+    extract_analysis_element(sclet_analysis_record(result, type), element)
 }
 
 sclet_legacy_analysis <- function(object, state_type, legacy_key, requested_id, resolved_id) {
@@ -1066,7 +1066,7 @@ get_integration <- function(object, element = NULL, id = NULL) {
             }
         }
     }
-    extract_analysis_element(result, element)
+    extract_analysis_element(sclet_analysis_record(result, "integration"), element)
 }
 
 #' Check whether integration results are available
@@ -1115,7 +1115,7 @@ get_hvg <- function(object, element = NULL) {
     if (all(vapply(result, is.null, logical(1)))) {
         return(NULL)
     }
-    extract_analysis_element(result, element)
+    extract_analysis_element(sclet_analysis_record(result, "hvg"), element)
 }
 
 #' Check whether HVG metadata are available
@@ -1161,7 +1161,7 @@ get_graph <- function(object, name = NULL, element = NULL) {
     if (!is.null(result) && is.null(result$name)) {
         result$name <- name
     }
-    extract_analysis_element(result, element)
+    extract_analysis_element(sclet_analysis_record(result, "graph"), element)
 }
 
 #' Check whether graph results are available

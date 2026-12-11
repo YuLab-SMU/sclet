@@ -152,7 +152,7 @@ get_enrichment <- function(object, enrichment_id = NULL, id = NULL) {
         missing(enrichment_id), !missing(id))
     if (is.null(enrichment_id)) enrichment_id <- sclet_get_active_state(object, "enrichment")
     if (is.null(enrichment_id)) return(NULL)
-    sclet_get_state_record(object, "enrichment", enrichment_id)
+    sclet_analysis_record(sclet_get_state_record(object, "enrichment", enrichment_id), "enrichment")
 }
 
 #' Check if Enrichment Analysis Results exist

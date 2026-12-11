@@ -365,7 +365,7 @@ get_detest <- function(object, detest_id = NULL, id = NULL) {
         missing(detest_id), !missing(id))
     if (is.null(detest_id)) detest_id <- sclet_get_active_state(object, "detest")
     if (is.null(detest_id)) return(NULL)
-    sclet_get_state_record(object, "detest", detest_id)
+    sclet_analysis_record(sclet_get_state_record(object, "detest", detest_id), "detest")
 }
 
 #' Check if Differential Expression Test Results exist

@@ -19,3 +19,16 @@ test_that("Status print still exposes the full list to code", {
     out <- capture.output(print(status))
     expect_true(any(grepl("Next: pick a mainline", out, fixed = TRUE)))
 })
+
+test_that("analysis getters print a short human summary", {
+    sce <- RunBasicWorkflow(scuttle::mockSCE(ncells = 20, ngenes = 30),
+        n_features = 20L, n_pcs = 3L, verbose = FALSE)
+    sce <- suppressWarnings(NormalizeData(sce))
+    sce <- FindVariableFeatures(sce, n_features = 10L)
+    rec <- get_hvg(sce)
+    expect_s3_class(rec, "sclet_analysis_record")
+    out <- capture.output(print(rec))
+    expect_true(any(grepl("sclet hvg record", out, fixed = TRUE)))
+    expect_true(any(grepl("Next: str(x)", out, fixed = TRUE)))
+    expect_false(any(grepl("rowData_cols", out)))
+})
