@@ -34,6 +34,28 @@ test_that("run_action refusals name the next MCP call", {
     expect_match(out, "run_action again")
 })
 
+test_that("run_action returns a machine-readable result payload", {
+    session <- sclet:::sclet_mcp_new_session(
+        list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
+    tool <- Filter(function(x) identical(x$name, "run_action"),
+        sclet:::sclet_mcp_tools(session))[[1L]]
+    out <- tool$run(list(name = "sce", action = "inspect_status"))
+    expect_match(out, "results_json:")
+    expect_match(out, "inspect_status")
+})
+
+test_that("an MCP report can be paired by the resume door", {
+    session <- sclet:::sclet_mcp_new_session(
+        list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
+    tool <- Filter(function(x) identical(x$name, "report"),
+        sclet:::sclet_mcp_tools(session))[[1L]]
+    tool$run(list(name = "sce", answer = "A short human answer."))
+    sce <- get("sce", envir = session$env)
+    prev <- GetAIAgentPayload(sce, what = "previous_round")$payload$previous_round
+    expect_identical(prev$status, "completed")
+    expect_false(is.na(prev$execution_id))
+})
+
 test_that("a clustering gate points at find_clusters, not normalize_data", {
     sce <- RunBasicWorkflow(scuttle::mockSCE(ncells = 20, ngenes = 30),
         n_features = 20L, n_pcs = 3L, verbose = FALSE)

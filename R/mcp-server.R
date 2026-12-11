@@ -853,12 +853,17 @@ sclet_mcp_tools <- function(session) {
                         evidence_refs = refs)
                 })
                 id <- sclet_mcp_next_id(session, "ai_report_session")
+                execution_id <- sclet_mcp_next_id(session, "ai_execution")
                 result <- structure(list(task = "session", answer = as.character(args$answer),
                     findings = findings, evidence = list(), warnings = list(),
                     recommendations = list(), proposed_actions = list(),
                     success_criteria = list(), stop_conditions = list(),
                     context = list(fingerprint = GetAnalysisLedger(object)$fingerprint),
-                    metadata = list(source = "ServeMCP")), class = c("sclet_ai_result", "list"))
+                    # The resume door reads round_status and execution_id; without
+                    # both, every MCP round reports "unknown" forever (2026-12-11).
+                    metadata = list(source = "ServeMCP", round_status = "completed",
+                        execution_id = execution_id, plan_id = NA_character_)),
+                    class = c("sclet_ai_result", "list"))
                 object <- RecordAIResult(object, result, id = id)
                 assign(args$name, object, envir = session$env)
                 RenderAIReport(object, id = id)
@@ -930,12 +935,24 @@ sclet_mcp_tools <- function(session) {
                     dry_run = preview,
                     confirmation = v$confirmation_token)
                 if (!preview) assign(args$name, ex$object, envir = session$env)
+                # Keep the machine-readable payload: status lines alone used to
+                # drop every action result at the MCP boundary (2026-12-11).
+                payload <- lapply(ex$results, function(r) {
+                    list(id = r$id, action = r$action, status = r$status,
+                        params = r$params %||% list(),
+                        output = r$output %||% list(),
+                        record_ids = r$record_ids %||% character(),
+                        attempts = r$attempts %||% NA_integer_,
+                        duration_sec = r$duration_sec %||% NA_real_)
+                })
                 paste(c(
                     sprintf("status: %s%s", ex$status,
                         if (preview) " (dry run; nothing changed)" else ""),
                     vapply(ex$results, function(r) {
                         sprintf("- %s %s %s", r$id, r$action, r$status)
-                    }, "")
+                    }, ""),
+                    "results_json:",
+                    jsonlite::toJSON(payload, auto_unbox = TRUE, null = "null")
                 ), collapse = "\n")
             }),
         sclet_mcp_tool("set_project_dir",
