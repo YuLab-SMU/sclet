@@ -893,8 +893,28 @@ sclet_mcp_tools <- function(session) {
                             "include = \"annotation\")."))
                     }
                     if (base::any(grepl("prerequisite", errs, ignore.case = TRUE))) {
-                        hints <- c(hints, paste0("MCP fix: satisfy the named gate on the object ",
-                            "with run_r (e.g. run normalize_data), then retry run_action."))
+                        # Point at the action that actually satisfies the gate
+                        # named in the error; a generic "run normalize_data" sent
+                        # agents the wrong way when the gate was about clustering
+                        # (measured 2026-12-11: identity_levels_insufficient).
+                        gate_fix <- function(err) {
+                            if (grepl("identity_levels|cluster", err)) {
+                                "the object has fewer than two clusters; run find_clusters (or raise cluster_resolution) first, then retry"
+                            } else if (grepl("logcounts|normalized|assay_missing", err)) {
+                                "run normalize_data first, then retry"
+                            } else if (grepl("graph|neighbors", err)) {
+                                "run find_neighbors first, then retry"
+                            } else if (grepl("reduction|pca|embedding", err)) {
+                                "run run_pca first, then retry"
+                            } else if (grepl("design_semantics|confirm", err)) {
+                                "run confirm_design with the role-to-column map named above, then retry"
+                            } else {
+                                "satisfy the gate named above on the object, then retry"
+                            }
+                        }
+                        hints <- c(hints, paste0("MCP fix: ",
+                            paste(unique(vapply(errs, gate_fix, character(1L))), collapse = "; "),
+                            "."))
                     }
                     if (base::any(grepl("fingerprint", errs, ignore.case = TRUE))) {
                         hints <- c(hints, paste0("MCP fix: run_action rebuilds the plan on each ",
@@ -926,12 +946,43 @@ sclet_mcp_tools <- function(session) {
                 session$project_dir <- normalizePath(args$dir)
                 paste("project directory:", session$project_dir)
             }),
-        sclet_mcp_tool("list_actions", "List the registered sclet actions that can run on an object, with each parameter's type or allowed values; pass only these names to run_action.",
+        sclet_mcp_tool("list_actions", "List the registered sclet actions that can run on an object, grouped by analysis stage and in the usual order, with each parameter's type or allowed values. A typical first analysis uses the 'core workflow' group top to bottom; pass only these names to run_action.",
             z(name = str("Session object name")),
             function(args) {
-                registry <- AIDefaultExecutionRegistry(
-                    sclet_mcp_get_object(session, args$name), include = "all")
-                paste(vapply(names(registry), function(key) {
+                object <- sclet_mcp_get_object(session, args$name)
+                registry <- AIDefaultExecutionRegistry(object, include = "all")
+                # Grouped, in the order a newcomer meets them. A flat list of 54
+                # actions was a wall (measured 2026-12-11).
+                groups <- list(
+                    "inspect and check" = c("inspect_status", "inspect_ledger",
+                        "check_qc", "check_spatial_readiness",
+                        "check_multimodal_readiness"),
+                    "core workflow (usually in this order)" = c("normalize_data",
+                        "find_variable_features", "scale_data", "run_pca",
+                        "find_neighbors", "find_clusters", "run_umap"),
+                    "clean up" = c("run_doublet_detection", "run_decontx", "run_imputation"),
+                    "integration" = c("confirm_design", "run_integration",
+                        "compare_integration_routes"),
+                    "markers and annotation" = c("run_de_test", "run_annotation",
+                        "map_reference_knn", "map_reference_symphony", "run_enrichment"),
+                    "fate and velocity" = c("run_trajectory", "run_velocity",
+                        "run_cellrank", "run_regvelo", "run_fate_analysis",
+                        "confirm_fate_terminal_states", "summarize_fate_drivers"),
+                    "communication and abundance" = c("run_cci", "run_milo",
+                        "run_sample_embedding", "run_sample_trajectory",
+                        "run_sample_trajectory_association"),
+                    "programs and regulation" = c("run_geneset_scoring",
+                        "run_kegg_scoring", "run_scenic", "run_in_silico_perturbation"),
+                    "rare, malignant, spatial" = c("run_rare_cell_detection",
+                        "run_cnv_inference", "call_malignant_cells",
+                        "classify_malignant_epithelium", "run_spatial_deconvolution",
+                        "run_spatial_colocalization", "run_spatial_niche"),
+                    "other" = c("run_supercell", "run_perturbation_priority",
+                        "run_phenotype_association", "run_multimodal_registration",
+                        "summarize_spatial_evidence", "compare_spatial_analyses",
+                        "summarize_multimodal_evidence", "compare_multimodal_evidence")
+                )
+                fmt <- function(key) {
                     action <- registry[[key]]
                     schema <- action$input_schema %||% list()
                     params <- vapply(names(schema), function(param) {
@@ -941,9 +992,22 @@ sclet_mcp_tools <- function(session) {
                         } else as.character(value)[[1L]]
                         sprintf("%s: %s", param, type)
                     }, character(1L))
-                    sprintf("- %s(%s): %s", key, paste(params, collapse = ", "),
-                        action$description %||% "")
-                }, ""), collapse = "\n")
+                    sprintf("- %s(%s)", key, paste(params, collapse = ", "))
+                }
+                listed <- unlist(groups)
+                rest <- setdiff(names(registry), listed)
+                lines <- unlist(lapply(names(groups), function(g) {
+                    keys <- intersect(groups[[g]], names(registry))
+                    if (!length(keys)) return(NULL)
+                    c(sprintf("[%s]", g), vapply(keys, fmt, character(1L)))
+                }))
+                # Actions the grouping above does not name yet, so a newly
+                # registered one is never silently dropped.
+                if (length(rest)) {
+                    lines <- c(lines, "[not yet grouped]",
+                        vapply(rest, fmt, character(1L)))
+                }
+                paste(lines, collapse = "\n")
             })
     )
 }
