@@ -6,3 +6,9 @@ test_that("RunIntegration lists available batch columns when one is missing", {
         RunIntegration(sce, method = "fastMNN", batch = "not_a_column"),
         "Available columns")
 })
+
+test_that("unknown reduction and graph errors list the available names", {
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
+    expect_error(`DefaultReduction<-`(sce, "UMAP"), "Available reductions")
+    expect_error(`DefaultGraph<-`(sce, "not_a_graph"), "Available graphs")
+})

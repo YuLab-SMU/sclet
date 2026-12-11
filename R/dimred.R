@@ -55,8 +55,12 @@ DefaultReduction <- function(object) {
 #' @rdname DefaultReduction
 #' @export
 "DefaultReduction<-" <- function(object, value) {
-    if (!value %in% SingleCellExperiment::reducedDimNames(object)) {
-        stop("Reduction '", value, "' not found in reducedDims(object).")
+    available <- SingleCellExperiment::reducedDimNames(object)
+    if (!value %in% available) {
+        stop("Reduction '", value, "' is not on this object. Available reductions: ",
+            if (length(available)) paste(available, collapse = ", ") else "none",
+            ". Run RunPCA()/RunUMAP() first, or pass one of these names.",
+            call. = FALSE)
     }
     sclet_set_active_reduction(object, value)
 }
@@ -254,7 +258,10 @@ DefaultGraph <- function(object) {
     legacy_graphs <- if (!is.null(sclet_get_legacy_graph_entry(object, "knn_graph"))) "knn_graph" else character()
     valid_graphs <- unique(c(graph_names, legacy_graphs))
     if (!value %in% valid_graphs) {
-        stop("Graph '", value, "' not found in sclet graph registry.")
+        stop("Graph '", value, "' is not on this object. Available graphs: ",
+            if (length(valid_graphs)) paste(valid_graphs, collapse = ", ") else "none",
+            ". Run FindNeighbors() first, or pass one of these names.",
+            call. = FALSE)
     }
     sclet_set_active_graph(object, value)
 }
