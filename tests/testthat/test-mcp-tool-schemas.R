@@ -11,6 +11,16 @@ test_that("list_actions emits parameter types and allowed values", {
     expect_match(text, "integer")
 })
 
+test_that("run_action can preview without changing the object", {
+    session <- sclet:::sclet_mcp_new_session(
+        list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
+    tool <- Filter(function(x) identical(x$name, "run_action"),
+        sclet:::sclet_mcp_tools(session))[[1L]]
+    out <- tool$run(list(name = "sce", action = "inspect_status", dry_run = TRUE))
+    expect_match(out, "dry run; nothing changed")
+    expect_identical(sclet:::sclet_mcp_sce_names(session), "sce")
+})
+
 test_that("the report tool names the claim vocabulary and evidence rule", {
     session <- sclet:::sclet_mcp_new_session(
         list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))

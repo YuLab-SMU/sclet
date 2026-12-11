@@ -821,10 +821,13 @@ sclet_mcp_tools <- function(session) {
                 RenderAIReport(object, id = id)
             }),
         sclet_mcp_tool("run_action",
-            "Run one registered sclet action (a tested recipe), validated against the object first. Actions available on the object are listed by list_actions.",
+            "Run one registered sclet action (a tested recipe), validated against the object first. Set dry_run=true to preview without changing anything. Actions available on the object are listed by list_actions.",
             z(name = str("Session object name"), action = str("Registry action name"),
                 params = any("Action parameters as a JSON object"),
                 rationale = str("Why this step, one sentence (recorded with the execution)"),
+                dry_run = aisdk::z_boolean(
+                    "Preview only: validate and show what would run; change nothing",
+                    default = FALSE),
                 .required = c("name", "action")),
             function(args) {
                 object <- sclet_mcp_get_object(session, args$name)
@@ -839,12 +842,18 @@ sclet_mcp_tools <- function(session) {
                 if (!isTRUE(v$valid)) {
                     return(paste(c("refused:", paste0("- ", unlist(v$errors))), collapse = "\n"))
                 }
-                ex <- ExecuteAIPlan(object, plan, registry, validation = v, dry_run = FALSE,
+                preview <- isTRUE(args$dry_run)
+                ex <- ExecuteAIPlan(object, plan, registry, validation = v,
+                    dry_run = preview,
                     confirmation = v$confirmation_token)
-                assign(args$name, ex$object, envir = session$env)
-                paste(c(sprintf("status: %s", ex$status), vapply(ex$results, function(r) {
-                    sprintf("- %s %s %s", r$id, r$action, r$status)
-                }, "")), collapse = "\n")
+                if (!preview) assign(args$name, ex$object, envir = session$env)
+                paste(c(
+                    sprintf("status: %s%s", ex$status,
+                        if (preview) " (dry run; nothing changed)" else ""),
+                    vapply(ex$results, function(r) {
+                        sprintf("- %s %s %s", r$id, r$action, r$status)
+                    }, "")
+                ), collapse = "\n")
             }),
         sclet_mcp_tool("set_project_dir",
             "Declare the agent's project directory. Relative paths a step says it wrote (e.g. params list(export = \"results/markers.csv\")) are resolved against it, so check_analysis can tell whether the file exists.",
