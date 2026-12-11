@@ -148,6 +148,11 @@ test_that("sclet-driver states the repairs for the measured failure shapes", {
     expect_true(grepl("depends on unknown step(s): step_N", body,
         fixed = TRUE))
     expect_true(grepl("exactly two honest repairs", body, fixed = TRUE))
+    # The execution contracts must reach an MCP agent through the skill, not
+    # only through man pages and AGENTS.md.
+    expect_true(grepl("object_bound = FALSE", body, fixed = TRUE))
+    expect_true(grepl("role-to-COLUMN map", body, fixed = TRUE))
+    expect_true(grepl("evidence_id_conflict", body, fixed = TRUE))
 })
 
 test_that("data_support guidance is selected for planning goals, not only reporting ones", {

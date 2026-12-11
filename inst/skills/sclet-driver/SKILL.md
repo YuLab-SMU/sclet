@@ -416,6 +416,30 @@ out$policy    # redacted fields, consent requirement, token estimate
   ledger renders, not what the object is, so a plan validated against one
   rendering validates against another.
 
+## Hard contracts the engine enforces (do not argue with them)
+
+- A validation used by `ExecuteAIPlan()` must come from the SAME
+  `ValidateAIPlan()` call as its confirmation token. A validation made with
+  `object = NULL` is `object_bound = FALSE`: it mints no token and cannot
+  authorise a non-dry run. A validation without a registry fingerprint is
+  refused. Each plan is bound to the object it was validated against; after a
+  round changes the object, validate a NEW plan rather than patching the old.
+- A design promise is a role-to-COLUMN map (`list(batch = "Treatment")`),
+  not a boolean. Confirming some other column does not satisfy
+  `batch = "Treatment"`. Two gates must agree through
+  `ConfirmAIDesignSemantics()`; the engine re-checks prerequisites against
+  the live object immediately before each step.
+- Evidence values must be finite, structurally bounded facts (counts, bools,
+  quantiles, bounded strings such as an assay name). No free text, no
+  per-cell values, no feature or barcode names. Recording an identical node
+  is a no-op; different values under the same id raise `evidence_id_conflict`
+  unless you pass `replace = TRUE`. A node's `name` is not the source record
+  id it derives from.
+- Claim levels are derived from independent evidence, not from model
+  confidence; `causal` is not available. A report may not claim more than the
+  ledger supports, and a round whose report fails its self-check blocks the
+  next round unless `force = TRUE` is an explicit, recorded override.
+
 ## What still needs aisdk
 
 Only `AIPlanAnalysis()` (provider-written plans), the interpretive
