@@ -55,7 +55,10 @@ RunEnrichment <- function(object, id = NULL, p_val_cutoff = 0.05, logfc_cutoff =
     sig_markers <- markers[markers$pval < p_val_cutoff & markers[[fc_col]] > logfc_cutoff, ]
     
     if (nrow(sig_markers) == 0) {
-        warning("No significant up-regulated markers found with given cutoffs. Returning original object.")
+        warning("No markers passed pval < ", p_val_cutoff, " and ", fc_col,
+            " > ", logfc_cutoff,
+            ". Raise p_val_cutoff/logfc_cutoff, or check the detest record's ",
+            "assay and contrast; returning the object unchanged.", call. = FALSE)
         return(object)
     }
     

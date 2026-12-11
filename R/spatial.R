@@ -263,7 +263,11 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
 
     common_genes <- intersect(rownames(sce_spatial), rownames(sce_ref))
     if (length(common_genes) == 0) {
-        stop("No common genes found between spatial and reference data.")
+        stop("No common gene names between spatial (", length(rownames(sce_spatial)),
+            " features) and reference (", length(rownames(sce_ref)),
+            " features). Map both objects to the same gene space first, e.g. ",
+            "rownames <- scuttle::uniquifyFeatureNames(rownames, rowData$Symbol).",
+            call. = FALSE)
     }
     sp_mat <- sclet_extract_cell_feature_matrix(sce_spatial, "counts", common_genes)
     ref_mat <- sclet_extract_cell_feature_matrix(sce_ref, "counts", common_genes)

@@ -104,7 +104,12 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
     }
     
     if (!batch %in% colnames(SummarizedExperiment::colData(object))) {
-        stop(paste("Batch column", batch, "not found in colData."))
+        available <- colnames(SummarizedExperiment::colData(object))
+        stop("Batch column '", batch, "' not found in colData. Available columns: ",
+            paste(utils::head(available, 12L), collapse = ", "),
+            if (length(available) > 12L) ", ..." else "",
+            ". Add it with `colData(sce)$", batch, " <- ...` or pass an existing column.",
+            call. = FALSE)
     }
 
     # A batch correction is only meaningful when the batch is separable from the
