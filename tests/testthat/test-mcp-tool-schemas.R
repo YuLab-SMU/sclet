@@ -32,6 +32,17 @@ test_that("run_action can preview without changing the object", {
     expect_identical(sclet:::sclet_mcp_sce_names(session), "sce")
 })
 
+test_that("explain_object gives a newcomer-readable summary", {
+    session <- sclet:::sclet_mcp_new_session(
+        list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
+    tool <- Filter(function(x) identical(x$name, "explain_object"),
+        sclet:::sclet_mcp_tools(session))[[1L]]
+    out <- tool$run(list(name = "sce"))
+    expect_match(out, "genes x")
+    expect_match(out, "Expression matrices")
+    expect_match(out, "Next: call list_actions")
+})
+
 test_that("the report tool names the claim vocabulary and evidence rule", {
     session <- sclet:::sclet_mcp_new_session(
         list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))

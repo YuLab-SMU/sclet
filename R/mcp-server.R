@@ -735,6 +735,33 @@ sclet_mcp_tools <- function(session) {
             "Step 2 of the bootstrap: describe a session object (dimensions, assays, reductions, colData levels, state records, recorded steps) before planning any work.",
             z(name = str("Session object name")),
             function(args) sclet_mcp_inspect(sclet_mcp_get_object(session, args$name), args$name)),
+        sclet_mcp_tool("explain_object",
+            "Plain-language summary of a session object for newcomers: what it contains, what is active, and what to do next. Prefer this over decoding inspect_object output when starting out.",
+            z(name = str("Session object name")),
+            function(args) {
+                object <- sclet_mcp_get_object(session, args$name)
+                assays <- SummarizedExperiment::assayNames(object)
+                reductions <- SingleCellExperiment::reducedDimNames(object)
+                cols <- colnames(SummarizedExperiment::colData(object))
+                records <- tryCatch(sclet_get_state(object)$states$records,
+                    error = function(e) list())
+                n_records <- sum(vapply(records, length, integer(1L)))
+                ident <- tryCatch(as.character(ActiveIdent(object)),
+                    error = function(e) character())
+                paste(c(
+                    sprintf("%s: %d genes x %d cells", args$name, nrow(object), ncol(object)),
+                    sprintf("Expression matrices (assays): %s",
+                        if (length(assays)) paste(assays, collapse = ", ") else "none"),
+                    sprintf("Coordinates for plots (reductions): %s",
+                        if (length(reductions)) paste(reductions, collapse = ", ") else "none"),
+                    sprintf("Sample information columns: %s",
+                        if (length(cols)) paste(utils::head(cols, 12L), collapse = ", ") else "none"),
+                    sprintf("Current clustering: %s",
+                        if (length(ident)) paste0(length(unique(ident)), " groups") else "none yet"),
+                    sprintf("Recorded analyses: %d state records", n_records),
+                    "Next: call list_actions to see what can run, then check_analysis after a step."
+                ), collapse = "\n")
+            }),
         sclet_mcp_tool("run_r",
             paste("Run R code in the session (objects are variables, e.g. `sce`). Any package may be used.",
                 "Every call is recorded in the ledger of each object it changes: the code, the declared params,",
