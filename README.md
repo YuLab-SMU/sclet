@@ -215,8 +215,10 @@ The recorded state is what makes an analysis plan verifiable, and
 - `RunAIAnalysis()` — the same engine with its switches exposed.
 - `AskAI()` — a read-only question about the object, nothing executes.
 - `AnalysisGraph()` — read a finished round back as a graph.
-- `AIPlanAnalysis()` / `RunAIPlan()` — turn a question plus the object’s
-  state into a step-wise plan.
+- `AIPlanAnalysis()` — ask a model for a step-wise plan against the
+  object’s state; it does not execute.
+- `RunAIPlan()` — validate and execute a plan you wrote yourself, in one
+  call.
 - `ValidateAIPlan()` — check every step against the outputs that earlier
   steps declare, not only against the object as it stands.
 - `ExecuteAIPlan()` — run the plan against the execution registry,
