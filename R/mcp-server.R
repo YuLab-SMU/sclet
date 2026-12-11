@@ -762,6 +762,22 @@ sclet_mcp_tools <- function(session) {
                     "Next: call list_actions to see what can run, then check_analysis after a step."
                 ), collapse = "\n")
             }),
+        sclet_mcp_tool("list_evidence",
+            "List evidence node ids recorded on an object, for use as evidence_refs in report findings. Each id is a real node the claim audit can resolve.",
+            z(name = str("Session object name")),
+            function(args) {
+                object <- sclet_mcp_get_object(session, args$name)
+                records <- tryCatch(sclet_get_state(object)$states$records$ai_evidence,
+                    error = function(e) list())
+                ids <- names(records)
+                if (!length(ids)) return("no evidence nodes recorded yet")
+                paste(vapply(ids, function(id) {
+                    rec <- records[[id]]
+                    level <- rec$summary$claim_level %||% rec$params$claim_level %||% "ungraded"
+                    sprintf("- %s (%s): %s", id, level,
+                        as.character(rec$summary$statement %||% rec$summary$value %||% ""))
+                }, ""), collapse = "\n")
+            }),
         sclet_mcp_tool("run_r",
             paste("Run R code in the session (objects are variables, e.g. `sce`). Any package may be used.",
                 "Every call is recorded in the ledger of each object it changes: the code, the declared params,",
