@@ -121,8 +121,9 @@ print.sclet_status <- function(x, ...) {
         if (length(x$available$graphs)) paste(x$available$graphs, collapse = ", ") else "none",
         "\n")
     done <- x$available$analyses
+    # Names are L2 detail; the first screen only needs the count.
     cat("Recorded analyses:",
-        if (length(done)) paste(done, collapse = ", ") else "none", "\n")
+        if (length(done)) paste0(length(done), " recorded") else "none", "\n")
     cat("Commands recorded:", x$n_commands, "\n")
     next_step <- if (!"logcounts" %in% x$available$assays) {
         "run RunBasicWorkflow(sce) for the standard route (normalize to UMAP)."
