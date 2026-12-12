@@ -812,7 +812,7 @@ sclet_mcp_tools <- function(session) {
                 n <- Next(object,
                     max_recommendations = as.integer(
                         args$max_recommendations %||% 5L))
-                paste(c(capture.output(print(n)), "next_json:",
+                paste(c(utils::capture.output(print(n)), "next_json:",
                     jsonlite::toJSON(n, auto_unbox = TRUE,
                         dataframe = "rows", null = "null")), collapse = "\n")
             }),
