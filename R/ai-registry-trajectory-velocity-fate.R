@@ -24,7 +24,7 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                 start_cluster <- sclet_ai_resolve_ident_value(object, params$start_cluster)
                 result <- RunSlingshot(
                     object,
-                    group = params$group,
+                    group = sclet_ai_param(params, "group_by", "group"),
                     reduction = params$reduction %||% "UMAP",
                     start_cluster = start_cluster,
                     end_cluster = params$end_cluster,
@@ -36,13 +36,13 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                 sclet_ai_record_trajectory_evidence(
                     result,
                     name = name,
-                    group = params$group,
+                    group = sclet_ai_param(params, "group_by", "group"),
                     start_cluster = start_cluster,
                     reduction = params$reduction %||% "UMAP"
                 )
             },
             input_schema = list(
-                group = list(type = "character", required = TRUE),
+                group_by = list(type = "character", required = TRUE),
                 start_cluster = list(type = "character", required = TRUE),
                 reduction = "character",
                 end_cluster = "character",
@@ -60,9 +60,9 @@ sclet_ai_registry_trajectory_velocity_fate <- function(object, include) {
                         "state which cluster represents the origin."
                     ))
                 }
-                group <- params$group
+                group <- sclet_ai_param(params, "group_by", "group")
                 if (is.null(group) || !is.character(group) || length(group) != 1L || !nzchar(trimws(group))) {
-                    return("group_missing: run_trajectory requires an explicit 'group' naming the cluster column in colData")
+                    return("group_missing: run_trajectory requires an explicit 'group_by' naming the cluster column in colData")
                 }
                 columns <- colnames(SummarizedExperiment::colData(object))
                 if (!group %in% columns) {

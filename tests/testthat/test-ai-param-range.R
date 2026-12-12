@@ -74,5 +74,5 @@ test_that("the range spelling does not make a scalar parameter accept a string",
     err <- tryCatch(ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
         error = function(e) e)
     expect_s3_class(err, "sclet_ai_invalid_plan")
-    expect_true(grepl("ncomponents", conditionMessage(err), fixed = TRUE))
+    expect_true(grepl("n_pcs", conditionMessage(err), fixed = TRUE))
 })

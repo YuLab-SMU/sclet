@@ -549,6 +549,12 @@ sclet_ai_normalize_plan_actions <- function(actions) {
         if (!is.list(params)) {
             params <- list(value = params)
         }
+        # A plan written against the old action vocabulary is normalized to
+        # the canonical names before validation (2026-12-12).
+        if (!is.null(name)) {
+            params <- sclet_ai_action_params_canonical(
+                as.character(name)[[1L]], params)
+        }
         depends_on <- action$depends_on %||% action$depends %||% character()
         list(
             id = as.character(action$id %||% paste0("step_", i))[[1L]],

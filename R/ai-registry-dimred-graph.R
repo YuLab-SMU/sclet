@@ -58,15 +58,14 @@ sclet_ai_registry_dimred_graph <- function(object, include) {
                 ),
                 exprs_values = params$exprs_values %||% NULL,
                 layer = params$layer %||% NULL,
-                # The action's schema keeps `ncomponents`; the function's
-                # canonical spelling is `n_pcs`.
-                n_pcs = params$ncomponents %||% 50
+                # Canonical action vocabulary; the legacy key still works.
+                n_pcs = sclet_ai_param(params, "n_pcs", "ncomponents") %||% 50
             ),
             input_schema = list(
                 subset_row = "character_vector",
                 exprs_values = "character",
                 layer = "character",
-                ncomponents = "integer"
+                n_pcs = "integer"
             ),
             prerequisites = function(object, params, planned = NULL) {
                 available <- planned$assays %||% SummarizedExperiment::assayNames(object)

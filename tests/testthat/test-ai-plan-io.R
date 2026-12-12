@@ -42,7 +42,7 @@ test_that("a plan survives the JSON round trip with its params intact", {
     # schema accepts.
     expect_identical(back$actions[[4]]$params$reduction,
         "${s3.output.reduction}")
-    expect_identical(back$actions[[2]]$params$nfeatures, 30L)
+    expect_identical(back$actions[[2]]$params$n_features, 30L)
     expect_identical(as.integer(unlist(back$actions[[4]]$params$dims)), 1:3)
     expect_identical(back$context_fingerprint, plan$context_fingerprint)
     expect_length(back$success_criteria, 1L)

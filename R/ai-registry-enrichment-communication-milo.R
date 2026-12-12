@@ -304,7 +304,7 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                     object,
                     method = method,
                     keep_object = isTRUE(params$keep_object %||% FALSE),
-                    group = params$group,
+                    group = sclet_ai_param(params, "group_by", "group"),
                     assay_name = params$assay_name,
                     layer = params$layer,
                     name = params$name
@@ -337,7 +337,7 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
             },
             input_schema = list(
                 method = "character",
-                group = "character",
+                group_by = "character",
                 assay_name = "character",
                 layer = "character",
                 name = "character",
@@ -362,7 +362,8 @@ sclet_ai_registry_enrichment_communication_milo <- function(object, include) {
                     ))
                 }
                 columns <- colnames(SummarizedExperiment::colData(object))
-                group_key <- params$group %||% tryCatch(ActiveIdent(object), error = function(e) NULL)
+                group_key <- sclet_ai_param(params, "group_by", "group") %||%
+                    tryCatch(ActiveIdent(object), error = function(e) NULL)
                 if (!is.null(group_key) && !as.character(group_key) %in% columns &&
                         !identical(as.character(group_key), "colLabels")) {
                     group_key <- NULL

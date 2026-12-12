@@ -18,11 +18,12 @@ sclet_ai_registry_annotation <- function(object, include) {
     actions <- c(actions, list(
         run_de_test = AIAction(
             name = "run_de_test",
-            description = "Run a differential-expression or all-cluster marker analysis and register evidence. For an experimental-group contrast (condition/treatment/disease) set group = the colData column and ident.1/ident.2 to its levels; add covariates = a colData column such as donor for a paired pseudobulk analysis.",
+            description = "Run a differential-expression or all-cluster marker analysis and register evidence. For an experimental-group contrast (condition/treatment/disease) set group_by = the colData column and ident.1/ident.2 to its levels; add covariates = a colData column such as donor for a paired pseudobulk analysis.",
             handler = function(object, params) {
                 ident.1 <- if (!is.null(params$ident.1)) sclet_ai_vector_param(params$ident.1, "character") else NULL
                 ident.2 <- if (!is.null(params$ident.2)) sclet_ai_vector_param(params$ident.2, "character") else NULL
-                group <- if (!is.null(params$group)) sclet_ai_vector_param(params$group, "character") else NULL
+                group_value <- sclet_ai_param(params, "group_by", "group")
+                group <- if (!is.null(group_value)) sclet_ai_vector_param(group_value, "character") else NULL
                 covariates <- if (!is.null(params$covariates)) sclet_ai_vector_param(params$covariates, "character") else NULL
                 # The thresholds this run actually uses. `params` carries the
                 # caller's values and the defaults are applied once, here, so
@@ -146,7 +147,7 @@ sclet_ai_registry_annotation <- function(object, include) {
             input_schema = list(
                 ident.1 = "character_vector",
                 ident.2 = "character_vector",
-                group = "character",
+                group_by = "character",
                 covariates = "character_vector",
                 name = "character",
                 min.pct = "number",
@@ -160,7 +161,8 @@ sclet_ai_registry_annotation <- function(object, include) {
             prerequisites = function(object, params, planned = NULL) {
                 ident.1 <- if (is.null(params$ident.1)) NULL else sclet_ai_vector_param(params$ident.1, "character")
                 ident.2 <- if (is.null(params$ident.2)) NULL else sclet_ai_vector_param(params$ident.2, "character")
-                group <- if (is.null(params$group)) NULL else sclet_ai_vector_param(params$group, "character")
+                group_value <- sclet_ai_param(params, "group_by", "group")
+                group <- if (is.null(group_value)) NULL else sclet_ai_vector_param(group_value, "character")
                 covariates <- if (is.null(params$covariates)) NULL else sclet_ai_vector_param(params$covariates, "character")
                 if (!is.null(group)) {
                     cd <- SummarizedExperiment::colData(object)

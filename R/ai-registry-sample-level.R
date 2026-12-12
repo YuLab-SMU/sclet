@@ -34,7 +34,7 @@ sclet_ai_registry_sample_level <- function(object, include) {
                     sample_col = params$sample_col,
                     normalization = params$normalization %||% "nb_residual",
                     method = params$method %||% "pca",
-                    ncomponents = params$ncomponents %||% 5L,
+                    ncomponents = sclet_ai_param(params, "n_pcs", "ncomponents") %||% 5L,
                     name = name
                 )
                 after <- sclet_get_state_record(result, "sample_embedding", name)
@@ -53,7 +53,7 @@ sclet_ai_registry_sample_level <- function(object, include) {
                 sample_col = "character",
                 normalization = "character",
                 method = "character",
-                ncomponents = "integer",
+                n_pcs = "integer",
                 name = "character"
             ),
             prerequisites = function(object, params, planned = NULL) {
@@ -132,7 +132,7 @@ sclet_ai_registry_sample_level <- function(object, include) {
                 result <- RunSampleTrajectory(
                     object,
                     embedding_id = params$embedding_id,
-                    group = params$group,
+                    group = sclet_ai_param(params, "group_by", "group"),
                     n_clusters = params$n_clusters,
                     start_cluster = params$start_cluster,
                     name = name
@@ -150,7 +150,7 @@ sclet_ai_registry_sample_level <- function(object, include) {
             },
             input_schema = list(
                 embedding_id = "character",
-                group = "character",
+                group_by = "character",
                 n_clusters = "integer",
                 start_cluster = "character",
                 name = "character"
@@ -172,9 +172,10 @@ sclet_ai_registry_sample_level <- function(object, include) {
                         "earlier in the same plan."
                     ))
                 }
-                if (is.null(params$group) && is.null(params$n_clusters)) {
+                if (is.null(sclet_ai_param(params, "group_by", "group")) &&
+                    is.null(params$n_clusters)) {
                     return(paste0(
-                        "cluster_spec_missing: supply `group` (a sample-level label column) or ",
+                        "cluster_spec_missing: supply `group_by` (a sample-level label column) or ",
                         "`n_clusters`. The number of clusters decides how many branches the ",
                         "trajectory may have, so it is never guessed."
                     ))
