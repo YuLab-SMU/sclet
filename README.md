@@ -85,7 +85,7 @@ Needs your input (5):
   - enrichment: Enrichment is computed from a differential-expression marker table, and no completed de...
 
   ... and 3 more
-Can wait: batch integration, cell-type annotation, RNA velocity (+6 more; str(x) lists all)
+Can wait: 9 optional mainlines (str(x) to list)
 Full detail: str(x)
 ```
 
