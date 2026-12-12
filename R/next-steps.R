@@ -71,10 +71,13 @@ Next <- function(object, max_recommendations = 5L) {
     )
     gates <- lapply(gate_names, function(nm) {
         fn <- get(nm, envir = asNamespace("sclet"))
-        res <- tryCatch(fn(object), error = function(e) {
-            list(status = "error", questions = conditionMessage(e),
-                blocked_actions = character())
-        })
+        # Readiness probes may load optional backends; their startup banners
+        # must not pollute the recommended first door.
+        res <- tryCatch(suppressPackageStartupMessages(fn(object)),
+            error = function(e) {
+                list(status = "error", questions = conditionMessage(e),
+                    blocked_actions = character())
+            })
         label <- sub("^check_", "", sub("_readiness$", "", nm))
         list(gate = label,
             label = as.character(sclet_gate_label[label] %||% label)[[1L]],
@@ -225,8 +228,19 @@ print.sclet_next_summary <- function(x, ...) {
     core <- Filter(function(gg) !gg$gate %in% sclet_optional_gates, blocked)
     optional <- Filter(function(gg) gg$gate %in% sclet_optional_gates, blocked)
     short_line <- function(gg) {
-        hint <- sclet_gate_short_hint[[gg$gate]] %||% "check inputs"
-        paste0("  - ", gg$label, ": ", hint)
+        # Show the gate's real first question, truncated to one line. The
+        # static hint alone could hide the actual fix (e.g. one population
+        # needs re-clustering, not a new group column).
+        reason <- if (length(gg$questions)) {
+            as.character(gg$questions[[1L]])
+        } else {
+            as.character(sclet_gate_short_hint[[gg$gate]] %||% "check inputs")
+        }
+        reason <- gsub("\\s+", " ", trimws(reason))
+        if (nchar(reason) > 90L) {
+            reason <- paste0(substr(reason, 1L, 87L), "...")
+        }
+        paste0("  - ", gg$label, ": ", reason)
     }
     if (length(core)) {
         shown <- utils::head(core, 2L)
