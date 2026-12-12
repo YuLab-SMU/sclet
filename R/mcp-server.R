@@ -691,8 +691,18 @@ sclet_mcp_tools <- function(session) {
     # aisdk refuses an object schema with no property, so argument-less tools
     # take an optional placeholder.
     none <- function() z(detail = str("Unused; leave empty"), .required = character())
+    # Discovery tiers: the first five tools are the recommended default path;
+    # the rest stay available but are marked advanced. Nothing is removed.
+    core <- c("next_steps", "result_data", "plot", "run_action", "check_analysis")
+    tier <- function(name, description) {
+        prefix <- if (name %in% core) "[core] " else "[advanced] "
+        paste0(prefix, description)
+    }
+    tool <- function(name, description, ...) {
+        sclet_mcp_tool(name, tier(name, description), ...)
+    }
     list(
-        sclet_mcp_tool("list_skills",
+        tool("list_skills",
             "Step 3 of the bootstrap: list sclet's skills. Read sclet-driver first, then sclet-analysis, before planning; they carry stage order, traps, calibration and which decisions belong to the user.",
             none(), function(args) {
                 paste(vapply(AISkills(), function(s) {
@@ -708,10 +718,10 @@ sclet_mcp_tools <- function(session) {
                     paste0("- ", s, ": ", desc)
                 }, ""), collapse = "\n")
             }),
-        sclet_mcp_tool("read_skill", "Step 3-4 of the bootstrap: read one sclet skill in full. Start with sclet-driver, then sclet-analysis.",
+        tool("read_skill", "Step 3-4 of the bootstrap: read one sclet skill in full. Start with sclet-driver, then sclet-analysis.",
             z(skill = str("Skill name from list_skills, e.g. sclet-analysis")),
             function(args) ReadAISkill(args$skill)),
-        sclet_mcp_tool("load_object",
+        tool("load_object",
             "Step 1 of the bootstrap: load a SingleCellExperiment from an .rds file under a session name, then call inspect_object.",
             z(path = str("Path to an .rds file"), name = str("Session name for the object, e.g. sce"),
                 .required = c("path", "name")),
@@ -723,13 +733,13 @@ sclet_mcp_tools <- function(session) {
                 assign(args$name, object, envir = session$env)
                 sclet_mcp_inspect(object, args$name)
             }),
-        sclet_mcp_tool("save_object", "Save a session object to an .rds file.",
+        tool("save_object", "Save a session object to an .rds file.",
             z(name = str("Session object name"), path = str("Destination .rds path")),
             function(args) {
                 saveRDS(sclet_mcp_get_object(session, args$name), args$path)
                 paste("saved", args$name, "to", args$path)
             }),
-        sclet_mcp_tool("list_objects", "Step 1 of the bootstrap: list SingleCellExperiment objects already in the session; call inspect_object on the one you will use.",
+        tool("list_objects", "Step 1 of the bootstrap: list SingleCellExperiment objects already in the session; call inspect_object on the one you will use.",
             none(), function(args) {
                 n <- sclet_mcp_sce_names(session)
                 if (!length(n)) return("no objects; use load_object()")
@@ -738,11 +748,11 @@ sclet_mcp_tools <- function(session) {
                     sprintf("- %s: %d genes x %d cells", x, nrow(o), ncol(o))
                 }, ""), collapse = "\n")
             }),
-        sclet_mcp_tool("inspect_object",
+        tool("inspect_object",
             "Step 2 of the bootstrap: describe a session object (dimensions, assays, reductions, colData levels, state records, recorded steps) before planning any work.",
             z(name = str("Session object name")),
             function(args) sclet_mcp_inspect(sclet_mcp_get_object(session, args$name), args$name)),
-        sclet_mcp_tool("inspect_object_data",
+        tool("inspect_object_data",
             "Structured, untruncated object inventory as JSON: every assay, reduction, colData column with ALL levels, active state and recorded step ids. Use this when inspect_object's prose rounds or drops a value.",
             z(name = str("Session object name")),
             function(args) {
@@ -775,7 +785,7 @@ sclet_mcp_tools <- function(session) {
                 )
                 jsonlite::toJSON(payload, auto_unbox = TRUE, null = "null")
             }),
-        sclet_mcp_tool("explain_object",
+        tool("explain_object",
             "Plain-language summary of a session object for newcomers: what it contains, what is active, and what to do next. Prefer this over decoding inspect_object output when starting out.",
             z(name = str("Session object name")),
             function(args) {
@@ -802,7 +812,7 @@ sclet_mcp_tools <- function(session) {
                     "Next: call list_actions to see what can run, then check_analysis after a step."
                 ), collapse = "\n")
             }),
-        sclet_mcp_tool("next_steps",
+        tool("next_steps",
             "Aggregate navigator for a session object: status, design audit, all readiness gates and grouped next actions. Returns a short brief plus the full structured summary as next_json.",
             z(name = str("Session object name"),
                 max_recommendations = int("Maximum actions per group (default 5)"),
@@ -854,7 +864,7 @@ sclet_mcp_tools <- function(session) {
                     jsonlite::toJSON(n, auto_unbox = TRUE,
                         dataframe = "rows", null = "null")), collapse = "\n")
             }),
-        sclet_mcp_tool("result_data",
+        tool("result_data",
             "Get a stored result by TASK name (de, enrichment, integration, cnv, communication, fate, ledger). Returns JSON; a missing analysis returns status not_run and the function to run.",
             z(name = str("Session object name"),
                 what = str("Task name; call Result(sce) in run_r to list them"),
@@ -866,7 +876,7 @@ sclet_mcp_tools <- function(session) {
                 jsonlite::toJSON(value, auto_unbox = TRUE,
                     dataframe = "rows", null = "null")
             }),
-        sclet_mcp_tool("plot",
+        tool("plot",
             "Which Plot(sce, what = ...) call fits this object right now? Returns the R call to run with run_r and the available reductions as JSON; plots themselves are rendered by run_r.",
             z(name = str("Session object name"),
                 what = str("Plot task: auto, reduction, group, feature, marker"),
@@ -889,7 +899,7 @@ sclet_mcp_tools <- function(session) {
                         SingleCellExperiment::reducedDimNames(object),
                         auto_unbox = TRUE)), collapse = "\n")
             }),
-        sclet_mcp_tool("list_evidence",
+        tool("list_evidence",
             "List evidence node ids recorded on an object, for use as evidence_refs in report findings. Each id is a real node the claim audit can resolve.",
             z(name = str("Session object name")),
             function(args) {
@@ -923,7 +933,7 @@ sclet_mcp_tools <- function(session) {
                     jsonlite::toJSON(nodes, auto_unbox = TRUE, null = "null")
                 ), collapse = "\n")
             }),
-        sclet_mcp_tool("run_r",
+        tool("run_r",
             paste("Run R code in the session (objects are variables, e.g. `sce`). Any package may be used.",
                 "Every call is recorded in the ledger of each object it changes: the code, the declared params,",
                 "the object diff (cells/genes, columns, assays, reductions), printed output and time.",
@@ -940,7 +950,7 @@ sclet_mcp_tools <- function(session) {
                 sclet_mcp_format_run(sclet_mcp_run_code(session, args$code, name = args$name,
                     rationale = args$rationale %||% "", params = args$params %||% list()))
             }),
-        sclet_mcp_tool("start_job",
+        tool("start_job",
             "Run R code on one object in a background R process (for long steps). Returns a job id; poll job_status, then collect_job records the step and brings the object back.",
             z(code = str("R code; the object is available under `name`"),
                 name = str("Session object name"),
@@ -952,7 +962,7 @@ sclet_mcp_tools <- function(session) {
                     args$rationale %||% "", args$params %||% list())
                 paste("started", id)
             }),
-        sclet_mcp_tool("job_status", "Status of a background job.",
+        tool("job_status", "Status of a background job.",
             z(id = str("Job id")),
             function(args) {
                 job <- sclet_mcp_job(session, args$id)
@@ -960,31 +970,31 @@ sclet_mcp_tools <- function(session) {
                     if (job$proc$is_alive()) "running" else if (isTRUE(job$collected)) "collected" else "finished, not collected",
                     as.numeric(difftime(Sys.time(), job$started, units = "secs")))
             }),
-        sclet_mcp_tool("collect_job", "Collect a finished job: record the step and replace the session object with the result.",
+        tool("collect_job", "Collect a finished job: record the step and replace the session object with the result.",
             z(id = str("Job id")),
             function(args) {
                 res <- sclet_mcp_collect_job(session, args$id)
                 if (!is.null(res$recorded)) sclet_mcp_format_run(res) else paste("job", args$id, res$status)
             }),
-        sclet_mcp_tool("get_ledger",
+        tool("get_ledger",
             "The analysis ledger of an object: recorded code steps (with params and diffs), state records, other records.",
             z(name = str("Session object name")),
             function(args) sclet_mcp_ledger_text(sclet_mcp_get_object(session, args$name))),
-        sclet_mcp_tool("check_analysis",
+        tool("check_analysis",
             "Post-hoc checks on an object's recorded analysis: cells removed without declared thresholds, clusters without parameters, cell-type labels without a reference, failed steps.",
             z(name = str("Session object name")),
             function(args) {
                 ch <- CheckAnalysis(sclet_mcp_get_object(session, args$name))
                 paste(sprintf("- [%s] %s: %s", ch$status, ch$check, ch$detail), collapse = "\n")
             }),
-        sclet_mcp_tool("check_analysis_data",
+        tool("check_analysis_data",
             "Structured CheckAnalysis output as JSON (one row per check with check, status and detail), for programmatic filtering by check or status.",
             z(name = str("Session object name")),
             function(args) {
                 ch <- CheckAnalysis(sclet_mcp_get_object(session, args$name))
                 jsonlite::toJSON(ch, auto_unbox = TRUE, dataframe = "rows", null = "null")
             }),
-        sclet_mcp_tool("report",
+        tool("report",
             "Record the analysis result on the object and render the report: summary, findings, recorded analyses, the code-step table, checks and the self-check. Each finding is {statement, claim_level, evidence_refs}; claim_level is one of observed/measured/estimated/associated/consistent_with/suggestive/hypothesis (causal is not allowed), and evidence_refs must be ids of evidence nodes on this object, e.g. ev:findallmarkers.",
             z(name = str("Session object name"),
                 answer = str("What the analysis established, in a few sentences"),
@@ -1020,7 +1030,7 @@ sclet_mcp_tools <- function(session) {
                 assign(args$name, object, envir = session$env)
                 RenderAIReport(object, id = id)
             }),
-        sclet_mcp_tool("run_action",
+        tool("run_action",
             "Run one registered sclet action (a tested recipe), validated against the object first. Set dry_run=true to preview without changing anything. Actions available on the object are listed by list_actions.",
             z(name = str("Session object name"), action = str("Registry action name"),
                 params = any("Action parameters as a JSON object"),
@@ -1107,7 +1117,7 @@ sclet_mcp_tools <- function(session) {
                     jsonlite::toJSON(payload, auto_unbox = TRUE, null = "null")
                 ), collapse = "\n")
             }),
-        sclet_mcp_tool("set_project_dir",
+        tool("set_project_dir",
             "Declare the agent's project directory. Relative paths a step says it wrote (e.g. params list(export = \"results/markers.csv\")) are resolved against it, so check_analysis can tell whether the file exists.",
             z(dir = str("Absolute path to the project directory")),
             function(args) {
@@ -1115,7 +1125,7 @@ sclet_mcp_tools <- function(session) {
                 session$project_dir <- normalizePath(args$dir)
                 paste("project directory:", session$project_dir)
             }),
-        sclet_mcp_tool("list_actions", "List the registered sclet actions that can run on an object, grouped by analysis stage and in the usual order, with each parameter's type or allowed values. A typical first analysis uses the 'core workflow' group top to bottom; pass only these names to run_action.",
+        tool("list_actions", "List the registered sclet actions that can run on an object, grouped by analysis stage and in the usual order, with each parameter's type or allowed values. A typical first analysis uses the 'core workflow' group top to bottom; pass only these names to run_action.",
             z(name = str("Session object name")),
             function(args) {
                 object <- sclet_mcp_get_object(session, args$name)
