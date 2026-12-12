@@ -58,6 +58,10 @@ NULL
 #' other `Run*()` functions. Pick one with `Next(sce)` or the README catalog;
 #' `check_*_readiness(sce)` tells you what it still needs.
 #'
+#' `Next(sce)` is quick by default: it defers the two gates that would load an
+#' optional backend just to answer. Use `Next(sce, depth = "full")` when you
+#' want spatial and CNV readiness checked too.
+#'
 #' **MCP tools have the same split.** The five `[core]` tools
 #' (`next_steps`, `result_data`, `plot`, `run_action`, `check_analysis`) are the
 #' L1 agent path; the remaining tools are marked `[advanced]` and are reachable

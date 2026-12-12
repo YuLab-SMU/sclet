@@ -21,6 +21,10 @@ enough to report?). For an explicit model reading of the navigator, use
 other \verb{Run*()} functions. Pick one with \code{Next(sce)} or the README catalog;
 \verb{check_*_readiness(sce)} tells you what it still needs.
 
+\code{Next(sce)} is quick by default: it defers the two gates that would load an
+optional backend just to answer. Use \code{Next(sce, depth = "full")} when you
+want spatial and CNV readiness checked too.
+
 \strong{MCP tools have the same split.} The five \verb{[core]} tools
 (\code{next_steps}, \code{result_data}, \code{plot}, \code{run_action}, \code{check_analysis}) are the
 L1 agent path; the remaining tools are marked \verb{[advanced]} and are reachable

@@ -16,6 +16,17 @@ sclet_gate_label <- c(
 )
 sclet_optional_gates <- c("integration", "annotation", "velocity", "fate",
     "fate_drivers", "cnv", "spatial", "multimodal", "milo")
+# Friendlier English labels for the console only. Machine fields keep the
+# canonical gate/label so code and agents still see stable ids.
+sclet_gate_print_label <- c(
+    de = "differential expression", enrichment = "functional enrichment",
+    integration = "batch integration", annotation = "cell-type annotation",
+    trajectory = "trajectory inference", velocity = "RNA velocity",
+    fate = "cell fate", fate_drivers = "fate-driver summary",
+    communication = "cell-cell communication", milo = "neighbourhood differential abundance",
+    rare_cell = "rare-cell detection", cnv = "copy-number variation",
+    spatial = "spatial analysis", multimodal = "multimodal (ADT/ATAC)"
+)
 # Short reasons for the home-screen print; the full gate question stays in
 # str(x) and in x$gates[[gate]]$questions.
 sclet_gate_short_hint <- c(
@@ -234,8 +245,17 @@ print.sclet_next_summary <- function(x, ...) {
     if (length(g$start_here)) {
         cat("Start here:\n  - ", g$start_here[[1L]], "\n\n", sep = "")
     }
+    print_label <- function(label) {
+        gate <- names(sclet_gate_print_label)[
+            match(label, sclet_gate_print_label)]
+        if (is.na(gate)) {
+            gate <- names(sclet_gate_label)[match(label, sclet_gate_label)]
+        }
+        if (is.na(gate)) label else as.character(sclet_gate_print_label[gate] %||% label)[[1L]]
+    }
+    ready_print <- vapply(g$ready_to_run, print_label, character(1L))
     cat("Ready to run: ",
-        if (length(g$ready_to_run)) paste(g$ready_to_run, collapse = ", ") else "none",
+        if (length(ready_print)) paste(ready_print, collapse = ", ") else "none",
         "\n\n", sep = "")
     gates <- x$gates
     is_ready <- function(gg) identical(gg$status, "ready_for_diagnostic") ||
@@ -256,7 +276,8 @@ print.sclet_next_summary <- function(x, ...) {
         if (nchar(reason) > 90L) {
             reason <- paste0(substr(reason, 1L, 87L), "...")
         }
-        paste0("  - ", gg$label, ": ", reason)
+        plain <- as.character(sclet_gate_print_label[gg$gate] %||% gg$label)[[1L]]
+        paste0("  - ", plain, ": ", reason)
     }
     if (length(core)) {
         shown <- utils::head(core, 2L)

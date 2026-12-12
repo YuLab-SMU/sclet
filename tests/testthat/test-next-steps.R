@@ -17,7 +17,8 @@ test_that("Next collects status, checks, gates and a print brief", {
     expect_false(any(grepl("Run RunBasicWorkflow.*\n  - Build a neighbour graph", out)))
     expect_true(sum(grepl("^  - ", out)) <= 5L)
     expect_false(any(grepl("Resolve de:", out, fixed = TRUE)))
-    expect_true(any(grepl("Can wait: 9 optional mainlines", out, fixed = TRUE)))
+    expect_true(any(grepl("Can wait: ", out, fixed = TRUE)))
+    expect_false(any(grepl("Milo neighbourhoods", out, fixed = TRUE)))
 })
 
 test_that("Next prints a recorded design audit in plain language", {
@@ -37,6 +38,21 @@ test_that("gate labels are human-readable", {
     expect_identical(n$gates$de$label, "differential expression")
     expect_identical(n$gates$fate_drivers$label, "fate drivers")
     expect_false(is.null(n$gates$de$gate))
+})
+
+test_that("quick depth defers backend-loading gates; full runs them", {
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
+    quick <- Next(sce, depth = "quick")
+    full <- Next(sce, depth = "full")
+    expect_identical(length(quick$gates), length(full$gates))
+    deferred <- vapply(quick$gates, function(g) {
+        identical(g$status, "deferred_quick_mode")
+    }, logical(1L))
+    expect_true(any(deferred))
+    expect_true(all(names(quick$gates)[deferred] %in% c("spatial", "cnv")))
+    expect_false(any(vapply(full$gates, function(g) {
+        identical(g$status, "deferred_quick_mode")
+    }, logical(1L))))
 })
 
 test_that("Doctor is an alias for Next", {
