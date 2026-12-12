@@ -34,7 +34,7 @@ sclet_missing_result <- function(task, id = NULL) {
 #' @export
 print.sclet_missing_result <- function(x, ...) {
     cat(x$message, "\n", sep = "")
-    cat("Full detail: str(x)\n")
+    cat("More: str(x) or ?sclet-api for the full map.\n")
     invisible(x)
 }
 

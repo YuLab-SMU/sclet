@@ -25,6 +25,6 @@ print.sclet_analysis_record <- function(x, ...) {
         }, character(1L))
         cat("summary: ", paste(names(vals), vals, sep = "=", collapse = ", "), "\n", sep = "")
     }
-    cat("Next: str(x) for the full record; results live in x$artifacts.\n")
+    cat("More: str(x) or ?sclet-api for the full map.\n")
     invisible(x)
 }

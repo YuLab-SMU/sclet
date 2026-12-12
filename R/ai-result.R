@@ -154,7 +154,7 @@ print.sclet_ai_result <- function(x, ...) {
     cat("Findings:", length(x$findings),
         " Recommendations:", length(x$recommendations),
         " Proposed actions:", length(x$proposed_actions), "\n", sep = "")
-    cat("Full details: str(x).\n")
+    cat("More: str(x) or ?sclet-api for the full map.\n")
     invisible(x)
 }
 

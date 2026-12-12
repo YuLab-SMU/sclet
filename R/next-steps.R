@@ -265,6 +265,6 @@ print.sclet_next_summary <- function(x, ...) {
     if (length(g$recorded_checks)) {
         cat("Recorded checks:\n  - ", g$recorded_checks, "\n", sep = "")
     }
-    cat("Full detail: str(x)\n")
+    cat("More: str(x) or ?sclet-api for the full map.\n")
     invisible(x)
 }

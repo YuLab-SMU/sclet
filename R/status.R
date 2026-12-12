@@ -143,6 +143,6 @@ print.sclet_status <- function(x, ...) {
                     collapse = " | "), "\n", sep = "")
         }
     }
-    cat("Full structure: str(Status(sce)) or Status(sce, details = TRUE).\n")
+    cat("More: str(Status(sce)) or ?sclet-api for the full map.\n")
     invisible(x)
 }

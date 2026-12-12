@@ -29,7 +29,7 @@ test_that("analysis getters print a short human summary", {
     expect_s3_class(rec, "sclet_analysis_record")
     out <- capture.output(print(rec))
     expect_true(any(grepl("sclet hvg record", out, fixed = TRUE)))
-    expect_true(any(grepl("Next: str(x)", out, fixed = TRUE)))
+    expect_true(any(grepl("More: str(x) or ?sclet-api", out, fixed = TRUE)))
     expect_false(any(grepl("rowData_cols", out)))
 })
 
@@ -52,7 +52,7 @@ test_that("check getters print a verdict in plain language", {
     expect_s3_class(audit, "sclet_check_result")
     out <- capture.output(print(audit))
     expect_true(any(grepl("Design audit", out, fixed = TRUE)))
-    expect_true(any(grepl("Next: str(x)", out, fixed = TRUE)))
+    expect_true(any(grepl("More: str(x) or ?sclet-api", out, fixed = TRUE)))
     expect_false(any(grepl("not_identifiable|identifiable_within", out)))
 })
 
@@ -63,7 +63,7 @@ test_that("CheckAnalysis prints a short review while keeping the table", {
     expect_true(is.data.frame(as.data.frame(checks)))
     out <- capture.output(print(checks))
     expect_true(any(grepl("sclet analysis checks", out, fixed = TRUE)))
-    expect_true(any(grepl("Full table:", out, fixed = TRUE)))
+    expect_true(any(grepl("More: str(x) or ?sclet-api", out, fixed = TRUE)))
 })
 
 test_that("AI print methods translate codes into human labels", {
@@ -72,7 +72,7 @@ test_that("AI print methods translate codes into human labels", {
         class = c("sclet_ai_result", "list"))
     out <- capture.output(print(result))
     expect_true(any(grepl("QC review", out, fixed = TRUE)))
-    expect_true(any(grepl("Full details: str(x)", out, fixed = TRUE)))
+    expect_true(any(grepl("More: str(x) or ?sclet-api", out, fixed = TRUE)))
 
     execution <- structure(list(status = "failed", dry_run = FALSE,
         results = list(list(id = "s1", action = "run_de_test",

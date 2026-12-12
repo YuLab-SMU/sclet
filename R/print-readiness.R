@@ -28,7 +28,7 @@ print.sclet_readiness <- function(x, ...) {
     if (length(blocked)) {
         cat("Blocked: ", paste(blocked, collapse = ", "), "\n", sep = "")
     }
-    cat("Next: satisfy the items above, then call str(x) for the full check.\n")
+    cat("More: str(x) or ?sclet-api for the full map.\n")
     invisible(x)
 }
 

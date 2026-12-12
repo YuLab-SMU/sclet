@@ -50,7 +50,7 @@ print.sclet_check_result <- function(x, ...) {
     if (length(notes)) {
         cat("Notes: ", paste(utils::head(as.character(notes), 3L), collapse = " "), "\n", sep = "")
     }
-    cat("Next: str(x) for the full result (including tables).\n")
+    cat("More: str(x) or ?sclet-api for the full map.\n")
     invisible(x)
 }
 
@@ -71,6 +71,6 @@ print.sclet_check_analysis <- function(x, ...) {
     } else {
         cat("Next: keep the recorded parameters; the report can cite this object.\n")
     }
-    cat("Full table: print(as.data.frame(x)) or CheckAnalysis in code.\n")
+    cat("More: str(x) or ?sclet-api for the full map.\n")
     invisible(x)
 }
