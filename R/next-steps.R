@@ -4,17 +4,39 @@
 #' every `check_*_readiness()` gate, the active design audit and the open
 #' issues from [CheckAnalysis()] into one bounded summary. The returned object
 #' is fully structured for code and AI callers; printing it gives a short
-#' human-readable brief with concrete next actions.
+#' human-readable brief. Actions are grouped into *start here*, *ready to
+#' run*, *needs your input* and *can wait*, so an optional mainline never
+#' buries the first step.
 #'
 #' @param object A `SingleCellExperiment`.
-#' @param max_recommendations Maximum number of suggested next steps to keep.
-#' @details `Doctor()` is an alias for `Next()`.
+#' @param max_recommendations Maximum number of suggestions to keep per group.
+#' @details `Doctor()` is an alias for `Next()`. The printed view is bounded;
+#'   the full set is always in `x$recommendations_all`.
 #' @return A `sclet_next_summary` list.
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
 #' n <- Next(sce)
-#' n$recommendations
+#' n$recommendations_all
+sclet_gate_label <- c(
+    de = "differential expression",
+    enrichment = "enrichment",
+    integration = "batch integration",
+    annotation = "cell-type annotation",
+    trajectory = "trajectory inference",
+    velocity = "RNA velocity",
+    fate = "cell fate",
+    fate_drivers = "fate drivers",
+    communication = "cell-cell communication",
+    milo = "Milo neighbourhoods",
+    rare_cell = "rare-cell detection",
+    cnv = "CNV inference",
+    spatial = "spatial analysis",
+    multimodal = "multimodal (ADT)"
+)
+sclet_optional_gates <- c("integration", "annotation", "velocity", "fate",
+    "fate_drivers", "cnv", "spatial", "multimodal", "milo")
+
 Next <- function(object, max_recommendations = 5L) {
     if (!methods::is(object, "SingleCellExperiment")) {
         stop("`object` must be a SingleCellExperiment.", call. = FALSE)
@@ -42,7 +64,9 @@ Next <- function(object, max_recommendations = 5L) {
                 blocked_actions = character())
         })
         label <- sub("^check_", "", sub("_readiness$", "", nm))
-        list(gate = label, status = as.character(res$status %||% "unknown")[[1L]],
+        list(gate = label,
+            label = as.character(sclet_gate_label[label] %||% label)[[1L]],
+            status = as.character(res$status %||% "unknown")[[1L]],
             blocked = as.character(res$blocked_actions %||% character()),
             questions = as.character(res$questions %||% character()))
     })
@@ -58,34 +82,51 @@ Next <- function(object, max_recommendations = 5L) {
         } else 0L
     )
 
-    recommendations <- character()
     avail <- status$available %||% list()
+    start_here <- character()
     if (!"logcounts" %in% (avail$assays %||% character())) {
-        recommendations <- c(recommendations,
+        start_here <- c(start_here,
             "Run RunBasicWorkflow(sce) to normalize the object.")
     }
     if (!length(avail$graphs %||% list())) {
-        recommendations <- c(recommendations,
+        start_here <- c(start_here,
             "Build a neighbour graph (RunBasicWorkflow or FindNeighbors).")
     }
-    ready <- vapply(gates, function(g) identical(g$status, "ready_for_diagnostic") ||
-        identical(g$status, "ready"), logical(1L))
-    if (any(ready)) {
-        recommendations <- c(recommendations, paste0("Ready to run: ",
-            paste(names(gates)[ready], collapse = ", "), "."))
-    }
+    is_ready <- function(g) identical(g$status, "ready_for_diagnostic") ||
+        identical(g$status, "ready")
+    ready_to_run <- vapply(gates[ vapply(gates, is_ready, logical(1L)) ],
+        `[[`, character(1L), "label")
+    needs_input <- character()
+    optional_later <- character()
     for (g in gates) {
-        if (length(g$questions) && !identical(g$status, "ready_for_diagnostic") &&
-            !identical(g$status, "ready")) {
-            recommendations <- c(recommendations,
-                paste0("Resolve ", g$gate, ": ", g$questions[[1L]]))
+        if (is_ready(g)) next
+        if (length(g$questions) == 0L) next
+        line <- paste0(g$label, ": ", g$questions[[1L]])
+        if (g$gate %in% sclet_optional_gates) {
+            optional_later <- c(optional_later, line)
+        } else {
+            needs_input <- c(needs_input, line)
         }
     }
-    if (nrow(open_checks)) {
-        recommendations <- c(recommendations, paste0("Review recorded checks: ",
-            paste(open_checks$check, collapse = ", "), "."))
+    recorded_checks <- if (nrow(open_checks)) {
+        paste0("Review recorded checks: ",
+            paste(open_checks$check, collapse = ", "), ".")
+    } else character()
+
+    recommendations_all <- unique(c(start_here,
+        if (length(ready_to_run)) {
+            paste0("Ready to run: ", paste(ready_to_run, collapse = ", "), ".")
+        },
+        needs_input, optional_later, recorded_checks))
+    cap <- function(x) {
+        out <- utils::head(unique(x), max_recommendations)
+        list(shown = out,
+            omitted = max(0L, length(unique(x)) - length(out)))
     }
-    recommendations <- utils::head(unique(recommendations), max_recommendations)
+    start_cap <- cap(start_here)
+    needs_cap <- cap(needs_input)
+    optional_cap <- cap(optional_later)
+    all_cap <- utils::head(recommendations_all, max_recommendations)
 
     structure(list(
         object_summary = list(
@@ -99,13 +140,41 @@ Next <- function(object, max_recommendations = 5L) {
         checks = check_rows,
         gates = gates,
         design = design_summary,
-        recommendations = recommendations
+        recommendations = all_cap,
+        recommendations_all = recommendations_all,
+        n_recommendations_omitted = max(0L,
+            length(recommendations_all) - length(all_cap)),
+        recommendation_groups = list(
+            start_here = start_cap$shown,
+            start_here_omitted = start_cap$omitted,
+            ready_to_run = ready_to_run,
+            needs_input = needs_cap$shown,
+            needs_input_total = length(needs_input),
+            needs_input_omitted = needs_cap$omitted,
+            optional_later = optional_cap$shown,
+            optional_later_total = length(optional_later),
+            optional_later_omitted = optional_cap$omitted,
+            recorded_checks = recorded_checks
+        )
     ), class = c("sclet_next_summary", "list"))
 }
 
 #' @rdname Next
 #' @export
 Doctor <- Next
+
+print_group <- function(title, items, omitted, total = NULL) {
+    if (!length(items)) return(invisible(NULL))
+    heading <- title
+    if (!is.null(total)) heading <- paste0(heading, " (", total, ")")
+    cat(heading, ":\n", sep = "")
+    cat(paste0("  - ", items), sep = "\n")
+    cat("\n")
+    if (omitted > 0L) {
+        cat("  ... and ", omitted, " more (str(x) has every item)\n", sep = "")
+    }
+    invisible(NULL)
+}
 
 #' @export
 print.sclet_next_summary <- function(x, ...) {
@@ -114,14 +183,40 @@ print.sclet_next_summary <- function(x, ...) {
     cat("Assays: ", paste(s$assays, collapse = ", "), "\n", sep = "")
     cat("Plots: ", if (length(s$reductions)) paste(s$reductions, collapse = ", ") else "none",
         "\n", sep = "")
-    ready <- vapply(x$gates, function(g) identical(g$status, "ready_for_diagnostic") ||
-        identical(g$status, "ready"), logical(1L))
-    cat("Ready:", if (any(ready)) paste(names(x$gates)[ready], collapse = ", ") else "none",
-        "\n")
-    if (length(x$recommendations)) {
-        cat("Next:\n")
-        cat(paste0("  - ", x$recommendations), sep = "\n")
-        cat("\n")
+    d <- x$design
+    if (is.null(d)) {
+        cat("Design: not audited (run AuditDesign(sce, group_by = ...))\n")
+    } else {
+        verdict <- switch(d$verdict,
+            identifiable = "the contrast is identifiable",
+            identifiable_within = "the contrast is identifiable only within a stratum",
+            not_identifiable = "no independent unit carries both groups",
+            d$verdict)
+        cat("Design: ", verdict, "\n", sep = "")
+        if (!is.na(d$unit)) cat("  independent unit: ", d$unit, "\n", sep = "")
+        if (d$n_confounders > 0L) {
+            cat("  ", d$n_confounders, " confounder(s); see GetDesignAudit(sce)\n",
+                sep = "")
+        }
+        if (identical(d$verdict, "not_identifiable")) {
+            cat("  Caution: do not read a group difference as an effect.\n")
+        }
+    }
+    g <- x$recommendation_groups
+    print_group("Start here", g$start_here, g$start_here_omitted)
+    cat("Ready to run: ",
+        if (length(g$ready_to_run)) paste(g$ready_to_run, collapse = ", ") else "none",
+        "\n\n", sep = "")
+    print_group("Needs your input", g$needs_input,
+        g$needs_input_omitted, g$needs_input_total)
+    print_group("Can wait", g$optional_later, g$optional_later_omitted,
+        g$optional_later_total)
+    if (length(g$recorded_checks)) {
+        cat("Recorded checks:\n  - ", g$recorded_checks, "\n\n", sep = "")
+    }
+    if (x$n_recommendations_omitted > 0L) {
+        cat("... and ", x$n_recommendations_omitted,
+            " more suggestions; str(x) has every item.\n", sep = "")
     }
     cat("Full detail: str(x)\n")
     invisible(x)
