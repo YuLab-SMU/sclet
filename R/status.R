@@ -129,9 +129,20 @@ print.sclet_status <- function(x, ...) {
     } else if (!length(x$available$graphs)) {
         "run RunBasicWorkflow(sce) to finish clustering, or FindNeighbors() then FindClusters()."
     } else {
-        "pick a mainline from the README's 'You want to...' table and run its check_*_readiness() first."
+        "run Next(sce) for ready mainlines, then CheckAnalysis(sce) before reporting."
     }
     cat("Next:", next_step, "\n")
+    if (!is.null(x$records) || !is.null(x$hvg) || !is.null(x$commands)) {
+        cat("Recorded state: ",
+            if (!is.null(x$records)) paste(names(x$records), collapse = ", ") else "none",
+            "\n", sep = "")
+        if (!is.null(x$hvg)) cat("HVG recorded: yes\n")
+        if (!is.null(x$commands) && "command" %in% names(x$commands)) {
+            cat("Recent commands: ",
+                paste(utils::tail(as.character(x$commands$command), 3L),
+                    collapse = " | "), "\n", sep = "")
+        }
+    }
     cat("Full structure: str(Status(sce)) or Status(sce, details = TRUE).\n")
     invisible(x)
 }

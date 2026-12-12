@@ -17,7 +17,7 @@ test_that("Status print still exposes the full list to code", {
     expect_true(all(c("active", "available", "health", "n_commands") %in%
         names(status)))
     out <- capture.output(print(status))
-    expect_true(any(grepl("Next: pick a mainline", out, fixed = TRUE)))
+    expect_true(any(grepl("Next: run Next(sce)", out, fixed = TRUE)))
 })
 
 test_that("analysis getters print a short human summary", {
