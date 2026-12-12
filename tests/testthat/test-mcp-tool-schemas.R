@@ -8,7 +8,7 @@ test_that("newcomer entry points are available through MCP", {
 
     nav <- get("next_steps")$run(list(name = "sce"))
     expect_match(nav, "Preferred loop:", fixed = TRUE)
-    expect_match(nav, "Recommended actions now:", fixed = TRUE)
+    expect_match(nav, "Recommended actions now (same first pass as human RunBasicWorkflow):", fixed = TRUE)
     expect_match(nav, "shortlist_json:", fixed = TRUE)
     expect_match(nav, "Start here:", fixed = TRUE)
     expect_match(nav, "next_json:", fixed = TRUE)

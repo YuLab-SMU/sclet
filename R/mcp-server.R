@@ -833,14 +833,19 @@ sclet_mcp_tools <- function(session) {
                 shortlist <- unique(unname(gate_to_action[ready_labels]))
                 shortlist <- shortlist[nzchar(shortlist)]
                 if (length(n$recommendation_groups$start_here)) {
+                    # This is the agent's registry form of the human
+                    # RunBasicWorkflow(sce) first step; keep it as real action
+                    # names so a caller can loop over them, not one string.
                     shortlist <- c(
-                        "normalize_data / run_pca / find_neighbors / find_clusters / run_umap",
+                        "normalize_data", "find_variable_features", "scale_data",
+                        "run_pca", "find_neighbors", "find_clusters", "run_umap",
                         shortlist)
                 }
+                shortlist <- unique(shortlist)
                 if (!length(shortlist)) shortlist <- "inspect_ledger"
                 paste(c(
                     "Preferred loop: next_steps -> result_data/plot -> run_action (or run_r) -> check_analysis -> report",
-                    paste0("Recommended actions now: ",
+                    paste0("Recommended actions now (same first pass as human RunBasicWorkflow): ",
                         paste(utils::head(shortlist, 6L), collapse = ", ")),
                     utils::capture.output(print(n)),
                     "shortlist_json:",
