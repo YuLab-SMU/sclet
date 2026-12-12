@@ -1,5 +1,25 @@
 # Agents need self-describing tool contracts (2026-12-11).
 
+test_that("newcomer entry points are available through MCP", {
+    session <- sclet:::sclet_mcp_new_session(
+        list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
+    tools <- sclet:::sclet_mcp_tools(session)
+    get <- function(n) Filter(function(x) identical(x$name, n), tools)[[1L]]
+
+    nav <- get("next_steps")$run(list(name = "sce"))
+    expect_match(nav, "Start here:", fixed = TRUE)
+    expect_match(nav, "next_json:", fixed = TRUE)
+    expect_match(nav, "Ready to run:", fixed = TRUE)
+
+    missing <- get("result_data")$run(list(name = "sce", what = "de"))
+    expect_match(missing, "not_run", fixed = TRUE)
+    expect_match(missing, "RunDEtest", fixed = TRUE)
+
+    guide <- get("plot")$run(list(name = "sce"))
+    expect_match(guide, "Use run_r with this call:", fixed = TRUE)
+    expect_match(guide, "reductions_json:", fixed = TRUE)
+})
+
 test_that("list_actions emits parameter types and allowed values", {
     session <- sclet:::sclet_mcp_new_session(
         list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))

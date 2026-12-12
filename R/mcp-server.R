@@ -687,6 +687,7 @@ sclet_mcp_tools <- function(session) {
     z <- function(...) aisdk::z_object(...)
     str <- function(d) aisdk::z_string(description = d)
     any <- function(d) aisdk::z_any(description = d)
+    int <- function(d) aisdk::z_integer(description = d)
     # aisdk refuses an object schema with no property, so argument-less tools
     # take an optional placeholder.
     none <- function() z(detail = str("Unused; leave empty"), .required = character())
@@ -800,6 +801,55 @@ sclet_mcp_tools <- function(session) {
                     sprintf("Recorded analyses: %d state records", n_records),
                     "Next: call list_actions to see what can run, then check_analysis after a step."
                 ), collapse = "\n")
+            }),
+        sclet_mcp_tool("next_steps",
+            "Aggregate navigator for a session object: status, design audit, all readiness gates and grouped next actions. Returns a short brief plus the full structured summary as next_json.",
+            z(name = str("Session object name"),
+                max_recommendations = int("Maximum actions per group (default 5)"),
+                .required = c("name")),
+            function(args) {
+                object <- sclet_mcp_get_object(session, args$name)
+                n <- Next(object,
+                    max_recommendations = as.integer(
+                        args$max_recommendations %||% 5L))
+                paste(c(capture.output(print(n)), "next_json:",
+                    jsonlite::toJSON(n, auto_unbox = TRUE,
+                        dataframe = "rows", null = "null")), collapse = "\n")
+            }),
+        sclet_mcp_tool("result_data",
+            "Get a stored result by TASK name (de, enrichment, integration, cnv, communication, fate, ledger). Returns JSON; a missing analysis returns status not_run and the function to run.",
+            z(name = str("Session object name"),
+                what = str("Task name; call Result(sce) in run_r to list them"),
+                id = str("Optional record id"),
+                .required = c("name", "what")),
+            function(args) {
+                object <- sclet_mcp_get_object(session, args$name)
+                value <- Result(object, args$what, id = args$id %||% NULL)
+                jsonlite::toJSON(value, auto_unbox = TRUE,
+                    dataframe = "rows", null = "null")
+            }),
+        sclet_mcp_tool("plot",
+            "Which Plot(sce, what = ...) call fits this object right now? Returns the R call to run with run_r and the available reductions as JSON; plots themselves are rendered by run_r.",
+            z(name = str("Session object name"),
+                what = str("Plot task: auto, reduction, group, feature, marker"),
+                .required = c("name")),
+            function(args) {
+                object <- sclet_mcp_get_object(session, args$name)
+                reduction <- tryCatch(DefaultReduction(object),
+                    error = function(e) NULL)
+                what <- args$what %||% "auto"
+                call <- switch(as.character(what)[[1L]],
+                    feature = 'Plot(sce, what = "feature", features = <your genes>)',
+                    marker = 'Plot(sce, what = "marker")',
+                    group = 'Plot(sce, what = "group")',
+                    sprintf('Plot(sce, reduction = "%s")',
+                        reduction %||% "<run RunPCA(sce) first>"))
+                paste(c(
+                    "Use run_r with this call:", call,
+                    "reductions_json:",
+                    jsonlite::toJSON(
+                        SingleCellExperiment::reducedDimNames(object),
+                        auto_unbox = TRUE)), collapse = "\n")
             }),
         sclet_mcp_tool("list_evidence",
             "List evidence node ids recorded on an object, for use as evidence_refs in report findings. Each id is a real node the claim audit can resolve.",

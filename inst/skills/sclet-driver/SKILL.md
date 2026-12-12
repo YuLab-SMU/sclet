@@ -35,8 +35,13 @@ it adds is the record: every call is written into the ledger of each object it
 changes -- the code, the `params` you declare, the object diff (cells and genes
 before and after, columns, assays, reductions), printed output and time.
 
-- `load_object` / `inspect_object` first; `read_skill("sclet-analysis")` for the
-  stage order, the calibration and the traps.
+- `load_object` / `inspect_object` first; `next_steps` gives the aggregate
+  navigator (status, design audit, readiness gates and grouped actions) in one
+  call. Use `result_data(what = "de")` instead of guessing a getter; a missing
+  result says which `Run*()` to call. For a plot, call `plot` to get the right
+  `Plot(sce, what = ...)` line, then render it with `run_r`.
+- `read_skill("sclet-analysis")` for the stage order, the calibration and the
+  traps.
 - Declare in `params` every value that shapes a result: QC thresholds,
   `resolution`, `dims`, `k`, `seed`, the annotation `reference`. A reader can
   only reproduce what was declared. Pass `name` for a step that computes a
