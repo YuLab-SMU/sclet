@@ -89,9 +89,12 @@ been bridged; on the others, follow the function’s own formals.
 | read 10X counts                                | `Read10X()`                                                 |
 | run QC → clusters → UMAP in one call           | `RunBasicWorkflow()`                                        |
 | see what is on the object                      | `Status()`, `ActiveIdent()`, `PipelineSummary()`            |
+| ask what to do next                            | `Next(sce)` / `Doctor(sce)`                                 |
+| get a result by task name                      | `Result(sce, "de")`, `Result(sce)` lists tasks              |
+| draw the obvious plot                          | `Plot(sce)`, `Plot(sce, what = "feature", features = ...)`  |
 | ask whether a contrast is identifiable         | `AuditDesign()`, `GetDesignAudit()`                         |
 | test a contrast, then check its interpretation | `RunDEtest()`, `CheckNormalization()`, `CheckComposition()` |
-| read a result back                             | `get_detest()`, `GetAnalysisLedger()`                       |
+| read a result back                             | `Result(sce, ...)`, `get_detest()`, `GetAnalysisLedger()`   |
 | let a model plan a round                       | `scletAI()`, then `?sclet-ai-entry-points`                  |
 
 Results live in the record’s `artifacts`, not in ad hoc slots —
