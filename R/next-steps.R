@@ -1,3 +1,22 @@
+sclet_gate_label <- c(
+    de = "differential expression",
+    enrichment = "enrichment",
+    integration = "batch integration",
+    annotation = "cell-type annotation",
+    trajectory = "trajectory inference",
+    velocity = "RNA velocity",
+    fate = "cell fate",
+    fate_drivers = "fate drivers",
+    communication = "cell-cell communication",
+    milo = "Milo neighbourhoods",
+    rare_cell = "rare-cell detection",
+    cnv = "CNV inference",
+    spatial = "spatial analysis",
+    multimodal = "multimodal (ADT)"
+)
+sclet_optional_gates <- c("integration", "annotation", "velocity", "fate",
+    "fate_drivers", "cnv", "spatial", "multimodal", "milo")
+
 #' Aggregate navigator: what can I do with this object next?
 #'
 #' `Next()` (alias `Doctor()`) collects the object status, recorded checks,
@@ -18,25 +37,6 @@
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
 #' n <- Next(sce)
 #' n$recommendations_all
-sclet_gate_label <- c(
-    de = "differential expression",
-    enrichment = "enrichment",
-    integration = "batch integration",
-    annotation = "cell-type annotation",
-    trajectory = "trajectory inference",
-    velocity = "RNA velocity",
-    fate = "cell fate",
-    fate_drivers = "fate drivers",
-    communication = "cell-cell communication",
-    milo = "Milo neighbourhoods",
-    rare_cell = "rare-cell detection",
-    cnv = "CNV inference",
-    spatial = "spatial analysis",
-    multimodal = "multimodal (ADT)"
-)
-sclet_optional_gates <- c("integration", "annotation", "velocity", "fate",
-    "fate_drivers", "cnv", "spatial", "multimodal", "milo")
-
 Next <- function(object, max_recommendations = 5L) {
     if (!methods::is(object, "SingleCellExperiment")) {
         stop("`object` must be a SingleCellExperiment.", call. = FALSE)
