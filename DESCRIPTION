@@ -225,6 +225,7 @@ Collate:
     'deprecation.R'
     'design-audit.R'
     'dimred.R'
+    'docs-layers.R'
     'env-provenance.R'
     'gene-summary-table.R'
     'geneset_scoring.R'
