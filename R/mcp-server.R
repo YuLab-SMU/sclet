@@ -489,7 +489,11 @@ CheckAnalysis <- function(object) {
     } else {
         "none"
     })
-    do.call(rbind, out)
+    result <- do.call(rbind, out)
+    # The MCP/check_analysis_data door needs the data.frame; a human typing
+    # CheckAnalysis(sce) gets a short review instead of a wide table.
+    class(result) <- c("sclet_check_analysis", class(result))
+    result
 }
 
 # ---- reading the object ----------------------------------------------------

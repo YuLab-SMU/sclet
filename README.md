@@ -65,23 +65,6 @@ Your own 10X data works by replacing the second line with
 four optional packages (`DropletUtils`, `presto`, `clusterProfiler`,
 `org.Hs.eg.db`, installed under [Installation](#installation)).
 
-## Going further with your own data
-
-``` r
-sce[["percent.mt"]] <- PercentageFeatureSet(sce, "^MT-")
-sce <- subset_feature(sce, mincell = 3, peek = FALSE)
-clusters <- as.character(unique(ActiveIdent(sce)))
-sce <- RunDEtest(sce, ident.1 = clusters[[1L]], ident.2 = clusters[[2L]])
-get_detest(sce)$artifacts$result
-sce <- RunEnrichment(sce, id = "detest", keyType = "SYMBOL", ont = "BP")
-EnrichmentPlot(sce, showCategory = 5)
-```
-
-Anything that needs a class the object does not yet record tells you
-what is missing rather than guessing — `check_de_readiness()`,
-`check_enrichment_readiness()`, `check_fate_readiness()` and eleven more
-cover every analysis stage.
-
 ### The short cheat sheet
 
 You can do a great deal with a dozen functions. The argument vocabulary
@@ -114,6 +97,53 @@ been bridged; on the others, follow the function’s own formals.
 Results live in the record’s `artifacts`, not in ad hoc slots —
 `get_detest(sce)$artifacts$result` is the marker table,
 `get_enrichment(sce)$artifacts$result` the enrichment result.
+
+### Two surfaces: people and agents
+
+`sclet` deliberately keeps two views of the same analysis:
+
+- **Human view** — what the console prints. `Status(sce)`,
+  `get_detest(sce)`, `CheckAnalysis(sce)` and the readiness checks print
+  a short plain-language summary with a concrete `Next:`. The full
+  object is untouched.
+- **Machine view** — the structure behind that summary. Use `str(x)` for
+  any printed result, `GetAnalysisLedger(sce)` for the bounded
+  agent-facing ledger, and the `*_data` MCP tools for JSON without prose
+  rounding or clipping.
+
+A result that is easy to read is never a result that lost information.
+
+### A safe path for the first run
+
+Three habits keep a newcomer out of trouble:
+
+1.  **Assign the result back**: `sce <- RunSomething(sce, ...)`. R does
+    not modify your object in place.
+2.  **Ask before running**: `check_*_readiness(sce)` names the missing
+    assay, column, record or package; `Status(sce)` says what is already
+    there.
+3.  **Check after running**: `CheckAnalysis(sce)` prints a short review
+    of what was recorded and what still lacks parameters or a reference.
+
+You can keep the object you started with. A mistaken call costs one
+line, not the dataset.
+
+## Going further with your own data
+
+``` r
+sce[["percent.mt"]] <- PercentageFeatureSet(sce, "^MT-")
+sce <- subset_feature(sce, mincell = 3, peek = FALSE)
+clusters <- as.character(unique(ActiveIdent(sce)))
+sce <- RunDEtest(sce, ident.1 = clusters[[1L]], ident.2 = clusters[[2L]])
+get_detest(sce)$artifacts$result
+sce <- RunEnrichment(sce, id = "detest", keyType = "SYMBOL", ont = "BP")
+EnrichmentPlot(sce, showCategory = 5)
+```
+
+Anything that needs a class the object does not yet record tells you
+what is missing rather than guessing — `check_de_readiness()`,
+`check_enrichment_readiness()`, `check_fate_readiness()` and eleven more
+cover every analysis stage.
 
 ### The words sclet uses
 

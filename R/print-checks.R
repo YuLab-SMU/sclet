@@ -56,3 +56,21 @@ print.sclet_check_result <- function(x, ...) {
 
 #' @export
 print.sclet_check_result <- print.sclet_check_result
+
+#' @export
+print.sclet_check_analysis <- function(x, ...) {
+    status <- as.character(x$status)
+    bad <- x[status != "ok", , drop = FALSE]
+    cat("sclet analysis checks: ", nrow(x) - nrow(bad), " ok, ",
+        nrow(bad), " to review\n", sep = "")
+    if (nrow(bad)) {
+        for (i in seq_len(nrow(bad))) {
+            cat("  - ", bad$check[[i]], ": ", bad$detail[[i]], "\n", sep = "")
+        }
+        cat("Next: fix the items above, then re-run CheckAnalysis(sce).\n")
+    } else {
+        cat("Next: keep the recorded parameters; the report can cite this object.\n")
+    }
+    cat("Full table: print(as.data.frame(x)) or CheckAnalysis in code.\n")
+    invisible(x)
+}

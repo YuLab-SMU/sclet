@@ -56,6 +56,16 @@ test_that("check getters print a verdict in plain language", {
     expect_false(any(grepl("not_identifiable|identifiable_within", out)))
 })
 
+test_that("CheckAnalysis prints a short review while keeping the table", {
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
+    checks <- CheckAnalysis(sce)
+    expect_s3_class(checks, "sclet_check_analysis")
+    expect_true(is.data.frame(as.data.frame(checks)))
+    out <- capture.output(print(checks))
+    expect_true(any(grepl("sclet analysis checks", out, fixed = TRUE)))
+    expect_true(any(grepl("Full table:", out, fixed = TRUE)))
+})
+
 test_that("AI print methods translate codes into human labels", {
     result <- structure(list(task = "qc_review", answer = "QC looks mixed.",
         findings = list(), recommendations = list(), proposed_actions = list()),
