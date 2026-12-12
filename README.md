@@ -97,6 +97,27 @@ been bridged; on the others, follow the function’s own formals.
 | read a result back                             | `Result(sce, ...)`, `get_detest()`, `GetAnalysisLedger()`   |
 | let a model plan a round                       | `scletAI()`, then `?sclet-ai-entry-points`                  |
 
+A fresh object gives a grouped brief, not a wall of checks:
+
+``` text
+sclet: 50 genes x 60 cells
+Assays: counts
+Plots: none
+Design: not audited (run AuditDesign(sce, group_by = ...))
+Start here:
+  - Run RunBasicWorkflow(sce) to normalize the object.
+Ready to run: none
+Needs your input (5):
+  - differential expression: no group identity is resolvable ...
+Can wait (9):
+  - batch integration: which colData column represents technical batch?
+  ... and 4 more (str(x) has every item)
+Full detail: str(x)
+```
+
+Use `Next(sce, max_recommendations = 20)` to print more, or
+`str(Next(sce))` for every item and the full design audit.
+
 Results live in the record’s `artifacts`, not in ad hoc slots —
 `get_detest(sce)$artifacts$result` is the marker table,
 `get_enrichment(sce)$artifacts$result` the enrichment result.

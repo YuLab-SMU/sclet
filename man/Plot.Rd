@@ -36,7 +36,9 @@ The plot object from the underlying function.
 \code{Plot(sce)} picks the most useful plot from the object's current state;
 \code{Plot(sce, what = "feature", features = ...)} routes to the corresponding
 specialized plot function. It is a dispatcher only — all plotting remains
-in the existing functions.
+in the existing functions. For \code{what = "marker"}, gene names are read from
+the marker table's row names (as written by \code{FindMarkers()}), with an
+explicit \code{gene} column accepted for older records.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)

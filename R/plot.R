@@ -3,7 +3,9 @@
 #' `Plot(sce)` picks the most useful plot from the object's current state;
 #' `Plot(sce, what = "feature", features = ...)` routes to the corresponding
 #' specialized plot function. It is a dispatcher only — all plotting remains
-#' in the existing functions.
+#' in the existing functions. For `what = "marker"`, gene names are read from
+#' the marker table's row names (as written by `FindMarkers()`), with an
+#' explicit `gene` column accepted for older records.
 #'
 #' @param object A `SingleCellExperiment`.
 #' @param what Plot type. `NULL`/`"auto"` uses the active reduction.
