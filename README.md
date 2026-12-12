@@ -48,18 +48,18 @@ four optional packages (`DropletUtils`, `presto`, `clusterProfiler`,
 The five verbs below cover the first session. Everything else is one
 step away.
 
-| You want to…                                   | Call                                                                                                     |
-|------------------------------------------------|----------------------------------------------------------------------------------------------------------|
-| read 10X counts                                | `Read10X()`                                                                                              |
-| run QC → clusters → UMAP in one call           | `RunBasicWorkflow()`                                                                                     |
-| see what is on the object                      | `Status()`, `ActiveIdent()`, `PipelineSummary()`                                                         |
-| ask what to do next                            | `Next(sce)` / `Doctor(sce)` (deterministic); `NextAI(sce, question = ...)` for an explicit model reading |
-| get a result by task name                      | `Result(sce, "de")`, `Result(sce)` lists tasks                                                           |
-| draw the obvious plot                          | `Plot(sce)`, `Plot(sce, what = "feature", features = ...)`                                               |
-| ask whether a contrast is identifiable         | `AuditDesign()`, `GetDesignAudit()`                                                                      |
-| test a contrast, then check its interpretation | `RunDEtest()`, `CheckNormalization()`, `CheckComposition()`                                              |
-| read a result back                             | `Result(sce, ...)`, `get_detest()`, `GetAnalysisLedger()`                                                |
-| let a model plan a round                       | `scletAI()`, then `?sclet-ai-entry-points`                                                               |
+| You want to…                         | Call                                                                                     |
+|--------------------------------------|------------------------------------------------------------------------------------------|
+| run QC → clusters → UMAP in one call | `RunBasicWorkflow()`                                                                     |
+| see what is on the object            | `Status(sce)`                                                                            |
+| ask what to do next                  | `Next(sce)` / `Doctor(sce)`; `NextAI(sce, question = ...)` for an explicit model reading |
+| get a result by task name            | `Result(sce, "de")`, `Result(sce)` lists tasks                                           |
+| draw the obvious plot                | `Plot(sce)`, `Plot(sce, what = "feature", features = ...)`                               |
+| check the recorded work              | `CheckAnalysis(sce)`                                                                     |
+
+For anything beyond these five — reading 10X, a specific mainline,
+design audits, or driving an AI agent — see `?sclet-api` (the tiered API
+map) or the catalogs below.
 
 For most users, the shortest safe path is:
 
