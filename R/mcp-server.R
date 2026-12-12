@@ -812,9 +812,39 @@ sclet_mcp_tools <- function(session) {
                 n <- Next(object,
                     max_recommendations = as.integer(
                         args$max_recommendations %||% 5L))
+                # Recommended actions for this object, so the agent does not
+                # scan the full 40+ action catalog on every round.
+                ready_labels <- n$recommendation_groups$ready_to_run
+                gate_to_action <- c(
+                    "differential expression" = "run_de_test",
+                    enrichment = "run_enrichment",
+                    "batch integration" = "confirm_design / run_integration",
+                    "cell-type annotation" = "run_annotation",
+                    "trajectory inference" = "run_trajectory",
+                    "RNA velocity" = "run_velocity",
+                    "cell fate" = "run_fate_analysis",
+                    "fate drivers" = "summarize_fate_drivers",
+                    "cell-cell communication" = "run_cci",
+                    "Milo neighbourhoods" = "run_milo",
+                    "rare-cell detection" = "run_rare_cell_detection",
+                    "CNV inference" = "run_cnv",
+                    "spatial analysis" = "run_spatial",
+                    "multimodal (ADT)" = "run_multimodal")
+                shortlist <- unique(unname(gate_to_action[ready_labels]))
+                shortlist <- shortlist[nzchar(shortlist)]
+                if (length(n$recommendation_groups$start_here)) {
+                    shortlist <- c(
+                        "normalize_data / run_pca / find_neighbors / find_clusters / run_umap",
+                        shortlist)
+                }
+                if (!length(shortlist)) shortlist <- "inspect_ledger"
                 paste(c(
                     "Preferred loop: next_steps -> result_data/plot -> run_action (or run_r) -> check_analysis -> report",
+                    paste0("Recommended actions now: ",
+                        paste(utils::head(shortlist, 6L), collapse = ", ")),
                     utils::capture.output(print(n)),
+                    "shortlist_json:",
+                    jsonlite::toJSON(shortlist, auto_unbox = TRUE),
                     "next_json:",
                     jsonlite::toJSON(n, auto_unbox = TRUE,
                         dataframe = "rows", null = "null")), collapse = "\n")
