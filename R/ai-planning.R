@@ -2288,7 +2288,7 @@ print.sclet_ai_plan <- function(x, ...) {
     if (!is.null(x$rationale) && nzchar(x$rationale)) {
         cat(x$rationale, "\n", sep = "")
     }
-    cat("Full details: str(x).\n")
+    cat("More: str(x) or ?sclet-api for the full map.\n")
     invisible(x)
 }
 

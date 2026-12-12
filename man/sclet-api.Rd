@@ -21,9 +21,14 @@ enough to report?). For an explicit model reading of the navigator, use
 other \verb{Run*()} functions. Pick one with \code{Next(sce)} or the README catalog;
 \verb{check_*_readiness(sce)} tells you what it still needs.
 
+\strong{MCP tools have the same split.} The five \verb{[core]} tools
+(\code{next_steps}, \code{result_data}, \code{plot}, \code{run_action}, \code{check_analysis}) are the
+L1 agent path; the remaining tools are marked \verb{[advanced]} and are reachable
+whenever a task needs them.
+
 \strong{L3 — internals and AI.} Accessors (\verb{get_*}, \verb{has_*}), \code{GetAnalysisLedger()},
-evidence helpers, claim levels, plan/validation/execution, MCP tools and the
-state contract. See \code{?sclet-internals} for the concepts and
+evidence helpers, claim levels, plan/validation/execution, the advanced MCP
+tools and the state contract. See \code{?sclet-internals} for the concepts and
 \code{?sclet-ai-entry-points} for which AI call fits a question.
 
 Nothing is deprecated by this layering: every exported function and MCP

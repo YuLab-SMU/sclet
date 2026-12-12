@@ -1141,7 +1141,7 @@ print.sclet_ai_analysis <- function(x, ...) {
         cat("Next round blocked: ", x$report$continue_blocked, "\n", sep = "")
         cat("Next: read RenderAIReport(object), fix the reported gap, then start a new round.\n")
     }
-    cat("Full details: str(x); report text: RenderAIReport(x$object).\n")
+    cat("More: str(x) or ?sclet-api for the full map.\n")
     invisible(x)
 }
 
