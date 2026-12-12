@@ -88,18 +88,19 @@ For most users, the shortest safe path is:
 A fresh object gives a grouped brief, not a wall of checks:
 
 ```text
-sclet: 50 genes x 60 cells
-Assays: counts
-Plots: none
-Design: not audited (run AuditDesign(sce, group_by = ...))
+sclet: 50 genes x 60 cells | assays: counts | plots: none
+Design: not audited
 Start here:
-  - Run RunBasicWorkflow(sce) to normalize the object.
+  - Run RunBasicWorkflow(sce)
+
 Ready to run: none
+
 Needs your input (5):
-  - differential expression: no group identity is resolvable ...
-Can wait (9):
-  - batch integration: which colData column represents technical batch?
-  ... and 4 more (str(x) has every item)
+  - differential expression: No group identity is resolvable, and a marker test compares groups against each other; ...
+  - enrichment: Enrichment is computed from a differential-expression marker table, and no completed de...
+
+  ... and 3 more
+Can wait: batch integration, cell-type annotation, RNA velocity (+6 more; str(x) lists all)
 Full detail: str(x)
 ```
 
@@ -142,7 +143,7 @@ to silence them.
 ```r
 sce[["percent.mt"]] <- PercentageFeatureSet(sce, "^MT-")
 sce <- subset_feature(sce, mincell = 3, peek = FALSE)
-clusters <- as.character(unique(ActiveIdent(sce)))
+clusters <- levels(Idents(sce))
 sce <- RunDEtest(sce, ident.1 = clusters[[1L]], ident.2 = clusters[[2L]])
 get_detest(sce)$artifacts$result
 sce <- RunEnrichment(sce, id = "detest", keyType = "SYMBOL", ont = "BP")
@@ -159,7 +160,7 @@ Anything that needs a class the object does not yet record tells you what is mis
 | assay / layer | A named expression matrix on the SCE (`counts`, `logcounts`, `scaled`). "Layer" is the older word for the same idea. |
 | reduction | A coordinate matrix for plotting or neighbours, e.g. `PCA` or `UMAP`. |
 | graph | The cell-neighbour graph used by clustering; sclet names it `knn_graph`. |
-| identity | The current cluster label for each cell, read or set with `ActiveIdent()`. |
+| identity | The cluster labels are read with `Idents(sce)` (a factor; use `levels(Idents(sce))` for group names). `ActiveIdent(sce)` is the *source* of the identity, e.g. `"colLabels"`, not the labels. |
 | state record | A structured log entry on the SCE: which function ran, with which parameters. |
 | artifact | A result object inside a state record; the marker table is `get_detest(sce)$artifacts$result`. |
 | ledger | `GetAnalysisLedger(sce)`: the bounded view of records, capabilities and evidence an agent can read. |
