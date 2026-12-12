@@ -239,8 +239,14 @@ print.sclet_next_summary <- function(x, ...) {
         }
     }
     if (length(optional)) {
-        cat("Can wait: ", paste(vapply(optional, `[[`, character(1L), "label"),
-            collapse = ", "), "\n", sep = "")
+        opt_labels <- vapply(optional, `[[`, character(1L), "label")
+        shown <- utils::head(opt_labels, 3L)
+        cat("Can wait: ", paste(shown, collapse = ", "),
+            if (length(opt_labels) > length(shown)) {
+                paste0(" (+", length(opt_labels) - length(shown),
+                    " more; str(x) lists all)")
+            } else "",
+            "\n", sep = "")
     }
     if (length(g$recorded_checks)) {
         cat("Recorded checks:\n  - ", g$recorded_checks, "\n", sep = "")

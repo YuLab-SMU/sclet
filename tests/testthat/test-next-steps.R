@@ -17,6 +17,7 @@ test_that("Next collects status, checks, gates and a print brief", {
     expect_false(any(grepl("Run RunBasicWorkflow.*\n  - Build a neighbour graph", out)))
     expect_true(sum(grepl("^  - ", out)) <= 5L)
     expect_false(any(grepl("Resolve de:", out, fixed = TRUE)))
+    expect_true(any(grepl("Can wait: .* more; str\\(x\\) lists all", out)))
 })
 
 test_that("Next prints a recorded design audit in plain language", {
