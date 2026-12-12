@@ -9,36 +9,14 @@ Artistic-2.0](https://img.shields.io/badge/license-Artistic--2.0-blue.svg)](http
 [![](https://img.shields.io/github/last-commit/YuLab-SMU/sclet.svg)](https://github.com/YuLab-SMU/sclet/commits/devel)
 [![R-CMD-check](https://github.com/YuLab-SMU/sclet/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/YuLab-SMU/sclet/actions/workflows/R-CMD-check.yaml)
 
-`sclet` is a state-aware single-cell and spatial transcriptomics
-analysis toolkit built around `SingleCellExperiment`. It does not treat
-`SCE` as a low-level backend hidden behind another abstraction. Instead,
-it takes `SCE` as the primary analysis object and builds a unified
-`Run*` API around it, with `Run<Mainline>Workflow()` shells that tie
-independent modules into coherent, inspectable journeys.
+`sclet` is a single-cell and spatial analysis toolkit built around
+`SingleCellExperiment`. You work with one object, call `Run*()` verbs on
+it, and the object keeps a record of what was done. The first argument
+is always the `SCE`; the result is always an updated `SCE`.
 
-Several verbs carry the same names as their Seurat counterparts
-(`NormalizeData()`, `FindVariableFeatures()`, `FindClusters()`,
-`FindMarkers()`, `DimPlot()`), so the syntax will look familiar. `sclet`
-is not a compatibility layer over Seurat: the object of record is the
-`SingleCellExperiment` throughout. One backend —
-`RunPhenotypeAssociation()` — converts to Seurat internally because
-scPAS requires it, and returns the results back into the `SCE`; nothing
-else on the standard path does.
-
-The package introduces an explicit **Analysis-State Contract**. In
-practice, the object records what assay was used, which reduction was
-active, what clustering was chosen, and what downstream results were
-derived — as structured, queryable metadata rather than scattered ad hoc
-slots. This provenance backbone makes workflows reproducible by default
-and ready for downstream AI-assisted reasoning.
-
-Key integration pattern: Python backends (scVI, scVelo, CellRank,
-SCENIC, cell2location, CellOracle) are all isolated via `basilisk` and
-exposed as plain R functions. No manual conda configuration. The first
-call into a given backend builds its environment, which takes a few
-minutes; later calls reuse it. The first argument is always the
-`SingleCellExperiment`; the return value is always an `SCE` with the
-analysis state updated.
+The short version is below. The details — how results are stored, how AI
+reads the object, and the full mainline catalog — are later on this
+page, so you can ignore them until you need them.
 
 ## First five minutes
 
@@ -67,22 +45,8 @@ four optional packages (`DropletUtils`, `presto`, `clusterProfiler`,
 
 ### The short cheat sheet
 
-You can do a great deal with a dozen functions. The argument vocabulary
-is being unified: write `assay`, `group_by`, `n_features`, `n_pcs`,
-`name` for an output record and `<type>_id` for an input record; a
-legacy spelling still works but warns once per session.
-
-Until the migration is complete, these are the spellings you will meet
-in the mainline verbs. The canonical name works on the verbs that have
-been bridged; on the others, follow the function’s own formals.
-
-| Concept             | Prefer                | Still seen in                                                                                                                       |
-|---------------------|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| grouping column     | `group_by`            | `group` (`RunDEtest`, `RunSlingshot`), `batch` (`RunIntegration`), `condition_col`/`sample_col` (`RunMilo`, `CompareCommunication`) |
-| assay / layer       | `assay`               | `layer` or `exprs_values` (`RunPCA`), legacy `assay.type`/`assay_use` on some verbs                                                 |
-| output record       | `name`                | bare `id` in older getters                                                                                                          |
-| input record        | `<type>_id`           | bare `id` in older getters and plots                                                                                                |
-| feature / PC counts | `n_features`, `n_pcs` | `nfeatures`, `ncomponents`, `n_components` (deprecated aliases warn)                                                                |
+The five verbs below cover the first session. Everything else is one
+step away.
 
 | You want to…                                   | Call                                                                                                     |
 |------------------------------------------------|----------------------------------------------------------------------------------------------------------|
@@ -128,25 +92,6 @@ Full detail: str(x)
 Use `Next(sce, max_recommendations = 20)` to print more, or
 `str(Next(sce))` for every item and the full design audit.
 
-Results live in the record’s `artifacts`, not in ad hoc slots —
-`get_detest(sce)$artifacts$result` is the marker table,
-`get_enrichment(sce)$artifacts$result` the enrichment result.
-
-### Two surfaces: people and agents
-
-`sclet` deliberately keeps two views of the same analysis:
-
-- **Human view** — what the console prints. `Status(sce)`, `Next(sce)`,
-  `Result(sce, ...)`, `Plot(sce)` and `CheckAnalysis(sce)` are the
-  preferred first doors: short, plain-language, and explicit about the
-  next action.
-- **Machine view** — the structure behind that summary. Use `str(x)` for
-  any printed result, `GetAnalysisLedger(sce)` for the bounded
-  agent-facing ledger, and the `*_data` MCP tools for JSON without prose
-  rounding or clipping.
-
-A result that is easy to read is never a result that lost information.
-
 ### A safe path for the first run
 
 Three habits keep a newcomer out of trouble:
@@ -180,6 +125,22 @@ Anything that needs a class the object does not yet record tells you
 what is missing rather than guessing — `check_de_readiness()`,
 `check_enrichment_readiness()`, `check_fate_readiness()` and eleven more
 cover every analysis stage.
+
+### Argument names (when you start writing mainline verbs)
+
+The argument vocabulary is being unified: write `assay`, `group_by`,
+`n_features`, `n_pcs`, `name` for an output record and `<type>_id` for
+an input record; a legacy spelling still works but warns once per
+session. On verbs that have not been bridged yet, follow the function’s
+own formals.
+
+| Concept             | Prefer                | Still seen in                                                                                                                       |
+|---------------------|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| grouping column     | `group_by`            | `group` (`RunDEtest`, `RunSlingshot`), `batch` (`RunIntegration`), `condition_col`/`sample_col` (`RunMilo`, `CompareCommunication`) |
+| assay / layer       | `assay`               | `layer` or `exprs_values` (`RunPCA`), legacy `assay.type`/`assay_use` on some verbs                                                 |
+| output record       | `name`                | bare `id` in older getters                                                                                                          |
+| input record        | `<type>_id`           | bare `id` in older getters and plots                                                                                                |
+| feature / PC counts | `n_features`, `n_pcs` | `nfeatures`, `ncomponents`, `n_components` (deprecated aliases warn)                                                                |
 
 ### The words sclet uses
 
@@ -270,6 +231,24 @@ assay, column, record or package, instead of letting a deep call fail.
 `Status(sce)` tells you what the object already has.
 
 ## The State Contract, and how to read it
+
+This section is for when you want to know *where a result lives* and how
+an agent reads the object. You do not need it for the first session.
+
+Results live in a record’s `artifacts`, not in ad hoc slots —
+`get_detest(sce)$artifacts$result` is the marker table,
+`get_enrichment(sce)$artifacts$result` the enrichment result. `sclet`
+deliberately keeps two views of the same analysis:
+
+- **Human view** — what the console prints. `Status()`, `Next()`,
+  `Result()`, `Plot()` and `CheckAnalysis()` are the preferred first
+  doors: short, plain-language, and explicit about the next action.
+- **Machine view** — the structure behind that summary. Use `str(x)` for
+  any printed result, `GetAnalysisLedger(sce)` for the bounded
+  agent-facing ledger, and the `*_data` MCP tools for JSON without prose
+  rounding or clipping.
+
+A result that is easy to read is never a result that lost information.
 
 `Status()` gives the one-screen summary. Everything below it is a paired
 accessor: `has_*()` answers whether a result exists, `get_*()` returns
