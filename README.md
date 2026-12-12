@@ -84,18 +84,18 @@ been bridged; on the others, follow the function’s own formals.
 | input record        | `<type>_id`           | bare `id` in older getters and plots                                                                                                |
 | feature / PC counts | `n_features`, `n_pcs` | `nfeatures`, `ncomponents`, `n_components` (deprecated aliases warn)                                                                |
 
-| You want to…                                   | Call                                                        |
-|------------------------------------------------|-------------------------------------------------------------|
-| read 10X counts                                | `Read10X()`                                                 |
-| run QC → clusters → UMAP in one call           | `RunBasicWorkflow()`                                        |
-| see what is on the object                      | `Status()`, `ActiveIdent()`, `PipelineSummary()`            |
-| ask what to do next                            | `Next(sce)` / `Doctor(sce)`                                 |
-| get a result by task name                      | `Result(sce, "de")`, `Result(sce)` lists tasks              |
-| draw the obvious plot                          | `Plot(sce)`, `Plot(sce, what = "feature", features = ...)`  |
-| ask whether a contrast is identifiable         | `AuditDesign()`, `GetDesignAudit()`                         |
-| test a contrast, then check its interpretation | `RunDEtest()`, `CheckNormalization()`, `CheckComposition()` |
-| read a result back                             | `Result(sce, ...)`, `get_detest()`, `GetAnalysisLedger()`   |
-| let a model plan a round                       | `scletAI()`, then `?sclet-ai-entry-points`                  |
+| You want to…                                   | Call                                                                                                     |
+|------------------------------------------------|----------------------------------------------------------------------------------------------------------|
+| read 10X counts                                | `Read10X()`                                                                                              |
+| run QC → clusters → UMAP in one call           | `RunBasicWorkflow()`                                                                                     |
+| see what is on the object                      | `Status()`, `ActiveIdent()`, `PipelineSummary()`                                                         |
+| ask what to do next                            | `Next(sce)` / `Doctor(sce)` (deterministic); `NextAI(sce, question = ...)` for an explicit model reading |
+| get a result by task name                      | `Result(sce, "de")`, `Result(sce)` lists tasks                                                           |
+| draw the obvious plot                          | `Plot(sce)`, `Plot(sce, what = "feature", features = ...)`                                               |
+| ask whether a contrast is identifiable         | `AuditDesign()`, `GetDesignAudit()`                                                                      |
+| test a contrast, then check its interpretation | `RunDEtest()`, `CheckNormalization()`, `CheckComposition()`                                              |
+| read a result back                             | `Result(sce, ...)`, `get_detest()`, `GetAnalysisLedger()`                                                |
+| let a model plan a round                       | `scletAI()`, then `?sclet-ai-entry-points`                                                               |
 
 For most users, the shortest safe path is:
 

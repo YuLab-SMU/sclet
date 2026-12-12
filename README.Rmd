@@ -69,7 +69,7 @@ Until the migration is complete, these are the spellings you will meet in the ma
 | read 10X counts | `Read10X()` |
 | run QC → clusters → UMAP in one call | `RunBasicWorkflow()` |
 | see what is on the object | `Status()`, `ActiveIdent()`, `PipelineSummary()` |
-| ask what to do next | `Next(sce)` / `Doctor(sce)` |
+| ask what to do next | `Next(sce)` / `Doctor(sce)` (deterministic); `NextAI(sce, question = ...)` for an explicit model reading |
 | get a result by task name | `Result(sce, "de")`, `Result(sce)` lists tasks |
 | draw the obvious plot | `Plot(sce)`, `Plot(sce, what = "feature", features = ...)` |
 | ask whether a contrast is identifiable | `AuditDesign()`, `GetDesignAudit()` |

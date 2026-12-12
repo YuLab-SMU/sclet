@@ -558,6 +558,13 @@ sclet_ai_payload_field_kind <- function(name, path) {
         !grepl("(input|output)[_-]?schema", path, perl = TRUE)) {
         return("group")
     }
+    # NextAI passes the deterministic navigator through intact; its fields are
+    # already bounded, aggregate summaries produced by Next() itself.
+    if (identical(field, "navigation") ||
+        grepl("^navigation\\.", path, perl = TRUE) ||
+        identical(field, "interface")) {
+        return("aggregate")
+    }
     if (grepl("goal|question|objective|user[_-]?request", field, perl = TRUE)) {
         return("text")
     }

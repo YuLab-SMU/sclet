@@ -46,6 +46,11 @@ before and after, columns, assays, reductions), printed output and time.
 - Use `result_data(what = "de")` instead of guessing a getter; a missing result
   says which `Run*()` to call. For a plot, call `plot` to get the right
   `Plot(sce, what = ...)` line, then render it with `run_r`.
+- `Next(sce)` is deterministic and offline by design (the five-minute path
+  needs no API key). To get a model's *interpretation* of the navigator, use
+  `NextAI(sce, question = "...")`: it reuses `Next()`'s structured result and
+  the configured provider, executes nothing, and keeps the deterministic
+  result in `$navigation`. Do not fold AI into `Next()` itself.
 - `read_skill("sclet-analysis")` for the stage order, the calibration and the
   traps.
 - Declare in `params` every value that shapes a result: QC thresholds,
