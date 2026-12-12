@@ -39,7 +39,7 @@ test_that("readiness checks print a plain-language verdict", {
     expect_s3_class(r, "sclet_readiness")
     out <- capture.output(print(r))
     expect_true(any(grepl("sclet readiness:", out, fixed = TRUE)))
-    expect_true(any(grepl("Next: satisfy the items above", out, fixed = TRUE)))
+    expect_true(any(grepl("More: str(x) or ?sclet-api", out, fixed = TRUE)))
     expect_false(any(grepl("ready_for_diagnostic|not_ready", out)))
 })
 
