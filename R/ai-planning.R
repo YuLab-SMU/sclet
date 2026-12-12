@@ -1193,14 +1193,15 @@ ValidateAIPlan <- function(
                 descriptor <- if (!is.null(step$action) && nzchar(step$action)) registry[[step$action]] else NULL
                 planned_params <- sclet_ai_project_plan_value(step$params, planned_outputs)
                 if (!is.null(step$action) && identical(step$action, "run_pca")) {
-                    requested_ncomp <- step$params$ncomponents
+                    requested_ncomp <- sclet_ai_param(step$params,
+                        "n_pcs", "ncomponents")
                     if (!is.null(requested_ncomp)) {
                         requested_ncomp <- suppressWarnings(as.integer(requested_ncomp))
                         max_possible <- min(ncol(object), nrow(object))
                         if (!is.na(requested_ncomp) && requested_ncomp > max_possible) {
                             errors <- c(errors, paste0(
                                 "data_scale_incompatible: step ", step$id,
-                                " requests ncomponents=", requested_ncomp,
+                                " requests n_pcs=", requested_ncomp,
                                 " but the object only has min(ncol, nrow)=", max_possible,
                                 " (ncol=", ncol(object), ", nrow=", nrow(object), ")"
                             ))
