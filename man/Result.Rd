@@ -17,12 +17,15 @@ selector where applicable).}
 \item{...}{Ignored; reserved for future task-specific options.}
 }
 \value{
-The stored result, a ledger, or a character vector of task names.
+The stored result, a \code{sclet_missing_result} when no result exists,
+a ledger, or a character vector of task names.
 }
 \description{
 \code{Result(sce, "de")} answers the newcomer's question "where is the result?"
 without requiring knowledge of state-record internals or engine keys. It is
-a thin dispatcher over the existing typed getters; no data are copied.
+a thin dispatcher over the existing typed getters; no data are copied. When
+no result is recorded, the console gets a plain-language "not run" object
+instead of a silent \code{NULL}.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
