@@ -36,3 +36,33 @@
 #' See `?sclet-api` for the tiered function map, and `vignette("getting-started")`
 #' for a runnable tour.
 NULL
+
+#' Tiered API map
+#'
+#' sclet has many functions, but only a handful matter at the start. This page
+#' is the map the console points to. Nothing here is hidden or removed: the
+#' later tiers are simply not shown on the first screen.
+#'
+#' @name sclet-api
+#' @aliases sclet-api
+#' @details
+#' **L1 — the five first doors.** `Status(sce)` (where am I?), `Next(sce)` /
+#' `Doctor(sce)` (what now?), `Result(sce, what)` (get a stored result),
+#' `Plot(sce)` (see the object), `CheckAnalysis(sce)` (was it recorded well
+#' enough to report?). For an explicit model reading of the navigator, use
+#' `NextAI(sce, question = ...)`. These need no API key and work offline.
+#'
+#' **L2 — mainline verbs.** `RunBasicWorkflow()`, `RunDEtest()`,
+#' `RunEnrichment()`, `RunIntegration()`, `RunVelocity()`, `RunCellRank()`,
+#' `RunCCI()`, `RunMilo()`, `RunCNVInference()`, `RunSpatialWorkflow()` and the
+#' other `Run*()` functions. Pick one with `Next(sce)` or the README catalog;
+#' `check_*_readiness(sce)` tells you what it still needs.
+#'
+#' **L3 — internals and AI.** Accessors (`get_*`, `has_*`), `GetAnalysisLedger()`,
+#' evidence helpers, claim levels, plan/validation/execution, MCP tools and the
+#' state contract. See `?sclet-internals` for the concepts and
+#' `?sclet-ai-entry-points` for which AI call fits a question.
+#'
+#' Nothing is deprecated by this layering: every exported function and MCP
+#' tool still works exactly as before.
+NULL
