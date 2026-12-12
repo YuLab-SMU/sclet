@@ -854,6 +854,7 @@ sclet_mcp_tools <- function(session) {
                 shortlist <- unique(shortlist)
                 if (!length(shortlist)) shortlist <- "inspect_ledger"
                 paste(c(
+                    "Core tools: next_steps, result_data, plot, run_action, check_analysis (all others are [advanced]).",
                     "Preferred loop: next_steps -> result_data/plot -> run_action (or run_r) -> check_analysis -> report",
                     paste0("Recommended actions now (same first pass as human RunBasicWorkflow): ",
                         paste(utils::head(shortlist, 6L), collapse = ", ")),

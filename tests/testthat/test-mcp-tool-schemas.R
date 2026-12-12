@@ -7,6 +7,7 @@ test_that("newcomer entry points are available through MCP", {
     get <- function(n) Filter(function(x) identical(x$name, n), tools)[[1L]]
 
     nav <- get("next_steps")$run(list(name = "sce"))
+    expect_match(nav, "Core tools: next_steps, result_data, plot, run_action, check_analysis", fixed = TRUE)
     expect_match(nav, "Preferred loop:", fixed = TRUE)
     expect_match(nav, "Recommended actions now (same first pass as human RunBasicWorkflow):", fixed = TRUE)
     expect_match(nav, "shortlist_json:", fixed = TRUE)
