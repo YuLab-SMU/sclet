@@ -16,6 +16,17 @@ sclet_gate_label <- c(
 )
 sclet_optional_gates <- c("integration", "annotation", "velocity", "fate",
     "fate_drivers", "cnv", "spatial", "multimodal", "milo")
+# Short reasons for the home-screen print; the full gate question stays in
+# str(x) and in x$gates[[gate]]$questions.
+sclet_gate_short_hint <- c(
+    de = "needs groups or an identity", enrichment = "needs a DE result",
+    integration = "needs a batch column", annotation = "needs a reference",
+    trajectory = "needs clusters + a start", velocity = "needs spliced/unspliced",
+    fate = "needs velocity", fate_drivers = "needs a fate result",
+    communication = "needs sender/receiver groups", milo = "needs PCA + design",
+    rare_cell = "needs a cluster column", cnv = "needs a reference",
+    spatial = "needs spatial data", multimodal = "needs an ADT assay"
+)
 
 #' Aggregate navigator: what can I do with this object next?
 #'
@@ -88,8 +99,7 @@ Next <- function(object, max_recommendations = 5L) {
     if (!"logcounts" %in% (avail$assays %||% character())) {
         # One first action should do the most work. RunBasicWorkflow already
         # gives normalization, graph, clustering and UMAP on the standard path.
-        start_here <- c(start_here,
-            "Run RunBasicWorkflow(sce) for the standard first pass.")
+        start_here <- c(start_here, "Run RunBasicWorkflow(sce)")
     } else if (!length(avail$graphs %||% list())) {
         start_here <- c(start_here,
             "Build a neighbour graph (FindNeighbors or rerun RunBasicWorkflow).")
@@ -181,46 +191,59 @@ print_group <- function(title, items, omitted, total = NULL) {
 #' @export
 print.sclet_next_summary <- function(x, ...) {
     s <- x$object_summary
-    cat("sclet: ", s$n_genes, " genes x ", s$n_cells, " cells\n", sep = "")
-    cat("Assays: ", paste(s$assays, collapse = ", "), "\n", sep = "")
-    cat("Plots: ", if (length(s$reductions)) paste(s$reductions, collapse = ", ") else "none",
+    # Home screen: one identity line, one design line, then short actionable
+    # rows. Full gate questions and all actions stay in the object.
+    cat("sclet: ", s$n_genes, " genes x ", s$n_cells, " cells",
+        " | assays: ", paste(s$assays, collapse = ", "),
+        " | plots: ", if (length(s$reductions)) paste(s$reductions, collapse = ", ") else "none",
         "\n", sep = "")
     d <- x$design
     if (is.null(d)) {
-        cat("Design: not audited (run AuditDesign(sce, group_by = ...))\n")
+        cat("Design: not audited\n")
     } else {
         verdict <- switch(d$verdict,
-            identifiable = "the contrast is identifiable",
-            identifiable_within = "the contrast is identifiable only within a stratum",
-            not_identifiable = "no independent unit carries both groups",
+            identifiable = "identifiable",
+            identifiable_within = "identifiable within a stratum",
+            not_identifiable = "not identifiable",
             d$verdict)
-        cat("Design: ", verdict, "\n", sep = "")
-        if (!is.na(d$unit)) cat("  independent unit: ", d$unit, "\n", sep = "")
-        if (identical(d$verdict, "not_identifiable")) {
-            cat("  Caution: do not read a group difference as an effect.\n")
-        }
+        cat("Design: ", verdict,
+            if (!is.na(d$unit)) paste0(" (unit: ", d$unit, ")") else "",
+            if (identical(d$verdict, "not_identifiable")) " - do not read a group difference as an effect" else "",
+            "\n", sep = "")
     }
     g <- x$recommendation_groups
-    # The printed view is intentionally tighter than the stored structure: one
-    # first action, one ready line, then at most two blocking items and two
-    # optional items. The rest stays in the object.
-    start_items <- utils::head(g$start_here, 1L)
-    start_omitted <- max(0L, length(g$start_here) - length(start_items))
-    needs_items <- utils::head(g$needs_input, 2L)
-    needs_omitted <- max(0L, g$needs_input_total - length(needs_items))
-    optional_items <- utils::head(g$optional_later, 2L)
-    optional_omitted <- max(0L, g$optional_later_total - length(optional_items))
-
-    print_group("Start here", start_items, start_omitted)
+    if (length(g$start_here)) {
+        cat("Start here:\n  - ", g$start_here[[1L]], "\n\n", sep = "")
+    }
     cat("Ready to run: ",
         if (length(g$ready_to_run)) paste(g$ready_to_run, collapse = ", ") else "none",
         "\n\n", sep = "")
-    print_group("Needs your input", needs_items,
-        needs_omitted, g$needs_input_total)
-    print_group("Can wait", optional_items, optional_omitted,
-        g$optional_later_total)
+    gates <- x$gates
+    is_ready <- function(gg) identical(gg$status, "ready_for_diagnostic") ||
+        identical(gg$status, "ready")
+    blocked <- Filter(function(gg) !is_ready(gg) && length(gg$questions), gates)
+    core <- Filter(function(gg) !gg$gate %in% sclet_optional_gates, blocked)
+    optional <- Filter(function(gg) gg$gate %in% sclet_optional_gates, blocked)
+    short_line <- function(gg) {
+        hint <- sclet_gate_short_hint[[gg$gate]] %||% "check inputs"
+        paste0("  - ", gg$label, ": ", hint)
+    }
+    if (length(core)) {
+        shown <- utils::head(core, 2L)
+        cat("Needs your input (", length(core), "):\n", sep = "")
+        cat(vapply(shown, short_line, character(1L)), sep = "\n")
+        cat("\n")
+        if (length(core) > length(shown)) {
+            cat("  ... and ", length(core) - length(shown),
+                " more\n", sep = "")
+        }
+    }
+    if (length(optional)) {
+        cat("Can wait: ", paste(vapply(optional, `[[`, character(1L), "label"),
+            collapse = ", "), "\n", sep = "")
+    }
     if (length(g$recorded_checks)) {
-        cat("Recorded checks:\n  - ", g$recorded_checks, "\n\n", sep = "")
+        cat("Recorded checks:\n  - ", g$recorded_checks, "\n", sep = "")
     }
     cat("Full detail: str(x)\n")
     invisible(x)

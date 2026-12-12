@@ -27,7 +27,7 @@ test_that("Next prints a recorded design audit in plain language", {
     expect_false(is.null(n$design))
     out <- capture.output(print(n))
     expect_true(any(grepl("Design: ", out, fixed = TRUE)))
-    expect_true(any(grepl("independent unit:", out, fixed = TRUE)))
+    expect_true(any(grepl("unit:", out, fixed = TRUE)))
 })
 
 test_that("gate labels are human-readable", {
