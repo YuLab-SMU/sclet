@@ -58,11 +58,21 @@ Plot <- function(object, what = NULL, features = NULL, group_by = NULL,
         marker = {
             detest <- get_detest(object)
             table <- if (!is.null(detest)) detest$artifacts$result else NULL
-            if (is.null(table) || !"gene" %in% colnames(table)) {
+            if (is.null(table) || !nrow(table)) {
                 stop("No marker table is recorded. Run RunDEtest(sce) first, or pass features.",
                     call. = FALSE)
             }
-            feats <- utils::head(as.character(table$gene), 5L)
+            # FindMarkers() keeps gene names in row names, not in a `gene`
+            # column. Older records may carry an explicit column; accept both.
+            genes <- if ("gene" %in% colnames(table)) {
+                as.character(table$gene)
+            } else rownames(table)
+            genes <- genes[!is.na(genes) & nzchar(genes)]
+            if (!length(genes)) {
+                stop("The marker table has no gene names. Pass features explicitly.",
+                    call. = FALSE)
+            }
+            feats <- utils::head(genes, 5L)
             FeatureDimPlot(object, features = feats,
                 reduction = active_reduction, ...)
         }
