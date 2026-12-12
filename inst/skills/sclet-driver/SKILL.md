@@ -35,10 +35,15 @@ it adds is the record: every call is written into the ledger of each object it
 changes -- the code, the `params` you declare, the object diff (cells and genes
 before and after, columns, assays, reductions), printed output and time.
 
-- `load_object` / `inspect_object` first; `next_steps` gives the aggregate
-  navigator (status, design audit, readiness gates and grouped actions) in one
-  call. Use `result_data(what = "de")` instead of guessing a getter; a missing
-  result says which `Run*()` to call. For a plot, call `plot` to get the right
+- Preferred MCP loop: **(1)** `next_steps` to decide the next move,
+  **(2)** `result_data` or `plot` to inspect the current state,
+  **(3)** `run_action` for a tested recipe (or `run_r` when no action fits),
+  **(4)** `check_analysis` to review the recorded step,
+  **(5)** `report` when the round is finished.
+- `load_object` / `inspect_object` first when there is no object in session;
+  `next_steps` is the first analysis door after that.
+- Use `result_data(what = "de")` instead of guessing a getter; a missing result
+  says which `Run*()` to call. For a plot, call `plot` to get the right
   `Plot(sce, what = ...)` line, then render it with `run_r`.
 - `read_skill("sclet-analysis")` for the stage order, the calibration and the
   traps.

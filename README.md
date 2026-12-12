@@ -97,6 +97,15 @@ been bridged; on the others, follow the function’s own formals.
 | read a result back                             | `Result(sce, ...)`, `get_detest()`, `GetAnalysisLedger()`   |
 | let a model plan a round                       | `scletAI()`, then `?sclet-ai-entry-points`                  |
 
+For most users, the shortest safe path is:
+
+1.  `Status(sce)` — what is already on the object?
+2.  `Next(sce)` — what should I do now?
+3.  `Plot(sce)` / `Result(sce, ...)` — look at the current state or a
+    stored result.
+4.  `Run*()` — do one analysis step.
+5.  `CheckAnalysis(sce)` — did I record enough to trust and report it?
+
 A fresh object gives a grouped brief, not a wall of checks:
 
 ``` text
@@ -126,10 +135,10 @@ Results live in the record’s `artifacts`, not in ad hoc slots —
 
 `sclet` deliberately keeps two views of the same analysis:
 
-- **Human view** — what the console prints. `Status(sce)`,
-  `get_detest(sce)`, `CheckAnalysis(sce)` and the readiness checks print
-  a short plain-language summary with a concrete `Next:`. The full
-  object is untouched.
+- **Human view** — what the console prints. `Status(sce)`, `Next(sce)`,
+  `Result(sce, ...)`, `Plot(sce)` and `CheckAnalysis(sce)` are the
+  preferred first doors: short, plain-language, and explicit about the
+  next action.
 - **Machine view** — the structure behind that summary. Use `str(x)` for
   any printed result, `GetAnalysisLedger(sce)` for the bounded
   agent-facing ledger, and the `*_data` MCP tools for JSON without prose
