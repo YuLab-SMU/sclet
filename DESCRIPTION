@@ -159,6 +159,7 @@ Config/roxygen2/version: 8.1.1
 Collate: 
     'Enrichment.R'
     'SuperCell.R'
+    'aaa-pkg-probe.R'
     'ai-adapter.R'
     'ai-agent-kit.R'
     'ai-claims.R'

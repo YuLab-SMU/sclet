@@ -282,8 +282,8 @@ check_de_readiness <- function(object, group = NULL) {
     # different question from the one the caller was about to ask: it reported
     # "not ready" when presto was missing, and "ready" when presto was missing
     # and limma was present. Measured 2026-10-22.
-    presto_available <- base::requireNamespace("presto", quietly = TRUE)
-    limma_available <- base::requireNamespace("limma", quietly = TRUE)
+    presto_available <- sclet_pkg_installed("presto")
+    limma_available <- sclet_pkg_installed("limma")
     de_package_available <- presto_available
 
     questions <- character()
@@ -443,7 +443,7 @@ check_milo_readiness <- function(object, sample_col = NULL, condition_col = NULL
     reductions <- tryCatch(SingleCellExperiment::reducedDimNames(object),
         error = function(e) character())
     pca_available <- "PCA" %in% reductions
-    milo_available <- base::requireNamespace("miloR", quietly = TRUE)
+    milo_available <- sclet_pkg_installed("miloR")
 
     roles <- sclet_ai_milo_design_roles(object, sample_col, condition_col)
     design_known <- !is.null(roles$sample) && !is.null(roles$condition)

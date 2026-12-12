@@ -41,6 +41,8 @@ sclet_gate_short_hint <- c(
 #' @param object A `SingleCellExperiment`.
 #' @param max_recommendations Maximum number of suggestions to keep per group in
 #'   the structured result. The printed view is intentionally shorter.
+#' @param depth `"quick"` (default) skips readiness gates that must load an
+#'   optional backend just to answer; `"full"` runs all gates.
 #' @details `Doctor()` is an alias for `Next()`. The printed view is bounded;
 #'   the full set is always in `x$recommendations_all`.
 #' @return A `sclet_next_summary` list.
@@ -49,10 +51,11 @@ sclet_gate_short_hint <- c(
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
 #' n <- Next(sce)
 #' n$recommendations_all
-Next <- function(object, max_recommendations = 5L) {
+Next <- function(object, max_recommendations = 5L, depth = c("quick", "full")) {
     if (!methods::is(object, "SingleCellExperiment")) {
         stop("`object` must be a SingleCellExperiment.", call. = FALSE)
     }
+    depth <- match.arg(depth)
     status <- Status(object)
     checks <- CheckAnalysis(object)
     check_rows <- if (is.data.frame(checks)) checks else as.data.frame(checks)
@@ -69,7 +72,10 @@ Next <- function(object, max_recommendations = 5L) {
         "check_rare_cell_readiness", "check_cnv_readiness",
         "check_spatial_readiness", "check_multimodal_readiness"
     )
-    gates <- lapply(gate_names, function(nm) {
+    # These two gates must load an optional backend (SpatialExperiment, TxDb)
+    # just to answer; quick mode reports them as deferred instead.
+    heavy_gates <- c("check_spatial_readiness", "check_cnv_readiness")
+    run_gate <- function(nm) {
         fn <- get(nm, envir = asNamespace("sclet"))
         # Readiness probes may load optional backends; their startup banners
         # must not pollute the recommended first door.
@@ -84,6 +90,16 @@ Next <- function(object, max_recommendations = 5L) {
             status = as.character(res$status %||% "unknown")[[1L]],
             blocked = as.character(res$blocked_actions %||% character()),
             questions = as.character(res$questions %||% character()))
+    }
+    gates <- lapply(gate_names, function(nm) {
+        label <- sub("^check_", "", sub("_readiness$", "", nm))
+        if (identical(depth, "quick") && nm %in% heavy_gates) {
+            return(list(gate = label,
+                label = as.character(sclet_gate_label[label] %||% label)[[1L]],
+                status = "deferred_quick_mode", blocked = character(),
+                questions = character()))
+        }
+        run_gate(nm)
     })
     names(gates) <- vapply(gates, `[[`, character(1L), "gate")
 

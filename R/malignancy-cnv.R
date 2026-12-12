@@ -98,8 +98,8 @@ check_cnv_readiness <- function(object,
     species <- match.arg(species)
     issues <- character(0)
 
-    has_infercnv <- requireNamespace("infercnv", quietly = TRUE)
-    has_rjags <- requireNamespace("rjags", quietly = TRUE)
+    has_infercnv <- sclet_pkg_installed("infercnv")
+    has_rjags <- sclet_pkg_installed("rjags")
     if (!has_infercnv) {
         issues <- c(issues, paste(
             "Package 'infercnv' is not installed. Install it with",

@@ -67,7 +67,7 @@ check_communication_readiness <- function(object, method = NULL) {
     expression_available <- length(assay_names) > 0L
 
     packages_available <- vapply(engines, function(engine) {
-        base::requireNamespace(required_packages[[engine]], quietly = TRUE)
+        sclet_pkg_installed(required_packages[[engine]])
     }, logical(1L))
     available_engines <- engines[packages_available]
 

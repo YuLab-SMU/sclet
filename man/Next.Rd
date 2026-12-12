@@ -5,15 +5,18 @@
 \alias{Doctor}
 \title{Aggregate navigator: what can I do with this object next?}
 \usage{
-Next(object, max_recommendations = 5L)
+Next(object, max_recommendations = 5L, depth = c("quick", "full"))
 
-Doctor(object, max_recommendations = 5L)
+Doctor(object, max_recommendations = 5L, depth = c("quick", "full"))
 }
 \arguments{
 \item{object}{A \code{SingleCellExperiment}.}
 
 \item{max_recommendations}{Maximum number of suggestions to keep per group in
 the structured result. The printed view is intentionally shorter.}
+
+\item{depth}{\code{"quick"} (default) skips readiness gates that must load an
+optional backend just to answer; \code{"full"} runs all gates.}
 }
 \value{
 A \code{sclet_next_summary} list.

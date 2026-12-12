@@ -78,9 +78,9 @@ check_enrichment_readiness <- function(object, detest_id = NULL) {
     }
     cluster_resolvable <- !is.null(cluster_key)
 
-    has_cluster_profiler <- base::requireNamespace("clusterProfiler", quietly = TRUE)
+    has_cluster_profiler <- sclet_pkg_installed("clusterProfiler")
     default_org_db <- "org.Hs.eg.db"
-    has_org_db <- base::requireNamespace(default_org_db, quietly = TRUE)
+    has_org_db <- sclet_pkg_installed(default_org_db)
     packages_available <- has_cluster_profiler && has_org_db
 
     questions <- character()
