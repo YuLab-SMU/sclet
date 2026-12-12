@@ -12,7 +12,8 @@ Doctor(object, max_recommendations = 5L)
 \arguments{
 \item{object}{A \code{SingleCellExperiment}.}
 
-\item{max_recommendations}{Maximum number of suggestions to keep per group.}
+\item{max_recommendations}{Maximum number of suggestions to keep per group in
+the structured result. The printed view is intentionally shorter.}
 }
 \value{
 A \code{sclet_next_summary} list.

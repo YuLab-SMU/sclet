@@ -28,7 +28,8 @@ sclet_optional_gates <- c("integration", "annotation", "velocity", "fate",
 #' buries the first step.
 #'
 #' @param object A `SingleCellExperiment`.
-#' @param max_recommendations Maximum number of suggestions to keep per group.
+#' @param max_recommendations Maximum number of suggestions to keep per group in
+#'   the structured result. The printed view is intentionally shorter.
 #' @details `Doctor()` is an alias for `Next()`. The printed view is bounded;
 #'   the full set is always in `x$recommendations_all`.
 #' @return A `sclet_next_summary` list.
@@ -85,16 +86,17 @@ Next <- function(object, max_recommendations = 5L) {
     avail <- status$available %||% list()
     start_here <- character()
     if (!"logcounts" %in% (avail$assays %||% character())) {
+        # One first action should do the most work. RunBasicWorkflow already
+        # gives normalization, graph, clustering and UMAP on the standard path.
         start_here <- c(start_here,
-            "Run RunBasicWorkflow(sce) to normalize the object.")
-    }
-    if (!length(avail$graphs %||% list())) {
+            "Run RunBasicWorkflow(sce) for the standard first pass.")
+    } else if (!length(avail$graphs %||% list())) {
         start_here <- c(start_here,
-            "Build a neighbour graph (RunBasicWorkflow or FindNeighbors).")
+            "Build a neighbour graph (FindNeighbors or rerun RunBasicWorkflow).")
     }
     is_ready <- function(g) identical(g$status, "ready_for_diagnostic") ||
         identical(g$status, "ready")
-    ready_to_run <- vapply(gates[ vapply(gates, is_ready, logical(1L)) ],
+    ready_to_run <- vapply(gates[vapply(gates, is_ready, logical(1L))],
         `[[`, character(1L), "label")
     needs_input <- character()
     optional_later <- character()
@@ -194,29 +196,31 @@ print.sclet_next_summary <- function(x, ...) {
             d$verdict)
         cat("Design: ", verdict, "\n", sep = "")
         if (!is.na(d$unit)) cat("  independent unit: ", d$unit, "\n", sep = "")
-        if (d$n_confounders > 0L) {
-            cat("  ", d$n_confounders, " confounder(s); see GetDesignAudit(sce)\n",
-                sep = "")
-        }
         if (identical(d$verdict, "not_identifiable")) {
             cat("  Caution: do not read a group difference as an effect.\n")
         }
     }
     g <- x$recommendation_groups
-    print_group("Start here", g$start_here, g$start_here_omitted)
+    # The printed view is intentionally tighter than the stored structure: one
+    # first action, one ready line, then at most two blocking items and two
+    # optional items. The rest stays in the object.
+    start_items <- utils::head(g$start_here, 1L)
+    start_omitted <- max(0L, length(g$start_here) - length(start_items))
+    needs_items <- utils::head(g$needs_input, 2L)
+    needs_omitted <- max(0L, g$needs_input_total - length(needs_items))
+    optional_items <- utils::head(g$optional_later, 2L)
+    optional_omitted <- max(0L, g$optional_later_total - length(optional_items))
+
+    print_group("Start here", start_items, start_omitted)
     cat("Ready to run: ",
         if (length(g$ready_to_run)) paste(g$ready_to_run, collapse = ", ") else "none",
         "\n\n", sep = "")
-    print_group("Needs your input", g$needs_input,
-        g$needs_input_omitted, g$needs_input_total)
-    print_group("Can wait", g$optional_later, g$optional_later_omitted,
+    print_group("Needs your input", needs_items,
+        needs_omitted, g$needs_input_total)
+    print_group("Can wait", optional_items, optional_omitted,
         g$optional_later_total)
     if (length(g$recorded_checks)) {
         cat("Recorded checks:\n  - ", g$recorded_checks, "\n\n", sep = "")
-    }
-    if (x$n_recommendations_omitted > 0L) {
-        cat("... and ", x$n_recommendations_omitted,
-            " more suggestions; str(x) has every item.\n", sep = "")
     }
     cat("Full detail: str(x)\n")
     invisible(x)
