@@ -209,6 +209,8 @@ RunMilo <- function(
         test_args$force <- TRUE # Override the small N warning
     }
 
+    milo_started <- sclet_progress_start("testing Milo neighbourhoods",
+        paste0(length(contrasts_model), " contrast(s); glmm = ", isTRUE(glmm)))
     if (!per_contrast) {
         test_args$model.contrasts <- contrasts_model
         da_results <- do.call(miloR::testNhoods, test_args)
@@ -229,6 +231,7 @@ RunMilo <- function(
             )
         }
     }
+    sclet_progress("Milo testing finished", name, milo_started)
 
     sce <- sclet_set_analysis(
         sce,

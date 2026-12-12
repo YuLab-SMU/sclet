@@ -126,7 +126,9 @@ Three habits keep a newcomer out of trouble:
     of what was recorded and what still lacks parameters or a reference.
 
 You can keep the object you started with. A mistaken call costs one
-line, not the dataset.
+line, not the dataset. Long steps (Python environment builds, SuperCell,
+Milo, inferCNV) print short `sclet:` progress lines; set
+`options(sclet.quiet_progress = TRUE)` to silence them.
 
 ## Going further with your own data
 

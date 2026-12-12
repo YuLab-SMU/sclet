@@ -61,6 +61,8 @@ RunSuperCell <- function(object, assay = "logcounts", layer = NULL, nHVG = 2000,
   
   hvgs <- VariableFeatures(object, method = hvg_method)
 
+  sc_started <- sclet_progress_start("aggregating metacells with SuperCell",
+    paste0(ncol(GE), " cells; k.knn = ", k.knn))
   SC <- sclet_muffle_known_warnings(
     SuperCell::SCimplify(
       X = GE, 
@@ -72,6 +74,7 @@ RunSuperCell <- function(object, assay = "logcounts", layer = NULL, nHVG = 2000,
       "Normal pca is computed because number of cell is low for irlba::irlba()"
     )
   )
+  sclet_progress("SuperCell aggregation finished", name, sc_started)
 
   source_state <- sclet_get_state(object)
   external_metadata <- sclet_merge_external_metadata(object)

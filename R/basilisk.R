@@ -702,6 +702,8 @@ sclet_env_pip_install <- function(path, requirements, env = character()) {
 
 sclet_env_build <- function(envname, path) {
     env <- .env(envname)
+    started <- sclet_progress_start("building Python environment", paste0(
+        envname, " (first call only; later calls reuse it)"))
     dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
     basilisk::setupBasiliskEnv(
         path,
@@ -710,8 +712,10 @@ sclet_env_build <- function(envname, path) {
     )
     entry <- sclet_env_entry(envname)
     if (length(entry$post_install)) {
+        sclet_progress("installing extra Python packages", envname)
         sclet_env_pip_install(path, entry$post_install, entry$post_install_env)
     }
+    sclet_progress("environment ready", envname, started)
     invisible(path)
 }
 

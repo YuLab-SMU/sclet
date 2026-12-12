@@ -374,6 +374,8 @@ RunCNVInference <- function(object,
         ref_group_names = "reference"
     )
 
+    cnv_started <- sclet_progress_start("running inferCNV",
+        paste0("~", ncol(cnv_counts), " cells; this can take several minutes"))
     cnv_obj <- infercnv::run(
         cnv_obj,
         cutoff = cutoff,
@@ -391,6 +393,7 @@ RunCNVInference <- function(object,
         write_expr_matrix = FALSE,
         resume_mode = FALSE
     )
+    sclet_progress("inferCNV finished", name, cnv_started)
 
     burden <- sclet_cnv_burden(cnv_obj, cells = colnames(object), ref = ref)
 

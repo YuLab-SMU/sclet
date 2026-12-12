@@ -254,6 +254,7 @@ Collate:
     'print-checks.R'
     'print-readiness.R'
     'priority.R'
+    'progress.R'
     'pseudo_heatmap.R'
     'pseudobulk.R'
     'reexport.R'
