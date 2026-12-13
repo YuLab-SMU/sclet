@@ -176,6 +176,7 @@ Collate:
     'ai-fate-drivers.R'
     'ai-fate.R'
     'ai-functions.R'
+    'ai-instruction.R'
     'ai-integration-routes.R'
     'ai-interpretation-gaps.R'
     'ai-investigate.R'
