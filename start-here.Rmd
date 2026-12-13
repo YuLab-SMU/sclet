@@ -37,7 +37,7 @@ Find your goal, then jump to that chapter. You do not need to read linearly.
 | I want to… | Start with |
 |---|---|
 | load 10X counts | [Data ingress](#data-ingress) |
-| QC, clusters, UMAP | [Core workflow](#core-single-cell-workflow) |
+| QC, clusters, UMAP | [Core workflow](#core-workflow) |
 | find markers / test a contrast | [Differential analysis](#differential-interpretation) |
 | do enrichment | [Differential analysis](#differential-interpretation) |
 | correct batch effects | [Integration](#integration) |
