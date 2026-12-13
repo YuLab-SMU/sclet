@@ -3,6 +3,7 @@ chapter_name: ""
 output_dir: _book
 delete_merged_file: true
 rmd_files: ["index.Rmd",
+  "start-here.Rmd",
   "part-01-foundations.Rmd",
   "three-doors.Rmd",
   "ai-quickstart.Rmd",

@@ -1,0 +1,81 @@
+# Start Here {#start-here}
+
+This chapter is the front door of the book. It answers one question: **what should I do next?** Everything here is a map; the details live in the chapters it points to.
+
+## The 30-second answer
+
+A sclet workflow has one object and a small set of verbs:
+
+```r
+library(sclet)
+sce <- scuttle::mockSCE(ncells = 60, ngenes = 50)
+sce <- RunBasicWorkflow(sce, n_features = 50, n_pcs = 5, verbose = FALSE)
+Status(sce)
+DimPlot(sce, reduction = "UMAP")
+```
+
+You pass an `SCE` in and get an updated `SCE` back. The object carries the data and a record of what was done.
+
+## The five verbs
+
+Almost every session starts with these:
+
+| Verb | Question it answers |
+|---|---|
+| `Status(sce)` | What is already on this object? |
+| `Next(sce)` | What should I do now? |
+| `Result(sce, "de")` | What did a stored analysis produce? |
+| `Plot(sce)` | What does the object look like? |
+| `CheckAnalysis(sce)` | Was the work recorded well enough to trust? |
+
+For a model's interpretation of the navigator, `NextAI(sce, question = ...)` is an explicit opt-in layer; `Next()` itself stays deterministic and offline.
+
+## Choose your task
+
+Find your goal, then jump to that chapter. You do not need to read linearly.
+
+| I want to… | Start with |
+|---|---|
+| load 10X counts | [Data ingress](#data-ingress-interoperability) |
+| QC, clusters, UMAP | [Core workflow](#core-single-cell-workflow) |
+| find markers / test a contrast | [Differential analysis](#differential-analysis-interpretation) |
+| do enrichment | [Differential analysis](#differential-analysis-interpretation) |
+| correct batch effects | [Integration](#integration-batch-correction) |
+| annotate cell types | [Reference mapping](#cell-identity-reference-mapping) |
+| infer trajectory / velocity / fate | [Cell fate](#cell-fate-dynamics) |
+| study communication | [Communication](#cell-cell-communication-microenvironment) |
+| find rare or malignant states | [State priority](#state-priority-perturbation-sensitivity), [CNV](#cnv-malignancy) |
+| analyse spatial or multimodal data | [Spatial](#spatial-context-niche), [Multimodal](#multimodal-expansion) |
+| check whether a claim is supported | [The Judgment Layer](#judgment-ledger) |
+| have AI drive a round | [Three Ways In](#three-doors), [AI-assisted analysis](#ai-foundations) |
+
+## How to read a task chapter
+
+Each mainline chapter follows the same rhythm. Once you know it, you can read any chapter out of order:
+
+1. **Goal** — what question this mainline answers.
+2. **30-second answer** — the smallest code that produces a result.
+3. **What you get** — the plot or table to look at first.
+4. **What sclet recorded** — only the state concepts this chapter needs.
+5. **Check before trusting** — the readiness gate or `CheckAnalysis()`.
+6. **Next choices** — where this result usually leads.
+
+The architecture chapters — the state contract and provenance logs — are deliberately later. Read them when a result surprises you, not before your first success.
+
+## Human or agent
+
+Human and agent paths are the same workflow expressed in two interfaces:
+
+```text
+Human:  Status -> Next -> Result/Plot -> Run* -> CheckAnalysis
+Agent:  next_steps -> result_data/plot -> run_action (or run_r) -> check_analysis -> report
+```
+
+The agent path is documented in `?sclet-ai-loop` and in the driver skill. The book's [AI-assisted analysis](#ai-foundations) part explains the contracts behind it.
+
+## Where to go next
+
+- Run the [Three Ways In](#three-doors) chapter if you want to understand who drives the object.
+- Open `?sclet-recipes` for the compact task index.
+- Open `?sclet-api` for the tiered function map.
+- Open `?sclet-internals` only when you want to know where a result lives or how a claim is graded.

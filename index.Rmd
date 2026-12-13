@@ -105,13 +105,11 @@ pbmc <- RunUMAP(pbmc, 1:10)
 
 # Preface {-}
 
-`sclet` is a state-aware single-cell and spatial transcriptomics analysis toolkit built around `SingleCellExperiment`. At one level, it provides a coherent set of high-level analysis verbs for routine workflows such as preprocessing, dimensionality reduction, clustering, annotation, visualization, and downstream interpretation. At another level, it introduces a more opinionated design: analysis results should not be scattered across ad hoc slots and forgotten parameter choices. Instead, they should be recorded, inspectable, and reusable as part of a coherent workflow.
+`sclet` is a single-cell and spatial analysis toolkit built around `SingleCellExperiment`. One object goes in, an updated object comes back, and the object records what was done.
 
-That design principle is what makes `sclet` different. Throughout this book, you will see that the package is not organized as a thin compatibility layer for another framework. Instead, it treats `SingleCellExperiment` as the primary analysis object and builds a unified state-aware workflow around it. Active layers, reductions, graphs, identities, and higher-level analysis records are all tracked in a shared contract. This makes routine analysis easier, but it also makes the workflow easier to explain, debug, extend, and eventually hand off to others.
+Start with [Start Here](#start-here): it gives you the five verbs, a task-first map, and a short human/AI path. You do not need the architecture chapters to get a first result; read them when a result surprises you or when you want to understand what an agent sees.
 
-The goal of this book is therefore twofold. First, it serves as a practical guide for users who want to analyze single-cell and spatial transcriptomics data within a `SingleCellExperiment`-native workflow without writing endless glue code. Second, it explains the package architecture clearly enough that advanced users and contributors can understand how the pieces fit together.
-
-Before the map of analyses, [Three Ways In](#three-doors) answers the more basic question: how do you actually use this package? There are three doors — writing the functions yourself, asking AI inside R, and bringing your own agent through MCP. They share one object and one ledger.
+[Three Ways In](#three-doors) answers the next question: who drives the object? You can write the functions yourself, ask AI inside R, or bring your own agent through MCP. All three doors share one object and one ledger — but that is explained later, when it becomes useful.
 
 ## Mainline Map
 
@@ -137,7 +135,7 @@ These are the same 13 mainlines the README lists; QC shares the core-workflow ch
 
 The table of contents now follows the same logic.
 
-First come the **foundations** chapters. They open with [Three Ways In](#three-doors), which orients you to the three entry points, then [AI in One Call](#ai-quickstart) — the shortest route through the second door — before explaining the state contract and provenance logs. These are short, but they make the rest of the package much easier to understand.
+First comes [Start Here](#start-here), the task-first front door. Then the **foundations** chapters open with [Three Ways In](#three-doors), which orients you to the three entry points, followed by [AI in One Call](#ai-quickstart) and the state-contract chapters. Those architecture chapters are short, but you can postpone them until after your first mainline result.
 
 Next come the **mainline chapters**, ordered to match the typical analysis story: data ingress -> core workflow -> integration -> reference mapping -> dynamics -> program/regulon -> differential interpretation -> communication -> state priority -> spatial -> multimodal.
 
@@ -151,7 +149,7 @@ The remaining chapters — cross-cutting plotting helpers, metacells, Milo, phen
 
 You do not need to read every chapter linearly. A few good entry routes are:
 
-- **New users**: start with [Three Ways In](#three-doors), take the two-command [AI in One Call](#ai-quickstart) tour, then read the state contract and follow the first four mainlines in order.
+- **New users**: start with [Start Here](#start-here), pick a task from the table, then follow only the chapter it points to. Read [Three Ways In](#three-doors) when you want to understand who drives the object.
 - **Annotation-first users**: jump from the core workflow to integration and reference mapping.
 - **Dynamics-focused users**: start with the core workflow, then read the trajectory, program/regulon, and spatial chapters together.
 - **Mechanism-first users**: combine the program/regulon chapter with the differential interpretation and communication chapters.
