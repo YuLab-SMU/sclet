@@ -1,10 +1,10 @@
 # Book render record
 
-- Rendered: 2026-12-13 07:43:03 CST
+- Rendered: 2026-12-13 09:32:56 CST
 - sclet version: 1.3.0
 - sclet library: /home/wang/Rlib
-- sclet commit (the package checkout the book was rendered against): e721fc9
-- book commit: 8e167b8
+- sclet commit (the package checkout the book was rendered against): e89a559
+- book commit: d21a495
 - R: R version 4.6.2 (2026-10-29)
 - Platform: x86_64-pc-linux-gnu
 - SCLET_BOOKDOWN_EVAL: (unset, defaults to true)
@@ -58,6 +58,7 @@ numbers drop means something stopped running.
 | pipeline-logs.Rmd | 4 | 0 | 4 | 0 (-) | 0 |
 | program-regulon-mechanism.Rmd | 15 | 11 | 0 | 0 (-) | 4 |
 | spatial-context-niche.Rmd | 7 | 3 | 0 | 0 (-) | 4 |
+| start-here.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
 | state-aware.Rmd | 3 | 2 | 1 | 0 (-) | 0 |
 | state-priority-perturbation-sensitivity.Rmd | 13 | 5 | 8 | 1 (skipped) | 0 |
 | svp.Rmd | 16 | 0 | 16 | 0 (-) | 0 |
