@@ -1,4 +1,8 @@
 # Integration and Batch Correction {#integration}
+> **At a glance** — Goal: compare batches in one space.
+> First: `RunIntegration()` · Check: `check_integration_readiness()` · Read back: `Result(sce, "integration")`.
+> Details below; jump to [Start Here](#start-here) if you need the five verbs.
+
 
 This mainline answers the multi-sample question: how do we move several batches, donors, or studies into one comparable analysis space without losing track of the corrected view?
 

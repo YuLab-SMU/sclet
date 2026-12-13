@@ -1,4 +1,8 @@
 # Cell-Cell Communication and Microenvironment Interaction {#communication}
+> **At a glance** — Goal: sender/receiver interactions.
+> First: `RunCCI()` · Check: `check_communication_readiness()` · Read back: `Result(sce, "communication")`.
+> Details below; jump to [Start Here](#start-here) if you need the five verbs.
+
 
 This mainline moves from isolated cell states to tissue-level interaction logic. Once cell identities are established, many biological questions become relational: which populations signal to each other, which pathways dominate the exchange, and how does the microenvironment organize those interactions?
 

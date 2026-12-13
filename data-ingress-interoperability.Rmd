@@ -1,4 +1,8 @@
 # Data Ingress and Object Interoperability {#data-ingress}
+> **At a glance** — Goal: bring data into one SCE.
+> First: `Read10X()` · Check: file path · Read back: the returned `SCE`.
+> Details below; jump to [Start Here](#start-here) if you need the five verbs.
+
 
 This is the entry mainline of the package. Before users think about integration, annotation, or trajectory, they first need to bring data into `sclet` cleanly and keep it portable across ecosystems.
 

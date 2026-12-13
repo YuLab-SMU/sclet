@@ -1,4 +1,8 @@
 # Cell Fate and Dynamic Processes {#cell-fate}
+> **At a glance** — Goal: trajectory, velocity and fate.
+> First: `RunVelocity()` / `RunCellRank()` · Check: `check_velocity_readiness()` · Read back: `Result(sce, "velocity")` / `Result(sce, "fate")`.
+> Details below; jump to [Start Here](#start-here) if you need the five verbs.
+
 
 This mainline shifts the analysis story from static identity to directional biology. Once cells have been placed in a baseline manifold, the next question is often whether they lie along a continuum, where terminal states sit, and which transitions are supported by the data.
 

@@ -1,4 +1,8 @@
 # Cell Identity and Reference Mapping {#reference-mapping}
+> **At a glance** — Goal: label cells against a reference.
+> First: `RunSingleR()` · Check: `check_annotation_readiness()` · Read back: `Result(sce, "annotation")`.
+> Details below; jump to [Start Here](#start-here) if you need the five verbs.
+
 
 This mainline answers the most common post-clustering question: what are these cells, and how confidently can we connect them to a known reference atlas?
 

@@ -1,4 +1,8 @@
 # Differential Analysis and Functional Interpretation {#differential-interpretation}
+> **At a glance** — Goal: markers and contrasts.
+> First: `RunDEtest()` · Check: `check_de_readiness()` · Read back: `Result(sce, "de")`.
+> Details below; jump to [Start Here](#start-here) if you need the five verbs.
+
 
 This mainline is about turning cluster or state differences into interpretable biological claims. In practice, users rarely stop at a marker table: they want to know which genes change, which comparisons are robust, and which pathways explain the contrast.
 

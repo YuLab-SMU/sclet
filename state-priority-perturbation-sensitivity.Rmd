@@ -1,4 +1,8 @@
 # State Priority and Perturbation Sensitivity {#state-priority}
+> **At a glance** — Goal: perturbation-sensitive or rare states.
+> First: `RunPerturbationPriority()` / `RunRareCellDetection()` · Check: `check_rare_cell_readiness()` · Read back: `Result(sce, "rare")`.
+> Details below; jump to [Start Here](#start-here) if you need the five verbs.
+
 
 After clustering, annotation, and trajectory analysis, one question still remains: which states actually respond to the perturbation, and which states are so small that the clustering averaged them away? These are two different questions with two different methods, and this mainline exists to keep them apart.
 

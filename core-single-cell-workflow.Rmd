@@ -1,4 +1,8 @@
 # Core Single-Cell Workflow {#core-workflow}
+> **At a glance** — Goal: QC, clusters and UMAP.
+> First: `RunBasicWorkflow()` · Check: `Status(sce)`, `Next(sce)` · Read back: `Status()`, `Plot()`.
+> Details below; jump to [Start Here](#start-here) if you need the five verbs.
+
 
 This chapter is the baseline mainline for the entire package. The goal is not to teach one isolated PBMC vignette, but to show the standard route that most downstream `sclet` analyses assume: QC, normalization, variable features, dimensional reduction, clustering, and identity management.
 

@@ -1,4 +1,8 @@
 # Spatial Context and Niche Analysis {#spatial-context}
+> **At a glance** — Goal: tissue context and niches.
+> First: `RunSpatialWorkflow()` · Check: `check_spatial_readiness()` · Read back: `Result(sce, "spatial")`.
+> Details below; jump to [Start Here](#start-here) if you need the five verbs.
+
 
 This mainline extends the analysis map from dissociated single cells back into tissue context. The user question is no longer only which states exist, but where they sit, which compositions change across space, and how niche structure constrains interpretation.
 

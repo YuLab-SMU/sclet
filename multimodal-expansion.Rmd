@@ -1,4 +1,8 @@
 # Multimodal Expansion {#multimodal-expansion}
+> **At a glance** — Goal: register a second modality.
+> First: `RunMultimodalWorkflow()` · Check: `check_multimodal_readiness()` · Read back: `Result(sce, "multimodal")`.
+> Details below; jump to [Start Here](#start-here) if you need the five verbs.
+
 
 Most `sclet` chapters assume one assay on one object. Real CITE-seq and multiome datasets carry a second modality — antibody counts (ADT) or chromatin accessibility (ATAC) — that has the same cells as the RNA assay but a different feature space. This chapter covers what `sclet` actually does with that second modality today.
 
