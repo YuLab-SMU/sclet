@@ -4,6 +4,12 @@ This is the only setup note you need to drive the R package **sclet** from an ex
 
 You do **not** need an LLM provider key just to drive sclet from an agent. The agent is the planner; sclet validates and records the work.
 
+The one sentence a user needs to give you is:
+
+```text
+Run sclet::ai_instruction() and follow the path it prints.
+```
+
 ## 1. Write the shipped skills into the project
 
 ```r
@@ -48,7 +54,11 @@ Rules that matter most:
 - Every finding in `report` needs a real evidence id from `list_evidence` and a claim level supported by that evidence.
 - Finish with `check_analysis`; report any warning instead of hiding it.
 
-## 5. Optional in-R AI
+## 5. Verify setup
+
+Setup is complete when: `.sclet/skills/sclet-driver/SKILL.md` exists, `AGENTS.md`/`CLAUDE.md` contain the `<!-- sclet:begin -->` block, and the MCP client can call `next_steps` on a loaded object. A correct `next_steps` output starts with the `Core tools:` line and a `Recommended actions now:` shortlist.
+
+## 6. Optional in-R AI
 
 If the user wants sclet's own model-backed entry points (`scletAI()`, `NextAI()`), install the optional `aisdk` package and set a provider key. This is **not** required for the external-agent/MCP path above.
 

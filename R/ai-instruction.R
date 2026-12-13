@@ -5,6 +5,8 @@
 #' It is the one command a user needs to give their agent.
 #'
 #' @return Invisibly, the path to the onboarding document.
+#' @seealso [WriteAISkills()], [WriteAIAgentInstructions()], [ServeMCP()],
+#'   [sclet-ai-loop], [sclet-recipes]
 #' @export
 #' @examples
 #' ai_instruction()

@@ -17,3 +17,7 @@ It is the one command a user needs to give their agent.
 \examples{
 ai_instruction()
 }
+\seealso{
+\code{\link[=WriteAISkills]{WriteAISkills()}}, \code{\link[=WriteAIAgentInstructions]{WriteAIAgentInstructions()}}, \code{\link[=ServeMCP]{ServeMCP()}},
+\link{sclet-ai-loop}, \link{sclet-recipes}
+}
