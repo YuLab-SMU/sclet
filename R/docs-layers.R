@@ -115,7 +115,9 @@ NULL
 #' @name sclet-ai-loop
 #' @aliases sclet-ai-loop
 #' @details
-#' Use the MCP tools in this order:
+#' The one-line setup instruction for a user to give their agent is
+#' `sclet::ai_instruction()`: it prints the path to the shipped onboarding note
+#' that configures skills and MCP. Then use the MCP tools in this order:
 #'
 #' 1. `next_steps` — status, design audit, readiness gates, grouped actions and
 #'    a `Recommended actions now` shortlist.

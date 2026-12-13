@@ -87,9 +87,10 @@ Two audiences, two short paths, one object:
 
 - **Human** — `Status(sce)` → `Next(sce)` → `Result(sce, ...)` /
   `Plot(sce)` → `Run*()` → `CheckAnalysis(sce)`.
-- **Agent** — `next_steps` → `result_data` / `plot` → `run_action` (or
-  `run_r`) → `check_analysis` → `report`. See `?sclet-ai-loop` and
-  `vignette("getting-started")`.
+- **Agent** — tell your agent to run `sclet::ai_instruction()`; its one
+  line points to the shipped setup note for skills and MCP. Then use
+  `next_steps` → `result_data` / `plot` → `run_action` (or `run_r`) →
+  `check_analysis` → `report`. See `?sclet-ai-loop`.
 
 For most users, the shortest safe path is:
 
@@ -376,6 +377,7 @@ Start with the short indexes, then go deeper only where needed:
 
 - `?sclet-recipes` — goal → first function → readiness check → result
   accessor.
+- `ai_instruction()` — the one command to give an external agent.
 - `?sclet-ai-loop` — the five-tool agent path and its evidence rule.
 - `?sclet-api` — the tiered function map.
 - `?sclet-internals` — concepts such as state records, ledger and claim

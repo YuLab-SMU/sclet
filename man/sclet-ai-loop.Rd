@@ -8,7 +8,9 @@ This page is the agent-facing counterpart of \code{?sclet-recipes}. It is the L1
 path for an external agent: five tools, one order, and the evidence rule.
 }
 \details{
-Use the MCP tools in this order:
+The one-line setup instruction for a user to give their agent is
+\code{sclet::ai_instruction()}: it prints the path to the shipped onboarding note
+that configures skills and MCP. Then use the MCP tools in this order:
 \enumerate{
 \item \code{next_steps} — status, design audit, readiness gates, grouped actions and
 a \verb{Recommended actions now} shortlist.
