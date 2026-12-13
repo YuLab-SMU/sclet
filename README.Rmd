@@ -141,7 +141,7 @@ sce[["percent.mt"]] <- PercentageFeatureSet(sce, "^MT-")
 sce <- subset_feature(sce, mincell = 3, peek = FALSE)
 clusters <- levels(Idents(sce))
 sce <- RunDEtest(sce, ident.1 = clusters[[1L]], ident.2 = clusters[[2L]])
-get_detest(sce)$artifacts$result
+Result(sce, "de")$artifacts$result
 sce <- RunEnrichment(sce, id = "detest", keyType = "SYMBOL", ont = "BP")
 EnrichmentPlot(sce, showCategory = 5)
 ```
@@ -170,7 +170,7 @@ The argument vocabulary is being unified: write `assay`, `group_by`, `n_features
 | graph | The cell-neighbour graph used by clustering; sclet names it `knn_graph`. |
 | identity | The cluster labels are read with `Idents(sce)` (a factor; use `levels(Idents(sce))` for group names). `ActiveIdent(sce)` is the *source* of the identity, e.g. `"colLabels"`, not the labels. |
 | state record | A structured log entry on the SCE: which function ran, with which parameters. |
-| artifact | A result object inside a state record; the marker table is `get_detest(sce)$artifacts$result`. |
+| artifact | A result object inside a state record; the marker table is `Result(sce, "de")$artifacts$result`. |
 | ledger | `GetAnalysisLedger(sce)`: the bounded view of records, capabilities and evidence an agent can read. |
 | readiness gate | A `check_*_readiness()` call that names the assay, column or package still missing. |
 | claim level | How strongly a finding may be worded (`observed` … `hypothesis`), derived from evidence, not confidence. |
@@ -201,7 +201,7 @@ Before starting a mainline, run its readiness gate: `check_de_readiness()`, `che
 
 This section is for when you want to know *where a result lives* and how an agent reads the object. You do not need it for the first session.
 
-Results live in a record's `artifacts`, not in ad hoc slots — `get_detest(sce)$artifacts$result` is the marker table, `get_enrichment(sce)$artifacts$result` the enrichment result. `sclet` deliberately keeps two views of the same analysis:
+Results live in a record's `artifacts`, not in ad hoc slots — `Result(sce, "de")$artifacts$result` is the marker table, `get_enrichment(sce)$artifacts$result` the enrichment result. `sclet` deliberately keeps two views of the same analysis:
 
 - **Human view** — what the console prints. `Status()`, `Next()`, `Result()`, `Plot()` and `CheckAnalysis()` are the preferred first doors: short, plain-language, and explicit about the next action.
 - **Machine view** — the structure behind that summary. Use `str(x)` for any printed result, `GetAnalysisLedger(sce)` for the bounded agent-facing ledger, and the `*_data` MCP tools for JSON without prose rounding or clipping.
