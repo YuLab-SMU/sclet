@@ -36,16 +36,16 @@ Find your goal, then jump to that chapter. You do not need to read linearly.
 
 | I want to… | Start with |
 |---|---|
-| load 10X counts | [Data ingress](#data-ingress-interoperability) |
+| load 10X counts | [Data ingress](#data-ingress) |
 | QC, clusters, UMAP | [Core workflow](#core-single-cell-workflow) |
-| find markers / test a contrast | [Differential analysis](#differential-analysis-interpretation) |
-| do enrichment | [Differential analysis](#differential-analysis-interpretation) |
-| correct batch effects | [Integration](#integration-batch-correction) |
-| annotate cell types | [Reference mapping](#cell-identity-reference-mapping) |
-| infer trajectory / velocity / fate | [Cell fate](#cell-fate-dynamics) |
-| study communication | [Communication](#cell-cell-communication-microenvironment) |
-| find rare or malignant states | [State priority](#state-priority-perturbation-sensitivity), [CNV](#cnv-malignancy) |
-| analyse spatial or multimodal data | [Spatial](#spatial-context-niche), [Multimodal](#multimodal-expansion) |
+| find markers / test a contrast | [Differential analysis](#differential-interpretation) |
+| do enrichment | [Differential analysis](#differential-interpretation) |
+| correct batch effects | [Integration](#integration) |
+| annotate cell types | [Reference mapping](#reference-mapping) |
+| infer trajectory / velocity / fate | [Cell fate](#cell-fate) |
+| study communication | [Communication](#communication) |
+| find rare or malignant states | [State priority](#state-priority), [CNV](#cnv-malignancy) |
+| analyse spatial or multimodal data | [Spatial](#spatial-context), [Multimodal](#multimodal-expansion) |
 | check whether a claim is supported | [The Judgment Layer](#judgment-ledger) |
 | have AI drive a round | [Three Ways In](#three-doors), [AI-assisted analysis](#ai-foundations) |
 
