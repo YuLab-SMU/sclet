@@ -372,8 +372,20 @@ analysis, and `aisdk` is a `Suggests` dependency, not a `Depends`.
 
 ## Documentation
 
-The [online book](https://yulab-smu.top/sclet) covers these mainlines as
-chapters, organized into five parts:
+Start with the short indexes, then go deeper only where needed:
+
+- `?sclet-recipes` — goal → first function → readiness check → result
+  accessor.
+- `?sclet-ai-loop` — the five-tool agent path and its evidence rule.
+- `?sclet-api` — the tiered function map.
+- `?sclet-internals` — concepts such as state records, ledger and claim
+  levels.
+- `vignette("getting-started", package = "sclet")` — a data-free
+  runnable tour.
+
+The [online book](https://yulab-smu.top/sclet) opens with a task-first
+[Start Here](https://yulab-smu.top/sclet#start-here) chapter and then
+covers the mainlines in five parts:
 
 - **Part I — How sclet Thinks** (4 chapters): the three ways in, the
   two-command AI tour, the state contract and provenance-aware

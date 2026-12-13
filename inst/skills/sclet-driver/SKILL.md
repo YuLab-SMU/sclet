@@ -35,6 +35,8 @@ it adds is the record: every call is written into the ledger of each object it
 changes -- the code, the `params` you declare, the object diff (cells and genes
 before and after, columns, assays, reductions), printed output and time.
 
+- `?sclet-ai-loop` is the compact contract for the loop below; `?sclet-recipes`
+  maps a user goal to the first function and its readiness gate.
 - Preferred MCP loop: **(1)** `next_steps` to decide the next move — it prints
   a `Recommended actions now:` shortlist, so use those action names before
   scanning `list_actions`; **(2)** `result_data` or `plot` to inspect the
