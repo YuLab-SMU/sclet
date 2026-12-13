@@ -10,13 +10,15 @@ Artistic-2.0](https://img.shields.io/badge/license-Artistic--2.0-blue.svg)](http
 [![R-CMD-check](https://github.com/YuLab-SMU/sclet/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/YuLab-SMU/sclet/actions/workflows/R-CMD-check.yaml)
 
 `sclet` is a single-cell and spatial analysis toolkit built around
-`SingleCellExperiment`. You work with one object, call `Run*()` verbs on
-it, and the object keeps a record of what was done. The first argument
-is always the `SCE`; the result is always an updated `SCE`.
+`SingleCellExperiment`.
 
-The short version is below. The details — how results are stored, how AI
-reads the object, and the full mainline catalog — are later on this
-page, so you can ignore them until you need them.
+> **One object in, one object out.** You call a `Run*()` verb on an
+> `SCE`; the returned `SCE` carries both the data and a record of what
+> was done.
+
+This page is a landing page: enough to get a result, and a map to the
+next step. Concepts, mainline catalogs and internals are linked, not
+pushed at you.
 
 ## First five minutes
 
@@ -57,9 +59,37 @@ step away.
 | draw the obvious plot                | `Plot(sce)`, `Plot(sce, what = "feature", features = ...)`                               |
 | check the recorded work              | `CheckAnalysis(sce)`                                                                     |
 
-For anything beyond these five — reading 10X, a specific mainline,
-design audits, or driving an AI agent — see `?sclet-api` (the tiered API
-map) or the catalogs below.
+### Choose your path
+
+Tell sclet what you want to do. It will name the first function and the
+check that comes after.
+
+| I want to…                          | First stop                                         |
+|-------------------------------------|----------------------------------------------------|
+| load 10X counts                     | `Read10X()`                                        |
+| QC → clusters → UMAP                | `RunBasicWorkflow()`                               |
+| find marker genes / test a contrast | `RunDEtest()` then `CheckNormalization()`          |
+| do enrichment                       | `RunEnrichment()`                                  |
+| correct batch effects               | `RunIntegration()`                                 |
+| annotate cell types                 | `RunSingleR()` or `RunReferenceMapping()`          |
+| infer trajectory / velocity / fate  | `RunSlingshot()`, `RunVelocity()`, `RunCellRank()` |
+| study cell-cell communication       | `RunCCI()`                                         |
+| find rare states or CNV             | `RunRareCellDetection()`, `RunCNVInference()`      |
+| analyse spatial or multimodal data  | `RunSpatialWorkflow()`, `RunMultimodalWorkflow()`  |
+| have AI drive one round             | see the agent path below                           |
+
+The full index is `?sclet-recipes`. The tiered function map is
+`?sclet-api`.
+
+### Human or AI?
+
+Two audiences, two short paths, one object:
+
+- **Human** — `Status(sce)` → `Next(sce)` → `Result(sce, ...)` /
+  `Plot(sce)` → `Run*()` → `CheckAnalysis(sce)`.
+- **Agent** — `next_steps` → `result_data` / `plot` → `run_action` (or
+  `run_r`) → `check_analysis` → `report`. See `?sclet-ai-loop` and
+  `vignette("getting-started")`.
 
 For most users, the shortest safe path is:
 
