@@ -46,6 +46,19 @@ RunCCI <- function(object, method = c("CellChat", "CellPhoneDB", "NicheNet"), ke
     }
 }
 
+# CellChat calls methods::as(object, "dgCMatrix"). DelayedMatrix (as produced by
+# Read10X(backend_dir=) and TENxPBMCData) has no such method, so convert once
+# here and keep dimnames. Ordinary sparse/dense matrices pass through.
+sclet_cci_cellchat_matrix <- function(data) {
+    if (methods::is(data, "dgCMatrix") || is.matrix(data)) {
+        return(data)
+    }
+    dense <- as.matrix(data)
+    out <- methods::as(dense, "dgCMatrix")
+    dimnames(out) <- dimnames(dense)
+    out
+}
+
 #' Run CellChat communication analysis
 #' 
 #' https://htmlpreview.github.io/?https://github.com/jinworks/CellChat/blob/master/tutorial/CellChat-vignette.html#c-starting-from-a-singlecellexperiment-object
@@ -123,7 +136,7 @@ RunCellChat <- function(sce, group_by = NULL,
         context = "CellChat analysis"
     )
     assay <- source$assay
-    data <- assay(sce, assay)
+    data <- sclet_cci_cellchat_matrix(assay(sce, assay))
     meta <- as.data.frame(colData(sce))
     resolved_group <- sclet_resolve_group_column(sce, meta = meta, group = group_by)
     meta <- resolved_group$meta
