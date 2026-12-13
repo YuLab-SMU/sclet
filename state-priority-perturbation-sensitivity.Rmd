@@ -342,7 +342,7 @@ is legal, and neither of them promises that a legal order was a useful one.**
 - **Alongside this chapter**: the Milo chapter answers the *abundance* question — did this neighbourhood change its cell count between conditions — where Augur answers the *transcriptional* question. A cell type can be highly responsive and unchanged in abundance, and the reverse, so the two tables are read together, not instead of each other.
 - **After this chapter**: communication and spatial analysis can test whether the top-ranked states are also the ones whose signalling or location changed.
 
-## Current Recommendation
+## Current Recommendation {#current-recommendation}
 
 The recommendation has boundaries, because both methods are easy to over-read:
 
