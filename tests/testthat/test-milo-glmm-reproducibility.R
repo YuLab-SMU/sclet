@@ -16,7 +16,8 @@
 # The first test pins the part that holds everywhere. The second pins the
 # fresh-process property a re-render of the book depends on. What is deliberately
 # NOT pinned: that re-running inside a session reproduces logFC/P, because it
-# does not -- see the note in the audit report of 2026-12-14.
+# does not -- NEWS 1.3.0 ("what the Milo GLMM path reproduces, pinned") says so
+# for users.
 
 sclet_milo_glmm_fixtures <- function() {
     env <- new.env(parent = globalenv())

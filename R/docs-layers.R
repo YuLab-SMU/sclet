@@ -33,8 +33,9 @@
 #' matrix; *reduction* is a coordinate matrix for plotting; *graph* is the
 #' cell-neighbour graph used by clustering.
 #'
-#' See `?sclet-api` for the tiered function map, and `vignette("getting-started")`
-#' for a runnable tour.
+#' See `?sclet-api` for the tiered function map, and the
+#' [online book](https://yulab-smu.top/sclet) for a runnable tour
+#' (`vignette("getting-started")` when the package was installed with vignettes).
 NULL
 
 #' Tiered API map

@@ -234,10 +234,11 @@
   AI report understand the new role. Explicit `covariates` still wins.
 - First-run documentation: the README install list now names the packages its
   quickstart actually needs, the version badge reads from `DESCRIPTION`, the
-  five-part book map is current, and an installed `getting-started` vignette
-  accompanies the online book. The AI chapters now use the GitHub install,
-  name the `aisdk.mcp` prerequisite, and describe the real `RunAIAnalysis()`
-  registry; a routine book render no longer embeds an error chunk.
+  five-part book map is current, and a `getting-started` vignette ships with the
+  source to accompany the online book. The AI chapters now use the GitHub
+  install, name the `aisdk.mcp` prerequisite, and describe the real
+  `RunAIAnalysis()` registry; a routine book render no longer embeds an error
+  chunk.
 
 ## Changed -- GPU by default when a card is visible
 

@@ -299,9 +299,11 @@ GetAnalysisLedger(sce)         # bounded AI context: fingerprint, dataset, analy
 
 **Start here:** `?sclet-ai-entry-points` is the triage table for which
 AI call fits your question, and `AnalysisGraph()` reads a finished round
-back as a graph. For a first runnable tour see
-`vignette("getting-started", package = "sclet")`; the full set of
-chapters is in the [online book](https://yulab-smu.top/sclet).
+back as a graph. For a first runnable tour see the [Start
+Here](https://yulab-smu.top/sclet#start-here) chapter, or
+`vignette("getting-started", package = "sclet")` if you installed with
+`build_vignettes = TRUE`; the full set of chapters is in the [online
+book](https://yulab-smu.top/sclet).
 
 ## AI layer
 
@@ -383,7 +385,8 @@ Start with the short indexes, then go deeper only where needed:
 - `?sclet-internals` — concepts such as state records, ledger and claim
   levels.
 - `vignette("getting-started", package = "sclet")` — a data-free
-  runnable tour.
+  runnable tour, when the package was installed with
+  `build_vignettes = TRUE`.
 
 The [online book](https://yulab-smu.top/sclet) opens with a task-first
 [Start Here](https://yulab-smu.top/sclet#start-here) chapter and then
@@ -444,6 +447,16 @@ Get the development version from github:
 remotes::install_github("YuLab-SMU/sclet")
 ```
 
+The `getting-started` vignette ships with the source but is not built by
+this command. To install it as well:
+
+``` r
+remotes::install_github("YuLab-SMU/sclet", build_vignettes = TRUE)
+```
+
+which needs `knitr`, `rmarkdown` and pandoc; the same tour is in the
+[online book](https://yulab-smu.top/sclet#start-here) either way.
+
 `sclet` declares a large set of packages in `Suggests` (see
 `DESCRIPTION`) and 1 in `Enhances`, so the analysis verbs that wrap them
 are opt-in: `RunGeneSetScoring()` needs `UCell`/`AUCell`/`GSVA`,
@@ -461,5 +474,6 @@ BiocManager::install(c("scDblFinder", "miloR", "SingleR", "slingshot", "infercnv
 
 For more details, please refer to the online documents:
 
-- Installed vignette: `vignette("getting-started", package = "sclet")`
-- [vignette](https://yulab-smu.top/sclet)
+- Installed vignette (with `build_vignettes = TRUE`):
+  `vignette("getting-started", package = "sclet")`
+- [online book](https://yulab-smu.top/sclet)

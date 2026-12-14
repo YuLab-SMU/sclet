@@ -35,6 +35,7 @@ finding may be worded; it is derived from evidence, not confidence.
 matrix; \emph{reduction} is a coordinate matrix for plotting; \emph{graph} is the
 cell-neighbour graph used by clustering.
 
-See \code{?sclet-api} for the tiered function map, and \code{vignette("getting-started")}
-for a runnable tour.
+See \code{?sclet-api} for the tiered function map, and the
+\href{https://yulab-smu.top/sclet}{online book} for a runnable tour
+(\code{vignette("getting-started")} when the package was installed with vignettes).
 }
