@@ -42,7 +42,11 @@ RunMilo(
 
 \item{covariates}{Optional character vector of additional columns as covariates in \code{colData(sce)}.}
 
-\item{contrasts}{Character vector of contrast expressions.}
+\item{contrasts}{Character vector of contrast expressions. With \code{glmm = FALSE}
+the level form (\code{"treat2 - treat1"}) is translated to the model's
+coefficient names. With \code{glmm = TRUE} the design has an intercept, so name
+the coefficient itself (\code{"Treatmenttreat2"}, i.e. \code{paste0(condition_col, level)}): the level form asks for a \code{Treatmenttreat1} column the GLMM design
+does not have, and miloR stops with \verb{solve(): solution not found}.}
 
 \item{k1}{Number of neighbors used in \code{buildGraph()}, default = 10.}
 
@@ -80,7 +84,15 @@ RunMilo(
 
 \item{BPPARAM}{BiocParallel param for fitting.}
 
-\item{seed}{Random seed for reproducibility.}
+\item{seed}{Random seed for the graph and the neighbourhood sampling. It does
+not make the GLMM fit reproducible: miloR starts its solver from random
+values and its Fisher step falls back to NNLS on a knife edge, so re-running
+\code{glmm = TRUE} inside a session gives slightly different \code{logFC} and
+\code{PValue}. Two fresh processes agreed bit for bit only at a fixed OpenMP
+thread count (\code{OMP_NUM_THREADS = 1}) in the runs measured -- a reduced
+version of the book's Milo chunk and a synthetic fixture; the full-size
+chunk was not re-run at one thread. The neighbourhoods and the nhood counts
+reproduce on every run.}
 
 \item{name}{milo record id. Defaults to \code{"milo"}.}
 

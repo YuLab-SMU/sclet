@@ -182,11 +182,21 @@
 - **`RunMilo(glmm = TRUE)` now has a reproducibility pin**, and the pin states
   the limit rather than hiding it. The neighbourhoods and the nhood counts
   reproduce on every run; a fresh process at a fixed OpenMP thread count
-  (`OMP_NUM_THREADS = 1`) reproduces the whole fit bit for bit. A re-run inside
-  the same session does **not** reproduce `logFC` and `PValue`: miloR's solver
-  starts from random values and its Fisher step falls back to NNLS on a knife
-  edge, so the `seed` in a Milo record covers the graph and the neighbourhoods,
-  not the GLMM fit. `test-milo-glmm-reproducibility.R` pins both halves.
+  (`OMP_NUM_THREADS = 1`) reproduced the whole fit bit for bit on the datasets
+  measured -- a reduced version of the book's Milo chunk and a synthetic
+  fixture, while the full-size chunk was only measured at the default thread
+  count. A re-run inside the same session does **not** reproduce `logFC` and
+  `PValue`: miloR's solver starts from random values and its Fisher step falls
+  back to NNLS on a knife edge, so the `seed` in a Milo record covers the graph
+  and the neighbourhoods, not the GLMM fit. `test-milo-glmm-reproducibility.R`
+  pins both halves, and `?RunMilo` now says what `seed` does and does not make
+  reproducible.
+- **`?RunMilo` documents the contrast form `glmm = TRUE` needs.** The GLMM design
+  has an intercept, so `contrasts` must name the coefficient
+  (`paste0(condition_col, level)`); the level form `"treat2 - treat1"` is
+  translated to a pair of coefficients of which one does not exist in that
+  design, and miloR stops with `solve(): solution not found`. The GLM path takes
+  either form.
 
 ## Changed -- five usability fixes from the post-release audit
 

@@ -31,7 +31,12 @@ sclet_milo_translate_contrast <- function(contrast, condition_levels, condition_
 #' @param sample_col The column name in \code{colData(sce)} that indicates the sample label.
 #' @param condition_col The column name in \code{colData(sce)} that indicates the experimental condition to test.
 #' @param covariates Optional character vector of additional columns as covariates in \code{colData(sce)}.
-#' @param contrasts Character vector of contrast expressions.
+#' @param contrasts Character vector of contrast expressions. With `glmm = FALSE`
+#'   the level form (`"treat2 - treat1"`) is translated to the model's
+#'   coefficient names. With `glmm = TRUE` the design has an intercept, so name
+#'   the coefficient itself (`"Treatmenttreat2"`, i.e. `paste0(condition_col,
+#'   level)`): the level form asks for a `Treatmenttreat1` column the GLMM design
+#'   does not have, and miloR stops with `solve(): solution not found`.
 #' @param k1 Number of neighbors used in \code{buildGraph()}, default = 10.
 #' @param k2 Number of neighbors used in \code{makeNhoods()}, default = 10.
 #' @param d1 Number of PCA dimensions used in \code{buildGraph()}, default = 30.
@@ -50,7 +55,15 @@ sclet_milo_translate_contrast <- function(contrast, condition_levels, condition_
 #' @param max.iters Integer; maximum iterations for GLMM fitting.
 #' @param fail.on.error Logical; GLMM continues on errors if FALSE.
 #' @param BPPARAM BiocParallel param for fitting.
-#' @param seed Random seed for reproducibility.
+#' @param seed Random seed for the graph and the neighbourhood sampling. It does
+#'   not make the GLMM fit reproducible: miloR starts its solver from random
+#'   values and its Fisher step falls back to NNLS on a knife edge, so re-running
+#'   `glmm = TRUE` inside a session gives slightly different `logFC` and
+#'   `PValue`. Two fresh processes agreed bit for bit only at a fixed OpenMP
+#'   thread count (`OMP_NUM_THREADS = 1`) in the runs measured -- a reduced
+#'   version of the book's Milo chunk and a synthetic fixture; the full-size
+#'   chunk was not re-run at one thread. The neighbourhoods and the nhood counts
+#'   reproduce on every run.
 #' @param name milo record id. Defaults to `"milo"`.
 #' @param ... Additional arguments passed to underlying miloR functions.
 #'

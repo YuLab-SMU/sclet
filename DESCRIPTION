@@ -116,6 +116,7 @@ Suggests:
     reshape2,
     reticulate,
     rjags,
+    rmarkdown,
     scDblFinder,
     scrapper,
     scPAS,

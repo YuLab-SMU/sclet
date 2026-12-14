@@ -1,13 +1,16 @@
 # Reproducibility of RunMilo(glmm = TRUE).
 #
-# Measured 2026-12-14, on the book's own Kotliarov chunk (40 samples, 560
-# nhoods) and on the synthetic fixture below (75 nhoods):
+# Measured 2026-12-14. Two datasets were used: the book's own Kotliarov chunk
+# (40 samples, 560 nhoods) and the synthetic fixture below (75 nhoods); the
+# thread-pinned runs were measured on a reduced version of the book's chunk
+# (4,000 cells, 134 nhoods) and on the fixture, not on the full-size chunk.
 #
 #   * two fits in ONE process differ whatever the OpenMP thread count
 #     (max |d| logFC 0.002, P 0.014, random-effect variance 0.03 at 1 thread);
 #   * two fits in FRESH processes at the default thread count differ badly
-#     (max |d| logFC 0.03-0.8, P 0.02-0.26, variance up to 21);
-#   * two fits in FRESH processes with OMP_NUM_THREADS=1 are bit-identical.
+#     (full chunk: max |d| logFC 0.24, P 0.26, variance 2.9, 545 of 560 rows);
+#   * two fits in FRESH processes with OMP_NUM_THREADS=1 are bit-identical
+#     (reduced chunk and fixture).
 #
 # So miloR's GLMM solver reproduces only as "the first fit of a process, at a
 # fixed thread count". The neighbourhood graph and the nhood counts reproduce in
