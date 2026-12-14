@@ -25,8 +25,10 @@
 - **`AIClaimLevels()` publishes the claim and finding vocabularies as data**, so
   an agent validating a finding's ceiling does not have to hard-code the
   strings.
-- `?sclet-api` is a tiered map of the exported surface and `?sclet-internals`
-  the on-demand concept page; the book gained task-recipe and AI-loop indexes.
+- `?sclet-api` is a tiered map of the exported surface whose MCP section follows
+  the core/advanced tool split, and `?sclet-internals` the on-demand concept
+  page; the AI print footers are unified across the entry points, and the book
+  gained task-recipe and AI-loop indexes.
 
 ## Changed -- the home screens say less and point further
 
@@ -57,6 +59,134 @@
 - The MCP navigator's `capture.output()` is qualified, and the `data_scale` gate
   reads the canonical `n_pcs` (falling back to `ncomponents`), so a plan that
   uses either spelling is gated against the object it runs on.
+
+## Added -- the MCP surface a newcomer agent needs
+
+- **`explain_object` summarises a session object in plain language** -- what it
+  contains, what is active and what to do next -- so an agent starting out does
+  not have to decode `inspect_object` output.
+- **`run_action` gained `dry_run = TRUE` and `include`.** An agent can validate
+  and preview a registered action without mutating the object (matching the
+  registry path's default), and a refusal now says whether to retry with
+  `include`, satisfy the gate through `run_r`, or re-validate on the current
+  object.
+- **`list_actions` and `report` describe themselves.** `list_actions` emits
+  parameter types and enums from the registry and groups the actions by newcomer
+  stage; `report` names the claim-level vocabulary and requires evidence node ids.
+- **`list_evidence` reports values, source, fingerprint and dependency group**,
+  so an agent cites real evidence ids instead of inventing `evidence_refs` the
+  claim audit cannot resolve. `inspect_object_data` and `check_analysis_data`
+  return JSON with every level and check row.
+- **The registry payload carries full action contracts** -- input/output schemas,
+  side-effect flags, cost and planner visibility -- instead of a clipped
+  name-only catalog, and `GetAnalysisLedger()` exposes every registered action;
+  the catalog is excluded from the fingerprint, so refreshing it never looks
+  like an object change.
+- **`run_action` appends a JSON payload of every result**, and MCP reports carry
+  `round_status` and `execution_id`, so `previous_round` no longer answers
+  `unknown`.
+- **Agents get an ordered bootstrap and a route rule** in the injected project
+  instructions and tool descriptions: `list`/`load` -> `inspect` -> driver skill
+  -> analysis skill -> `list_actions`; `run_action` for one registered step,
+  `run_r` for free code, a plan for many. The `sclet-driver` skill now carries
+  the execution contracts (object-bound validation, role-to-column design
+  promises, evidence-id rules, claim ceilings) that were only in `man/` and
+  `AGENTS.md`.
+- **`sclet_mcp_server()` builds the server without starting it**, for embedding;
+  `ServeMCP()` remains the one-call entry.
+
+## Changed -- console output leads with plain language
+
+- **All 14 `check_*_readiness()` results print as `Ready` / `Not ready` /
+  `Needs your decision`**, with their questions and a `Next` line; the structured
+  fields are unchanged for code.
+- **Check and comparison getters print a verdict in words** -- normalization,
+  composition, design audit, communication comparison -- with key counts and
+  notes. `get_detest()`, `get_enrichment()`, `get_hvg()`, `get_graph()`,
+  `get_integration()`, `get_milo()` and `get_cellchat()` return a classed record
+  whose console view is a few plain lines, with every field still available to
+  code and to the AI layer.
+- **`Status(sce)` prints a short actionable summary**: matrices, plots, graph,
+  recorded analyses and one concrete next step. The full list is unchanged for
+  code and `str()`.
+- **Warnings and errors lead with a plain sentence.** A supersede warning points
+  at `GetAnalysisLedger()`; an empty NicheNet result explains how to fix it; an
+  evidence conflict keeps its code in the condition class while the message says
+  what to do.
+- **Three common failures now say what to change**: a missing batch column lists
+  the available columns, an empty gene overlap explains how to map the gene
+  space, and empty enrichment cutoffs name the parameters to adjust. An unknown
+  reduction or graph lists the valid names and the function that creates them.
+- **Execution prints failed steps and a next action**, and the analysis, plan,
+  result and graph prints translate task codes and validation errors into plain
+  labels. Four refusals name the next action: a forward dependency says which
+  step to move after, a fingerprint mismatch says to re-validate on the current
+  object, and a prerequisite failure names the gate and says to fix it, then
+  re-validate.
+
+## Changed -- the README teaches before it catalogs
+
+- A newcomer glossary defines the ten load-bearing words at first use, the
+  question-to-function index sits above the mainline catalog, and install and
+  the first plot share one card.
+- The data-free happy path (`mockSCE` -> `RunBasicWorkflow()` -> `Status()` ->
+  `DimPlot()`) is canonical, with the 10X route marked as an extension; mainline
+  entries point at their `check_*_readiness()` gates; a mainline
+  argument-vocabulary guide lists the canonical names beside the spellings users
+  actually meet.
+- `AIPlanAnalysis()` (asks a model for a plan) and `RunAIPlan()` (validates and
+  executes a plan you already wrote) are no longer described as one thing, and a
+  short section tells a human what to ask an agent, what behaviour to expect, and
+  the three checks to run before trusting the result.
+
+## Fixed -- what the December real-data pass corrected
+
+- **A rewritten analysis id no longer erases the old record silently.**
+  `sclet_set_analysis()` warns and archives the previous value under state;
+  reusing an id with different values warns, archives, and can be refused with
+  `replace = FALSE`.
+- **`RunMilo()`, `refit_milo()` and `RunSlingshot()` no longer change the
+  caller's random stream.** They seeded without restoring `.Random.seed`, so
+  every later simulation in the session silently changed.
+- **An all-zero cell no longer poisons `logcounts` with `NaN`.** It stays an
+  all-zero profile, with a warning.
+- **A failed TMM/voom fit no longer reports a confident 0% retained.** The error
+  is captured, a warning is raised, and the verdict is `comparison_unavailable`
+  with `NA` shares.
+- **`AuditDesign()` and `RunIntegration()` no longer blacklist every column whose
+  name ends in `type`.** `genotype`, `treatment_type` and `sample_type` were
+  discarded, so a perfectly confounded batch went unseen.
+- **`CheckComposition()` pairs on every covariate the DE used** -- sample keys use
+  all covariates and the pseudobulk sample ids, and `sample_keys` is exposed on
+  the result so the pairing is auditable -- **and by the contrast's actual level
+  names**: the paired test hardcoded `prop.ctrl`/`prop.stim`, so a
+  `treated`/`untreated` design reported `composition_stable` with `p = NA`.
+- **A failed environment probe is no longer cached.** `probe_status` is recorded
+  and only successful version probes are cached, so a timeout or a broken Python
+  cannot leave `available = TRUE` with empty versions.
+- **CPM dilution is detected in either contrast direction.** A genome-wide median
+  log2FC of +0.1 is the same takeover artifact as -0.1 with `ident.1`/`ident.2`
+  swapped; the affected side is recorded.
+- **`Read10X(backend = "HDF5")` keeps its backing store.** It wrote into a
+  session tempfile, so a saved object pointed at missing data; `backend_dir` makes
+  the directory persistent and the temporary default warns.
+- **Shipped workflows stopped using deprecated spellings** --
+  `RunTrajectoryWorkflow()` passed `n_components` and `CompareCommunication()`
+  passed `group`, so ordinary calls warned -- and **`AuditDesign()` accepts the
+  canonical `group_by`**, with `group` as a deprecated alias.
+- **`GetCompositionCheck()` reads a composition check back from the ledger**, the
+  getter `CheckComposition()` needed.
+
+## Changed -- what the Milo GLMM path reproduces, pinned
+
+- **`RunMilo(glmm = TRUE)` now has a reproducibility pin**, and the pin states
+  the limit rather than hiding it. The neighbourhoods and the nhood counts
+  reproduce on every run; a fresh process at a fixed OpenMP thread count
+  (`OMP_NUM_THREADS = 1`) reproduces the whole fit bit for bit. A re-run inside
+  the same session does **not** reproduce `logFC` and `PValue`: miloR's solver
+  starts from random values and its Fisher step falls back to NNLS on a knife
+  edge, so the `seed` in a Milo record covers the graph and the neighbourhoods,
+  not the GLMM fit. `test-milo-glmm-reproducibility.R` pins both halves.
 
 ## Changed -- five usability fixes from the post-release audit
 
