@@ -3,7 +3,7 @@
 Changes in gene expression are only part of the story. In many studies, the more important biological signal is that certain cell states become more or less abundant across conditions, donors, or time points.
 
 `sclet` provides a state-aware interface to `miloR` for cell neighbourhood differential abundance (DA) analysis.
-The Milo functionality in `sclet` is an optional dependency: you need to install `miloR` to run the examples. When the book is rendered, these chunks are executed when the required packages are available, so this chapter also acts as a regression check for the DA integration layer.
+The Milo functionality in `sclet` is an optional dependency: you need to install `miloR` to run the examples. When the book is rendered, these chunks are executed when the required packages are available, so the chapter exercises the DA integration layer end to end. It is not a *numerical* regression check for the GLMM path: miloR's solver starts from random values, so the printed GLMM numbers move between runs (see the note under the GLMM section).
 
 ## Requirements
 
@@ -116,6 +116,10 @@ res3 <- RunMilo(
 
 head(res3$da_results)
 ```
+
+**Why the contrast is written as a coefficient.** With `glmm = TRUE` the design has an intercept (`~ adjmfc.time + (1 | tenx_lane)`), so the contrast has to name the coefficient itself: `adjmfc.timed0 high` is `paste0(condition_col, level)` for the level `"d0 high"`. The level form (`"d0 high - d0 low"`) is translated to `adjmfc.timed0 high - adjmfc.timed0 low`, and the GLMM design has no `adjmfc.timed0 low` column, so miloR stops with `solve(): solution not found`. The GLM path (`~ 0 + adjmfc.time`) has one coefficient per level and takes either form.
+
+**These numbers are not reproducible between runs.** miloR's GLMM solver starts from random values and its Fisher step falls back to NNLS on a knife edge, so two runs of this chunk can differ by about 0.24 in `logFC` and 0.26 in `PValue` at the default thread count (measured on this machine; the neighbourhoods and the nhood counts are identical, only the fit moves). Fixing the OpenMP thread count is what makes two runs agree: on a reduced version of this chunk (4,000 cells) and on a synthetic fixture, two runs with `OMP_NUM_THREADS=1` were bit-identical while two at the default thread count differed. The full-size chunk was not re-run at one thread.
 
 ## Refit after dropping separated neighbourhoods
 
