@@ -133,16 +133,19 @@ consumer and its tests mock it).
 ```bash
 # 1) ~15 s, after every edit
 Rscript -e 'devtools::load_all(".", quiet=TRUE); testthat::test_file("tests/testthat/test-x.R")'
-# 2) ~22 min, when a change is done (filter = "^ai-" is ~8 min for one area)
+# 2) ~28 min, when a change is done (filter = "^ai-" is ~8 min for one area)
 Rscript -e 'devtools::test()'
-# 3) ~16 min+, milestone close-out / before commit only
+# 3) ~45 min, milestone close-out / before commit only (the whole release gate
+#    is ~53 min: this plus install, README smoke and the book render)
 make check
 ```
 
-No single test file dominates: all 128 files (1169 `test_that` blocks) take
-**22 min 12 s wall** for `devtools::test()` (measured 2026-11-27, `time -v`; the
-earlier "~8 min" was measured on 87 files on 2026-10-21 and is stale), the
-slowest are `test-ai-execution.R` (~58 s) and `test-ai-execution-gates.R` (a
+No single test file dominates: **183 files (1458 `test_that` blocks)** as counted
+on 2026-12-14, and the test phase inside `R CMD check` took ~28 min that day. The
+`devtools::test()` wall time was last measured at 22 min 12 s on the 128-file
+suite (2026-11-27, `time -v`); the suite has since grown ~40%, so **that figure is
+stale — re-measure before quoting it**. The slowest areas are
+`test-ai-execution.R` (~58 s as of 2026-11-27) and `test-ai-execution-gates.R` (a
 real fastMNN run), and `test-malignancy-cnv.R` is ~29 s (its cases mock
 `inferCNV`; nothing runs JAGS). Do not add `SLOW_TESTS` gates — filter by area
 if you need it faster. **A timing claim in a doc is a claim: re-measure it
@@ -420,7 +423,8 @@ upgraded, rerun the offline execution sweep before trusting an old result.
 
 Twice in one session a "the registry has N actions" claim was wrong because it
 came from grepping `R/ai-registry-*.R` (40) instead of asking:
-`length(AIDefaultExecutionRegistry(sce, include = "all"))` is **46**. Grep also
+`length(AIDefaultExecutionRegistry(sce, include = "all"))` is **54**
+(counted 2026-12-14; it was 46 on 2026-10-24). Grep also
 misses actions registered through a helper and counts commented-out ones. The
 same applies to "does X have a test" — `grep` found the mock half of
 `test-ai-registry-mainlines.R` and missed the real UCell case 20 lines later.

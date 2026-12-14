@@ -328,7 +328,12 @@ CommandLog <- function(object, details = FALSE) {
         parts <- vapply(seq_along(x), function(i) {
             key <- names(x)[i]
             value <- x[[i]]
-            value_txt <- if (length(value) == 1 && !is.list(value)) {
+            # `NULL` means "not set" and a zero-length vector means "none";
+            # rendering both as `[0]` made `RunPCA(subset_row = NULL)` read as
+            # "PCA over 0 genes" in the summary a user actually sees.
+            value_txt <- if (is.null(value)) {
+                "NULL"
+            } else if (length(value) == 1 && !is.list(value)) {
                 as.character(value)
             } else if (is.null(dim(value))) {
                 paste0("[", length(value), "]")

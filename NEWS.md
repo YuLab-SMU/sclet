@@ -1,5 +1,63 @@
 # sclet 1.3.0
 
+## Added -- one entry point per question, for a person and for an agent
+
+- **`Next(object)` (alias `Doctor(object)`) is one call that answers "what now?"** It
+  collects the object status, the recorded checks, every readiness gate and the
+  design audit, then prints a short brief with concrete next actions instead of
+  making the reader assemble four print methods. `depth = "quick"` is the
+  default: the two backend-loading gates are deferred to `depth = "full"`, which
+  took a cold call from ~11 s and 131 namespaces to ~0.25 s and none.
+- **`Result(object, what)` reads a stored result by task name**, so a script does
+  not have to know the typed getter, the engine key or the record id. A missing
+  analysis returns a classed `not_run` value that names the task and the
+  function to run, rather than `NULL`.
+- **`Plot(object, what)` routes a first plot** to `DimPlot()`, `CellDimPlot()` or
+  `FeatureDimPlot()` using the object's active reduction and identity, and
+  `Plot(marker)` reads the gene names from the marker table's row names.
+- **`NextAI(object, question =)` is the explicit, opt-in model reading** over
+  `Next()`: `Next()` itself stays deterministic and key-free, `NextAI()` reuses
+  its structured result, and the privacy allowlist keeps the navigator summary
+  intact on the way out.
+- **`ai_instruction()` is the one command to hand an external agent.** It prints
+  the path to the shipped onboarding note, which points at the skills and the
+  MCP server; the driver skill, the README and `?sclet-ai-loop` all lead there.
+- **`AIClaimLevels()` publishes the claim and finding vocabularies as data**, so
+  an agent validating a finding's ceiling does not have to hard-code the
+  strings.
+- `?sclet-api` is a tiered map of the exported surface and `?sclet-internals`
+  the on-demand concept page; the book gained task-recipe and AI-loop indexes.
+
+## Changed -- the home screens say less and point further
+
+- `Next()` collapses the optional mainlines to a count, folds "can wait" to
+  three items, names the five core verbs on the first screen and shows the real
+  blocker when a step is not ready. Post-workflow `Status()` ends with a
+  concrete next step, shows the analysis count rather than the names, and
+  `next_steps` gained a recommended-action shortlist.
+- `next_steps`, `result_data` and `plot` are exposed over MCP, and tool
+  discovery is tiered into core and advanced, so an agent meets the entry points
+  before the catalog.
+- The AI action schemas publish the canonical parameter names (`n_features`,
+  `n_pcs`, `group_by`); legacy plan parameters are normalized before validation
+  and every handler still accepts both spellings.
+- Long Python-backed steps (environment builds, SuperCell, Milo, inferCNV) print
+  short `sclet:` progress lines with elapsed time;
+  `options(sclet.quiet_progress = TRUE)` silences them.
+- `Next()` prints friendlier English gate labels in the console, while the
+  machine fields keep the canonical gate ids an agent reads.
+
+## Fixed
+
+- **`RunCellChat()` needed a base matrix and could receive a `DelayedMatrix`.**
+  A `Read10X(backend_dir =)` or `TENxPBMCData` object now goes through a
+  dimname-preserving sparse conversion instead of failing inside CellChat.
+- **`Plot(marker)` used a gene column the marker table does not have**, so it
+  reported "no result" for a table it had found; it reads the row names now.
+- The MCP navigator's `capture.output()` is qualified, and the `data_scale` gate
+  reads the canonical `n_pcs` (falling back to `ncomponents`), so a plan that
+  uses either spelling is gated against the object it runs on.
+
 ## Changed -- five usability fixes from the post-release audit
 
 - Naming debt, second tranche: `FindVariableFeatures()` and `RunPCA()` now take

@@ -25,5 +25,7 @@ inst/regvelo-smoke-test/__pycache__/
 ^\.dev($|/)
 AGENTS.md
 tests/testthat/_snaps
+^tests/testthat/Rplots\.pdf$
+^tests/testthat/_problems$
 notes/
 ^\.serena$
