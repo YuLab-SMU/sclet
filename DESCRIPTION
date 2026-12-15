@@ -36,7 +36,7 @@ Description: Provides a comprehensive, state-aware toolkit for single-cell
     but the primary design is centered on SingleCellExperiment-native
     analysis.
 Depends:
-    R (>= 4.1.0)
+    R (>= 4.4.0)
 Imports:
     aplot,
     basilisk,
@@ -76,6 +76,7 @@ Suggests:
     AUCell,
     Augur,
     batchelor,
+    BiocManager,
     BiocNeighbors,
     BiocParallel,
     celda,
@@ -112,7 +113,9 @@ Suggests:
     org.Hs.eg.db,
     org.Mm.eg.db,
     org.Rn.eg.db,
+    pak,
     presto,
+    remotes,
     reshape2,
     reticulate,
     rjags,
@@ -233,6 +236,7 @@ Collate:
     'gene-summary-table.R'
     'geneset_scoring.R'
     'imputation.R'
+    'install-backends.R'
     'integration.R'
     'interactive.R'
     'interop.R'

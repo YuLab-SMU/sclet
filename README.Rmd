@@ -307,21 +307,39 @@ School of Basic Medical Sciences, Southern Medical University
 Get the development version from github:
 
 ```r
-## install.packages("remotes")
-remotes::install_github("YuLab-SMU/sclet")
+## install.packages("pak")
+pak::pkg_install("YuLab-SMU/sclet")
 ```
+
+`pak` resolves CRAN, Bioconductor and the GitHub sources listed in `Remotes`
+together, and tells you which system libraries a build needs. A clean install
+pulls on the order of 150 packages, most of which are compiled from source when
+your repository serves sources only; pointing `options(repos = )` at a binary
+repository (for example Posit Package Manager's Linux binaries) turns most of
+those into downloads. Without `pak`, `remotes::install_github("YuLab-SMU/sclet")`
+works too, provided Bioconductor repositories are configured
+(`options(repos = BiocManager::repositories())`) — `remotes` looks for
+dependencies only in `getOption("repos")`.
 
 The `getting-started` vignette ships with the source but is not built by this
 command. To install it as well:
 
 ```r
-remotes::install_github("YuLab-SMU/sclet", build_vignettes = TRUE)
+pak::pkg_install("YuLab-SMU/sclet", build_vignettes = TRUE)
 ```
 
 which needs `knitr`, `rmarkdown` and pandoc; the same tour is in the
 [online book](https://yulab-smu.top/sclet#start-here) either way.
 
-`sclet` declares a large set of packages in `Suggests` (see `DESCRIPTION`) and 1 in `Enhances`, so the analysis verbs that wrap them are opt-in: `RunGeneSetScoring()` needs `UCell`/`AUCell`/`GSVA`, `RunPerturbationPriority()` needs `Augur`, `RunPhenotypeAssociation()` needs `scPAS`, `RunMilo()` needs `miloR`, and so on. Each one stops with a `Please install ...` message naming the package it needs, so nothing fails silently. Install the ones your project uses:
+`sclet` declares a large set of packages in `Suggests` (see `DESCRIPTION`) and 1 in `Enhances`, so the analysis verbs that wrap them are opt-in: `RunGeneSetScoring()` needs `UCell`/`AUCell`/`GSVA`, `RunPerturbationPriority()` needs `Augur`, `RunPhenotypeAssociation()` needs `scPAS`, `RunMilo()` needs `miloR`, and so on. Each one stops with a `Please install ...` message naming the package it needs, so nothing fails silently. `sclet_backends()` lists them with the source they come from, and `sclet_install_backend()` installs one — nothing is installed while an analysis runs:
+
+```r
+sclet_backends()                       # what is optional, and where it comes from
+sclet_install_backend("miloR")         # CRAN/Bioconductor
+sclet_install_backend("CellChat")      # GitHub-only packages work the same way
+```
+
+For a batch, `BiocManager::install()` still works for the CRAN/Bioconductor ones:
 
 ```r
 BiocManager::install(c("scDblFinder", "miloR", "SingleR", "slingshot", "infercnv",

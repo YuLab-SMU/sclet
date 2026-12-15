@@ -1,5 +1,31 @@
 # sclet 1.3.0
 
+## Added -- optional backends you can list and install
+
+- **`sclet_backends()` lists every optional package** with the source it comes
+  from (`CRAN/Bioconductor` or `GitHub`) and the spec an installer needs. The
+  list is derived from `DESCRIPTION` (`Suggests`, `Enhances`, `Remotes`), so it
+  cannot drift from what the package declares.
+- **`sclet_install_backend("CellChat")` installs one.** It uses `pak` when it is
+  available -- it resolves CRAN, Bioconductor and GitHub sources together and
+  reports the system libraries a build needs -- and falls back to
+  `BiocManager::install()` or `remotes::install_github()` otherwise. It is an
+  explicit call on purpose: `sclet` never installs a package while an analysis
+  runs, because what a run would install depends on when it ran and a failed
+  build in the middle of an analysis is worse than a refusal at the start.
+
+## Changed -- installing sclet
+
+- **The README now installs with `pak::pkg_install("YuLab-SMU/sclet")`.** A
+  clean install was measured end to end in an empty library: it pulls on the
+  order of 150 packages and needs about a dozen system libraries, which `pak`
+  reports. `remotes::install_github()` still works, but it looks for
+  dependencies only in `getOption("repos")`, so it needs Bioconductor
+  repositories configured first.
+- **`Depends: R (>= 4.4.0)`** (it said 4.1.0). The dependency chain already
+  requires 4.4 -- `scater` -> `BiocSingular` -> `rsvd` -- so on R 4.1-4.3 a
+  from-scratch install would fail inside the chain rather than at the door.
+
 ## Added -- one entry point per question, for a person and for an agent
 
 - **`Next(object)` (alias `Doctor(object)`) is one call that answers "what now?"** It
