@@ -101,8 +101,15 @@ sclet_ai_test_cci_engine_stub <- function(id = "cci1", method = "CellChat",
 ## is what is under test here, not this environment, so both branches are forced
 ## deterministically: CellChat and basilisk present, nichenetr absent. Every
 ## other package keeps its real answer, and the pin is undone when the test ends.
+##
+## The readiness gate reads `sclet_pkg_installed()` (yulab.utils::is.installed),
+## NOT `requireNamespace()`, so the base pin below never reached it: the blocked
+## test passed only on a machine that really lacks nichenetr, and failed on CI,
+## which installs it (measured 2026-12-15: three assertions in
+## test-ai-communication.R). Both functions are pinned now.
 sclet_ai_test_cci_pin_engines <- function(env = parent.frame()) {
     real_req_ns <- base::requireNamespace
+    real_pkg_installed <- sclet:::sclet_pkg_installed
     testthat::local_mocked_bindings(
         requireNamespace = function(package, ...) {
             if (identical(package, "CellChat")) return(TRUE)
@@ -111,6 +118,16 @@ sclet_ai_test_cci_pin_engines <- function(env = parent.frame()) {
             real_req_ns(package, ...)
         },
         .package = "base",
+        .env = env
+    )
+    testthat::local_mocked_bindings(
+        sclet_pkg_installed = function(package) {
+            if (identical(package, "CellChat")) return(TRUE)
+            if (identical(package, "basilisk")) return(TRUE)
+            if (identical(package, "nichenetr")) return(FALSE)
+            real_pkg_installed(package)
+        },
+        .package = "sclet",
         .env = env
     )
 }
