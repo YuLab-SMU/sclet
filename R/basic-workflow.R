@@ -93,7 +93,20 @@ RunBasicWorkflow <- function(
     }
     if ("scale" %in% steps) {
         announce("scale", "ScaleData()")
-        object <- ScaleData(object)
+        # Pass the variable features, not the default (every gene). `ScaleData()`
+        # splices the scaled rows into the source matrix and records them, and
+        # `RunPCA()` on the `scaled` layer uses *those* rows unless told
+        # otherwise. Scaling all 32738 rows therefore made the PCA run over the
+        # whole matrix, most of it zero-variance, and the first UMAP came out as
+        # a hollow ring (pbmc3k, 2700 cells, 10 clusters; the HVG PCA gives 8
+        # well-separated ones). Measured 2026-12-15.
+        features <- if ("variable_features" %in% steps &&
+                length(VariableFeatures(object))) {
+            VariableFeatures(object)
+        } else {
+            NULL
+        }
+        object <- ScaleData(object, features = features)
     }
     if ("pca" %in% steps) {
         announce("pca", "RunPCA()")

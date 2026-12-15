@@ -14,6 +14,18 @@
   runs, because what a run would install depends on when it ran and a failed
   build in the middle of an analysis is worse than a refusal at the start.
 
+## Fixed -- the first UMAP came out as a ring
+
+- **`RunBasicWorkflow()` scaled every gene, so its PCA used every gene.**
+  `ScaleData()` records the rows it scaled, and `RunPCA()` on the `scaled` layer
+  narrows the matrix to those rows; calling `ScaleData()` without `features`
+  recorded all 32,738 of them, so the default could not narrow anything and the
+  PCA ran over a matrix that is mostly zero-variance. On pbmc3k (2,700 cells)
+  the first UMAP was a hollow ring with 10 clusters; with the 2,000 variable
+  features it is the usual eight well-separated ones. `RunBasicWorkflow()` now
+  passes `VariableFeatures()`, and `test-run-defaults.R` pins the recorded
+  feature count, the PCA subset and the cluster count.
+
 ## Changed -- installing sclet
 
 - **The README now installs with `pak::pkg_install("YuLab-SMU/sclet")`.** A
