@@ -26,6 +26,18 @@
   passes `VariableFeatures()`, and `test-run-defaults.R` pins the recorded
   feature count, the PCA subset and the cluster count.
 
+## Fixed -- plotting a gene the object keeps under another name
+
+- **`Plot(sce, "feature", features = "CD3D")` works on an object whose row names
+  are Ensembl IDs.** Such objects keep symbols in `rowData`, so the gene was not
+  found, ggsc returned `NULL`, and the error was `'data' must be of a vector
+  type, was 'NULL'`, which names neither the gene nor the object. Features are
+  now resolved through the symbol columns of `rowData`, the panels are titled
+  with the name the caller wrote, and an unknown gene reports what was searched.
+- A feature plot now defaults to a non-scaled layer. `RunBasicWorkflow()` leaves
+  `scaled` active, so the plot was showing z-scores with negative values instead
+  of expression.
+
 ## Changed -- installing sclet
 
 - **The README now installs with `pak::pkg_install("YuLab-SMU/sclet")`.** A

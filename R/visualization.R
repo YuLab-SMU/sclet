@@ -242,13 +242,30 @@ FeatureDimPlot <- function(object, features, layer = NULL, reduction = NULL, ...
         stop("No dimensional reduction found in object.")
     }
     
+    # A feature plot shows expression, so a non-scaled layer is the useful
+    # default: `scaled` is centred and has negative values, and the workflow
+    # leaves it active (measured 2026-12-15; the plot was z-scores).
     source <- sclet_resolve_expression_source(
         object = object,
         layer = layer,
         assay = NULL,
+        prefer_nonscaled = TRUE,
         context = "FeatureDimPlot"
     )
-    
+
+    # Resolve symbols through rowData, then label the matched rows with the name
+    # the caller asked for: an object read with Ensembl row names otherwise
+    # titles the panels ENSG..., while the user typed "CD3D".
+    requested <- as.character(features)
+    resolved <- sclet_resolve_features(object, requested)
+    if (!identical(resolved, requested)) {
+        renamed <- object
+        rownames(renamed)[match(resolved, rownames(renamed))] <- requested
+        object <- renamed
+        features <- requested
+    } else {
+        features <- resolved
+    }
     ggsc::sc_feature(object, features = features, slot = source$assay, reduction = reduction, ...)
 }
 

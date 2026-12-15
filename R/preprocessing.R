@@ -904,3 +904,38 @@ sclet_ensure_gene_names <- function(object) {
     rownames(object) <- make.unique(ifelse(keep, symbols, paste0("gene_", seq_along(symbols))))
     object
 }
+
+## Resolve plotted features against the row names, falling back to the symbol
+## columns of rowData. An object read with Ensembl row names (`Read10X()` on a
+## 10X matrix, or a cached PBMC object) keeps symbols in rowData, so
+## `FeatureDimPlot(sce, "CD3D")` found nothing and ggsc returned NULL, which
+## surfaced as "'data' must be of a vector type, was 'NULL'" -- an error that
+## names neither the gene nor the object (measured 2026-12-15 on pbmc3k).
+sclet_resolve_features <- function(object, features) {
+    features <- as.character(features)
+    genes <- rownames(object)
+    missing <- setdiff(features, genes)
+    if (!length(missing)) {
+        return(features)
+    }
+    rd <- SummarizedExperiment::rowData(object)
+    candidates <- intersect(c("gene_name", "symbol", "Symbol", "gene_symbol",
+        "SYMBOL", "gene_names"), colnames(rd))
+    for (column in candidates) {
+        values <- as.character(rd[[column]])
+        hit <- match(missing, values)
+        if (all(!is.na(hit))) {
+            features[match(missing, features)] <- genes[hit]
+            return(features)
+        }
+    }
+    stop("Feature(s) not found in row names: ", paste(missing, collapse = ", "),
+        if (length(candidates)) {
+            paste0(". They are also absent from rowData column(s) ",
+                paste(candidates, collapse = ", "), ".")
+        } else {
+            paste0(". The object has no symbol column in rowData; pass row names ",
+                "such as ", paste(utils::head(genes, 2L), collapse = ", "), ".")
+        },
+        call. = FALSE)
+}
