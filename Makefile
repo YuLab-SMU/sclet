@@ -37,6 +37,21 @@ check:
 	# regeneration is `make rd`, and `make all` already runs rd before check.
 	Rscript -e 'devtools::check(document = FALSE)'
 
+# Inner loop. `make check` is the OUTER loop only (milestone / pre-commit).
+# Usage: make test FILES="tests/testthat/test-a.R tests/testthat/test-b.R"
+#        make test-grep PAT="ai-evidence|ai-claims"
+#        make check-tests
+# All three keep load_all() OUTSIDE the loop so each file pays import only once.
+# Filter by area (PAT); do not add SLOW_TESTS gates — see AGENTS.md.
+test:
+	Rscript -e 'suppressMessages(devtools::load_all(".", quiet=TRUE)); for (f in strsplit(Sys.getenv("FILES"), " +")[[1]]) testthat::test_file(f, reporter="summary")'
+
+test-grep:
+	Rscript -e 'suppressMessages(devtools::load_all(".", quiet=TRUE)); testthat::test_dir("tests/testthat", filter=Sys.getenv("PAT"), reporter="summary", stop_on_failure=FALSE)'
+
+check-tests:
+	Rscript -e 'NOT_CRAN=true devtools::test()'
+
 # The release gate (CI is manual-only; this is the one that counts): clean tree,
 # roxygen in sync, make check 0/0/0, install, full book render. See the script.
 release-check:
@@ -53,4 +68,3 @@ bioccheck:
 clean:
 	cd ..;\
 	$(RM) -r $(PKGNAME).Rcheck/
-

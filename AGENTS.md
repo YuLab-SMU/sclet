@@ -140,6 +140,14 @@ Rscript -e 'devtools::test()'
 make check
 ```
 
+`Makefile` 已提供等价的短命令，优先用它们（2026-12-16 加，均已实跑验证 ~11 s）：
+
+```bash
+make test FILES="tests/testthat/test-a.R tests/testthat/test-b.R"  # 一个进程内跑指定文件
+make test-grep PAT="ai-evidence|ai-claims"                          # 按文件名过滤一批
+make check-tests                                                    # 整套测试（慢）
+```
+
 No single test file dominates: **183 files (1458 `test_that` blocks)** as counted
 on 2026-12-14, and the test phase inside `R CMD check` took ~28 min that day. The
 `devtools::test()` wall time was last measured at 22 min 12 s on the 128-file
