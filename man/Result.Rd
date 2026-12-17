@@ -18,7 +18,10 @@ selector where applicable).}
 }
 \value{
 The stored result, a \code{sclet_missing_result} when no result exists,
-a ledger, or a character vector of task names.
+a ledger, or a character vector of task names. With \code{what = NULL} the
+names carry a \code{sclet_result_list} class so printing marks which tasks
+already have a result; the underlying value is still a plain character
+vector, so \code{match.arg} and \code{\%in\%} keep working.
 }
 \description{
 \code{Result(sce, "de")} answers the newcomer's question "where is the result?"
@@ -30,4 +33,5 @@ instead of a silent \code{NULL}.
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
 Result(sce, "ledger")$schema_version
+Result(sce)  # prints a checked list of supported tasks
 }

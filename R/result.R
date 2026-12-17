@@ -19,7 +19,9 @@ sclet_result_hints <- c(
     milo = "RunMilo(sce)", velocity = "RunVelocity(sce)",
     trajectory = "RunSlingshot_trajectory(sce)", fate = "RunCellRank(sce)",
     spatial = "RunSpatialWorkflow(sce)",
-    rare = "RunRareCellDetection(sce)", multimodal = "register the ADT altExp"
+    rare = "RunRareCellDetection(sce)", multimodal = "register the ADT altExp",
+    evidence = "RecordAIEvidence(sce)", ledger = "the object is its own ledger",
+    commands = "CommandLog(sce)"
 )
 
 sclet_missing_result <- function(task, id = NULL) {
@@ -38,6 +40,76 @@ print.sclet_missing_result <- function(x, ...) {
     invisible(x)
 }
 
+## Probe the typed getters once to see which tasks actually hold a result.
+## Every getter is wrapped: a getter that errors on an incomplete object means
+## "not run" for display purposes, never a failure of Result() itself.
+sclet_result_list_probe <- function(object) {
+    getter_map <- c(
+        de = "get_detest", markers = "get_detest",
+        enrichment = "get_enrichment", integration = "get_integration",
+        annotation = "get_annotation", mapping = "get_mapping",
+        communication = "get_cci", cci = "get_cci",
+        cnv = "get_malignancy", malignancy = "get_malignancy",
+        milo = "get_milo", velocity = "get_velocity",
+        trajectory = "get_trajectory", fate = "get_cellrank",
+        spatial = "get_spatial", rare = "get_rare_cells"
+    )
+    out <- list()
+    for (task in names(getter_map)) {
+        found <- tryCatch({
+            fn <- get(getter_map[[task]], envir = asNamespace("sclet"))
+            value <- fn(object)
+            !is.null(value)
+        }, error = function(e) FALSE)
+        out[[task]] <- found
+    }
+    ## metadata tasks are answered from the ledger / command log, which exist
+    ## on every SCE; evidence only counts when nodes were actually recorded.
+    out[["ledger"]] <- TRUE
+    out[["commands"]] <- {
+        log <- tryCatch(CommandLog(object), error = function(e) NULL)
+        !is.null(log) && nrow(log) > 0L
+    }
+    ev <- tryCatch({
+        ledger <- GetAnalysisLedger(object)
+        recs <- ledger$state_records %||% list()
+        recs$ai_evidence %||% list()
+    }, error = function(e) NULL)
+    out[["evidence"]] <- length(ev) > 0L
+    ## multimodal lives on the altExp, not a plain getter
+    out[["multimodal"]] <- tryCatch({
+        !is.null(SummarizedExperiment::altExp(object, "ADT", withDimnames = FALSE))
+    }, error = function(e) FALSE)
+    out
+}
+
+#' @export
+print.sclet_result_list <- function(x, ...) {
+    object <- attr(x, "sclet_object", exact = TRUE)
+    if (is.null(object)) {
+        ## No object attached (e.g. a saved/serialised vector): fall back to
+        ## the plain list so the value never disappears.
+        print(unclass(x))
+        return(invisible(x))
+    }
+    probe <- sclet_result_list_probe(object)
+    n_found <- sum(vapply(x, function(t) isTRUE(probe[[t]]), logical(1)))
+    cat("sclet results:", n_found, "of", length(x), "tasks have a result\n")
+    for (task in x) {
+        found <- isTRUE(probe[[task]])
+        mark <- if (found) "\u2713" else "\u00b7"
+        detail <- if (found) {
+            "result recorded"
+        } else {
+            hint <- as.character(sclet_result_hints[task] %||% "")[[1L]]
+            if (nzchar(hint)) paste0("not run \u2014 ", hint) else "not run"
+        }
+        cat(sprintf("  %s %-14s %s\n", mark, task, detail))
+    }
+    cat("More: Result(sce, \"<task>\") to read one; str(Result(sce)) for raw names.\n")
+    invisible(x)
+}
+
 #' Task-oriented result accessor
 #'
 #' `Result(sce, "de")` answers the newcomer's question "where is the result?"
@@ -52,17 +124,24 @@ print.sclet_missing_result <- function(x, ...) {
 #'   selector where applicable).
 #' @param ... Ignored; reserved for future task-specific options.
 #' @return The stored result, a `sclet_missing_result` when no result exists,
-#'   a ledger, or a character vector of task names.
+#'   a ledger, or a character vector of task names. With `what = NULL` the
+#'   names carry a `sclet_result_list` class so printing marks which tasks
+#'   already have a result; the underlying value is still a plain character
+#'   vector, so `match.arg` and `%in%` keep working.
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
 #' Result(sce, "ledger")$schema_version
+#' Result(sce)  # prints a checked list of supported tasks
 Result <- function(object, what = NULL, id = NULL, ...) {
     supported <- c("de", "markers", "enrichment", "integration", "annotation",
         "mapping", "communication", "cci", "cnv", "malignancy", "milo",
         "velocity", "trajectory", "fate", "spatial", "rare", "multimodal",
         "evidence", "ledger", "commands")
-    if (is.null(what)) return(supported)
+    if (is.null(what)) {
+        return(structure(supported, class = c("sclet_result_list", "character"),
+            sclet_object = object))
+    }
     what <- match.arg(as.character(what)[[1L]], supported)
     call0 <- function(fn) get(fn, envir = asNamespace("sclet"))(object)
     call_id <- function(fn) {

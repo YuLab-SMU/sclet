@@ -19,3 +19,24 @@ test_that("Result rejects an unknown task", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
     expect_error(Result(sce, "not_a_task"), "arg")
 })
+
+test_that("Result() checks which tasks have results without changing the value", {
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
+    tasks <- Result(sce)
+    ## the return value is still a plain character vector of task names
+    expect_true(is.character(tasks))
+    expect_length(tasks, 20L)
+    expect_true(all(c("de", "enrichment", "ledger", "commands") %in% tasks))
+    expect_true("de" %in% tasks)  # %in% and match.arg keep working
+
+    out <- capture.output(print(tasks))
+    line <- paste(out, collapse = "\n")
+    expect_match(line, "of 20 tasks have a result", fixed = TRUE)
+    ## ledger is always present; commands are unchecked on a fresh mock
+    expect_true(any(grepl("\u2713 ledger", out, fixed = TRUE)))
+    expect_true(any(grepl("\u00b7 commands", out, fixed = TRUE)))
+    ## unchecked analysis tasks carry a hint, never "NA"
+    expect_true(any(grepl("\u00b7 de", out, fixed = TRUE)))
+    expect_true(any(grepl("RunDEtest", out, fixed = TRUE)))
+    expect_false(any(grepl("not run \u2014 NA", out, fixed = TRUE)))
+})

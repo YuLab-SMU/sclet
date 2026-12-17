@@ -1,3 +1,17 @@
+# sclet 1.3.0.001
+
+## Changed -- Result(sce) now shows which tasks have results
+
+- **`Result(sce)` marks recorded vs not-run tasks when printed.** The 20-task
+  list is still a plain character vector underneath (`%in%`, `match.arg` and
+  all callers are unchanged); only its `print()` differs. Checked tasks show
+  `✓`, not-run tasks show `·` plus the function that would produce them, and
+  the header reports how many of the 20 have a result. Useful in a console
+  where `Result(sce)` used to look like a menu of results that did not exist.
+- The probe calls each typed getter once under `tryCatch`; metadata tasks
+  (`ledger`, `commands`, `evidence`, `multimodal`) are read from the ledger or
+  command log. A getter error is treated as "not run" for display only.
+
 # sclet 1.3.0
 
 ## Added -- optional backends you can list and install
