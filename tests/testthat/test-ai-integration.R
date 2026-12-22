@@ -1,8 +1,9 @@
+testthat::skip_if_not_installed("sclet.ai")
 test_that("GetAnalysisLedger returns a bounded, versioned AI view", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 5, ncol = 4))
     )
-    sce <- sclet:::sclet_set_analysis(
+    sce <- sclet:::sclet_cache_put(
         sce, "augur",
         list(id = "augur", method = "Augur", AUC = data.frame(auc = 0.8))
     )
@@ -11,7 +12,7 @@ test_that("GetAnalysisLedger returns a bounded, versioned AI view", {
         inputs = list(group_col = "condition"),
         summary = list(best_cell_type = "T")
     )
-    sce <- sclet:::sclet_set_analysis(
+    sce <- sclet:::sclet_cache_put(
         sce, "rare_cells",
         list(id = "rare_1", method = "density", labels = rep(FALSE, 4))
     )
@@ -36,11 +37,11 @@ test_that("legacy LLM context is generated from the AI ledger", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 3, ncol = 2))
     )
-    sce <- sclet:::sclet_set_analysis(
+    sce <- sclet:::sclet_cache_put(
         sce, "state_priority",
         list(id = "state_priority", method = "state_priority", summary = list(ok = TRUE))
     )
-    text <- SummarizeContextForLLM(sce)
+    text <- sclet.ai::SummarizeContextForLLM(sce)
     expect_type(text, "character")
     expect_true(grepl("SCLET AI LEDGER", text, fixed = TRUE))
     expect_true(grepl("state_priority", text, fixed = TRUE))
@@ -50,11 +51,11 @@ test_that("read-only AI tools expose deterministic handlers", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 3, ncol = 2))
     )
-    tools <- sclet:::sclet_ai_tool_registry(sce)
+    tools <- sclet.ai:::sclet_ai_tool_registry(sce)
     expect_true(all(c("get_status", "get_ledger", "get_capabilities", "get_analysis_lineage", "get_quality_checks") %in% names(tools)))
     expect_true(all(vapply(tools, function(x) isTRUE(x$read_only), logical(1))))
-    expect_equal(sclet:::sclet_ai_call_tools(tools, "get_status")$n_commands, 0)
-    expect_equal(length(sclet:::sclet_ai_tool_registry(sce, mode = "execute")), 0)
+    expect_equal(sclet.ai:::sclet_ai_call_tools(tools, "get_status")$n_commands, 0)
+    expect_equal(length(sclet.ai:::sclet_ai_tool_registry(sce, mode = "execute")), 0)
     skip_if_not_installed("aisdk")
     native <- sclet:::sclet_ai_native_tools(tools)
     expect_length(native, length(tools))
@@ -75,26 +76,26 @@ test_that("tool results go through the privacy scanner, not out verbatim", {
             barcode = "SENTINEL_BARCODE_42",
             patient_id = "SENTINEL_PATIENT_9"
         )))
-    tools <- sclet:::sclet_ai_tool_registry(sce)
+    tools <- sclet.ai:::sclet_ai_tool_registry(sce)
     has_sentinel <- function(x) {
         txt <- paste(utils::capture.output(dput(x)), collapse = "")
         grepl("SENTINEL", txt)
     }
     for (tool in names(tools)) {
         result <- tryCatch(
-            sclet:::sclet_ai_call_tools(tools, tool, list()),
+            sclet.ai:::sclet_ai_call_tools(tools, tool, list()),
             error = function(e) NULL
         )
         expect_false(has_sentinel(result), info = tool)
     }
     # Redaction is not destruction: the bounded numeric summary survives.
-    ledger <- sclet:::sclet_ai_call_tools(tools, "get_ledger", list(detail = "full"))
+    ledger <- sclet.ai:::sclet_ai_call_tools(tools, "get_ledger", list(detail = "full"))
     expect_identical(ledger$analyses[["clustering::fixture"]]$summary$n, 3L)
     # The documented escape hatch still returns the raw record.
     old <- getOption("sclet.ai.enforce_privacy")
     options(sclet.ai.enforce_privacy = FALSE)
     on.exit(options(sclet.ai.enforce_privacy = old), add = TRUE)
-    raw <- sclet:::sclet_ai_call_tools(tools, "get_ledger", list(detail = "full"))
+    raw <- sclet.ai:::sclet_ai_call_tools(tools, "get_ledger", list(detail = "full"))
     expect_true(has_sentinel(raw))
 })
 
@@ -116,13 +117,13 @@ test_that("mocked aisdk calls return structured AI results", {
     })
     on.exit(options(old), add = TRUE)
 
-    result <- AIStatus(sce)
+    result <- sclet.ai::AIStatus(sce)
     expect_s3_class(result, "sclet_ai_result")
     expect_equal(result$task, "status_review")
     expect_true(grepl("mock answer", result$answer, fixed = TRUE))
     expect_equal(sclet:::validate_sclet_ai_result(result), TRUE)
 
-    qc <- AIReviewQC(sce)
+    qc <- sclet.ai::AIReviewQC(sce)
     expect_s3_class(qc, "sclet_ai_result")
     expect_equal(qc$task, "qc_review")
 })
@@ -158,7 +159,7 @@ test_that("native tool loop can be followed by structured aisdk summary", {
     )
     on.exit(options(old), add = TRUE)
 
-    result <- AIStatus(sce)
+    result <- sclet.ai::AIStatus(sce)
     expect_s3_class(result, "sclet_ai_result")
     expect_equal(result$answer, "structured summary")
     expect_true(isTRUE(result$metadata$native_tools))
@@ -181,7 +182,7 @@ test_that("structured summary failure falls back to the tool-loop response", {
     )
     on.exit(options(old), add = TRUE)
 
-    result <- AIStatus(sce)
+    result <- sclet.ai::AIStatus(sce)
     expect_equal(result$answer, "tool response retained")
     expect_false(isTRUE(result$metadata$structured_output))
     expect_true(any(vapply(result$warnings, function(x) {
@@ -212,7 +213,7 @@ test_that("a structured call without an object fails loudly instead of returning
     err <- tryCatch(
         # The privacy sanitizer reports its redactions on this context; that is
         # unrelated to the missing-object behaviour under test.
-        suppressWarnings(AIInvestigate(sce, "Which populations are supported by evidence?")),
+        suppressWarnings(sclet.ai::AIInvestigate(sce, "Which populations are supported by evidence?")),
         error = function(e) e
     )
     expect_s3_class(err, "sclet_ai_provider_error")
@@ -245,7 +246,7 @@ test_that("a structured summary without an object falls back to the tool-loop re
     )
     on.exit(options(old), add = TRUE)
 
-    result <- AIStatus(sce)
+    result <- sclet.ai::AIStatus(sce)
     expect_s3_class(result, "sclet_ai_result")
     expect_equal(result$answer, "tool response retained")
     expect_false(isTRUE(result$metadata$structured_output))
@@ -278,9 +279,9 @@ test_that("a missing structured object is an error when fallback is disabled", {
     on.exit(options(old), add = TRUE)
 
     expect_error(
-        AIPlanAnalysis(
+        sclet.ai::AIPlanAnalysis(
             sce,
-            registry = AIDefaultExecutionRegistry(sce, include = "read"),
+            registry = sclet.ai::AIDefaultExecutionRegistry(sce, include = "read"),
             fallback_on_structure_error = FALSE
         ),
         "produced no object"
@@ -306,11 +307,11 @@ test_that("AI results can be explicitly recorded without changing active view", 
         context = list(schema_version = "1.0", fingerprint = "test"),
         metadata = list(provider = "mock")
     )
-    updated <- RecordAIResult(sce, result, id = "ai_status_1")
-    record <- sclet:::sclet_get_analysis(updated, "ai_status_1")
+    updated <- sclet.ai::RecordAIResult(sce, result, id = "ai_status_1")
+    record <- sclet:::sclet_cache_get(updated, "ai_status_1")
     expect_equal(record$type, "ai_status_review")
     expect_equal(record$inputs$context_fingerprint, "test")
-    expect_equal(DefaultAssay(updated), "counts")
+    expect_equal(sclet::DefaultAssay(updated), "counts")
 })
 
 test_that("run_integration survives RunAIAnalysis end to end after design confirmation", {
@@ -320,9 +321,9 @@ test_that("run_integration survives RunAIAnalysis end to end after design confir
     )
     SummarizedExperiment::colData(sce)$batch <- rep(c("b1", "b2"), each = 6L)
     SummarizedExperiment::colData(sce)$condition <- rep(c("ctrl", "stim"), 6L)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    sce <- RunPCA(sce, n_pcs = 5L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sce <- sclet::RunPCA(sce, n_pcs = 5L)
 
     old <- options(sclet.ai.call = function(task, context, ...) {
         list(
@@ -337,9 +338,9 @@ test_that("run_integration survives RunAIAnalysis end to end after design confir
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
     result <- with_mocked_bindings(
-        RunAIAnalysis(sce, goal = "Integrate the batches in this dataset.",
+        sclet.ai::RunAIAnalysis(sce, goal = "Integrate the batches in this dataset.",
             confirm = "yes", registry = registry),
         RunIntegration = function(object, ...) {
             args <- list(...)

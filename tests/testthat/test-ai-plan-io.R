@@ -1,9 +1,10 @@
 # A plan can travel as JSON, which is what an external agent is good at writing.
-# The round trip must keep everything ValidateAIPlan() judges on -- action names,
+# The round trip must keep everything sclet.ai::ValidateAIPlan() judges on -- action names,
 # params (including "${step.output.field}" references, which are strings),
 # depends_on and the context fingerprint -- and a plan read from a file must go
 # on to validate and execute against a real object.
 
+testthat::skip_if_not_installed("sclet.ai")
 io_object <- function() scuttle::mockSCE(ncells = 60, ngenes = 80)
 
 io_plan <- function(sce) {
@@ -28,7 +29,7 @@ io_plan <- function(sce) {
 test_that("a plan survives the JSON round trip with its params intact", {
     sce <- io_object()
     plan <- io_plan(sce)
-    json <- WriteAIPlan(plan)
+    json <- sclet.ai::WriteAIPlan(plan)
     expect_type(json, "character")
     expect_match(json, "normalize_data", fixed = TRUE)
     back <- ReadAIPlan(json)
@@ -51,11 +52,11 @@ test_that("a plan survives the JSON round trip with its params intact", {
 test_that("a plan read from a file validates and executes on the object", {
     sce <- io_object()
     path <- file.path(withr::local_tempdir(), "plan.json")
-    expect_invisible(WriteAIPlan(io_plan(sce), path))
+    expect_invisible(sclet.ai::WriteAIPlan(io_plan(sce), path))
     expect_true(file.exists(path))
     plan <- ReadAIPlan(path)
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry,
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry,
         strict = TRUE)
     expect_true(isTRUE(validation$valid), info = paste(unlist(validation$errors), collapse = "; "))
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
@@ -89,17 +90,17 @@ test_that("a plan that cannot be read says why", {
         class = "sclet_ai_plan_unreadable")
     expect_error(ReadAIPlan('{"task": "x", "actions": []}'), "no `actions`",
         class = "sclet_ai_plan_unreadable")
-    expect_error(WriteAIPlan(list(task = "x", actions = list())),
+    expect_error(sclet.ai::WriteAIPlan(list(task = "x", actions = list())),
         "at least one action", class = "sclet_ai_plan_unwritable")
 })
 
 test_that("WriteAIPlan does not write derived fields back out", {
     sce <- io_object()
     plan <- io_plan(sce)
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
-    plan$validation <- ValidateAIPlan(plan, object = sce, registry = registry,
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
+    plan$validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry,
         strict = FALSE)
-    json <- WriteAIPlan(plan)
+    json <- sclet.ai::WriteAIPlan(plan)
     expect_false(grepl("confirmation_token", json, fixed = TRUE))
     expect_false(grepl("\"validation\"", json))
 })

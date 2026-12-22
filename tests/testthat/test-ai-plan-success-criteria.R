@@ -1,3 +1,4 @@
+testthat::skip_if_not_installed("sclet.ai")
 test_that("new_sclet_ai_plan defaults are backward compatible", {
     plan <- sclet:::new_sclet_ai_plan(task = "test_plan")
     expect_identical(plan$success_criteria, list())
@@ -12,7 +13,7 @@ test_that("success criterion referencing unknown step_id fails validation", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 5, ncol = 4))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     plan <- sclet:::new_sclet_ai_plan(
         task = "bad_criterion",
         actions = list(list(id = "step1", action = "inspect_status")),
@@ -24,7 +25,7 @@ test_that("success criterion referencing unknown step_id fails validation", {
             check = "exists"
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(v$valid)
     expect_true(any(grepl("success_criterion_unresolvable", v$errors)))
 })
@@ -33,7 +34,7 @@ test_that("success criterion with check gte but no value fails validation", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 5, ncol = 4))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     plan <- sclet:::new_sclet_ai_plan(
         task = "incomplete_criterion",
         actions = list(list(id = "step1", action = "inspect_status")),
@@ -46,7 +47,7 @@ test_that("success criterion with check gte but no value fails validation", {
             field = "n_cells"
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(v$valid)
     expect_true(any(grepl("success_criterion_incomplete", v$errors)))
 })
@@ -55,14 +56,14 @@ test_that("selected_route not in candidate_routes fails validation", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 5, ncol = 4))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     plan <- sclet:::new_sclet_ai_plan(
         task = "bad_route",
         actions = list(list(id = "step1", action = "inspect_status")),
         candidate_routes = list(list(id = "harmony", description = "Harmony integration")),
         selected_route = "x"
     )
-    v <- ValidateAIPlan(plan, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, registry = registry)
     expect_false(v$valid)
     expect_true(any(grepl("selected_route_unknown", v$errors)))
 })
@@ -71,7 +72,7 @@ test_that("valid plan with matching route and criteria passes validation", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 5, ncol = 4))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     plan <- sclet:::new_sclet_ai_plan(
         task = "good_plan",
         actions = list(list(id = "step1", action = "inspect_status")),
@@ -87,7 +88,7 @@ test_that("valid plan with matching route and criteria passes validation", {
         assumptions = list("batch is technical"),
         risks = list("may over-correct")
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
 })
 
@@ -95,7 +96,7 @@ test_that("dry run returns empty success_assessment", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 5, ncol = 4))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     plan <- sclet:::new_sclet_ai_plan(
         task = "dry_plan",
         actions = list(list(id = "step1", action = "inspect_status")),
@@ -107,7 +108,7 @@ test_that("dry run returns empty success_assessment", {
             check = "exists"
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = TRUE)
     expect_identical(exec$success_assessment, list())
 })
@@ -116,7 +117,7 @@ test_that("executed plan with existing output criterion returns met", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(rpois(20, 5), nrow = 5, ncol = 4))
     )
-    test_action <- AIAction(
+    test_action <- sclet.ai::AIAction(
         name = "test_sce_action",
         handler = function(object, params) {
             object
@@ -139,7 +140,7 @@ test_that("executed plan with existing output criterion returns met", {
             field = "n_cells"
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
     expect_equal(exec$status, "completed")
@@ -151,7 +152,7 @@ test_that("failed step produces not_available criterion and status remains faile
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(rpois(20, 5), nrow = 5, ncol = 4))
     )
-    failing_action <- AIAction(
+    failing_action <- sclet.ai::AIAction(
         name = "test_failing_action",
         handler = function(object, params) {
             stop("deliberate test failure")
@@ -173,7 +174,7 @@ test_that("failed step produces not_available criterion and status remains faile
             check = "exists"
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
     expect_equal(exec$status, "failed")
@@ -185,7 +186,7 @@ test_that("evidence criterion with unwritten evidence_id returns not_available",
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(rpois(20, 5), nrow = 5, ncol = 4))
     )
-    test_action <- AIAction(
+    test_action <- sclet.ai::AIAction(
         name = "test_no_evidence_action",
         handler = function(object, params) {
             list(done = TRUE)
@@ -207,7 +208,7 @@ test_that("evidence criterion with unwritten evidence_id returns not_available",
             check = "exists"
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
     expect_equal(exec$status, "completed")
@@ -220,7 +221,7 @@ test_that("success criterion with check equals met when values match", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(rpois(20, 5), nrow = 5, ncol = 4))
     )
-    test_action <- AIAction(
+    test_action <- sclet.ai::AIAction(
         name = "test_equals_action",
         handler = function(object, params) {
             object
@@ -244,7 +245,7 @@ test_that("success criterion with check equals met when values match", {
             value = 4L
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
     expect_equal(exec$status, "completed")
@@ -255,7 +256,7 @@ test_that("success criterion with check gte not_met when value is below threshol
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(rpois(20, 5), nrow = 5, ncol = 4))
     )
-    test_action <- AIAction(
+    test_action <- sclet.ai::AIAction(
         name = "test_gte_action",
         handler = function(object, params) {
             object
@@ -279,7 +280,7 @@ test_that("success criterion with check gte not_met when value is below threshol
             value = 100
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
     expect_equal(exec$status, "completed")
@@ -290,7 +291,7 @@ test_that("duplicate success criterion ids are rejected", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 5, ncol = 4))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     plan <- sclet:::new_sclet_ai_plan(
         task = "dup_criteria",
         actions = list(list(id = "step1", action = "inspect_status")),
@@ -299,7 +300,7 @@ test_that("duplicate success criterion ids are rejected", {
             list(id = "c1", description = "duplicate", source = "action_output", step_id = "step1", check = "exists")
         )
     )
-    v <- ValidateAIPlan(plan, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, registry = registry)
     expect_false(v$valid)
     expect_true(any(grepl("success_criterion ids must be unique", v$errors)))
 })
@@ -308,7 +309,7 @@ test_that("failed step not_available reason reports the step did not complete", 
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(rpois(20, 5), nrow = 5, ncol = 4))
     )
-    failing_action <- AIAction(
+    failing_action <- sclet.ai::AIAction(
         name = "test_failing_action_reason",
         handler = function(object, params) {
             stop("deliberate test failure")
@@ -330,7 +331,7 @@ test_that("failed step not_available reason reports the step did not complete", 
             check = "exists"
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
     expect_equal(exec$success_assessment[[1L]]$status, "not_available")
     expect_true(grepl("did not complete", exec$success_assessment[[1L]]$reason))
@@ -340,7 +341,7 @@ test_that("success criterion with check in is met and not_met correctly", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(rpois(20, 5), nrow = 5, ncol = 4))
     )
-    test_action <- AIAction(
+    test_action <- sclet.ai::AIAction(
         name = "test_in_action",
         handler = function(object, params) object,
         returns = "sce",
@@ -362,7 +363,7 @@ test_that("success criterion with check in is met and not_met correctly", {
             value = c(4L, 5L, 6L)
         ))
     )
-    v_met <- ValidateAIPlan(plan_met, object = sce, registry = registry)
+    v_met <- sclet.ai::ValidateAIPlan(plan_met, object = sce, registry = registry)
     expect_true(v_met$valid)
     exec_met <- ExecuteAIPlan(sce, plan_met, registry, validation = v_met, dry_run = FALSE, record = FALSE)
     expect_equal(exec_met$success_assessment[[1L]]$status, "met")
@@ -380,7 +381,7 @@ test_that("success criterion with check in is met and not_met correctly", {
             value = c(100L, 200L)
         ))
     )
-    v_not_met <- ValidateAIPlan(plan_not_met, object = sce, registry = registry)
+    v_not_met <- sclet.ai::ValidateAIPlan(plan_not_met, object = sce, registry = registry)
     exec_not_met <- ExecuteAIPlan(sce, plan_not_met, registry, validation = v_not_met, dry_run = FALSE, record = FALSE)
     expect_equal(exec_not_met$success_assessment[[1L]]$status, "not_met")
 })
@@ -389,7 +390,7 @@ test_that("NA-containing comparisons degrade to not_available instead of errorin
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(rpois(20, 5), nrow = 5, ncol = 4))
     )
-    na_action <- AIAction(
+    na_action <- sclet.ai::AIAction(
         name = "test_na_action",
         handler = function(object, params) {
             list(metric = NA_real_)
@@ -413,7 +414,7 @@ test_that("NA-containing comparisons degrade to not_available instead of errorin
             value = 1
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     exec <- expect_no_error(
         ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
@@ -426,7 +427,7 @@ test_that("evidence criterion with empty evidence_id is rejected", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 5, ncol = 4))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     plan <- sclet:::new_sclet_ai_plan(
         task = "empty_evidence",
         actions = list(list(id = "step1", action = "inspect_status")),
@@ -438,7 +439,7 @@ test_that("evidence criterion with empty evidence_id is rejected", {
             check = "exists"
         ))
     )
-    v <- ValidateAIPlan(plan, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, registry = registry)
     expect_false(v$valid)
     expect_true(any(grepl("success_criterion_unresolvable.*empty evidence_id", v$errors)))
 })

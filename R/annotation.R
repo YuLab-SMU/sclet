@@ -649,7 +649,7 @@ RunSymphonyMapping <- function(object, ref, labels = NULL, vars = NULL,
     query_full$symphony_confidence <- as.numeric(pred_confidence)
     object <- query_full
 
-    object <- sclet_set_analysis(
+    object <- sclet_cache_put(
         object,
         "mapping",
         list(
@@ -727,6 +727,7 @@ RunSymphonyMapping <- function(object, ref, labels = NULL, vars = NULL,
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' colData(sce)$SingleR_labels <- rep(c("T_cell", "B_cell"), length.out = ncol(sce))
 #' colData(sce)$cluster <- rep(c("c1", "c2"), length.out = ncol(sce))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' p <- plot_reference_label_transfer_heatmap(sce, group.by = "cluster")
 #' nrow(p$data)
 plot_reference_label_transfer_heatmap <- function(
@@ -861,6 +862,7 @@ plot_reference_label_transfer_heatmap <- function(
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' colData(sce)$SingleR_labels <- rep(c("T_cell", "B_cell"), length.out = ncol(sce))
 #' colData(sce)$singler_score <- seq_len(ncol(sce))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' p <- plot_reference_label_confidence(sce, labels_col = "SingleR_labels",
 #'     score_col = "singler_score")
 #' nrow(p$data)

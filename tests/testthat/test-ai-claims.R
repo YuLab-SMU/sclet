@@ -1,3 +1,4 @@
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_claim_test_node <- function(object, id, source = NULL, claim = "associated",
     dependency_group = "g1", parents = character(), kind = "deterministic_summary") {
     evidence <- list(
@@ -192,14 +193,14 @@ test_that("record_claims auditing refuses to write an over-claimed result to the
         findings = list(list(claim_level = "causal", evidence_refs = "ev:a"))
     )
     expect_error(
-        RecordAIResult(sce, overclaimed, id = "ai_over"),
+        sclet.ai::RecordAIResult(sce, overclaimed, id = "ai_over"),
         "refusing to record an over-claimed AI result"
     )
     # nothing was written
     expect_false("ai_over" %in% names(GetAnalysisLedger(sce)$analyses))
 
     # the audit can be turned off explicitly, and then it records
-    updated <- RecordAIResult(sce, overclaimed, id = "ai_raw", audit_claims = FALSE)
+    updated <- sclet.ai::RecordAIResult(sce, overclaimed, id = "ai_raw", audit_claims = FALSE)
     expect_true("ai_raw" %in% names(GetAnalysisLedger(updated)$analyses))
 })
 
@@ -214,7 +215,7 @@ test_that("a supported result still records normally with auditing enabled", {
         context = list(schema_version = "1.0", fingerprint = "test"),
         findings = list(list(claim_level = "consistent_with", evidence_refs = c("ev:a", "ev:b")))
     )
-    updated <- RecordAIResult(sce, supported, id = "ai_ok")
+    updated <- sclet.ai::RecordAIResult(sce, supported, id = "ai_ok")
     expect_true("ai_ok" %in% names(GetAnalysisLedger(updated)$analyses))
 })
 
@@ -239,7 +240,7 @@ test_that("results without findings are unaffected by claim auditing", {
         answer = "all inputs are visible",
         context = list(schema_version = "1.0", fingerprint = "test"),
         metadata = list(provider = "mock"))
-    updated <- RecordAIResult(sce, plain, id = "ai_plain")
+    updated <- sclet.ai::RecordAIResult(sce, plain, id = "ai_plain")
     expect_true("ai_plain" %in% names(GetAnalysisLedger(updated)$analyses))
 })
 
@@ -350,15 +351,15 @@ test_that("evidence from a real two-source pipeline yields two independent lines
     # from this one run for the collapse assertion below to mean something
     SummarizedExperiment::colData(sce)$scDblFinder.class <- rep(c("singlet", "doublet"), length.out = ncol(sce))
     SummarizedExperiment::colData(sce)$sample_id <- rep(c("sample_a", "sample_b"), length.out = ncol(sce))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    sce <- RunPCA(sce, n_pcs = 10L)
-    sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
     # 1.2 on a 40-cell Poisson fixture puts single cells in their own group under
     # the Jaccard graph, and run_de_test refuses a group of one (measured
     # 2026-11-28, when the graph default changed). 0.8 keeps every group at two.
-    sce <- FindClusters(sce, resolution = 0.8)
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation", "rare_cell"))
+    sce <- sclet::FindClusters(sce, resolution = 0.8)
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation", "rare_cell"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "evidence_chain",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -368,7 +369,7 @@ test_that("evidence from a real two-source pipeline yields two independent lines
                 params = list(name = "rare1", k = 5L, dims = c(1L, 2L, 3L), rare_threshold = 1000L))
         )
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(validation$valid)
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)

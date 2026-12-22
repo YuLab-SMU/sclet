@@ -23,7 +23,7 @@ The object with the role recorded.
 \description{
 Mark which contrast answers the question (\code{primary}), which re-runs a setting
 (\code{sensitivity}), and which is kept as a deliberate wrong version (\code{naive}).
-\code{\link[=RenderAIReport]{RenderAIReport()}} lists the primary first and refuses to present a
+\code{RenderAIReport()} lists the primary first and refuses to present a
 conclusion when no record is marked primary.
 }
 \examples{

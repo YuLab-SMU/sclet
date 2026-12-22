@@ -15,6 +15,7 @@
 #   3. the evidence node records a DISTRIBUTION, never per-cell values, and says
 #      the number is a model estimate.
 
+testthat::skip_if_not_installed("sclet.ai")
 m13a_sce <- function(n_genes = 200L, n_cells = 60L, seed = 42L) {
     set.seed(seed)
     # Two cell populations plus a shared ambient pool, which is the situation
@@ -47,7 +48,7 @@ m13a_sce <- function(n_genes = 200L, n_cells = 60L, seed = 42L) {
 
 test_that("run_decontx is registered and declares what it writes", {
     sce <- m13a_sce()
-    registry <- AIDefaultExecutionRegistry(sce, include = "preprocess")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")
     expect_true("run_decontx" %in% names(registry))
     action <- registry[["run_decontx"]]
     expect_true(isTRUE(action$mutates_object))
@@ -64,7 +65,7 @@ test_that("a non-count assay is refused with the gate name, not silently used", 
     # decontX report a contamination number about the wrong matrix
     logcounts <- log1p(as.matrix(SummarizedExperiment::assay(sce, "counts")))
     SummarizedExperiment::assay(sce, "counts") <- logcounts
-    registry <- AIDefaultExecutionRegistry(sce, include = "preprocess")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")
     verdict <- registry[["run_decontx"]]$prerequisites(sce, list())
     expect_true(is.character(verdict))
     expect_true(grepl("counts_assay_not_count", verdict, fixed = TRUE))
@@ -72,7 +73,7 @@ test_that("a non-count assay is refused with the gate name, not silently used", 
 
 test_that("a missing assay is refused by name", {
     sce <- m13a_sce()
-    registry <- AIDefaultExecutionRegistry(sce, include = "preprocess")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")
     verdict <- registry[["run_decontx"]]$prerequisites(sce, list(assay = "nope"))
     expect_true(is.character(verdict))
     expect_true(grepl("assay is not available: nope", verdict, fixed = TRUE))
@@ -83,7 +84,7 @@ test_that("run_decontx writes a cleaned assay, keeps the counts, and removes no 
         "no working decontX backend (celda < 1.30, or the decontX package)")
     sce <- m13a_sce()
     n_before <- ncol(sce)
-    registry <- AIDefaultExecutionRegistry(sce, include = "preprocess")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")
     action <- registry[["run_decontx"]]
     out <- action$handler(sce, list(assay = "counts", name = "decontx_test"))
 
@@ -107,7 +108,7 @@ test_that("the evidence node records a distribution, not per-cell values", {
     skip_if_not(sclet_decontx_available(),
         "no working decontX backend (celda < 1.30, or the decontX package)")
     sce <- m13a_sce()
-    registry <- AIDefaultExecutionRegistry(sce, include = "preprocess")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")
     out <- registry[["run_decontx"]]$handler(sce,
         list(assay = "counts", name = "decontx_ev"))
 
@@ -139,7 +140,7 @@ test_that("the node is not redacted by the privacy layer", {
     skip_if_not(sclet_decontx_available(),
         "no working decontX backend (celda < 1.30, or the decontX package)")
     sce <- m13a_sce()
-    registry <- AIDefaultExecutionRegistry(sce, include = "preprocess")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")
     out <- registry[["run_decontx"]]$handler(sce,
         list(assay = "counts", name = "decontx_priv"))
 
@@ -163,7 +164,7 @@ test_that("decontX is deterministic, so an identical re-run is an idempotent no-
     # stochastic-looking estimator is assumed to vary, and a test asserting "a
     # re-run conflicts" would then be pinned to a false premise.
     sce <- m13a_sce(n_genes = 100L, n_cells = 30L)
-    registry <- AIDefaultExecutionRegistry(sce, include = "preprocess")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")
     action <- registry[["run_decontx"]]
 
     first <- action$handler(sce, list(assay = "counts", name = "det"))
@@ -181,7 +182,7 @@ test_that("a changed input under the same node name is a conflict, not a silent 
     # must refuse rather than leave the earlier node silently describing a
     # different run. This is the B23 defect class.
     sce <- m13a_sce(n_genes = 120L, n_cells = 40L)
-    registry <- AIDefaultExecutionRegistry(sce, include = "preprocess")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")
     action <- registry[["run_decontx"]]
 
     first <- action$handler(sce, list(assay = "counts", name = "det"))

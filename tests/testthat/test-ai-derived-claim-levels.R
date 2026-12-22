@@ -4,6 +4,7 @@
 # result, different evidence" property.
 
 # A minimal SCE for tests that do not need real evidence.
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_derived_test_object <- function() {
     SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, 3L, 4L)))
 }
@@ -53,7 +54,7 @@ sclet_ai_derived_test_object_with_pipeline <- function() {
     dimnames(counts) <- list(paste0("g", seq_len(n_genes)), paste0("c", seq_len(n)))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
 
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- sclet:::new_sclet_ai_plan(
         task = "evidence_chain",
         actions = list(
@@ -68,7 +69,7 @@ sclet_ai_derived_test_object_with_pipeline <- function() {
             list(id = "s7", action = "run_de_test", params = list(name = "markers"))
         )
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     ex <- ExecuteAIPlan(sce, plan, registry, validation = validation, dry_run = FALSE,
         confirmation = validation$confirmation_token, record = FALSE)
     if (!identical(ex$status, "completed")) {
@@ -173,7 +174,7 @@ test_that("spec row 4: causal stays overclaimed and RecordAIResult still refuses
         findings = list(list(claim_level = "causal", evidence_refs = "ev:findallmarkers"))
     )
     expect_error(
-        RecordAIResult(sce, causal_result, id = "ai_causal"),
+        sclet.ai::RecordAIResult(sce, causal_result, id = "ai_causal"),
         "refusing to record an over-claimed AI result"
     )
     expect_false("ai_causal" %in% names(GetAnalysisLedger(sce)$analyses))
@@ -240,7 +241,7 @@ test_that("spec row 6: an unsupported ceiling lands the finding at hypothesis", 
 test_that("the same model result against two objects with different evidence yields different levels", {
     # No evidence -> the finding lands at hypothesis. It cites NO refs here on
     # purpose: citing a ref the object does not carry trips the separate,
-    # pre-existing "unresolvable evidence" gate in RecordAIResult(), which is
+    # pre-existing "unresolvable evidence" gate in sclet.ai::RecordAIResult(), which is
     # correct behaviour (asserting evidence that does not exist is an error)
     # and is covered by its own test above. Using an unresolvable ref here would
     # test that gate rather than the derivation.
@@ -250,13 +251,13 @@ test_that("the same model result against two objects with different evidence yie
         context = list(schema_version = "1.0", fingerprint = "test"),
         findings = list(list(claim_level = "consistent_with"))
     )
-    rec_empty <- RecordAIResult(sce_empty, res_empty, id = "ai_empty")
+    rec_empty <- sclet.ai::RecordAIResult(sce_empty, res_empty, id = "ai_empty")
     expect_equal(
-        sclet:::sclet_get_state(rec_empty)$analyses$ai_empty$artifacts$findings[[1L]]$claim_level,
+        sclet:::sclet_get_state(rec_empty)$cache$ai_empty$artifacts$findings[[1L]]$claim_level,
         "hypothesis"
     )
     expect_equal(
-        sclet:::sclet_get_state(rec_empty)$analyses$ai_empty$artifacts$findings[[1L]]$requested_claim_level,
+        sclet:::sclet_get_state(rec_empty)$cache$ai_empty$artifacts$findings[[1L]]$requested_claim_level,
         "consistent_with"
     )
 
@@ -267,13 +268,13 @@ test_that("the same model result against two objects with different evidence yie
         context = list(schema_version = "1.0", fingerprint = "test"),
         findings = list(list(claim_level = "consistent_with", evidence_refs = "ev:findallmarkers"))
     )
-    rec_with <- RecordAIResult(sce_with, res_with, id = "ai_with")
+    rec_with <- sclet.ai::RecordAIResult(sce_with, res_with, id = "ai_with")
     expect_equal(
-        sclet:::sclet_get_state(rec_with)$analyses$ai_with$artifacts$findings[[1L]]$claim_level,
+        sclet:::sclet_get_state(rec_with)$cache$ai_with$artifacts$findings[[1L]]$claim_level,
         "associated"
     )
     expect_equal(
-        sclet:::sclet_get_state(rec_with)$analyses$ai_with$artifacts$findings[[1L]]$requested_claim_level,
+        sclet:::sclet_get_state(rec_with)$cache$ai_with$artifacts$findings[[1L]]$requested_claim_level,
         "consistent_with"
     )
 })
@@ -286,8 +287,8 @@ test_that("recording against an object with no evidence yields hypothesis", {
         context = list(schema_version = "1.0", fingerprint = "test"),
         findings = list(list(claim_level = "consistent_with"))
     )
-    rec <- RecordAIResult(sce, res, id = "ai_noev")
-    rec_finding <- sclet:::sclet_get_state(rec)$analyses$ai_noev$artifacts$findings[[1L]]
+    rec <- sclet.ai::RecordAIResult(sce, res, id = "ai_noev")
+    rec_finding <- sclet:::sclet_get_state(rec)$cache$ai_noev$artifacts$findings[[1L]]
     expect_equal(rec_finding$claim_level, "hypothesis")
     expect_equal(rec_finding$requested_claim_level, "consistent_with")
 })
@@ -300,8 +301,8 @@ test_that("an estimated finding is recorded as estimated", {
         context = list(schema_version = "1.0", fingerprint = "test"),
         findings = list(list(claim_level = "estimated", evidence_refs = "ev:findallmarkers"))
     )
-    rec <- RecordAIResult(sce, res, id = "ai_est")
-    rec_finding <- sclet:::sclet_get_state(rec)$analyses$ai_est$artifacts$findings[[1L]]
+    rec <- sclet.ai::RecordAIResult(sce, res, id = "ai_est")
+    rec_finding <- sclet:::sclet_get_state(rec)$cache$ai_est$artifacts$findings[[1L]]
     expect_equal(rec_finding$claim_level, "estimated")
     expect_equal(rec_finding$requested_claim_level, "estimated")
     expect_false(isTRUE(rec_finding$derived_from_ceiling))
@@ -319,8 +320,8 @@ test_that("derivation does not drop any finding from the recorded result", {
             list(statement = "c", claim_level = "estimated", evidence_refs = "ev:findallmarkers")
         )
     )
-    rec <- RecordAIResult(sce, res, id = "ai_multi")
-    findings <- sclet:::sclet_get_state(rec)$analyses$ai_multi$artifacts$findings
+    rec <- sclet.ai::RecordAIResult(sce, res, id = "ai_multi")
+    findings <- sclet:::sclet_get_state(rec)$cache$ai_multi$artifacts$findings
     expect_length(findings, 3L)
     expect_equal(findings[[1L]]$statement, "a")
     expect_equal(findings[[2L]]$statement, "b")
@@ -347,8 +348,8 @@ test_that("audit_claims = FALSE records the model-asserted level unchanged", {
         context = list(schema_version = "1.0", fingerprint = "test"),
         findings = list(list(claim_level = "consistent_with", evidence_refs = "ev:findallmarkers"))
     )
-    rec <- RecordAIResult(sce, res, id = "ai_off", audit_claims = FALSE)
-    rec_finding <- sclet:::sclet_get_state(rec)$analyses$ai_off$artifacts$findings[[1L]]
+    rec <- sclet.ai::RecordAIResult(sce, res, id = "ai_off", audit_claims = FALSE)
+    rec_finding <- sclet:::sclet_get_state(rec)$cache$ai_off$artifacts$findings[[1L]]
     expect_equal(rec_finding$claim_level, "consistent_with")
     expect_null(rec_finding$requested_claim_level)
 })
@@ -366,8 +367,8 @@ test_that("a hypothesis finding records with no derivation", {
         context = list(schema_version = "1.0", fingerprint = "test"),
         findings = list(list(claim_level = "hypothesis"))
     )
-    rec <- RecordAIResult(sce, res, id = "ai_hyp")
-    rec_finding <- sclet:::sclet_get_state(rec)$analyses$ai_hyp$artifacts$findings[[1L]]
+    rec <- sclet.ai::RecordAIResult(sce, res, id = "ai_hyp")
+    rec_finding <- sclet:::sclet_get_state(rec)$cache$ai_hyp$artifacts$findings[[1L]]
     expect_equal(rec_finding$claim_level, "hypothesis")
     expect_equal(rec_finding$requested_claim_level, "hypothesis")
     expect_false(isTRUE(rec_finding$derived_from_ceiling))
@@ -386,7 +387,7 @@ test_that("unresolvable evidence refs are still refused at the RecordAIResult le
         findings = list(list(claim_level = "consistent_with", evidence_refs = "ev:does_not_exist"))
     )
     expect_error(
-        RecordAIResult(sce, res, id = "ai_unres"),
+        sclet.ai::RecordAIResult(sce, res, id = "ai_unres"),
         "refusing to record an AI result citing unresolvable evidence"
     )
     expect_false("ai_unres" %in% names(GetAnalysisLedger(sce)$analyses))
@@ -402,8 +403,8 @@ test_that("a real pipeline object with `ev:findallmarkers` records consistent_wi
         context = list(schema_version = "1.0", fingerprint = "test"),
         findings = list(list(claim_level = "consistent_with", evidence_refs = "ev:findallmarkers"))
     )
-    rec <- RecordAIResult(sce, res, id = "ai_pipeline")
-    rec_finding <- sclet:::sclet_get_state(rec)$analyses$ai_pipeline$artifacts$findings[[1L]]
+    rec <- sclet.ai::RecordAIResult(sce, res, id = "ai_pipeline")
+    rec_finding <- sclet:::sclet_get_state(rec)$cache$ai_pipeline$artifacts$findings[[1L]]
     expect_equal(rec_finding$claim_level, "associated")
     expect_equal(rec_finding$requested_claim_level, "consistent_with")
     expect_true(isTRUE(rec_finding$derived_from_ceiling))

@@ -128,7 +128,7 @@ RunTrajectoryWorkflow <- function(
         ),
         created_at = Sys.time()
     )
-    sce <- sclet_set_analysis(sce, "trajectory_workflow", workflow_analysis)
+    sce <- sclet_cache_put(sce, "trajectory_workflow", workflow_analysis)
     sce <- sclet_log_command(
         sce,
         "RunTrajectoryWorkflow",
@@ -252,7 +252,7 @@ RunProgramWorkflow <- function(
         ),
         created_at = Sys.time()
     )
-    sce <- sclet_set_analysis(sce, "program_workflow", workflow_analysis)
+    sce <- sclet_cache_put(sce, "program_workflow", workflow_analysis)
     sce <- sclet_log_command(
         sce,
         "RunProgramWorkflow",
@@ -349,7 +349,7 @@ RunReferenceWorkflow <- function(
         summary = mapping_record$summary,
         created_at = Sys.time()
     )
-    object <- sclet_set_analysis(object, "reference_workflow", workflow_analysis)
+    object <- sclet_cache_put(object, "reference_workflow", workflow_analysis)
     object <- sclet_log_command(
         object,
         "RunReferenceWorkflow",
@@ -395,7 +395,8 @@ RunReferenceWorkflow <- function(
 #' workflow <- list(id = "trajectory_workflow", artifacts = list(fate = "fate"))
 #' state <- list(states = list(active = list(trajectory = "fate"),
 #'     records = list(trajectory = list(fate = record))),
-#'     analyses = list(trajectory_workflow = workflow))
+#'     cache = list(trajectory_workflow = workflow))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' S4Vectors::metadata(sce)$sclet <- state
 #' plot_trajectory_overview(sce, panels = "terminal_states")
 plot_trajectory_overview <- function(
@@ -409,7 +410,7 @@ plot_trajectory_overview <- function(
         stop("Package 'aplot' is needed for this function to work. Please install it.")
     }
 
-    workflow <- sclet_get_analysis(object, "trajectory_workflow")
+    workflow <- sclet_cache_get(object, "trajectory_workflow")
     if (is.null(workflow)) {
         stop("No trajectory workflow record found. Please run RunTrajectoryWorkflow() first.")
     }

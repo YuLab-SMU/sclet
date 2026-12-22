@@ -9,12 +9,13 @@
 ## G0/G1/S/G2M): a collision makes "the string is absent" fail on the design
 ## value, not on a leak (AGENTS.md).
 
+testthat::skip_if_not_installed("sclet.ai")
 derived_labels_sce <- function(seed = 11L) {
     set.seed(seed)
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 120)
     clusters <- sample(rep(c("CLUS_ALPHA", "CLUS_BETA", "CLUS_GAMMA", "CLUS_DELTA"), 15L))
     sce$cluster <- clusters
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
     ## Coarser than the clustering: alpha+beta -> T, gamma+delta -> B.
     sce$cell_type <- ifelse(
         clusters %in% c("CLUS_ALPHA", "CLUS_BETA"), "T_CELL_SECRET", "B_CELL_SECRET"
@@ -55,7 +56,7 @@ test_that("a coarser column derived from the clusters is withheld, with its reas
 test_that("the derived column's levels never reach the sanitized payload", {
     sce <- derived_labels_sce()
     for (privacy in c("standard", "strict")) {
-        out <- GetAIAgentPayload(sce, what = "ledger", detail = "full", privacy = privacy)
+        out <- sclet.ai::GetAIAgentPayload(sce, what = "ledger", detail = "full", privacy = privacy)
         txt <- flat_text(out$payload)
         for (s in derived_sentinels) expect_false(grepl(s, txt, fixed = TRUE), info = paste(privacy, s))
         ## ... while the structural report of what was withheld survives.
@@ -117,8 +118,8 @@ test_that("an annotation OUTPUT column written by a real analysis is withheld by
     colnames(query_counts) <- paste0("QueryCell", 1:50)
     query <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = query_counts))
     query$Batch_Design <- rep(c("lane_one", "lane_two"), length.out = 50)
-    query <- NormalizeData(query)
-    query <- FindVariableFeatures(query, n_features = 10)
+    query <- sclet::NormalizeData(query)
+    query <- sclet::FindVariableFeatures(query, n_features = 10)
     query <- RunKNNPredict(query, ref = ref, labels = "label", k = 3)
     expect_true("knn_map_labels" %in% colnames(SummarizedExperiment::colData(query)))
 
@@ -135,7 +136,7 @@ test_that("an annotation OUTPUT column written by a real analysis is withheld by
     ## The user's own design column next to it is not touched.
     expect_true("Batch_Design" %in% offered)
 
-    txt <- flat_text(GetAIAgentPayload(query, what = "ledger", detail = "full")$payload)
+    txt <- flat_text(sclet.ai::GetAIAgentPayload(query, what = "ledger", detail = "full")$payload)
     expect_false(grepl("KNN_SECRET", txt, fixed = TRUE))
 })
 

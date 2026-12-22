@@ -1,17 +1,30 @@
-test_that("FindVariableFeatures stores HVG state under metadata sclet", {
+test_that("FindVariableFeatures records the HVG selection as an analysis", {
     skip_if_not_installed("scuttle")
 
     set.seed(1)
     sce <- scuttle::mockSCE(ncells = 30, ngenes = 100)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 20, method = "scran")
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 20, method = "scran")
 
+    # The selection used to live in `state$features$hvg`, a top-level key that
+    # the ledger never read, so a planner could not see which genes were in
+    # force (2026-10-19). It is a `preprocess`/`hvg` record now, which is what
+    # makes it visible to GetAnalysisLedger() -- see the 2026-12 redesign,
+    # stage 4.
     state <- S4Vectors::metadata(sce)$sclet
-
     expect_false(is.null(state))
-    expect_equal(state$features$hvg$method, "scran")
-    expect_equal(state$features$hvg$n, 20)
-    expect_true(all(c("mean", "total", "tech", "bio", "p.value", "FDR") %in% state$features$hvg$rowData_cols))
+    expect_null(state$features$hvg)
+
+    record <- sclet:::sclet_hvg_record(sce)
+    expect_false(is.null(record))
+    expect_equal(record$artifacts$method, "scran")
+    expect_equal(record$artifacts$n, 20)
+    expect_true(all(c("mean", "total", "tech", "bio", "p.value", "FDR") %in%
+        record$artifacts$rowData_cols))
+
+    # The ledger sees it, which is the point of the move.
+    ledger <- GetAnalysisLedger(sce)
+    expect_true(any(grepl("hvg", unlist(ledger, recursive = TRUE), fixed = TRUE)))
 })
 
 test_that("NormalizeData supports explicit non-count assays", {
@@ -22,10 +35,10 @@ test_that("NormalizeData supports explicit non-count assays", {
     spliced <- SummarizedExperiment::assay(sce, "counts")
     SummarizedExperiment::assays(sce) <- S4Vectors::SimpleList(spliced = spliced)
 
-    sce <- NormalizeData(sce, assay = "spliced")
+    sce <- sclet::NormalizeData(sce, assay = "spliced")
 
     expect_true("logcounts" %in% SummarizedExperiment::assayNames(sce))
-    expect_equal(DefaultAssay(sce), "logcounts")
+    expect_equal(sclet::DefaultAssay(sce), "logcounts")
 
     state <- S4Vectors::metadata(sce)$sclet
     expect_equal(state$layers$spliced$assay, "spliced")
@@ -40,17 +53,17 @@ test_that("FindNeighbors stores graph under metadata sclet and FindClusters can 
 
     set.seed(2)
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 120)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30, method = "scran")
-    sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 10)
-    sce <- FindNeighbors(sce, dims = 1:5)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30, method = "scran")
+    sce <- sclet::RunPCA(sce, subset_row = sclet::VariableFeatures(sce), ncomponents = 10)
+    sce <- sclet::FindNeighbors(sce, dims = 1:5)
 
     state <- S4Vectors::metadata(sce)$sclet
 
     expect_false(is.null(state$graphs$knn_graph$object))
     expect_equal(state$graphs$knn_graph$params$k, 10)
 
-    sce <- FindClusters(sce)
+    sce <- sclet::FindClusters(sce)
     expect_false(is.null(SingleCellExperiment::colLabels(sce)))
 })
 
@@ -74,8 +87,8 @@ test_that("VariableFeatures remains compatible with legacy metadata fields", {
 
     set.seed(3)
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 80)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 15, method = "scran")
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 15, method = "scran")
 
     md <- S4Vectors::metadata(sce)
     md$sclet <- NULL
@@ -85,7 +98,7 @@ test_that("VariableFeatures remains compatible with legacy metadata fields", {
     S4Vectors::metadata(sce) <- md
 
     expect_no_error({
-        hvgs <- VariableFeatures(sce)
+        hvgs <- sclet::VariableFeatures(sce)
     })
     expect_equal(length(hvgs), 15)
 })
@@ -96,15 +109,15 @@ test_that("FindVariableFeatures supports optional scrapper backend", {
 
     set.seed(31)
     sce <- scuttle::mockSCE(ncells = 24, ngenes = 90)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 20, method = "scrapper")
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 20, method = "scrapper")
 
     expect_equal(get_hvg(sce, "method"), "scrapper")
     expect_true("hvg" %in% get_hvg(sce, "rowData_cols"))
     expect_true("residuals" %in% get_hvg(sce, "rowData_cols"))
     expect_true(any(SummarizedExperiment::rowData(sce)$hvg))
 
-    hvgs <- VariableFeatures(sce, method = "scrapper")
+    hvgs <- sclet::VariableFeatures(sce, method = "scrapper")
     expect_true(length(hvgs) > 0)
     expect_true(all(hvgs %in% rownames(sce)))
 })
@@ -122,7 +135,7 @@ test_that("VariableFeatures handles scrapper HVG tables without residuals", {
         hvgcols = "hvg"
     )
 
-    hvgs <- VariableFeatures(sce, method = "scrapper")
+    hvgs <- sclet::VariableFeatures(sce, method = "scrapper")
     expect_equal(hvgs, c("g1", "g3"))
 })
 
@@ -133,10 +146,10 @@ test_that("DefaultReduction tracks active reduction and can be set explicitly", 
     SingleCellExperiment::reducedDim(sce, "PCA") <- matrix(rnorm(20), ncol = 5)
     SingleCellExperiment::reducedDim(sce, "UMAP") <- matrix(rnorm(8), ncol = 2)
 
-    expect_equal(DefaultReduction(sce), "UMAP")
+    expect_equal(sclet::DefaultReduction(sce), "UMAP")
 
-    sce <- `DefaultReduction<-`(sce, "PCA")
-    expect_equal(DefaultReduction(sce), "PCA")
+    sce <- sclet::`DefaultReduction<-`(sce, "PCA")
+    expect_equal(sclet::DefaultReduction(sce), "PCA")
     expect_equal(S4Vectors::metadata(sce)$sclet$active$reduction, "PCA")
 })
 
@@ -149,23 +162,23 @@ test_that("DefaultAssay, DefaultLayer and DefaultGraph can be managed through ac
         )
     )
 
-    expect_equal(DefaultAssay(sce), "scaled")
-    expect_equal(DefaultLayer(sce), "scaled")
-    expect_equal(Layers(sce), c("counts", "logcounts", "scaled"))
-    expect_equal(unique(as.vector(LayerData(sce, "counts"))), 1)
+    expect_equal(sclet::DefaultAssay(sce), "scaled")
+    expect_equal(sclet::DefaultLayer(sce), "scaled")
+    expect_equal(sclet::Layers(sce), c("counts", "logcounts", "scaled"))
+    expect_equal(unique(as.vector(sclet::LayerData(sce, "counts"))), 1)
 
-    sce <- `DefaultAssay<-`(sce, "logcounts")
-    expect_equal(DefaultAssay(sce), "logcounts")
+    sce <- sclet::`DefaultAssay<-`(sce, "logcounts")
+    expect_equal(sclet::DefaultAssay(sce), "logcounts")
 
-    sce <- `DefaultLayer<-`(sce, "logcounts")
-    expect_equal(DefaultLayer(sce), "logcounts")
+    sce <- sclet::`DefaultLayer<-`(sce, "logcounts")
+    expect_equal(sclet::DefaultLayer(sce), "logcounts")
 
     fake_graph <- structure(list(), class = "igraph")
     sce <- sclet_set_graph(sce, fake_graph, name = "custom_graph", active = FALSE)
-    expect_equal(DefaultGraph(sce), "custom_graph")
+    expect_equal(sclet::DefaultGraph(sce), "custom_graph")
 
-    sce <- `DefaultGraph<-`(sce, "custom_graph")
-    expect_equal(DefaultGraph(sce), "custom_graph")
+    sce <- sclet::`DefaultGraph<-`(sce, "custom_graph")
+    expect_equal(sclet::DefaultGraph(sce), "custom_graph")
 })
 
 test_that("legacy knn_graph is resolved through unified helper path", {
@@ -174,11 +187,11 @@ test_that("legacy knn_graph is resolved through unified helper path", {
     )
     S4Vectors::metadata(sce)$knn_graph <- structure(list(), class = "igraph")
 
-    expect_equal(DefaultGraph(sce), "knn_graph")
+    expect_equal(sclet::DefaultGraph(sce), "knn_graph")
     expect_true(has_graph(sce, "knn_graph"))
 
-    sce <- `DefaultGraph<-`(sce, "knn_graph")
-    expect_equal(DefaultGraph(sce), "knn_graph")
+    sce <- sclet::`DefaultGraph<-`(sce, "knn_graph")
+    expect_equal(sclet::DefaultGraph(sce), "knn_graph")
     expect_equal(get_graph(sce, "knn_graph", "name"), "knn_graph")
     expect_false(is.null(get_graph(sce, "knn_graph", "object")))
 })
@@ -190,11 +203,11 @@ test_that("ActiveIdent can switch between colLabels and colData fields", {
     SummarizedExperiment::colData(sce)$celltype <- rep(c("T", "B"), each = 3)
     SingleCellExperiment::colLabels(sce) <- factor(rep(c("1", "2"), each = 3))
 
-    expect_equal(ActiveIdent(sce), "colLabels")
+    expect_equal(sclet::ActiveIdent(sce), "colLabels")
 
     sce <- `ActiveIdent<-`(sce, "celltype")
-    expect_equal(ActiveIdent(sce), "celltype")
-    expect_equal(unname(Idents(sce)), rep(c("T", "B"), each = 3))
+    expect_equal(sclet::ActiveIdent(sce), "celltype")
+    expect_equal(unname(sclet::Idents(sce)), rep(c("T", "B"), each = 3))
 })
 
 test_that("CommandLog records preprocessing and dimred steps", {
@@ -203,9 +216,9 @@ test_that("CommandLog records preprocessing and dimred steps", {
 
     set.seed(4)
     sce <- scuttle::mockSCE(ncells = 24, ngenes = 80)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 20, method = "scran")
-    sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 5)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 20, method = "scran")
+    sce <- sclet::RunPCA(sce, subset_row = sclet::VariableFeatures(sce), ncomponents = 5)
 
     log_df <- CommandLog(sce)
     log_df_details <- CommandLog(sce, details = TRUE)
@@ -217,7 +230,7 @@ test_that("CommandLog records preprocessing and dimred steps", {
     expect_true(all(c("params", "outputs") %in% colnames(log_df_details)))
     expect_type(log_df_details$params[[1]], "list")
     expect_type(log_df_details$outputs[[1]], "list")
-    expect_equal(DefaultReduction(sce), "PCA")
+    expect_equal(sclet::DefaultReduction(sce), "PCA")
     expect_equal(tail(vapply(raw_log, function(x) x$command, character(1)), 1), "RunPCA")
 })
 
@@ -229,27 +242,27 @@ test_that("main pipeline updates active assay, graph and ident", {
 
     set.seed(5)
     sce <- scuttle::mockSCE(ncells = 30, ngenes = 100)
-    sce <- NormalizeData(sce)
-    expect_equal(DefaultAssay(sce), "logcounts")
-    expect_equal(DefaultLayer(sce), "logcounts")
+    sce <- sclet::NormalizeData(sce)
+    expect_equal(sclet::DefaultAssay(sce), "logcounts")
+    expect_equal(sclet::DefaultLayer(sce), "logcounts")
 
-    sce <- FindVariableFeatures(sce, n_features = 20, method = "scran")
-    sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 5)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 20, method = "scran")
+    sce <- sclet::RunPCA(sce, subset_row = sclet::VariableFeatures(sce), ncomponents = 5)
     expect_equal(sclet_get_active_state(sce, "reduction"), "pca")
     expect_equal(sclet_get_state_record(sce, "reduction")$artifacts$reduction, "PCA")
-    sce <- FindNeighbors(sce, dims = 1:5)
-    expect_equal(DefaultGraph(sce), "knn_graph")
+    sce <- sclet::FindNeighbors(sce, dims = 1:5)
+    expect_equal(sclet::DefaultGraph(sce), "knn_graph")
     expect_equal(sclet_get_active_state(sce, "graph"), "knn_graph")
     expect_equal(sclet_get_state_record(sce, "graph")$method, "bluster::makeSNNGraph")
 
-    sce <- FindClusters(sce)
-    expect_equal(ActiveIdent(sce), "colLabels")
+    sce <- sclet::FindClusters(sce)
+    expect_equal(sclet::ActiveIdent(sce), "colLabels")
     expect_equal(sclet_get_active_state(sce, "clustering"), "louvain_clusters")
     expect_equal(sclet_get_state_record(sce, "clustering")$artifacts$ident, "colLabels")
 
-    sce <- ScaleData(sce, features = rownames(sce)[1:10], assay = "logcounts")
-    expect_equal(DefaultAssay(sce), "scaled")
-    expect_equal(DefaultLayer(sce), "scaled")
+    sce <- sclet::ScaleData(sce, features = rownames(sce)[1:10], assay = "logcounts")
+    expect_equal(sclet::DefaultAssay(sce), "scaled")
+    expect_equal(sclet::DefaultLayer(sce), "scaled")
     expect_equal(sclet_get_layer(sce, "scaled")$assay, "scaled")
 })
 
@@ -258,7 +271,7 @@ test_that("NormalizeData registers preprocess state", {
 
     set.seed(9)
     sce <- scuttle::mockSCE(ncells = 18, ngenes = 50)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
 
     expect_equal(sclet_get_active_state(sce, "preprocess"), "normalize_logcounts")
     preprocess_state <- sclet_get_state_record(sce, "preprocess")
@@ -275,13 +288,13 @@ test_that("RunUMAP can infer source reduction when dims are omitted", {
 
     set.seed(6)
     sce <- scuttle::mockSCE(ncells = 30, ngenes = 100)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 20, method = "scran")
-    sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 5)
-    sce <- RunUMAP(sce)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 20, method = "scran")
+    sce <- sclet::RunPCA(sce, subset_row = sclet::VariableFeatures(sce), ncomponents = 5)
+    sce <- sclet::RunUMAP(sce)
 
     expect_true("UMAP" %in% SingleCellExperiment::reducedDimNames(sce))
-    expect_equal(DefaultReduction(sce), "UMAP")
+    expect_equal(sclet::DefaultReduction(sce), "UMAP")
     expect_equal(sclet_get_state_record(sce, "reduction", "umap")$inputs$layer, "logcounts")
 })
 
@@ -294,12 +307,12 @@ test_that("RunPCA resolves assay from corrected layer", {
     SummarizedExperiment::assay(sce, "reconstructed") <- SummarizedExperiment::assay(sce, "counts")
     sce <- sclet_set_layer(sce, "corrected", assay = "reconstructed", role = "corrected")
 
-    sce <- RunPCA(sce, layer = "corrected", n_pcs = 5)
+    sce <- sclet::RunPCA(sce, layer = "corrected", n_pcs = 5)
     pca_state <- sclet_get_state_record(sce, "reduction", "pca")
     expect_equal(pca_state$inputs$layer, "corrected")
     expect_equal(pca_state$inputs$assay, "reconstructed")
 
-    sce <- RunUMAP(sce)
+    sce <- sclet::RunUMAP(sce)
     umap_state <- sclet_get_state_record(sce, "reduction", "umap")
     expect_equal(umap_state$inputs$reduction, "PCA")
     expect_equal(umap_state$inputs$layer, "corrected")
@@ -324,10 +337,10 @@ test_that("downstream states inherit integration provenance from corrected layer
         artifacts = list(layer = "corrected", assay = "reconstructed")
     )
 
-    sce <- RunPCA(sce, layer = "corrected", n_pcs = 5)
-    sce <- FindNeighbors(sce, dims = 1:5)
-    sce <- FindClusters(sce)
-    sce <- RunUMAP(sce)
+    sce <- sclet::RunPCA(sce, layer = "corrected", n_pcs = 5)
+    sce <- sclet::FindNeighbors(sce, dims = 1:5)
+    sce <- sclet::FindClusters(sce)
+    sce <- sclet::RunUMAP(sce)
 
     pca_state <- sclet_get_state_record(sce, "reduction", "pca")
     graph_state <- sclet_get_state_record(sce, "graph", "knn_graph")
@@ -350,12 +363,12 @@ test_that("FindMarkers prefers logcounts when active assay is scaled", {
     sce <- scuttle::mockSCE(ncells = 24, ngenes = 60)
     sce$cluster <- rep(c("A", "B"), each = 12)
     SingleCellExperiment::colLabels(sce) <- factor(sce$cluster)
-    sce <- NormalizeData(sce)
-    sce <- ScaleData(sce, features = rownames(sce)[1:20], assay = "logcounts")
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::ScaleData(sce, features = rownames(sce)[1:20], assay = "logcounts")
 
-    expect_equal(DefaultAssay(sce), "scaled")
+    expect_equal(sclet::DefaultAssay(sce), "scaled")
     expect_no_error({
-        res <- FindMarkers(sce, ident.1 = "A")
+        res <- sclet::FindMarkers(sce, ident.1 = "A")
     })
     expect_true(is.data.frame(res))
 })
@@ -369,13 +382,13 @@ test_that("FindMarkers handles delayed marker assay for presto", {
     sce <- scuttle::mockSCE(ncells = 24, ngenes = 60)
     sce$cluster <- rep(c("A", "B"), each = 12)
     SingleCellExperiment::colLabels(sce) <- factor(sce$cluster)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     SummarizedExperiment::assay(sce, "logcounts") <- DelayedArray::DelayedArray(
         SummarizedExperiment::assay(sce, "logcounts")
     )
 
     expect_no_error({
-        res <- FindMarkers(sce, ident.1 = "A")
+        res <- sclet::FindMarkers(sce, ident.1 = "A")
     })
     expect_true(is.data.frame(res))
 })
@@ -494,13 +507,20 @@ test_that("analysis getters return stored records and prefer current contract", 
         list(counts = matrix(1, nrow = 5, ncol = 4))
     )
 
-    sce <- sclet_set_analysis(sce, "milo", list(da_results = data.frame(id = 1:2)))
+    sce <- sclet_cache_put(sce, "milo", list(da_results = data.frame(id = 1:2)))
+    expect_null(get_milo(sce, "da_results"))
+    sce <- upgrade_state(sce, verbose = FALSE)
     expect_equal(nrow(get_milo(sce, "da_results")), 2)
 
-    sce <- sclet_set_analysis(sce, "cellchat", list(method = "CellChat", object = list(net = TRUE)))
+    # A flat `analyses` entry is no longer a record: the communication reader
+    # asks the typed store, and upgrade_state() is what moves the table entry
+    # across (2026-12 redesign, stage 6).
+    sce <- sclet_cache_put(sce, "cellchat", list(method = "CellChat", object = list(net = TRUE)))
+    expect_false(has_cellchat(sce))
+    sce <- upgrade_state(sce, verbose = FALSE)
     expect_true(has_cellchat(sce))
     expect_equal(get_cellchat(sce, "method"), "CellChat")
-    expect_true(isTRUE(get_cellchat(sce, "object")$net))
+    expect_true(isTRUE(get_cellchat(sce, "artifacts")$object$net))
     sce <- sclet_set_analysis_state(
         object = sce,
         type = "communication",
@@ -542,8 +562,9 @@ test_that("analysis getters return stored records and prefer current contract", 
     expect_equal(get_milo(sce, "inputs")$sample_col, "sample")
     expect_equal(nrow(get_milo(sce, milo_id = "milo_alt", element = "artifacts")$da_results), 2)
 
-    sce <- sclet_set_analysis(sce, "supercell", list(object = list(membership = 1:4)))
-    expect_equal(get_supercell(sce, "object")$membership, 1:4)
+    sce <- sclet_cache_put(sce, "supercell", list(object = list(membership = 1:4)))
+    sce <- upgrade_state(sce, verbose = FALSE)
+    expect_equal(get_supercell(sce, "artifacts")$object$membership, 1:4)
     sce <- sclet_set_analysis_state(
         object = sce,
         type = "aggregation",
@@ -580,9 +601,9 @@ test_that("analysis getters return stored records and prefer current contract", 
     expect_equal(get_mapping(sce, "inputs")$mode, "label_transfer")
 
     md <- S4Vectors::metadata(sce)
-    md$sclet$analyses$trajectory <- NULL
-    md$sclet$analyses$milo <- NULL
-    md$sclet$analyses$supercell <- NULL
+    md$sclet$cache$trajectory <- NULL
+    md$sclet$cache$milo <- NULL
+    md$sclet$cache$supercell <- NULL
     md$sclet$states$records$trajectory <- NULL
     md$sclet$states$records$milo <- NULL
     md$sclet$states$records$annotation <- NULL
@@ -608,6 +629,11 @@ test_that("analysis getters return stored records and prefer current contract", 
     expect_null(get_milo(sce))
     expect_null(get_supercell(sce))
     expect_null(get_batch(sce))
+    # The SingleR column is not a record: upgrade_state() is what turns it into
+    # one, once, instead of every reader inventing it (stage 6).
+    expect_false(has_annotation(sce))
+    expect_false(has_mapping(sce))
+    sce <- upgrade_state(sce, verbose = FALSE)
     expect_true(has_annotation(sce))
     expect_true(has_mapping(sce))
     expect_equal(get_annotation(sce, "method"), "SingleR")
@@ -620,7 +646,7 @@ test_that("RunSingleR records annotation provenance from corrected layer", {
 
     set.seed(13)
     sce <- scuttle::mockSCE(ncells = 18, ngenes = 50)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     SummarizedExperiment::assay(sce, "reconstructed") <- SummarizedExperiment::assay(sce, "logcounts")
     sce <- sclet_set_layer(sce, "corrected", assay = "reconstructed", role = "corrected")
     sce <- sclet_set_analysis_state(
@@ -633,11 +659,11 @@ test_that("RunSingleR records annotation provenance from corrected layer", {
     )
 
     ref <- scuttle::mockSCE(ncells = 12, ngenes = 50)
-    ref <- NormalizeData(ref)
+    ref <- sclet::NormalizeData(ref)
     rownames(ref) <- rownames(sce)
     SummarizedExperiment::colData(ref)$label.main <- rep(c("T", "B"), each = 6)
 
-    sce <- RunSingleR(sce, ref = ref, layer = "corrected")
+    sce <- sclet::RunSingleR(sce, ref = ref, layer = "corrected")
     annotation_state <- get_annotation(sce)
     mapping_state <- get_mapping(sce, id = "singler")
     expect_equal(annotation_state$method, "SingleR")
@@ -657,7 +683,7 @@ test_that("get_analysis_context summarizes active analysis records", {
 
     set.seed(14)
     sce <- scuttle::mockSCE(ncells = 18, ngenes = 50)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     SummarizedExperiment::assay(sce, "reconstructed") <- SummarizedExperiment::assay(sce, "logcounts")
     sce <- sclet_set_layer(sce, "corrected", assay = "reconstructed", role = "corrected")
     sce <- sclet_set_analysis_state(
@@ -668,16 +694,16 @@ test_that("get_analysis_context summarizes active analysis records", {
         inputs = list(layer = "corrected", assay = "reconstructed"),
         artifacts = list(layer = "corrected", assay = "reconstructed")
     )
-    sce <- RunPCA(sce, layer = "corrected", n_pcs = 5)
+    sce <- sclet::RunPCA(sce, layer = "corrected", n_pcs = 5)
     sce <- sclet_set_graph(sce, structure(list(), class = "igraph"), name = "knn_graph")
     SingleCellExperiment::colLabels(sce) <- factor(rep(c("a", "b"), each = 9))
     sce <- sclet_set_active_ident(sce, "colLabels")
 
     ref <- scuttle::mockSCE(ncells = 12, ngenes = 50)
-    ref <- NormalizeData(ref)
+    ref <- sclet::NormalizeData(ref)
     rownames(ref) <- rownames(sce)
     SummarizedExperiment::colData(ref)$label.main <- rep(c("T", "B"), each = 6)
-    sce <- RunSingleR(sce, ref = ref, layer = "corrected")
+    sce <- sclet::RunSingleR(sce, ref = ref, layer = "corrected")
 
     context <- get_analysis_context(sce)
     expect_equal(context$active$layer, "corrected")
@@ -721,7 +747,7 @@ test_that("Status surfaces priority and rare_cells availability", {
     expect_false(status$health$has_perturbation_priority)
     expect_false(status$health$has_rare_cells)
 
-    sce <- sclet_set_analysis(
+    sce <- sclet_cache_put(
         sce, "augur",
         list(
             id = "augur",
@@ -737,7 +763,7 @@ test_that("Status surfaces priority and rare_cells availability", {
         inputs = list(condition_col = "condition", group_col = "label"),
         artifacts = list(analysis_key = "augur")
     )
-    sce <- sclet_set_analysis(
+    sce <- sclet_cache_put(
         sce, "rare_cells",
         list(id = "rareq", method = "density", label_col = "rare_cluster")
     )
@@ -843,29 +869,34 @@ test_that("get_hvg, get_batch and get_graph expose unified records", {
 
     set.seed(8)
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 80)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 12, method = "scran")
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 12, method = "scran")
     hvg <- get_hvg(sce)
     expect_true(has_hvg(sce))
     expect_equal(hvg$method, "scran")
     expect_equal(hvg$n, 12)
     expect_true(all(c("mean", "total", "tech", "bio", "p.value", "FDR") %in% colnames(hvg$rowData)))
 
-    sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 5)
-    sce <- FindNeighbors(sce, dims = 1:5)
+    sce <- sclet::RunPCA(sce, subset_row = sclet::VariableFeatures(sce), ncomponents = 5)
+    sce <- sclet::FindNeighbors(sce, dims = 1:5)
     graph_info <- get_graph(sce)
     expect_true(has_graph(sce))
     expect_equal(graph_info$name, "knn_graph")
     expect_equal(graph_info$params$k, 10)
     expect_false(is.null(graph_info$object))
 
-    sce <- sclet_set_analysis(sce, "batch", list(method = "batchelor::batchCorrect", hvg_n = 12))
+    # BatchRemover() writes the correction as a typed `integration` record with
+    # id "batchcorrect"; get_batch() is the door that presents it under the
+    # `batch` label, and get_integration() sees the same record. Neither has to
+    # invent or reconstruct anything.
+    sce <- sclet_set_analysis_state(sce, "integration", id = "batchcorrect",
+        method = "batchelor::batchCorrect", artifacts = list(hvg_n = 12))
     batch_info <- get_batch(sce)
     expect_true(has_batch(sce))
     expect_equal(batch_info$type, "batch")
     expect_equal(batch_info$id, "batchcorrect")
     expect_equal(batch_info$method, "batchelor::batchCorrect")
-    expect_equal(batch_info$hvg_n, 12)
+    expect_equal(batch_info$artifacts$hvg_n, 12)
     expect_true(has_integration(sce))
     expect_equal(get_integration(sce)$type, "integration")
     expect_equal(get_integration(sce, "method"), "batchelor::batchCorrect")
@@ -916,11 +947,11 @@ test_that("RunDEtest and RunEnrichment states are recorded correctly", {
     
     set.seed(42)
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     SingleCellExperiment::colLabels(sce) <- factor(rep(c("A", "B"), each = 10))
     sce <- sclet_set_active_ident(sce, "colLabels")
     
-    sce <- RunDEtest(sce, ident.1 = "A", ident.2 = "B")
+    sce <- sclet::RunDEtest(sce, ident.1 = "A", ident.2 = "B")
     
     expect_true(has_detest(sce))
     detest_state <- get_detest(sce)
@@ -967,15 +998,17 @@ test_that("analysis getters keep the legacy fallback's exact resolution", {
     # SuperCell: passes `id = "supercell"` with an analysis + activer state
     # under "aggregation".
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
-    sce <- sclet:::sclet_set_analysis(sce, "supercell",
+    sce <- sclet:::sclet_cache_put(sce, "supercell",
         list(id = "supercell", method = "SuperCell::SCimplify"))
     sce <- sclet:::sclet_set_state_record(sce, type = "aggregation",
         id = "other_id", active = TRUE,
         value = list(method = "SuperCell::SCimplify", id = "other_id",
             artifacts = list(analysis_key = "supercell")))
-    # Passing `id = ` the legacy analysis name must still return the legacy
-    # analysis (not the other aggregation record, and not NULL), because the
-    # fallback goes through the legacy id, not the active record id.
+    # Passing `id = ` the legacy analysis name must still return that analysis
+    # (not the other aggregation record, and not NULL). It works because
+    # upgrade_state() wrote the flat entry as a record under that id; the active
+    # record stays the other one.
+    sce <- upgrade_state(sce, verbose = FALSE)
     result <- get_supercell(sce, id = "supercell")
     expect_false(is.null(result))
     expect_identical(result$method, "SuperCell::SCimplify")
@@ -983,7 +1016,7 @@ test_that("analysis getters keep the legacy fallback's exact resolution", {
     # CellRank: the state records live under type "trajectory", but the
     # legacy analysis key is "cellrank" (which differs).
     sce2 <- scuttle::mockSCE(ncells = 20, ngenes = 30)
-    sce2 <- sclet:::sclet_set_analysis(sce2, "cellrank",
+    sce2 <- sclet:::sclet_cache_put(sce2, "cellrank",
         list(id = "cellrank", method = "CellRank"))
     sce2 <- sclet:::sclet_set_state_record(sce2, type = "trajectory",
         id = "cellrank", active = TRUE,
@@ -1005,12 +1038,12 @@ test_that("the five remaining getters match the pre-consolidation behaviour", {
     # method), not "CellChat": the active state record is accepted only when
     # its id is explicitly requested.
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
-    sce <- sclet:::sclet_set_analysis(sce, "velocity",
+    sce <- sclet:::sclet_cache_put(sce, "velocity",
         list(id = "velocity", method = "velociraptor::scvelo"))
-    sce <- sclet:::sclet_set_analysis(sce, "scenic",
+    sce <- sclet:::sclet_cache_put(sce, "scenic",
         list(id = "scenic", method = "pySCENIC"))
     for (nm in c("cellchat", "cellphonedb", "nichenet")) {
-        sce <- sclet:::sclet_set_analysis(sce, nm, list(id = nm, method = nm))
+        sce <- sclet:::sclet_cache_put(sce, nm, list(id = nm, method = nm))
     }
     sce <- sclet:::sclet_set_state_record(sce, type = "velocity",
         id = "velocity", active = TRUE,
@@ -1029,12 +1062,19 @@ test_that("the five remaining getters match the pre-consolidation behaviour", {
                 id = nm, artifacts = list(analysis_key = nm)))
     }
 
-    # No id: the legacy analysis is returned, so the method is the legacy
-    # method string, not the backend's display name.
+    # No id: the record is the answer.
+    #
+    # This used to return the legacy flat analysis for communication -- a
+    # lowercase engine key -- even when a typed record with the same id and a
+    # proper method name existed, because the two read paths were checked in a
+    # different order from the one get_velocity()/get_scenic() used. One read
+    # path means one order (2026-12 redesign, stage 2): the typed record wins.
+    # get_velocity()/get_scenic() still answer from the flat table here because
+    # this fixture writes no typed record for them.
     expect_identical(get_velocity(sce)$method, "velociraptor::scvelo")
     expect_identical(get_scenic(sce)$method, "pySCENIC")
-    expect_identical(get_cellchat(sce)$method, "cellchat")
-    expect_identical(get_cellphonedb(sce)$method, "cellphonedb")
+    expect_identical(get_cellchat(sce)$method, "CellChat")
+    expect_identical(get_cellphonedb(sce)$method, "CellPhoneDB")
     expect_identical(get_nichenet(sce)$method, "NicheNet")
 
     # With the matching id: the state record is accepted.
@@ -1053,5 +1093,5 @@ test_that("the five remaining getters match the pre-consolidation behaviour", {
     # Element extraction goes through the same path.
     expect_identical(get_velocity(sce, "method"), "velociraptor::scvelo")
     expect_identical(get_scenic(sce, "method"), "pySCENIC")
-    expect_identical(get_cellchat(sce, "method"), "cellchat")
+    expect_identical(get_cellchat(sce, "method"), "CellChat")
 })

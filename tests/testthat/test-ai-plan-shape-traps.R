@@ -8,6 +8,7 @@
 #      state is NOT X" encoded as `equals state X`): they fired on the step that
 #      worked and the round ended before the marker step. (2 of 3 plans.)
 
+testthat::skip_if_not_installed("sclet.ai")
 trap_fixture <- function() {
     sce <- scuttle::mockSCE(ncells = 80, ngenes = 80)
     sce <- sclet::NormalizeData(sce)
@@ -15,16 +16,16 @@ trap_fixture <- function() {
 }
 
 trap_validate <- function(object, actions, ...) {
-    registry <- AIDefaultExecutionRegistry(object, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(object, include = "all")
     plan <- list(plan_id = "trap", task = "trap", actions = actions, ...)
     list(plan = plan, registry = registry,
-        validation = ValidateAIPlan(plan, object = object, registry = registry,
+        validation = sclet.ai::ValidateAIPlan(plan, object = object, registry = registry,
             strict = FALSE))
 }
 
 run_stop_plan <- function(sce, plan) {
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
-    v <- ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
     ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE,
         record = TRUE, confirmation = v$confirmation_token)
 }
@@ -127,8 +128,8 @@ test_that("a response that breaks the result schema is repaired or refused, not 
                 title = "bad", claim_level = "definitely_true")) else list())
     })
     on.exit(options(old), add = TRUE)
-    plan <- AIPlanAnalysis(sce, goal = "reduce dimensions",
-        registry = AIDefaultExecutionRegistry(sce, include = c("read", "dimred")),
+    plan <- sclet.ai::AIPlanAnalysis(sce, goal = "reduce dimensions",
+        registry = sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "dimred")),
         max_repair_rounds = 2L)
     # No exception; the second round's valid answer was used.
     expect_gte(calls, 2L)
@@ -144,8 +145,8 @@ test_that("when every round is malformed the plan is invalid and says why", {
             findings = list(list(title = "bad", claim_level = "definitely_true")))
     })
     on.exit(options(old), add = TRUE)
-    plan <- AIPlanAnalysis(sce, goal = "reduce dimensions",
-        registry = AIDefaultExecutionRegistry(sce, include = c("read", "dimred")),
+    plan <- sclet.ai::AIPlanAnalysis(sce, goal = "reduce dimensions",
+        registry = sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "dimred")),
         max_repair_rounds = 1L)
     expect_false(isTRUE(plan$validation$valid))
     errs <- paste(unlist(plan$validation$errors), collapse = " ")
@@ -159,8 +160,8 @@ test_that("a provider failure is still an error, not a plan problem", {
     old <- options(sclet.ai.call = function(task, context, ...) stop("network down"))
     on.exit(options(old), add = TRUE)
     expect_error(
-        AIPlanAnalysis(sce, goal = "x",
-            registry = AIDefaultExecutionRegistry(sce, include = c("read", "dimred"))),
+        sclet.ai::AIPlanAnalysis(sce, goal = "x",
+            registry = sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "dimred"))),
         "network down"
     )
 })

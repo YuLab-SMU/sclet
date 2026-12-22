@@ -11,6 +11,7 @@
 #     `check_multimodal_readiness` inside ONE plan, which is the only way the
 #     readiness action can ever first fire.
 
+testthat::skip_if_not_installed("sclet.ai")
 sar_fixture <- function(n_spots = 200L, n_genes = 40L) {
     set.seed(20251024L)
     counts <- matrix(stats::rpois(n_genes * n_spots, lambda = 8),
@@ -36,11 +37,11 @@ sar_cite_fixture <- function(n_cells = 40L, n_genes = 30L, n_adt = 5L) {
 }
 
 sar_run <- function(object, action, params = list()) {
-    registry <- AIDefaultExecutionRegistry(object, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(object, include = "all")
     plan <- list(
         plan_id = paste0("p_", action), task = "fixture",
         actions = list(list(id = "s1", action = action, params = params)))
-    validation <- ValidateAIPlan(plan, object = object, registry = registry,
+    validation <- sclet.ai::ValidateAIPlan(plan, object = object, registry = registry,
         strict = TRUE)
     if (!isTRUE(validation$valid)) {
         return(list(validation = validation, execution = NULL))
@@ -58,7 +59,7 @@ skip_without_svp <- function() {
 
 test_that("the two SVP actions are registered driver-only in the spatial group", {
     sce <- sar_fixture()
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     for (action in c("run_spatial_colocalization", "run_spatial_niche")) {
         expect_true(action %in% names(registry), info = action)
         descriptor <- registry[[action]]
@@ -113,7 +114,7 @@ test_that("niche records the feature set it actually tested", {
 
 test_that("colocalization refuses a feature set of one", {
     sce <- sar_fixture()
-    action <- AIDefaultExecutionRegistry(sce, include = "all")[[
+    action <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")[[
         "run_spatial_colocalization"]]
     gate <- action$prerequisites(sce, list(features = "celltype_A"))
     expect_match(gate, "features_insufficient")
@@ -125,7 +126,7 @@ test_that("the SVP gates name what to add, not the action", {
     no_coords <- sp_bare_object <- SingleCellExperiment::SingleCellExperiment(
         assays = list(counts = matrix(1, nrow = 3, ncol = 12),
             logcounts = matrix(1, nrow = 3, ncol = 12)))
-    action <- AIDefaultExecutionRegistry(no_coords, include = "all")[[
+    action <- sclet.ai::AIDefaultExecutionRegistry(no_coords, include = "all")[[
         "run_spatial_colocalization"]]
     expect_match(action$prerequisites(no_coords, list(features = c("a", "b"))),
         "spatial_coords_missing")
@@ -137,7 +138,7 @@ test_that("multimodal registration unblocks readiness inside one plan", {
     # A two-step plan is the only way it can first fire, and it only validates
     # because the gate reads the plan's own promise.
     sce <- sar_cite_fixture()
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- list(
         plan_id = "p_mm_chain", task = "register then check readiness",
         actions = list(
@@ -145,7 +146,7 @@ test_that("multimodal registration unblocks readiness inside one plan", {
                 params = list(name = "mm")),
             list(id = "s2", action = "check_multimodal_readiness",
                 params = list(), depends_on = "s1")))
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry,
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry,
         strict = TRUE)
     expect_true(isTRUE(validation$valid))
     execution <- ExecuteAIPlan(sce, plan, registry, validation = validation,
@@ -159,7 +160,7 @@ test_that("multimodal registration unblocks readiness inside one plan", {
 
 test_that("multimodal registration says it is not an analysis, and evidences 'observed'", {
     sce <- sar_cite_fixture()
-    action <- AIDefaultExecutionRegistry(sce, include = "all")[[
+    action <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")[[
         "run_multimodal_registration"]]
     # The first sentence is the contract: a reader must not take a registered
     # modality for an analysed one.
@@ -217,7 +218,7 @@ test_that("each modality's evidence matches the record it cites", {
 
 test_that("registration refuses an object with no modality attached", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 20)
-    action <- AIDefaultExecutionRegistry(sce, include = "all")[[
+    action <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")[[
         "run_multimodal_registration"]]
     expect_match(action$prerequisites(sce, list()),
         "no_modality_present")

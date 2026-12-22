@@ -18,8 +18,8 @@ dilution_fixture <- function(takeover = TRUE, n_genes = 200, n_donors = 4, n_cel
     }
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = m))
     SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(cd)
-    sce <- NormalizeData(sce)
-    RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+    sce <- sclet::NormalizeData(sce)
+    sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
         covariates = "donor", name = "paired")
 }
 
@@ -60,7 +60,7 @@ test_that("a failed TMM comparison is reported, not 0% retained", {
 test_that("a reversed contrast still reports the dilution signature", {
     # Reversing ident.1/ident.2 flips the median log2FC sign; the one-sided
     # <= -0.1 test used to call the same dilution "scale_stable".
-    sce <- suppressWarnings(RunDEtest(dilution_fixture(takeover = TRUE),
+    sce <- suppressWarnings(sclet::RunDEtest(dilution_fixture(takeover = TRUE),
         group = "condition", ident.1 = "ctrl", ident.2 = "stim",
         covariates = "donor", normalization = "cpm", name = "reversed"))
     sce <- CheckNormalization(sce, id = "reversed", name = "reversed_norm")
@@ -84,11 +84,11 @@ test_that("the DE call itself reports the dilution signature", {
     # must say so instead of leaving the down side to be discovered.
     # The default scale is TMM; ask for CPM to exercise the warning.
     expect_warning(
-        RunDEtest(dilution_fixture(takeover = TRUE), group = "condition",
+        sclet::RunDEtest(dilution_fixture(takeover = TRUE), group = "condition",
             ident.1 = "stim", ident.2 = "ctrl", covariates = "donor",
             normalization = "cpm", name = "p"),
         "genome-wide median log2FC")
-    sce <- suppressWarnings(RunDEtest(dilution_fixture(takeover = TRUE),
+    sce <- suppressWarnings(sclet::RunDEtest(dilution_fixture(takeover = TRUE),
         group = "condition", ident.1 = "stim", ident.2 = "ctrl",
         covariates = "donor", normalization = "cpm", name = "p"))
     rec <- get_detest(sce, detest_id = "p")
@@ -100,8 +100,8 @@ test_that("the DE call itself reports the dilution signature", {
 test_that("the check refuses a contrast that has no pseudobulk matrix", {
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 40)
     SummarizedExperiment::colData(sce)$condition <- rep(c("ctrl", "stim"), each = 30)
-    sce <- NormalizeData(sce)
-    sce <- suppressWarnings(RunDEtest(sce, group = "condition", ident.1 = "stim",
+    sce <- sclet::NormalizeData(sce)
+    sce <- suppressWarnings(sclet::RunDEtest(sce, group = "condition", ident.1 = "stim",
         ident.2 = "ctrl", unit = "cell", name = "cells"))
     expect_true(isTRUE(get_detest(sce, detest_id = "cells")$params$pseudoreplication))
     expect_error(CheckNormalization(sce, id = "cells"), "no covariates")

@@ -1,6 +1,7 @@
+testthat::skip_if_not_installed("sclet.ai")
 test_that("CompareAIAnalyses reports no routes without recorded integration analyses", {
     sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = matrix(1, 2L, 2L)))
-    result <- sclet:::CompareAIAnalyses(sce)
+    result <- sclet.ai:::CompareAIAnalyses(sce)
     expect_equal(result$status, "not_available")
     expect_false(result$execution$performed)
 })
@@ -24,7 +25,7 @@ test_that("CompareAIAnalyses compares recorded routes without executing", {
             list(name = "runtime_sec", value = 2, direction = "lower_is_better")
         ))
     )
-    result <- sclet:::CompareAIAnalyses(sce, criterion = "biological_preservation")
+    result <- sclet.ai:::CompareAIAnalyses(sce, criterion = "biological_preservation")
     expect_equal(result$status, "available")
     expect_equal(result$baseline, "raw_baseline")
     expect_length(result$routes, 2L)
@@ -133,13 +134,13 @@ sclet_ai_test_rare_comparison_node <- function(object, source, label, size,
 
 test_that("compare_rare_cell_evidence handles missing and single-run evidence", {
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, 2L, 4L)))
-    empty <- compare_rare_cell_evidence(sce)
+    empty <- sclet.ai::compare_rare_cell_evidence(sce)
     expect_equal(empty$status, "not_available")
     expect_equal(empty$reason, "no_rare_cell_evidence_records")
 
     sce <- sclet_ai_test_rare_comparison_state(sce, "rare_a")
     sce <- sclet_ai_test_rare_comparison_node(sce, "rare_a", "cluster_1", 3L, 1L)
-    single <- compare_rare_cell_evidence(sce)
+    single <- sclet.ai::compare_rare_cell_evidence(sce)
     expect_equal(single$status, "not_available")
     expect_equal(single$reason, "at_least_two_completed_rare_cell_runs_required")
     expect_equal(single$n_runs, 1L)
@@ -149,7 +150,7 @@ test_that("compare_rare_cell_evidence excludes non-completed runs and invalid la
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, 2L, 4L)))
     sce <- sclet_ai_test_rare_comparison_state(sce, "rare_failed", summary_status = "failed")
     sce <- sclet_ai_test_rare_comparison_node(sce, "rare_failed", "cluster_1", 3L, 1L)
-    result <- compare_rare_cell_evidence(sce)
+    result <- sclet.ai::compare_rare_cell_evidence(sce)
     expect_equal(result$status, "not_available")
     expect_equal(result$reason, "no_rare_cell_evidence_records")
     invalid_node <- list(
@@ -161,7 +162,7 @@ test_that("compare_rare_cell_evidence excludes non-completed runs and invalid la
             n_independent_signals = 1L
         )
     )
-    expect_false(sclet:::sclet_ai_rare_cell_node_is_valid(invalid_node, "rare_failed"))
+    expect_false(sclet.ai:::sclet_ai_rare_cell_node_is_valid(invalid_node, "rare_failed"))
 })
 
 test_that("compare_rare_cell_evidence compares runs without inflating same-run support", {
@@ -175,7 +176,7 @@ test_that("compare_rare_cell_evidence compares runs without inflating same-run s
         claim_level = "consistent_with", low_confidence = FALSE)
     sce <- sclet_ai_test_rare_comparison_node(sce, "rare_b", "cluster_3", 1L, 1L)
 
-    result <- compare_rare_cell_evidence(sce)
+    result <- sclet.ai::compare_rare_cell_evidence(sce)
     expect_equal(result$status, "available")
     expect_equal(result$n_runs, 2L)
     expect_equal(result$n_populations, 3L)
@@ -201,8 +202,8 @@ test_that("compare_rare_cell_evidence can restrict completed runs", {
     sce <- sclet_ai_test_rare_comparison_node(sce, "rare_a", "cluster_1", 3L, 1L)
     sce <- sclet_ai_test_rare_comparison_node(sce, "rare_b", "cluster_1", 4L, 2L,
         claim_level = "consistent_with", low_confidence = FALSE)
-    result <- compare_rare_cell_evidence(sce, ids = c("rare_b", "missing"))
+    result <- sclet.ai::compare_rare_cell_evidence(sce, ids = c("rare_b", "missing"))
     expect_equal(result$status, "not_available")
     expect_equal(result$n_runs, 1L)
-    expect_error(compare_rare_cell_evidence(sce, ids = 1), "ids must be")
+    expect_error(sclet.ai::compare_rare_cell_evidence(sce, ids = 1), "ids must be")
 })

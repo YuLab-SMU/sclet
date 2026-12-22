@@ -9,13 +9,13 @@ hdf5_read10x_fixture <- function() {
     sce
 }
 
-test_that("Read10X(backend = 'HDF5') uses a persistent caller directory", {
+test_that("sclet::Read10X(backend = 'HDF5') uses a persistent caller directory", {
     skip_if_not_installed("HDF5Array")
     sce <- hdf5_read10x_fixture()
     backend_dir <- tempfile("sclet-hdf5-")
     on.exit(unlink(backend_dir, recursive = TRUE), add = TRUE)
     out <- testthat::with_mocked_bindings(
-        Read10X("unused", backend = "HDF5", backend_dir = backend_dir),
+        sclet::Read10X("unused", backend = "HDF5", backend_dir = backend_dir),
         read10xCounts = function(...) sce,
         .package = "DropletUtils"
     )
@@ -30,7 +30,7 @@ test_that("Read10X warns that the default HDF5 backing is temporary", {
     sce <- hdf5_read10x_fixture()
     expect_warning(
         out <- testthat::with_mocked_bindings(
-            Read10X("unused", backend = "HDF5"),
+            sclet::Read10X("unused", backend = "HDF5"),
             read10xCounts = function(...) sce,
             .package = "DropletUtils"
         ),

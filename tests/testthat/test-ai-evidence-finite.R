@@ -3,10 +3,11 @@
 ## is now refused unless its key is declared `optional`, and the mainline
 ## handlers read fields the recorders always write through a STRICT reader.
 
+testthat::skip_if_not_installed("sclet.ai")
 finite_fixture <- function() {
     set.seed(2)
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 60)
-    NormalizeData(sce)
+    sclet::NormalizeData(sce)
 }
 
 finite_node <- function(values, id = "ev:finite_probe") {
@@ -94,11 +95,11 @@ test_that("probe4: a misspelled read path now errors, naming the field", {
     sce <- finite_fixture()
     rec <- sclet_get_state_records(sce, "preprocess")
     expect_error(
-        sclet:::sclet_ai_require_number(rec[[1]]$summary, "n_progams_typo",
+        sclet.ai:::sclet_ai_require_number(rec[[1]]$summary, "n_progams_typo",
             "the preprocess record's summary"),
         "n_progams_typo", class = "sclet_ai_evidence_read_path")
     err <- tryCatch(
-        sclet:::sclet_ai_require_number(rec[[1]]$summary, "n_progams_typo", "the record"),
+        sclet.ai:::sclet_ai_require_number(rec[[1]]$summary, "n_progams_typo", "the record"),
         error = function(e) e)
     expect_match(conditionMessage(err), "check the read path", ignore.case = TRUE)
     expect_match(conditionMessage(err), "Fields present:", fixed = TRUE)
@@ -106,15 +107,15 @@ test_that("probe4: a misspelled read path now errors, naming the field", {
 
 test_that("sclet_ai_require_number reads exact names and returns the value", {
     box <- list(n_features = 7L, n_features_total = 99L, txt = "abc", gone = NULL)
-    expect_identical(sclet:::sclet_ai_require_number(box, "n_features"), 7)
+    expect_identical(sclet.ai:::sclet_ai_require_number(box, "n_features"), 7)
     # `$` would partial-match; the strict reader must not
-    expect_error(sclet:::sclet_ai_require_number(list(n_features_total = 99L), "n_features"),
+    expect_error(sclet.ai:::sclet_ai_require_number(list(n_features_total = 99L), "n_features"),
         class = "sclet_ai_evidence_read_path")
-    expect_error(sclet:::sclet_ai_require_number(box, "txt"), "not numeric")
-    expect_error(sclet:::sclet_ai_require_number(NULL, "n_features"), "absent")
-    expect_error(sclet:::sclet_ai_require_number(box, "gone"), "absent")
+    expect_error(sclet.ai:::sclet_ai_require_number(box, "txt"), "not numeric")
+    expect_error(sclet.ai:::sclet_ai_require_number(NULL, "n_features"), "absent")
+    expect_error(sclet.ai:::sclet_ai_require_number(box, "gone"), "absent")
     # a present NA is returned (the evidence recorder rules on it), not an error here
-    expect_true(is.na(sclet:::sclet_ai_require_number(list(x = NA_real_), "x")))
+    expect_true(is.na(sclet.ai:::sclet_ai_require_number(list(x = NA_real_), "x")))
 })
 
 ## Handler level: mock the engine function (the shared wrapper boundary) so the
@@ -133,12 +134,12 @@ finite_coloc_mock <- function(summary) {
 
 test_that("run_spatial_colocalization records the values it reads, with permutation optional", {
     sce <- scuttle::mockSCE(ncells = 30, ngenes = 20)
-    handler <- AIDefaultExecutionRegistry(sce, include = "all")[[
+    handler <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")[[
         "run_spatial_colocalization"]]$handler
     out <- testthat::with_mocked_bindings(
         handler(sce, list(features = c("a", "b"), name = "cl")),
         RunSpatialColocalization = finite_coloc_mock(list(n_features = 2L, n_samples = 1L)),
-        .package = "sclet")
+        .package = "sclet.ai")
     v <- sclet:::sclet_ai_evidence_get_all(out)[["ev:spatial_coloc_cl"]]$values
     expect_identical(v$n_features, 2)
     expect_identical(v$n_samples, 1)
@@ -148,21 +149,21 @@ test_that("run_spatial_colocalization records the values it reads, with permutat
     out2 <- testthat::with_mocked_bindings(
         handler(sce, list(features = c("a", "b"), name = "cl2", permutation = 7L)),
         RunSpatialColocalization = finite_coloc_mock(list(n_features = 2L, n_samples = 1L)),
-        .package = "sclet")
+        .package = "sclet.ai")
     expect_identical(
         sclet:::sclet_ai_evidence_get_all(out2)[["ev:spatial_coloc_cl2"]]$values$permutation, 7)
 })
 
 test_that("a handler reading a field the record does not carry errors instead of recording NA", {
     sce <- scuttle::mockSCE(ncells = 30, ngenes = 20)
-    handler <- AIDefaultExecutionRegistry(sce, include = "all")[[
+    handler <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")[[
         "run_spatial_colocalization"]]$handler
     # the record carries `n_feature` (typo), not `n_features`
     err <- tryCatch(
         testthat::with_mocked_bindings(
             handler(sce, list(features = c("a", "b"), name = "bad")),
             RunSpatialColocalization = finite_coloc_mock(list(n_feature = 2L, n_samples = 1L)),
-            .package = "sclet"),
+            .package = "sclet.ai"),
         error = function(e) e)
     expect_s3_class(err, "sclet_ai_evidence_read_path")
     expect_match(conditionMessage(err), "n_features", fixed = TRUE)
@@ -172,7 +173,7 @@ test_that("a handler reading a field the record does not carry errors instead of
 
 test_that("run_supercell and run_scenic read their record fields strictly", {
     sce <- scuttle::mockSCE(ncells = 30, ngenes = 20)
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     sc_mock <- function(summary) {
         function(object, name = "supercell", ...) {
             sclet_set_analysis_state(object, type = "aggregation", id = name,
@@ -184,7 +185,7 @@ test_that("run_supercell and run_scenic read their record fields strictly", {
     }
     out <- testthat::with_mocked_bindings(
         registry$run_supercell$handler(sce, list(name = "sc")),
-        RunSuperCell = sc_mock(list(n_metacells = 4L)), .package = "sclet")
+        RunSuperCell = sc_mock(list(n_metacells = 4L)), .package = "sclet.ai")
     v <- sclet:::sclet_ai_evidence_get_all(out)[["ev:supercell_sc"]]$values
     expect_identical(v$n_metacells, 4)
     expect_identical(v$n_cells, 30)
@@ -193,6 +194,6 @@ test_that("run_supercell and run_scenic read their record fields strictly", {
     expect_error(
         testthat::with_mocked_bindings(
             registry$run_supercell$handler(sce, list(name = "sc2")),
-            RunSuperCell = sc_mock(list(n_metacell = 4L)), .package = "sclet"),
+            RunSuperCell = sc_mock(list(n_metacell = 4L)), .package = "sclet.ai"),
         "n_metacells", class = "sclet_ai_evidence_read_path")
 })

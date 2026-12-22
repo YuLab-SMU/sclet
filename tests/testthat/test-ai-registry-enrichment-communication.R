@@ -1,4 +1,5 @@
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("milo accepts a design confirmed earlier in the same plan", {
     # Found by sclet-benchmark-ai's offline execution sweep (2026-10-27): the
     # canonical round is `confirm_design` -> `run_milo`, and it could never
@@ -12,16 +13,16 @@ test_that("milo accepts a design confirmed earlier in the same plan", {
 
     set.seed(1)
     sce <- scuttle::mockSCE(ncells = 120, ngenes = 400)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     cd <- SummarizedExperiment::colData(sce)
     cd$donor <- rep(paste0("d", 1:3), each = 40)
     # ONE condition per donor: a donor split across both conditions leaves no
     # residual degrees of freedom under ~ 0 + condition.
     cd$condition <- rep(c("ctrl", "ctrl", "stim"), each = 40)
     SummarizedExperiment::colData(sce) <- cd
-    sce <- RunPCA(sce, n_pcs = 10)
+    sce <- sclet::RunPCA(sce, n_pcs = 10)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     with_design <- list(plan_id = "milo_design", task = "da", actions = list(
         list(id = "s1", action = "run_pca", params = list()),
         list(id = "s2", action = "confirm_design",
@@ -31,7 +32,7 @@ test_that("milo accepts a design confirmed earlier in the same plan", {
                 contrasts = "stim - ctrl", name = "milo_design"),
             depends_on = "s2")))
 
-    validation <- ValidateAIPlan(with_design, object = sce,
+    validation <- sclet.ai::ValidateAIPlan(with_design, object = sce,
         registry = registry, strict = TRUE)
     expect_true(validation$valid)
 
@@ -47,7 +48,7 @@ test_that("milo accepts a design confirmed earlier in the same plan", {
             depends_on = "s1"))
     # A prerequisites failure RAISES under strict validation rather than
     # returning valid = FALSE (measured here, 2026-10-27).
-    refused <- tryCatch(ValidateAIPlan(no_design, object = sce,
+    refused <- tryCatch(sclet.ai::ValidateAIPlan(no_design, object = sce,
         registry = registry, strict = TRUE), error = function(e) e)
     expect_s3_class(refused, "error")
     expect_match(conditionMessage(refused), "design_semantics_not_confirmed")

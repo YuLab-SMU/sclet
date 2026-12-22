@@ -21,6 +21,7 @@ Access perturbation priority analysis results (Augur)
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 record <- list(id = "augur", type = "priority", method = "Augur",
     AUC = data.frame(cell_type = c("alpha", "beta"), auc = c(0.7, 0.4)))
-S4Vectors::metadata(sce)$sclet <- list(analyses = list(augur = record))
+S4Vectors::metadata(sce)$sclet <- list(cache = list(augur = record))
+sce <- upgrade_state(sce, verbose = FALSE)
 get_perturbation_priority(sce)$AUC$auc
 }

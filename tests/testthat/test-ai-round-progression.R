@@ -12,6 +12,7 @@
 # "average" cannot say "worse", and re-deriving an answer the previous round already
 # discarded is the most expensive move a plan can make.
 
+testthat::skip_if_not_installed("sclet.ai")
 m13b_plan <- function(actions, rationale = "") {
     sclet:::new_sclet_ai_plan(
         task = paste0("m13b_", paste(vapply(actions, function(x) x$action, character(1)),
@@ -235,28 +236,28 @@ test_that("the previous round is assembled from the execution and report records
     # The fixture is built here, in the shape the M7 real-data probe had (it
     # used to read /tmp/sclet-agentrun/m7-report.rds and was skipped on every
     # machine but one): a real execution record, then a driver-style report
-    # written with RecordAIResult(task = "report"), whose warnings therefore
+    # written with sclet.ai::RecordAIResult(task = "report"), whose warnings therefore
     # live in ARTIFACTS and whose cited decisions live in summary.
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1L, nrow = 6L, ncol = 4L))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     prev_plan <- new_sclet_ai_plan(
         task = "m13b_fixture_round1",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "s1", action = "normalize_data", params = list()))
     )
-    validation <- ValidateAIPlan(prev_plan, object = sce, registry = registry,
+    validation <- sclet.ai::ValidateAIPlan(prev_plan, object = sce, registry = registry,
         strict = TRUE)
     exec <- ExecuteAIPlan(sce, prev_plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)
     expect_identical(exec$status, "completed")
-    sce <- RecordAIResult(exec$object, new_sclet_ai_result(
+    sce <- sclet.ai::RecordAIResult(exec$object, new_sclet_ai_result(
         task = "report",
         answer = "round 1 normalised the counts",
         warnings = list("cluster 12 is 98.3% doublets", "ambient RNA detected")
     ), id = "ai_report_round1")
-    report <- sclet:::sclet_get_state(sce)$analyses[["ai_report_round1"]]
+    report <- sclet:::sclet_get_state(sce)$cache[["ai_report_round1"]]
     expect_identical(report$type, "ai_report")
     expect_null(report$summary$warnings)
     expect_length(report$artifacts$warnings, 2L)
@@ -296,7 +297,7 @@ test_that("every remedy names a registry action that actually exists", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1L, nrow = 3L, ncol = 4L))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     known <- names(registry)
     for (topic in names(remedies)) {
         for (action in remedies[[topic]]) {
@@ -420,18 +421,18 @@ test_that("RenderAIReport prints an unmentioned suggestion from the ledger", {
         what = "the ambient-pressure screen is high"
     ))
     plan$actions <- sclet:::sclet_ai_normalize_plan_actions(plan$actions)
-    validation <- ValidateAIPlan(plan, object = sce,
-        registry = AIDefaultExecutionRegistry(sce, include = "all"), strict = TRUE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce,
+        registry = sclet.ai::AIDefaultExecutionRegistry(sce, include = "all"), strict = TRUE)
     expect_true(isTRUE(validation$valid))
     exec <- ExecuteAIPlan(sce, plan,
-        AIDefaultExecutionRegistry(sce, include = "all"),
+        sclet.ai::AIDefaultExecutionRegistry(sce, include = "all"),
         validation = validation, dry_run = FALSE,
         confirmation = validation$confirmation_token)
     expect_identical(exec$status, "completed")
 
-    # RenderAIReport() renders a recorded RESULT; the plan narrative is the
+    # sclet.ai::RenderAIReport() renders a recorded RESULT; the plan narrative is the
     # record it needs here.
-    sce_done <- RecordAIResult(exec$object, new_sclet_ai_result(
+    sce_done <- sclet.ai::RecordAIResult(exec$object, new_sclet_ai_result(
         answer = "normalised and tested markers",
         findings = list(list(
             statement = "clusters were tested for markers",
@@ -439,7 +440,7 @@ test_that("RenderAIReport prints an unmentioned suggestion from the ledger", {
         )),
         task = "interpret"
     ), id = paste0("ai_plan_", plan$plan_id))
-    report <- RenderAIReport(sce_done)
+    report <- sclet.ai::RenderAIReport(sce_done)
     expect_true(grepl("Data suggestions: 1 suggested, 0 executed, 1 not mentioned",
         report, fixed = TRUE))
     expect_true(grepl("`run_decontx`", report, fixed = TRUE))
@@ -457,19 +458,19 @@ test_that("a plan with no snapshot renders no suggestions block", {
         rationale = "normalise only"
     )
     plan$actions <- sclet:::sclet_ai_normalize_plan_actions(plan$actions)
-    validation <- ValidateAIPlan(plan, object = sce,
-        registry = AIDefaultExecutionRegistry(sce, include = "all"), strict = TRUE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce,
+        registry = sclet.ai::AIDefaultExecutionRegistry(sce, include = "all"), strict = TRUE)
     exec <- ExecuteAIPlan(sce, plan,
-        AIDefaultExecutionRegistry(sce, include = "all"),
+        sclet.ai::AIDefaultExecutionRegistry(sce, include = "all"),
         validation = validation, dry_run = FALSE,
         confirmation = validation$confirmation_token)
-    sce_done <- RecordAIResult(exec$object, new_sclet_ai_result(
+    sce_done <- sclet.ai::RecordAIResult(exec$object, new_sclet_ai_result(
         answer = "normalised only",
         findings = list(list(statement = "object normalised",
             claim_level = "hypothesis")),
         task = "interpret"
     ), id = paste0("ai_plan_", plan$plan_id))
-    report <- RenderAIReport(sce_done)
+    report <- sclet.ai::RenderAIReport(sce_done)
     expect_false(grepl("Data suggestions:", report, fixed = TRUE))
 })
 
@@ -483,9 +484,9 @@ test_that("the plan fingerprint is stable across attaching a validation", {
         actions = list(list(id = "s1", action = "normalize_data", params = list())),
         rationale = "r"
     )
-    fp_before <- sclet:::sclet_ai_plan_fingerprint(plan)
+    fp_before <- sclet.ai:::sclet_ai_plan_fingerprint(plan)
     plan$validation <- list(valid = TRUE, plan_fingerprint = fp_before,
         plan_id = plan$plan_id)
-    fp_after <- sclet:::sclet_ai_plan_fingerprint(plan)
+    fp_after <- sclet.ai:::sclet_ai_plan_fingerprint(plan)
     expect_identical(fp_before, fp_after)
 })

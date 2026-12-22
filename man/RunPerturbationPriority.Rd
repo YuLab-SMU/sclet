@@ -36,7 +36,7 @@ If \code{NULL}, uses the active layer and avoids scaled layers.}
 \value{
 A \code{SingleCellExperiment} object with perturbation priority results
 registered in the analysis-state layer. The raw Augur result list is also
-stored under \code{metadata(sce)$sclet$analyses$augur} for backwards
+stored under \code{metadata(sce)$sclet$cache$augur} for backwards
 compatibility.
 }
 \description{

@@ -1,22 +1,23 @@
-## End-to-end RunAIAnalysis() coverage for existing domain adapters (P4)
+## End-to-end sclet.ai::RunAIAnalysis() coverage for existing domain adapters (P4)
 ##
 ## Proves that the four existing domain adapters (marker/DE, annotation,
 ## rare-cell/doublet, trajectory) complete a real context -> plan -> execute ->
-## report loop through the RunAIAnalysis() orchestrator, not just the
-## ValidateAIPlan()/ExecuteAIPlan() layer.
+## report loop through the sclet.ai::RunAIAnalysis() orchestrator, not just the
+## sclet.ai::ValidateAIPlan()/ExecuteAIPlan() layer.
 
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_test_e2e_clustered_object <- function(n_cells = 60L) {
     set.seed(1L)
     counts <- matrix(rpois(50L * n_cells, lambda = 5L), nrow = 50L, ncol = n_cells,
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("c", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    sce <- RunPCA(sce, n_pcs = 10L)
-    sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
     ## Seeded (Louvain now defaults to seed = 1); 42 is a partition of this
     ## fixture with no singleton cluster, which the marker test requires.
-    sce <- FindClusters(sce, resolution = 1.2, seed = 42L)
+    sce <- sclet::FindClusters(sce, resolution = 1.2, seed = 42L)
     sce
 }
 
@@ -34,8 +35,8 @@ test_that("run_de_test survives RunAIAnalysis end to end with bounded evidence",
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
-    result <- RunAIAnalysis(sce, goal = "Find markers for every cluster.",
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "Find markers for every cluster.",
         confirm = "yes", registry = registry)
 
     expect_equal(result$status, "completed")
@@ -63,7 +64,7 @@ test_that("run_annotation survives RunAIAnalysis end to end and never overwrites
         dimnames = list(use_genes, paste0("ref", seq_len(10L))))
     ref_labels <- rep(c("group_A", "group_B"), each = 5L)
     sce_sub <- sce[use_genes, , drop = FALSE]
-    before_ident <- ActiveIdent(sce_sub)
+    before_ident <- sclet::ActiveIdent(sce_sub)
 
     old <- options(sclet.ai.call = function(task, context, ...) {
         list(
@@ -77,13 +78,13 @@ test_that("run_annotation survives RunAIAnalysis end to end and never overwrites
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce_sub, include = c("read", "annotation"))
-    result <- RunAIAnalysis(sce_sub, goal = "Annotate clusters.",
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce_sub, include = c("read", "annotation"))
+    result <- sclet.ai::RunAIAnalysis(sce_sub, goal = "Annotate clusters.",
         confirm = "yes", registry = registry)
 
     expect_equal(result$status, "completed")
     expect_equal(result$execution$status, "completed")
-    expect_equal(ActiveIdent(result$object), before_ident)
+    expect_equal(sclet::ActiveIdent(result$object), before_ident)
 
     evidence <- sclet:::sclet_ai_evidence_get_all(result$object)
     ann_ev <- evidence[["ev:annotation_e2e_singler"]]
@@ -100,9 +101,9 @@ test_that("run_doublet_detection + run_rare_cell_detection survive RunAIAnalysis
     counts <- matrix(rpois(50L * n_cells, lambda = 5L), nrow = 50L, ncol = n_cells,
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("cell_", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    sce <- RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
 
     old <- options(sclet.ai.call = function(task, context, ...) {
         list(
@@ -117,12 +118,12 @@ test_that("run_doublet_detection + run_rare_cell_detection survive RunAIAnalysis
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
     # scDblFinder emits its own informational notice about small sample sizes on
     # a fixture this small (60 cells); this is benign upstream diagnostic output,
     # not a sclet behavior under test, so it is suppressed rather than left to
     # leak as an unasserted testthat warning.
-    result <- suppressWarnings(RunAIAnalysis(sce, goal = "Find doublets and rare populations.",
+    result <- suppressWarnings(sclet.ai::RunAIAnalysis(sce, goal = "Find doublets and rare populations.",
         confirm = "yes", registry = registry))
 
     expect_equal(result$status, "completed")
@@ -139,9 +140,9 @@ test_that("run_trajectory survives RunAIAnalysis end to end with bounded evidenc
     counts <- matrix(rpois(60L * n_cells, lambda = 8L), nrow = 60L, ncol = n_cells,
         dimnames = list(paste0("gene_", seq_len(60L)), paste0("cell_", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    sce <- RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
     set.seed(4L)
     embedding <- matrix(stats::rnorm(n_cells * 2L), ncol = 2L)
     embedding[1:30, 1] <- embedding[1:30, 1] - 4
@@ -150,9 +151,9 @@ test_that("run_trajectory survives RunAIAnalysis end to end with bounded evidenc
     embedding[61:80, 2] <- embedding[61:80, 2] + 3
     SingleCellExperiment::reducedDim(sce, "UMAP") <- embedding
     SummarizedExperiment::colData(sce)$cluster <- rep(c("A", "B", "C"), times = c(30L, 30L, 20L))
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
 
-    real_start <- as.character(Idents(sce))[1L]
+    real_start <- as.character(sclet::Idents(sce))[1L]
 
     old <- options(sclet.ai.call = function(task, context, ...) {
         list(
@@ -167,8 +168,8 @@ test_that("run_trajectory survives RunAIAnalysis end to end with bounded evidenc
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
-    result <- RunAIAnalysis(sce, goal = "Infer a trajectory.",
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "Infer a trajectory.",
         confirm = "yes", registry = registry)
 
     expect_equal(result$status, "completed")
@@ -190,14 +191,14 @@ test_that("a prerequisite failure surfaces as invalid_plan with structured clari
     counts <- matrix(rpois(60L * n_cells, lambda = 8L), nrow = 60L, ncol = n_cells,
         dimnames = list(paste0("gene_", seq_len(60L)), paste0("cell_", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    sce <- RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
     set.seed(4L)
     embedding <- matrix(stats::rnorm(n_cells * 2L), ncol = 2L)
     SingleCellExperiment::reducedDim(sce, "UMAP") <- embedding
     SummarizedExperiment::colData(sce)$cluster <- rep(c("A", "B", "C"), times = c(30L, 30L, 20L))
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
 
     old <- options(sclet.ai.call = function(task, context, ...) {
         list(
@@ -211,8 +212,8 @@ test_that("a prerequisite failure surfaces as invalid_plan with structured clari
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
-    result <- RunAIAnalysis(sce, goal = "Infer a trajectory.",
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "Infer a trajectory.",
         confirm = "yes", registry = registry)
 
     expect_equal(result$status, "invalid_plan")
@@ -256,8 +257,8 @@ test_that("RunAIAnalysis with interpret = TRUE works for a domain other than ins
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
-    result <- RunAIAnalysis(sce, goal = "Find markers and interpret them.",
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "Find markers and interpret them.",
         confirm = "yes", registry = registry, interpret = TRUE)
 
     expect_equal(result$status, "completed")

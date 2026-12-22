@@ -44,7 +44,7 @@ test_that("RunTrajectoryWorkflow runs the slingshot mainline and records state",
     expect_s4_class(sce, "SingleCellExperiment")
     expect_true(any(grepl("^slingPseudotime", names(SummarizedExperiment::colData(sce)))))
 
-    workflow <- sclet_get_analysis(sce, "trajectory_workflow")
+    workflow <- sclet_cache_get(sce, "trajectory_workflow")
     expect_identical(workflow$id, "trajectory_workflow")
     expect_identical(workflow$inputs$group, "cluster")
     expect_identical(workflow$inputs$reduction, "PCA")
@@ -101,7 +101,7 @@ test_that("RunTrajectoryWorkflow auto mode skips velocity without spliced assays
         run_fate = "never"
     )
 
-    workflow <- sclet_get_analysis(sce, "trajectory_workflow")
+    workflow <- sclet_cache_get(sce, "trajectory_workflow")
     expect_false(isTRUE(workflow$summary$has_velocity))
     expect_false(has_velocity(sce))
 })

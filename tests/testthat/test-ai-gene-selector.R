@@ -7,12 +7,13 @@
 # by a name that does not exist and base R raises an opaque error, reproduced
 # on the real pipeline:
 #
-#   ScaleData(object, features = "1:20", assay = "logcounts")
+#   sclet::ScaleData(object, features = "1:20", assay = "logcounts")
 #   #> Error: subscript out of bounds
 #
 # That names neither the parameter nor the problem, and because it happens
 # after validation has passed, the repair loop never sees it.
 
+testthat::skip_if_not_installed("sclet.ai")
 selector_test_sce <- function() {
     counts <- matrix(1:40, nrow = 10L, ncol = 4L,
         dimnames = list(paste0("gene_", 1:10), paste0("cell_", 1:4)))
@@ -21,7 +22,7 @@ selector_test_sce <- function() {
 
 test_that("range notation in a string resolves to row names", {
     sce <- selector_test_sce()
-    sel <- sclet:::sclet_ai_gene_selector
+    sel <- sclet.ai:::sclet_ai_gene_selector
     expect_identical(sel(sce, "1:3"), c("gene_1", "gene_2", "gene_3"))
     expect_identical(sel(sce, "1:2,5:6"), c("gene_1", "gene_2", "gene_5", "gene_6"))
     # The exact string that produced "subscript out of bounds".
@@ -30,7 +31,7 @@ test_that("range notation in a string resolves to row names", {
 
 test_that("row names, positions and NULL all resolve", {
     sce <- selector_test_sce()
-    sel <- sclet:::sclet_ai_gene_selector
+    sel <- sclet.ai:::sclet_ai_gene_selector
     expect_identical(sel(sce, c("gene_2", "gene_4")), c("gene_2", "gene_4"))
     expect_identical(sel(sce, c(2L, 4L)), c("gene_2", "gene_4"))
     expect_identical(sel(sce, c(2, 4)), c("gene_2", "gene_4"))
@@ -40,7 +41,7 @@ test_that("row names, positions and NULL all resolve", {
 
 test_that("an unresolvable selector names the parameter and the accepted forms", {
     sce <- selector_test_sce()
-    sel <- sclet:::sclet_ai_gene_selector
+    sel <- sclet.ai:::sclet_ai_gene_selector
     err <- tryCatch(sel(sce, "banana"), error = function(e) conditionMessage(e))
     expect_true(grepl("features is not usable", err, fixed = TRUE))
     expect_true(grepl("banana", err, fixed = TRUE))
@@ -65,7 +66,7 @@ test_that("an object without row names is rejected clearly", {
         list(counts = matrix(1:8, nrow = 4L))
     )
     err <- tryCatch(
-        sclet:::sclet_ai_gene_selector(sce, "1:2"),
+        sclet.ai:::sclet_ai_gene_selector(sce, "1:2"),
         error = function(e) conditionMessage(e)
     )
     expect_true(grepl("no row names", err, fixed = TRUE))
@@ -73,18 +74,18 @@ test_that("an object without row names is rejected clearly", {
 
 test_that("scale_data accepts the range notation that used to crash", {
     sce <- selector_test_sce()
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     registry <- AIExecutionRegistry(list(
-        AIDefaultExecutionRegistry(sce, include = "preprocess")[["scale_data"]]
+        sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")[["scale_data"]]
     ))
     plan <- sclet:::new_sclet_ai_plan(
         task = "analysis_plan",
         actions = list(list(id = "s1", action = "scale_data", params = list(features = "1:3")))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     expect_true(validation$valid)
 
-    execution <- RunAIPlan(
+    execution <- sclet.ai::RunAIPlan(
         object = sce, plan = plan, registry = registry,
         dry_run = FALSE, confirm = TRUE
     )
@@ -94,9 +95,9 @@ test_that("scale_data accepts the range notation that used to crash", {
 
 test_that("scale_data rejects an unusable selector at validation, not by crashing", {
     sce <- selector_test_sce()
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     registry <- AIExecutionRegistry(list(
-        AIDefaultExecutionRegistry(sce, include = "preprocess")[["scale_data"]]
+        sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")[["scale_data"]]
     ))
     plan <- sclet:::new_sclet_ai_plan(
         task = "analysis_plan",
@@ -106,21 +107,21 @@ test_that("scale_data rejects an unusable selector at validation, not by crashin
     # The schema cannot catch this -- "banana" is a perfectly good string -- so
     # the prerequisite does. That places the complaint where the repair loop
     # can act on it, instead of letting the plan validate and fail later.
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     expect_false(validation$valid)
     expect_true(any(grepl("features is not usable", validation$errors)))
 
     # A strict run therefore refuses before executing anything at all.
     expect_error(
-        RunAIPlan(object = sce, plan = plan, registry = registry, dry_run = FALSE, confirm = TRUE),
+        sclet.ai::RunAIPlan(object = sce, plan = plan, registry = registry, dry_run = FALSE, confirm = TRUE),
         class = "sclet_ai_invalid_plan"
     )
 })
 
 test_that("the handler still guards a selector that reached it anyway", {
     sce <- selector_test_sce()
-    sce <- NormalizeData(sce)
-    descriptor <- AIDefaultExecutionRegistry(sce, include = "preprocess")[["scale_data"]]
+    sce <- sclet::NormalizeData(sce)
+    descriptor <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")[["scale_data"]]
 
     # Defence in depth: validation is the first gate, the handler is the last.
     # Calling the handler directly bypasses the first, as a replayed or
@@ -141,10 +142,10 @@ test_that("a prose selector is rejected at validation, not at execution", {
     # selector. It passed the schema check, the plan validated, and the run
     # then died at the failing step with no chance to repair.
     sce <- selector_test_sce()
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     registry <- AIExecutionRegistry(list(
-        AIDefaultExecutionRegistry(sce, include = c("preprocess", "dimred"))[["scale_data"]],
-        AIDefaultExecutionRegistry(sce, include = c("preprocess", "dimred"))[["run_pca"]]
+        sclet.ai::AIDefaultExecutionRegistry(sce, include = c("preprocess", "dimred"))[["scale_data"]],
+        sclet.ai::AIDefaultExecutionRegistry(sce, include = c("preprocess", "dimred"))[["run_pca"]]
     ))
 
     for (case in list(
@@ -157,7 +158,7 @@ test_that("a prose selector is rejected at validation, not at execution", {
             task = "analysis_plan",
             actions = list(list(id = "s1", action = case$action, params = bad_params))
         )
-        validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+        validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
         expect_false(validation$valid, info = case$action)
         expect_true(
             any(grepl(paste0(case$param, " is not usable"), validation$errors)),
@@ -172,7 +173,7 @@ test_that("a prose selector is rejected at validation, not at execution", {
             actions = list(list(id = "s1", action = case$action, params = ok_params))
         )
         expect_true(
-            isTRUE(ValidateAIPlan(plan_ok, object = sce, registry = registry, strict = FALSE)$valid),
+            isTRUE(sclet.ai::ValidateAIPlan(plan_ok, object = sce, registry = registry, strict = FALSE)$valid),
             info = case$action
         )
     }
@@ -180,7 +181,7 @@ test_that("a prose selector is rejected at validation, not at execution", {
 
 test_that("the selector problem helper reports and passes through correctly", {
     sce <- selector_test_sce()
-    problem <- sclet:::sclet_ai_selector_problem
+    problem <- sclet.ai:::sclet_ai_selector_problem
     expect_true(isTRUE(problem(sce, NULL, "features")))
     expect_true(isTRUE(problem(sce, "1:2", "features")))
     expect_true(isTRUE(problem(sce, "gene_1", "features")))

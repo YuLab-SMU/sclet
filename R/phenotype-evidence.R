@@ -547,10 +547,10 @@ CallPhenotypeCells <- function(object,
     )
     # Keyed by run id, mirroring metadata$phenotype_call[[name]], so two calls do
     # not overwrite each other and a reader can address one by name.
-    existing <- sclet_get_analysis(object, "phenotype_call")
+    existing <- sclet_cache_get(object, "phenotype_call")
     if (is.null(existing)) existing <- list()
     existing[[name]] <- result
-    object <- sclet_set_analysis(object, "phenotype_call", existing)
+    object <- sclet_cache_put(object, "phenotype_call", existing)
     md <- S4Vectors::metadata(object)
     md$phenotype_call <- if (is.null(md$phenotype_call)) list() else md$phenotype_call
     md$phenotype_call[[name]] <- result
@@ -643,7 +643,7 @@ sclet_phenotype_builtin_providers <- function() {
             label = "Copy-number burden (inferCNV)",
             dependence = "independent",
             available = function(object, cnv_id = "cnv", ...) {
-                rec <- sclet_get_analysis(object, "malignant_cnv")
+                rec <- sclet_cache_get(object, "malignant_cnv")
                 if (is.null(rec) || is.null(rec[[cnv_id]])) {
                     return(list(available = FALSE, issues = sprintf(
                         "No CNV record '%s'; run RunCNVInference().", cnv_id)))

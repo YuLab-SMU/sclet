@@ -29,6 +29,7 @@
 ## 40 real human symbols. The first eight are the erythrocyte/hemoglobin module
 ## and are strongly up in cluster_1, so a real GO run has something true to
 ## find rather than something we assert about noise.
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_test_chain_genes <- function() {
     c("HBB", "HBA1", "HBD", "HBE1", "HBG1", "HBG2", "AHSP", "ALAS2",
         "TP53", "ACTB", "GAPDH", "IL6", "TNF", "CDK1", "CCNB1", "MCM2",
@@ -54,7 +55,7 @@ sclet_ai_test_chain_object <- function(n_per_group = 25L) {
     colnames(counts) <- paste0("cell_", seq_len(ncol(counts)))
     sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = counts))
     sce$cluster <- factor(rep(c("cluster_1", "cluster_2"), each = n_per_group))
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
     sce
 }
 
@@ -76,13 +77,13 @@ sclet_ai_test_chain_values_text <- function(node) {
 
 ## Execute a multi-step plan through the real orchestrator layer.
 sclet_ai_test_chain_run <- function(object, actions, groups) {
-    registry <- AIDefaultExecutionRegistry(object, include = c("read", groups))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(object, include = c("read", groups))
     plan <- sclet:::new_sclet_ai_plan(
         task = "chain",
         context_fingerprint = GetAnalysisLedger(object)$fingerprint,
         actions = actions
     )
-    validation <- ValidateAIPlan(plan, object = object, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = object, registry = registry, strict = FALSE)
     list(registry = registry, validation = validation)
 }
 
@@ -263,9 +264,9 @@ test_that("RunAIAnalysis orchestrates a model-proposed DE -> enrichment chain", 
     })
     on.exit(restore(), add = TRUE)
 
-    result <- RunAIAnalysis(sce, goal = "Describe what distinguishes the clusters.",
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "Describe what distinguishes the clusters.",
         confirm = "yes",
-        registry = AIDefaultExecutionRegistry(sce, include = c("read", "annotation", "enrichment")))
+        registry = sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation", "enrichment")))
     expect_equal(result$status, "completed")
 
     ## The model claimed "consistent_with" on two nodes that are one
@@ -349,7 +350,7 @@ test_that("a chained plan whose DE table lacks clusters fails at execution", {
     skip_if_not_installed("clusterProfiler")
     sce <- sclet_ai_test_chain_object()
 
-    # Faithful to a real RunDEtest() marker table in every column EXCEPT
+    # Faithful to a real sclet::RunDEtest() marker table in every column EXCEPT
     # `cluster`, which is the condition under test. The stub must satisfy the
     # producer's own downstream code: run_de_test's evidence block reads the
     # table, and a thin stub dies inside that step with "subscript out of
@@ -426,14 +427,14 @@ test_that("planned records are honoured only when an earlier step produces them"
         stats::rnorm(ncol(sce) * 5L), nrow = ncol(sce), ncol = 5L,
         dimnames = list(colnames(sce), NULL))
 
-    registry <- AIDefaultExecutionRegistry(sce,
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce,
         include = c("read", "velocity", "fate"))
     validate <- function(actions) {
         plan <- sclet:::new_sclet_ai_plan(
             task = "chain",
             context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
             actions = actions)
-        ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+        sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     }
 
     ## Chained: an earlier step really produces the velocity record.

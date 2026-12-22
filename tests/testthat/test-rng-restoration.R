@@ -13,8 +13,8 @@ test_that("the RNG save/restore helpers round-trip the caller's stream", {
 test_that("RunSlingshot restores the RNG even when the backend fails", {
     set.seed(7)
     sce <- scuttle::mockSCE(ncells = 30, ngenes = 40)
-    sce <- NormalizeData(sce)
-    sce <- RunPCA(sce, n_pcs = 3)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::RunPCA(sce, n_pcs = 3)
     SummarizedExperiment::colData(sce)$group <- rep(c("a", "b"), 15)
     before <- .Random.seed
     expect_error(

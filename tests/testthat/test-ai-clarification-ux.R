@@ -21,6 +21,7 @@
 ## rejects exactly what it rejected before, and that formatting copies the
 ## errors rather than rewriting them.
 
+testthat::skip_if_not_installed("sclet.ai")
 clarification_test_object <- function() {
     SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, 2L, 4L)),
@@ -49,7 +50,7 @@ test_that("sclet_ai_format_clarification maps a design-confirmation error to a s
     errors <- c(
         "prerequisites not met for action integrate: design_semantics_not_confirmed: call ConfirmAIDesignSemantics(object, design = list(batch = 'batch', ...)) before running integration"
     )
-    result <- sclet:::sclet_ai_format_clarification(errors)
+    result <- sclet.ai:::sclet_ai_format_clarification(errors)
     expect_equal(result$status, "clarification_required")
     expect_true(length(result$questions) >= 1L)
     expect_equal(result$raw_errors, errors)
@@ -70,7 +71,7 @@ test_that("sclet_ai_format_clarification keeps unknown errors and never guesses 
         "prerequisites not met for action d1: labels_missing: supply labels.",
         "some completely unrecognized failure mode"
     )
-    result <- sclet:::sclet_ai_format_clarification(errors)
+    result <- sclet.ai:::sclet_ai_format_clarification(errors)
     expect_equal(result$raw_errors, errors)
     ids <- vapply(result$questions, function(q) q$id, character(1L))
     expect_true(all(c("trajectory_root", "annotation_reference", "annotation_labels",
@@ -84,7 +85,7 @@ test_that("sclet_ai_format_clarification keeps unknown errors and never guesses 
 })
 
 test_that("sclet_ai_format_clarification returns a typed status when nothing is blocked", {
-    result <- sclet:::sclet_ai_format_clarification(character())
+    result <- sclet.ai:::sclet_ai_format_clarification(character())
     expect_equal(result$status, "no_clarification_needed")
     expect_length(result$questions, 0L)
     expect_equal(result$raw_errors, character())
@@ -107,7 +108,7 @@ test_that("RunAIAnalysis surfaces a structured clarification report on invalid_p
     })
     on.exit(options(old), add = TRUE)
 
-    result <- RunAIAnalysis(sce, goal = "Integrate batches", confirm = TRUE,
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "Integrate batches", confirm = TRUE,
         include = c("read", "integration"))
     expect_equal(result$status, "invalid_plan")
     expect_true(any(grepl("design_semantics_not_confirmed", result$validation$errors)))
@@ -122,7 +123,7 @@ test_that("sclet_ai_record_clarification_response writes a user_decision evidenc
         list(counts = matrix(1, 2L, 4L)),
         colData = S4Vectors::DataFrame(batch = rep(c("a", "b"), 2L))
     )
-    updated <- sclet:::sclet_ai_record_clarification_response(
+    updated <- sclet.ai:::sclet_ai_record_clarification_response(
         sce,
         question_id = "design_batch",
         answer = "batch",
@@ -140,10 +141,10 @@ test_that("sclet_ai_record_clarification_response writes a user_decision evidenc
     # the answer text itself is never written to the ledger
     expect_false(any(grepl("batch", node, fixed = TRUE)))
     # and the node is retrievable through the normal evidence query
-    actions <- sort(unique(names(AIDefaultExecutionRegistry(updated, include = "all"))))
+    actions <- sort(unique(names(sclet.ai::AIDefaultExecutionRegistry(updated, include = "all"))))
     expected_id <- paste0(
         "ev:clarification_q",
-        match("design_batch", sclet:::sclet_ai_clarification_question_ids()),
+        match("design_batch", sclet.ai:::sclet_ai_clarification_question_ids()),
         "_a",
         match("run_integration", actions)
     )
@@ -155,7 +156,7 @@ test_that("clarification recording never stores the free-text answer", {
         list(counts = matrix(1, 2L, 4L)),
         colData = S4Vectors::DataFrame(batch = rep(c("a", "b"), 2L))
     )
-    updated <- sclet:::sclet_ai_record_clarification_response(
+    updated <- sclet.ai:::sclet_ai_record_clarification_response(
         sce, question_id = "design_batch", answer = "patient 42 has stage 3 disease"
     )
     node <- sclet:::sclet_ai_evidence_get_all(updated)[[1L]]
@@ -170,7 +171,7 @@ test_that("ResolveAIClarifications refuses to prompt in a non-interactive sessio
         list(counts = matrix(1, 4L, 4L)),
         colData = S4Vectors::DataFrame(batch = rep(c("a", "b"), 2L))
     )
-    clarification <- sclet:::sclet_ai_format_clarification(
+    clarification <- sclet.ai:::sclet_ai_format_clarification(
         "prerequisites not met for action i: design_semantics_not_confirmed: x"
     )
     result <- ResolveAIClarifications(sce, clarification)
@@ -188,7 +189,7 @@ test_that("ResolveAIClarifications applies a design answer and records a user_de
         list(counts = matrix(1, 4L, 4L)),
         colData = S4Vectors::DataFrame(batch = rep(c("a", "b"), 2L))
     )
-    clarification <- sclet:::sclet_ai_format_clarification(
+    clarification <- sclet.ai:::sclet_ai_format_clarification(
         "prerequisites not met for action i: design_semantics_not_confirmed: x"
     )
     result <- ResolveAIClarifications(sce, clarification, ask = function(q) "batch")
@@ -212,7 +213,7 @@ test_that("ResolveAIClarifications never confirms an answer that is not a real c
         list(counts = matrix(1, 4L, 4L)),
         colData = S4Vectors::DataFrame(batch = rep(c("a", "b"), 2L))
     )
-    clarification <- sclet:::sclet_ai_format_clarification(
+    clarification <- sclet.ai:::sclet_ai_format_clarification(
         "prerequisites not met for action i: design_semantics_not_confirmed: x"
     )
     result <- ResolveAIClarifications(sce, clarification, ask = function(q) "not_a_column")
@@ -230,7 +231,7 @@ test_that("ResolveAIClarifications treats an empty answer as skipped, never auto
         list(counts = matrix(1, 4L, 4L)),
         colData = S4Vectors::DataFrame(batch = rep(c("a", "b"), 2L))
     )
-    clarification <- sclet:::sclet_ai_format_clarification(
+    clarification <- sclet.ai:::sclet_ai_format_clarification(
         c(
             "prerequisites not met for action i: design_semantics_not_confirmed: x",
             "prerequisites not met for action a: reference_missing: y"
@@ -249,7 +250,7 @@ test_that("ResolveAIClarifications uses apply_answer for questions with no built
         list(counts = matrix(1, 4L, 4L)),
         colData = S4Vectors::DataFrame(cluster = rep(c("A", "B"), 2L))
     )
-    clarification <- sclet:::sclet_ai_format_clarification(
+    clarification <- sclet.ai:::sclet_ai_format_clarification(
         "prerequisites not met for action t: start_cluster_missing: root required."
     )
     seen <- character()
@@ -273,7 +274,7 @@ test_that("ResolveAIClarifications can resolve without recording evidence", {
         list(counts = matrix(1, 4L, 4L)),
         colData = S4Vectors::DataFrame(batch = rep(c("a", "b"), 2L))
     )
-    clarification <- sclet:::sclet_ai_format_clarification(
+    clarification <- sclet.ai:::sclet_ai_format_clarification(
         "prerequisites not met for action i: design_semantics_not_confirmed: x"
     )
     result <- ResolveAIClarifications(sce, clarification, ask = function(q) "batch", record = FALSE)
@@ -289,25 +290,25 @@ test_that("resolving a clarification unblocks the plan that was previously rejec
         list(counts = matrix(rpois(40, 5), nrow = 10L, ncol = 4L))
     )
     SummarizedExperiment::colData(sce)$batch <- c("a", "a", "b", "b")
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "integrate",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "i", action = "run_integration",
             params = list(batch = "batch", method = "fastMNN")))
     )
-    before <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    before <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     expect_true(any(grepl("design_semantics_not_confirmed", before$errors)))
 
     solved <- ResolveAIClarifications(
         sce,
-        sclet:::sclet_ai_format_clarification(before$errors),
+        sclet.ai:::sclet_ai_format_clarification(before$errors),
         ask = function(q) "batch"
     )
     expect_equal(solved$status, "resolved")
 
     # the design error is gone; only the expected fingerprint staleness remains
-    after <- ValidateAIPlan(plan, object = solved$object, registry = registry, strict = FALSE)
+    after <- sclet.ai::ValidateAIPlan(plan, object = solved$object, registry = registry, strict = FALSE)
     expect_false(any(grepl("design_semantics_not_confirmed", after$errors)))
 })
 
@@ -315,7 +316,7 @@ test_that("ResolveAIClarifications handles an empty clarification and rejects ba
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, 4L, 4L)))
     empty <- ResolveAIClarifications(sce, list(questions = list()))
     expect_equal(empty$status, "nothing_to_resolve")
-    clarification <- sclet:::sclet_ai_format_clarification("start_cluster_missing: x")
+    clarification <- sclet.ai:::sclet_ai_format_clarification("start_cluster_missing: x")
     expect_error(ResolveAIClarifications(sce, clarification, ask = "not a function"), "ask must be")
     expect_error(
         ResolveAIClarifications(sce, clarification, apply_answer = "not a function"),
@@ -333,7 +334,7 @@ test_that("clarification formatting does not alter ValidateAIPlan or prerequisit
         list(counts = matrix(rpois(40, 5), nrow = 10L, ncol = 4L))
     )
     SummarizedExperiment::colData(sce)$batch <- c("a", "a", "b", "b")
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
 
     # (1) the AI self-declaring design confirmation is still rejected
     attack <- sclet:::new_sclet_ai_plan(
@@ -344,7 +345,7 @@ test_that("clarification formatting does not alter ValidateAIPlan or prerequisit
             params = list(batch = "batch", method = "fastMNN", .design_confirmed = TRUE)
         ))
     )
-    attack_validation <- ValidateAIPlan(attack, object = sce, registry = registry, strict = FALSE)
+    attack_validation <- sclet.ai::ValidateAIPlan(attack, object = sce, registry = registry, strict = FALSE)
     expect_false(attack_validation$valid)
     expect_true(any(grepl("design_semantics_not_confirmed", attack_validation$errors)))
 
@@ -355,12 +356,12 @@ test_that("clarification formatting does not alter ValidateAIPlan or prerequisit
         actions = list(list(id = "integrate", action = "run_integration",
             params = list(method = "fastMNN")))
     )
-    missing_validation <- ValidateAIPlan(missing_batch, object = sce, registry = registry, strict = FALSE)
+    missing_validation <- sclet.ai::ValidateAIPlan(missing_batch, object = sce, registry = registry, strict = FALSE)
     expect_false(missing_validation$valid)
     expect_true(any(grepl("missing required parameter", missing_validation$errors)))
 
     # (3) formatting is lossless and adds no decision of its own
-    formatted <- sclet:::sclet_ai_format_clarification(attack_validation$errors)
+    formatted <- sclet.ai:::sclet_ai_format_clarification(attack_validation$errors)
     expect_equal(formatted$raw_errors, attack_validation$errors)
     ids <- vapply(formatted$questions, function(q) q$id, character(1L))
     # every rejection reason survives, recognized or not
@@ -372,7 +373,7 @@ test_that("clarification formatting does not alter ValidateAIPlan or prerequisit
 
     # (4) the formatter must not mutate the object or the validation result
     before <- GetAnalysisLedger(sce)$fingerprint
-    invisible(sclet:::sclet_ai_format_clarification(attack_validation$errors))
+    invisible(sclet.ai:::sclet_ai_format_clarification(attack_validation$errors))
     expect_equal(GetAnalysisLedger(sce)$fingerprint, before)
     repeat_plan <- sclet:::new_sclet_ai_plan(
         task = "attacker_plan",
@@ -380,7 +381,7 @@ test_that("clarification formatting does not alter ValidateAIPlan or prerequisit
         actions = attack$actions
     )
     expect_equal(
-        ValidateAIPlan(repeat_plan, object = sce, registry = registry, strict = FALSE)$errors,
+        sclet.ai::ValidateAIPlan(repeat_plan, object = sce, registry = registry, strict = FALSE)$errors,
         attack_validation$errors
     )
 })
@@ -392,7 +393,7 @@ test_that("method errors map to a run_cci engine question", {
     invalid <- "prerequisites not met for action cc2: method_invalid: run_cci accepts method = \"CellChat\", \"CellPhoneDB\" or \"NicheNet\"."
     ## One question per blocked choice, whichever of the two errors produced it.
     for (errors in list(missing, invalid, c(missing, invalid))) {
-        result <- sclet:::sclet_ai_format_clarification(errors)
+        result <- sclet.ai:::sclet_ai_format_clarification(errors)
         expect_equal(result$status, "clarification_required")
         expect_length(result$questions, 1L)
         question <- result$questions[[1L]]
@@ -410,19 +411,19 @@ test_that("method errors map to a run_cci engine question", {
 
 test_that("a run_cci plan without an engine is still rejected the same way", {
     sce <- clarification_test_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "communication"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "communication"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "cell communication",
         actions = list(list(id = "cc1", action = "run_cci", params = list(group = "cluster")))
     )
-    err <- tryCatch(ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
+    err <- tryCatch(sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
         error = function(e) e)
     expect_s3_class(err, "sclet_ai_invalid_plan")
     message <- conditionMessage(err)
     expect_true(grepl("method_missing", message, fixed = TRUE))
     ## ... and the presentation layer turns that exact message into the question
     ## without changing it.
-    clarification <- sclet:::sclet_ai_format_clarification(message)
+    clarification <- sclet.ai:::sclet_ai_format_clarification(message)
     expect_equal(clarification$questions[[1L]]$id, "cci_method")
     expect_equal(clarification$raw_errors, message)
 })
@@ -431,7 +432,7 @@ test_that("a run_cci plan without an engine is still rejected the same way", {
 
 test_that("a public-vocabulary answer is recorded and visible to the planner", {
     sce <- clarification_test_object()
-    updated <- sclet:::sclet_ai_record_clarification_response(
+    updated <- sclet.ai:::sclet_ai_record_clarification_response(
         sce, question_id = "cci_method", answer = "CellChat",
         blocked_action = "run_cci")
 
@@ -461,7 +462,7 @@ test_that("a public-vocabulary answer is recorded and visible to the planner", {
 test_that("a free-text answer is recorded without absorbing the text", {
     sce <- clarification_test_object()
     secret <- "sample_42_patient_note"
-    updated <- sclet:::sclet_ai_record_clarification_response(
+    updated <- sclet.ai:::sclet_ai_record_clarification_response(
         sce, question_id = "unclassified", answer = secret)
 
     node <- clarification_test_evidence(updated)[[1L]]
@@ -485,7 +486,7 @@ test_that("a free-text answer is recorded without absorbing the text", {
 
 test_that("ResolveAIClarifications rejects an engine the action does not register", {
     sce <- clarification_test_object()
-    clarification <- sclet:::sclet_ai_format_clarification(
+    clarification <- sclet.ai:::sclet_ai_format_clarification(
         "prerequisites not met for action cc1: method_missing: choose an engine.")
 
     bad <- ResolveAIClarifications(sce, clarification,
@@ -507,7 +508,7 @@ test_that("ResolveAIClarifications rejects an engine the action does not registe
 
 test_that("ResolveAIClarifications keeps the design-confirmation behaviour", {
     sce <- clarification_test_object()
-    clarification <- sclet:::sclet_ai_format_clarification(
+    clarification <- sclet.ai:::sclet_ai_format_clarification(
         "prerequisites not met for action integrate: design_semantics_not_confirmed: confirm the batch column.")
 
     bad <- ResolveAIClarifications(sce, clarification,
@@ -526,7 +527,7 @@ test_that("ResolveAIClarifications keeps the design-confirmation behaviour", {
 
 test_that("ResolveAIClarifications validates an annotation reference answer", {
     sce <- clarification_test_object()
-    clarification <- sclet:::sclet_ai_format_clarification(
+    clarification <- sclet.ai:::sclet_ai_format_clarification(
         "prerequisites not met for action a1: reference_missing: supply ref.")
 
     bad <- ResolveAIClarifications(sce, clarification,
@@ -545,7 +546,7 @@ test_that("ResolveAIClarifications validates an annotation reference answer", {
 ## -- the prompt tells the planner that recorded choices are settled ----------
 
 test_that("the planning prompt carries the user-decision rule", {
-    line <- sclet:::sclet_ai_user_decision_prompt_line()
+    line <- sclet.ai:::sclet_ai_user_decision_prompt_line()
     expect_true(is.character(line) && length(line) == 1L)
     ## Names the field the planner must read...
     expect_true(grepl("analysis_story$user_decisions", line, fixed = TRUE))
@@ -559,7 +560,7 @@ test_that("the planning prompt carries the user-decision rule", {
 
 test_that("a plan-parameter answer is recorded without being reported as applied", {
     sce <- clarification_test_object()
-    clarification <- sclet:::sclet_ai_format_clarification(
+    clarification <- sclet.ai:::sclet_ai_format_clarification(
         "prerequisites not met for action cc1: method_missing: choose an engine.")
     result <- ResolveAIClarifications(sce, clarification,
         ask = function(question) "NicheNet", record = TRUE)
@@ -573,7 +574,7 @@ test_that("a plan-parameter answer is recorded without being reported as applied
         length(clarification_test_evidence(result$object)) == 1L)
 
     ## A design confirmation IS applied, so both flags are true.
-    design <- sclet:::sclet_ai_format_clarification(
+    design <- sclet.ai:::sclet_ai_format_clarification(
         "prerequisites not met for action i: design_semantics_not_confirmed: x")
     confirmed <- ResolveAIClarifications(sce, design,
         ask = function(question) "batch", record = TRUE)
@@ -581,7 +582,7 @@ test_that("a plan-parameter answer is recorded without being reported as applied
     expect_true(confirmed$transcript[[1L]]$recorded)
 
     ## So is an answer handled by a caller-supplied applier.
-    root <- sclet:::sclet_ai_format_clarification(
+    root <- sclet.ai:::sclet_ai_format_clarification(
         "prerequisites not met for action t: start_cluster_missing: root required.")
     hooked <- ResolveAIClarifications(sce, root, ask = function(question) "cluster_1",
         apply_answer = function(object, question, answer) object, record = TRUE)
@@ -599,9 +600,9 @@ test_that("the clarification engine list is the one RunCCI actually accepts", {
     ## An engine the action accepts is a valid answer; anything else is not.
     sce <- clarification_test_object()
     for (engine in accepted) {
-        expect_null(sclet:::sclet_ai_clarification_answer_problem("cci_method", engine, sce))
+        expect_null(sclet.ai:::sclet_ai_clarification_answer_problem("cci_method", engine, sce))
     }
-    expect_false(is.null(sclet:::sclet_ai_clarification_answer_problem(
+    expect_false(is.null(sclet.ai:::sclet_ai_clarification_answer_problem(
         "cci_method", "LIANA", sce)))
 })
 
@@ -609,9 +610,9 @@ test_that("the clarification engine list is the one RunCCI actually accepts", {
 
 test_that("re-answering a question records a second decision instead of colliding", {
     sce <- clarification_test_object()
-    first <- sclet:::sclet_ai_record_clarification_response(
+    first <- sclet.ai:::sclet_ai_record_clarification_response(
         sce, "cci_method", "CellChat", "run_cci")
-    second <- sclet:::sclet_ai_record_clarification_response(
+    second <- sclet.ai:::sclet_ai_record_clarification_response(
         first, "cci_method", "NicheNet", "run_cci")
 
     nodes <- clarification_test_evidence(second)
@@ -625,9 +626,9 @@ test_that("re-answering a question records a second decision instead of collidin
     ## expected id instead of hardcoding it: both components depend on catalog
     ## order and on the registered action list, so a literal would break for a
     ## reason unrelated to this behaviour.
-    question_code <- match("cci_method", sclet:::sclet_ai_clarification_question_ids())
+    question_code <- match("cci_method", sclet.ai:::sclet_ai_clarification_question_ids())
     action_code <- match("run_cci",
-        sort(unique(names(AIDefaultExecutionRegistry(sce, include = "all")))))
+        sort(unique(names(sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")))))
     base_id <- paste0("ev:clarification_q", question_code, "_a", action_code)
     expect_true(base_id %in% ids)
     expect_true(paste0(base_id, "_2") %in% ids)
@@ -639,7 +640,7 @@ test_that("re-answering a question records a second decision instead of collidin
 })
 
 test_that("a placeholder reference produces the structured annotation question", {
-    questions <- sclet:::sclet_ai_format_clarification(
+    questions <- sclet.ai:::sclet_ai_format_clarification(
         "reference_missing: 'ref' is a placeholder ('<user-named celldex dataset>'), not a dataset. Ask the user which reference to use."
     )
     expect_equal(questions$status, "clarification_required")

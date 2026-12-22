@@ -1,8 +1,9 @@
+testthat::skip_if_not_installed("sclet.ai")
 test_that("default execution registry exposes only safe read-only actions", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 3, ncol = 2))
     )
-    registry <- AIDefaultExecutionRegistry(sce)
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce)
     expect_s3_class(registry, "sclet_ai_execution_registry")
     expect_equal(names(registry), c("inspect_status", "inspect_ledger", "check_qc"))
     expect_true(all(!vapply(registry, function(x) isTRUE(x$mutates_object), logical(1))))
@@ -16,7 +17,7 @@ test_that("default execution registry exposes only safe read-only actions", {
             list(id = "qc", action = "check_qc", depends_on = "status")
         )
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(isTRUE(validation$valid))
     result <- ExecuteAIPlan(sce, plan, registry, validation = validation, dry_run = FALSE,
         confirmation = validation$confirmation_token)
@@ -30,7 +31,7 @@ test_that("action input schemas reject unknown and invalid parameters", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 3, ncol = 2))
     )
-    registry <- AIDefaultExecutionRegistry(sce)
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce)
     plan <- new_sclet_ai_plan(
         task = "bad_params",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -40,7 +41,7 @@ test_that("action input schemas reject unknown and invalid parameters", {
             params = list(detail = "not-a-detail", unexpected = TRUE)
         ))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(isTRUE(validation$valid))
     expect_true(any(grepl("unknown parameter", validation$errors, fixed = TRUE)))
     expect_true(any(grepl("must be one of", validation$errors, fixed = TRUE)))
@@ -63,7 +64,7 @@ test_that("AIPlanAnalysis creates a non-executing structured plan", {
     })
     on.exit(options(old), add = TRUE)
 
-    plan <- AIPlanAnalysis(sce)
+    plan <- sclet.ai::AIPlanAnalysis(sce)
     expect_s3_class(plan, "sclet_ai_plan")
     expect_length(plan$actions, 1)
     expect_equal(plan$actions[[1]]$action, "mark_cells")
@@ -75,7 +76,7 @@ test_that("validated plans execute only registered actions after confirmation", 
         list(counts = matrix(1, nrow = 4, ncol = 3))
     )
     registry <- AIExecutionRegistry(list(
-        mark_cells = AIAction(
+        mark_cells = sclet.ai::AIAction(
             "mark_cells",
             function(object, params) {
                 cd <- SummarizedExperiment::colData(object)
@@ -97,7 +98,7 @@ test_that("validated plans execute only registered actions after confirmation", 
             params = list(label = "review")
         ))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(isTRUE(validation$valid))
     expect_true(nzchar(validation$confirmation_token))
 
@@ -122,7 +123,7 @@ test_that("validated plans execute only registered actions after confirmation", 
     expect_true("ai_plan_marker" %in% colnames(SummarizedExperiment::colData(executed$object)))
     expect_true(isTRUE(executed$recorded))
     expect_true(grepl("^ai_execution_", executed$execution_id))
-    expect_true(!is.null(sclet_get_analysis(executed$object, executed$execution_id)))
+    expect_true(!is.null(sclet_cache_get(executed$object, executed$execution_id)))
     expect_true(length(sclet_get_commands(executed$object)) >= 1)
 })
 
@@ -132,14 +133,14 @@ test_that("failed actions are recorded and stop subsequent execution", {
     )
     calls <- 0L
     registry <- AIExecutionRegistry(list(
-        fail_action = AIAction(
+        fail_action = sclet.ai::AIAction(
             "fail_action",
             function(object, params) {
                 calls <<- calls + 1L
                 stop("intentional action failure")
             }
         ),
-        never_action = AIAction(
+        never_action = sclet.ai::AIAction(
             "never_action",
             function(object, params) {
                 calls <<- calls + 1L
@@ -155,7 +156,7 @@ test_that("failed actions are recorded and stop subsequent execution", {
             list(id = "never", action = "never_action", depends_on = "fail")
         )
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     result <- ExecuteAIPlan(
         sce, plan, registry, validation = validation, dry_run = FALSE,
         confirmation = validation$confirmation_token
@@ -165,7 +166,7 @@ test_that("failed actions are recorded and stop subsequent execution", {
     expect_equal(result$results[[1]]$status, "failed")
     expect_true(grepl("intentional action failure", result$results[[1]]$error, fixed = TRUE))
     expect_true(isTRUE(result$recorded))
-    execution <- sclet_get_analysis(result$object, result$execution_id)
+    execution <- sclet_cache_get(result$object, result$execution_id)
     expect_equal(execution$summary$status, "failed")
 })
 
@@ -174,18 +175,18 @@ test_that("validation rejects a stale plan fingerprint", {
         list(counts = matrix(1, nrow = 2, ncol = 2))
     )
     registry <- AIExecutionRegistry(list(
-        no_op = AIAction("no_op", function(object, params) object)
+        no_op = sclet.ai::AIAction("no_op", function(object, params) object)
     ))
     plan <- new_sclet_ai_plan(
         task = "stale_plan",
         context_fingerprint = "not-the-current-fingerprint",
         actions = list(list(id = "step", action = "no_op"))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(isTRUE(validation$valid))
     expect_true(any(grepl("fingerprint", validation$errors, fixed = TRUE)))
     expect_error(
-        ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
+        sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
         class = "sclet_ai_invalid_plan"
     )
 })
@@ -194,7 +195,7 @@ test_that("validation rejects unregistered actions and unmet prerequisites", {
         list(logcounts = matrix(1, nrow = 2, ncol = 2))
     )
     registry <- AIExecutionRegistry(list(
-        needs_counts = AIAction(
+        needs_counts = sclet.ai::AIAction(
             "needs_counts",
             function(object, params) object,
             prerequisites = function(object, params) {
@@ -213,7 +214,7 @@ test_that("validation rejects unregistered actions and unmet prerequisites", {
             list(id = "needs", action = "needs_counts")
         )
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(isTRUE(validation$valid))
     expect_true(any(grepl("not registered", validation$errors, fixed = TRUE)))
     expect_true(any(grepl("counts assay is required", validation$errors, fixed = TRUE)))
@@ -229,7 +230,7 @@ test_that("built-in native analysis actions validate and execute sequential prer
     rownames(counts) <- paste0("g", seq_len(nrow(counts)))
     colnames(counts) <- paste0("c", seq_len(ncol(counts)))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "preprocess", "dimred", "graph", "cluster"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "preprocess", "dimred", "graph", "cluster"))
     expect_true(all(c("normalize_data", "find_variable_features", "scale_data", "run_pca", "run_umap", "find_neighbors", "find_clusters") %in% names(registry)))
     plan <- new_sclet_ai_plan(
         task = "native_chain",
@@ -243,7 +244,7 @@ test_that("built-in native analysis actions validate and execute sequential prer
             list(id = "cluster", action = "find_clusters", depends_on = "knn")
         )
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(isTRUE(validation$valid), paste(validation$errors, collapse = "; "))
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation, dry_run = FALSE, confirmation = validation$confirmation_token)
     expect_equal(executed$status, "completed")
@@ -257,8 +258,8 @@ test_that("dependent actions can bind bounded outputs from prior steps", {
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, nrow = 3, ncol = 2)))
     received <- NULL
     registry <- AIExecutionRegistry(list(
-        produce = AIAction("produce", function(object, params) object, returns = "sce", mutates_object = FALSE, requires_confirmation = FALSE, output_schema = list(reduction = "PCA")),
-        consume = AIAction("consume", function(object, params) { received <<- params$reduction; TRUE }, returns = "value", mutates_object = FALSE, requires_confirmation = FALSE, input_schema = list(reduction = "character"))
+        produce = sclet.ai::AIAction("produce", function(object, params) object, returns = "sce", mutates_object = FALSE, requires_confirmation = FALSE, output_schema = list(reduction = "PCA")),
+        consume = sclet.ai::AIAction("consume", function(object, params) { received <<- params$reduction; TRUE }, returns = "value", mutates_object = FALSE, requires_confirmation = FALSE, input_schema = list(reduction = "character"))
     ))
     plan <- new_sclet_ai_plan(
         task = "output_binding",
@@ -268,7 +269,7 @@ test_that("dependent actions can bind bounded outputs from prior steps", {
             list(id = "second", action = "consume", params = list(reduction = "${first.output.reduction}"), depends_on = "first")
         )
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(isTRUE(validation$valid), paste(validation$errors, collapse = "; "))
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation, dry_run = FALSE)
     expect_equal(executed$status, "completed")
@@ -279,9 +280,9 @@ test_that("dependent actions can bind bounded outputs from prior steps", {
 
 test_that("RunAIPlan provides the validate-and-dry-run workflow", {
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, nrow = 2, ncol = 2)))
-    registry <- AIDefaultExecutionRegistry(sce)
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce)
     plan <- new_sclet_ai_plan(task = "workflow", context_fingerprint = GetAnalysisLedger(sce)$fingerprint, actions = list(list(id = "status", action = "inspect_status")))
-    result <- RunAIPlan(sce, plan, registry)
+    result <- sclet.ai::RunAIPlan(sce, plan, registry)
     expect_equal(result$status, "dry_run")
     expect_true(isTRUE(result$dry_run))
 })
@@ -289,14 +290,14 @@ test_that("RunAIPlan provides the validate-and-dry-run workflow", {
 
 test_that("compatible raw plan lists are normalized before execution", {
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, nrow = 2, ncol = 2)))
-    registry <- AIDefaultExecutionRegistry(sce)
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce)
     plan <- list(
         plan_id = "raw_compatible_plan",
         task = "raw_compatible_plan",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "status", action = "inspect_status"))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(isTRUE(validation$valid))
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation, dry_run = FALSE)
     expect_equal(executed$status, "completed")
@@ -307,7 +308,7 @@ test_that("idempotent actions support bounded retry and continue-on-error isolat
     attempts <- 0L
     continued <- FALSE
     registry <- AIExecutionRegistry(list(
-        flaky = AIAction(
+        flaky = sclet.ai::AIAction(
             "flaky",
             function(object, params) {
                 attempts <<- attempts + 1L
@@ -319,7 +320,7 @@ test_that("idempotent actions support bounded retry and continue-on-error isolat
             mutates_object = FALSE,
             idempotent = TRUE
         ),
-        after_failure = AIAction(
+        after_failure = sclet.ai::AIAction(
             "after_failure",
             function(object, params) {
                 continued <<- TRUE
@@ -338,14 +339,14 @@ test_that("idempotent actions support bounded retry and continue-on-error isolat
             list(id = "after", action = "after_failure", depends_on = "flaky")
         )
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(isTRUE(validation$valid), paste(validation$errors, collapse = "; "))
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation, dry_run = FALSE)
     expect_equal(executed$status, "completed")
     expect_equal(attempts, 2L)
     expect_true(continued)
 
-    always_fail <- AIAction(
+    always_fail <- sclet.ai::AIAction(
         "always_fail",
         function(object, params) stop("expected failure"),
         returns = "value",
@@ -362,7 +363,7 @@ test_that("idempotent actions support bounded retry and continue-on-error isolat
             list(id = "after", action = "after_failure")
         )
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(isTRUE(validation$valid), paste(validation$errors, collapse = "; "))
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation, dry_run = FALSE)
     expect_equal(executed$status, "completed_with_errors")

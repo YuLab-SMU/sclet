@@ -23,8 +23,8 @@ test_that("Status print still exposes the full list to code", {
 test_that("analysis getters print a short human summary", {
     sce <- RunBasicWorkflow(scuttle::mockSCE(ncells = 20, ngenes = 30),
         n_features = 20L, n_pcs = 3L, verbose = FALSE)
-    sce <- suppressWarnings(NormalizeData(sce))
-    sce <- FindVariableFeatures(sce, n_features = 10L)
+    sce <- suppressWarnings(sclet::NormalizeData(sce))
+    sce <- sclet::FindVariableFeatures(sce, n_features = 10L)
     rec <- get_hvg(sce)
     expect_s3_class(rec, "sclet_analysis_record")
     out <- capture.output(print(rec))
@@ -66,14 +66,19 @@ test_that("CheckAnalysis prints a short review while keeping the table", {
     expect_true(any(grepl("More: str(x) or ?sclet-api", out, fixed = TRUE)))
 })
 
-test_that("AI print methods translate codes into human labels", {
+test_that("AI result print translates codes into human labels", {
     result <- structure(list(task = "qc_review", answer = "QC looks mixed.",
         findings = list(), recommendations = list(), proposed_actions = list()),
         class = c("sclet_ai_result", "list"))
     out <- capture.output(print(result))
     expect_true(any(grepl("QC review", out, fixed = TRUE)))
     expect_true(any(grepl("More: str(x) or ?sclet-api", out, fixed = TRUE)))
+})
 
+test_that("AI execution print translates codes into human labels", {
+    # `print.sclet_ai_execution` ships with sclet.ai; without it the object
+    # falls back to list printing.
+    skip_if_not_installed("sclet.ai")
     execution <- structure(list(status = "failed", dry_run = FALSE,
         results = list(list(id = "s1", action = "run_de_test",
             status = "failed", gate = "identity_levels_insufficient"))),

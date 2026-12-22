@@ -10,9 +10,10 @@
 #   - `not_rendered` (nothing recorded) is not a pass.
 #   - a broken render must never discard an execution that already ran.
 #
-# These tests drive sclet_ai_render_round_report() directly (it is the seam),
+# These tests drive sclet.ai:::sclet_ai_render_round_report() directly (it is the seam),
 # so they need no provider and no real data.
 
+testthat::skip_if_not_installed("sclet.ai")
 m12e_recorded_sce <- function() {
     sce <- SingleCellExperiment::SingleCellExperiment(
         assays = list(counts = matrix(1L, nrow = 4L, ncol = 4L))
@@ -26,12 +27,12 @@ m12e_recorded_sce <- function() {
         )),
         task = "interpret"
     )
-    RecordAIResult(sce, result, id = "ai_round_test")
+    sclet.ai::RecordAIResult(sce, result, id = "ai_round_test")
 }
 
 test_that("a recorded round renders and its self-check passes", {
     sce <- m12e_recorded_sce()
-    rendered <- sclet:::sclet_ai_render_round_report(sce, id = "ai_round_test")
+    rendered <- sclet.ai:::sclet_ai_render_round_report(sce, id = "ai_round_test")
     expect_identical(rendered$status, "passed")
     expect_true(!is.null(rendered$markdown))
     expect_true(nzchar(rendered$markdown))
@@ -45,7 +46,7 @@ test_that("an unrecorded round reports not_rendered instead of passing", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         assays = list(counts = matrix(1L, nrow = 4L, ncol = 4L))
     )
-    rendered <- sclet:::sclet_ai_render_round_report(sce, id = "ai_missing")
+    rendered <- sclet.ai:::sclet_ai_render_round_report(sce, id = "ai_missing")
     expect_identical(rendered$status, "not_rendered")
     expect_true(grepl("no recorded AI result", rendered$message))
     expect_null(rendered$markdown)
@@ -53,7 +54,7 @@ test_that("an unrecorded round reports not_rendered instead of passing", {
 
 test_that("disabled rendering says so rather than pretending it passed", {
     sce <- m12e_recorded_sce()
-    rendered <- sclet:::sclet_ai_render_round_report(sce, id = "ai_round_test",
+    rendered <- sclet.ai:::sclet_ai_render_round_report(sce, id = "ai_round_test",
         enabled = FALSE)
     expect_identical(rendered$status, "disabled")
     expect_null(rendered$markdown)
@@ -63,7 +64,7 @@ test_that("a render failure never raises, so an execution that ran is not discar
     # The seam is called with something that cannot be rendered at all. It must
     # return a status, not throw: the analysis is the work, the report is a
     # view of it.
-    rendered <- sclet:::sclet_ai_render_round_report(
+    rendered <- sclet.ai:::sclet_ai_render_round_report(
         SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1L, 2L, 2L))),
         id = "definitely_not_here"
     )

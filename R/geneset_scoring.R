@@ -164,7 +164,7 @@ RunGeneSetScoring <- function(sce, gene_sets = NULL, features = NULL,
         as_altExp = as_altExp,
         timestamp = Sys.time()
     )
-    sce <- sclet_set_analysis(sce, "geneset_scoring", geneset_analysis)
+    sce <- sclet_cache_put(sce, "geneset_scoring", geneset_analysis)
     sce <- sclet_set_state_record(
         object = sce,
         type = "geneset_scoring",

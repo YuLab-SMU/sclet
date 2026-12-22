@@ -14,10 +14,7 @@
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_trajectory(sce)$method
 get_trajectory <- function(object, element = NULL, id = NULL) {
-    sclet_get_analysis_by_type(object,
-        type = "trajectory",
-        default_method = "slingshot",
-        element = element, id = id)
+    sclet_record_get(object, "trajectory", id = id, element = element)
 }
 
 #' Check whether trajectory results are available
@@ -58,10 +55,8 @@ get_milo <- function(object, element = NULL, milo_id = NULL, id = NULL) {
     milo_id <- sclet_resolve_arg_alias(milo_id, id,
         "id", "milo_id", "get_milo",
         missing(milo_id), !missing(id))
-    sclet_get_analysis_by_type(object,
-        type = "milo",
-        default_method = "miloR", method = "miloR", analysis_key = "milo",
-        element = element, id = milo_id)
+    sclet_record_get(object, "milo", id = milo_id, element = element,
+        method = "miloR", engine = "milo", match = "any")
 }
 
 #' Check whether milo results are available
@@ -105,13 +100,7 @@ has_milo <- function(object, milo_id = NULL, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_sample_embedding(sce)$method
 get_sample_embedding <- function(object, element = NULL, id = NULL) {
-    sclet_get_analysis_by_type(object,
-        type = "sample_embedding",
-        # State records only: the sample-level functions do not write the legacy
-        # `analyses` slot, so there is nothing there to merge.
-        legacy_key = NULL,
-        default_method = "miloR::nhoodCounts/pca",
-        element = element, id = id)
+    sclet_record_get(object, "sample_embedding", id = id, element = element)
 }
 
 #' Check whether a sample-level embedding is available
@@ -152,13 +141,7 @@ has_sample_embedding <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_sample_embedding_stability(sce)$method
 get_sample_embedding_stability <- function(object, element = NULL, id = NULL) {
-    sclet_get_analysis_by_type(object,
-        type = "sample_embedding_stability",
-        # State records only: the sample-level functions do not write the legacy
-        # `analyses` slot, so there is nothing there to merge.
-        legacy_key = NULL,
-        default_method = "miloR::makeNhoods/resample",
-        element = element, id = id)
+    sclet_record_get(object, "sample_embedding_stability", id = id, element = element)
 }
 
 #' Check whether a sample-embedding stability grid is available
@@ -199,13 +182,7 @@ has_sample_embedding_stability <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_sample_trajectory(sce)$method
 get_sample_trajectory <- function(object, element = NULL, id = NULL) {
-    sclet_get_analysis_by_type(object,
-        type = "sample_trajectory",
-        # State records only: the sample-level functions do not write the legacy
-        # `analyses` slot, so there is nothing there to merge.
-        legacy_key = NULL,
-        default_method = "slingshot::slingshot",
-        element = element, id = id)
+    sclet_record_get(object, "sample_trajectory", id = id, element = element)
 }
 
 #' Check whether a sample-level trajectory is available
@@ -246,13 +223,7 @@ has_sample_trajectory <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_sample_trajectory_association(sce)$method
 get_sample_trajectory_association <- function(object, element = NULL, id = NULL) {
-    sclet_get_analysis_by_type(object,
-        type = "sample_trajectory_association",
-        # State records only: the sample-level functions do not write the legacy
-        # `analyses` slot, so there is nothing there to merge.
-        legacy_key = NULL,
-        default_method = "partial.spearman.correlation",
-        element = element, id = id)
+    sclet_record_get(object, "sample_trajectory_association", id = id, element = element)
 }
 
 #' Check whether a trajectory association is available
@@ -291,12 +262,8 @@ has_sample_trajectory_association <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_supercell(sce)$method
 get_supercell <- function(object, element = NULL, id = NULL) {
-    sclet_get_analysis_by_type(object,
-        type = "aggregation",
-        legacy_key = "supercell", legacy_state_type = "supercell",
-        default_id = "supercell", default_method = "SuperCell::SCimplify",
-        method = "SuperCell::SCimplify", analysis_key = "supercell",
-        element = element, id = id)
+    sclet_record_get(object, "aggregation", id = id, element = element,
+        method = "SuperCell::SCimplify", engine = "supercell", match = "any")
 }
 
 #' Check whether SuperCell results are available
@@ -337,28 +304,8 @@ get_cellchat <- function(object, element = NULL, cellchat_id = NULL, id = NULL) 
     cellchat_id <- sclet_resolve_arg_alias(cellchat_id, id,
         "id", "cellchat_id", "get_cellchat",
         missing(cellchat_id), !missing(id))
-    requested_id <- cellchat_id
-    if (is.null(cellchat_id)) {
-        cellchat_id <- sclet_get_active_state(object, "communication")
-    }
-    result <- NULL
-    if (!is.null(cellchat_id)) {
-        candidate <- sclet_get_state_record(object, "communication", id = cellchat_id)
-        if (!is.null(candidate) && (identical(candidate$method, "CellChat") ||
-            identical(candidate$artifacts$analysis_key, "cellchat"))) {
-            result <- candidate
-        }
-    }
-    analysis <- sclet_legacy_analysis(object, "cellchat",
-        "cellchat", requested_id, cellchat_id)
-    result <- sclet_normalize_analysis_record(
-        type = "communication",
-        id = if (is.null(cellchat_id)) "cellchat" else cellchat_id,
-        record = result,
-        analysis = analysis,
-        default_method = "CellChat"
-    )
-    extract_analysis_element(sclet_analysis_record(result, "communication"), element)
+    sclet_record_get(object, "communication", id = cellchat_id, element = element,
+        method = "CellChat", engine = "cellchat", match = "any")
 }
 
 #' Check whether CellChat results are available
@@ -399,28 +346,8 @@ has_cellchat <- function(object, cellchat_id = NULL, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_cellphonedb(sce)$method
 get_cellphonedb <- function(object, element = NULL, id = NULL) {
-    requested_id <- id
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "communication")
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        candidate <- sclet_get_state_record(object, "communication", id = id)
-        if (!is.null(candidate) && (identical(candidate$method, "CellPhoneDB") ||
-            identical(candidate$artifacts$analysis_key, "cellphonedb"))) {
-            result <- candidate
-        }
-    }
-    analysis <- sclet_legacy_analysis(object, "cellphonedb",
-        "cellphonedb", requested_id, id)
-    result <- sclet_normalize_analysis_record(
-        type = "communication",
-        id = if (is.null(id)) "cellphonedb" else id,
-        record = result,
-        analysis = analysis,
-        default_method = "CellPhoneDB"
-    )
-    extract_analysis_element(result, element)
+    sclet_record_get(object, "communication", id = id, element = element,
+        method = "CellPhoneDB", engine = "cellphonedb", match = "any")
 }
 
 #' Check whether CellPhoneDB results are available
@@ -457,28 +384,8 @@ has_cellphonedb <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_nichenet(sce)$method
 get_nichenet <- function(object, element = NULL, id = NULL) {
-    requested_id <- id
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "communication")
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        candidate <- sclet_get_state_record(object, "communication", id = id)
-        if (!is.null(candidate) && (identical(candidate$method, "NicheNet") ||
-            identical(candidate$artifacts$analysis_key, "nichenet"))) {
-            result <- candidate
-        }
-    }
-    analysis <- sclet_legacy_analysis(object, "nichenet",
-        "nichenet", requested_id, id)
-    result <- sclet_normalize_analysis_record(
-        type = "communication",
-        id = if (is.null(id)) "nichenet" else id,
-        record = result,
-        analysis = analysis,
-        default_method = "NicheNet"
-    )
-    extract_analysis_element(result, element)
+    sclet_record_get(object, "communication", id = id, element = element,
+        method = "NicheNet", engine = "nichenet", match = "any")
 }
 
 #' Check whether NicheNet results are available
@@ -517,28 +424,27 @@ has_nichenet <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' nrow(get_cci(sce))
 get_cci <- function(object, id = NULL) {
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "communication")
+    # Ask the communication record what it is, then read it through the door for
+    # that engine. A record of no known engine is still returned whole: the
+    # point of get_cci() is "the communication result", not "a CellChat result".
+    record <- sclet_record_get(object, "communication", id = id)
+    if (is.null(record)) {
+        return(NULL)
     }
-    if (is.null(id)) return(NULL)
-    
-    record <- sclet_get_state_record(object, "communication", id = id)
-    if (is.null(record)) return(NULL)
-    
-    if (identical(record$method, "CellChat") || identical(record$artifacts$analysis_key, "cellchat")) {
-        return(get_cellchat(object, element = "interactions", cellchat_id = id))
+    # Only dispatch when the record actually carries an `interactions`
+    # artifact: a communication record that does not is still the answer to
+    # "what did the communication analysis find", and must not be an error.
+    if (!"interactions" %in% sclet_record_artifacts(record)) {
+        return(record)
     }
-    
-    if (identical(record$method, "CellPhoneDB") || identical(record$artifacts$analysis_key, "cellphonedb")) {
-        return(get_cellphonedb(object, element = "interactions", id = id))
-    }
-
-    if (identical(record$method, "NicheNet") || identical(record$artifacts$analysis_key, "nichenet")) {
-        return(get_nichenet(object, element = "interactions", id = id))
-    }
-    
-    # Placeholder for other methods
-    return(NULL)
+    key <- record$artifacts$analysis_key %||% tolower(record$method %||% "")
+    id <- record$id
+    switch(key,
+        cellchat = get_cellchat(object, element = "interactions", cellchat_id = id),
+        cellphonedb = get_cellphonedb(object, element = "interactions", id = id),
+        nichenet = get_nichenet(object, element = "interactions", id = id),
+        record                                 # an engine we do not know: the record
+    )
 }
 
 #' Check whether standardized CCI results are available
@@ -575,35 +481,7 @@ has_cci <- function(object, id = NULL) {
 #' SummarizedExperiment::colData(sce)$SingleR_labels <- rep(c("alpha", "beta"), length.out = 20)
 #' get_annotation(sce)$summary$n_labels
 get_annotation <- function(object, element = NULL, id = NULL) {
-    requested_id <- id
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "annotation")
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        result <- sclet_get_state_record(object, "annotation", id = id)
-    }
-    # The colData-derived SingleR record stands in only when the caller named
-    # no id, or named that record's own id ("singler"). A typo'd id is "no such
-    # record", not a SingleR record -- has_annotation(sce, id = "typo") was TRUE.
-    if (is.null(result) && (is.null(requested_id) || identical(requested_id, "singler"))) {
-        cd <- SummarizedExperiment::colData(object)
-        if ("SingleR_labels" %in% colnames(cd)) {
-            result <- list(
-                id = "singler",
-                type = "annotation",
-                method = "SingleR",
-                artifacts = list(
-                    labels_col = "SingleR_labels",
-                    pruned_labels_col = if ("SingleR_pruned.labels" %in% colnames(cd)) "SingleR_pruned.labels" else NULL
-                ),
-                summary = list(
-                    n_labels = length(unique(cd$SingleR_labels))
-                )
-            )
-        }
-    }
-    extract_analysis_element(result, element)
+    sclet_record_get(object, "annotation", id = id, element = element)
 }
 
 #' Access malignant-cell call records
@@ -626,11 +504,8 @@ get_annotation <- function(object, element = NULL, id = NULL) {
 #' get_malignancy(sce, element = "n_malignant")
 get_malignancy <- function(object, element = NULL, id = NULL) {
     # Records come from the state registry, written by both
-    # ClassifyMalignantEpithelium() and CallMalignantCells(). The legacy
-    # `analyses$malignancy` slot holds ClassifyMalignantEpithelium()'s whole
-    # result list (labels, scores, warnings, ...) -- it is not keyed by id, so
-    # it can only stand in as supplementary fields of the active record.
-    sclet_get_analysis_by_type(object, "malignancy", element = element, id = id)
+    # ClassifyMalignantEpithelium() and CallMalignantCells().
+    sclet_record_get(object, "malignancy", id = id, element = element)
 }
 
 #' Check whether a malignant-cell call is available
@@ -675,37 +550,7 @@ has_annotation <- function(object, id = NULL) {
 #' SummarizedExperiment::colData(sce)$SingleR_labels <- rep(c("alpha", "beta"), length.out = 20)
 #' get_mapping(sce)$artifacts$mapping_type
 get_mapping <- function(object, element = NULL, id = NULL) {
-    requested_id <- id
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "mapping")
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        result <- sclet_get_state_record(object, "mapping", id = id)
-    }
-    # see get_annotation(): the SingleR stand-in answers "no id" and "singler" only
-    if (is.null(result) && (is.null(requested_id) || identical(requested_id, "singler"))) {
-        cd <- SummarizedExperiment::colData(object)
-        if ("SingleR_labels" %in% colnames(cd)) {
-            result <- list(
-                id = "singler",
-                type = "mapping",
-                method = "SingleR",
-                inputs = list(
-                    mode = "label_transfer"
-                ),
-                artifacts = list(
-                    labels_col = "SingleR_labels",
-                    pruned_labels_col = if ("SingleR_pruned.labels" %in% colnames(cd)) "SingleR_pruned.labels" else NULL,
-                    mapping_type = "reference_mapping"
-                ),
-                summary = list(
-                    n_labels = length(unique(cd$SingleR_labels))
-                )
-            )
-        }
-    }
-    extract_analysis_element(result, element)
+    sclet_record_get(object, "mapping", id = id, element = element)
 }
 
 #' Check whether mapping results are available
@@ -828,126 +673,8 @@ sclet_stop_element <- function(result, element) {
     ))
 }
 
-# The legacy `analyses` record to stand in for the one the caller asked for.
-#
-# Returns the legacy record when standing in is honest, and NULL when it is not.
-# Standing in is honest when:
-#   * the caller named no id (they want "the" record for this analysis), or
-#   * the id they named is the active one, or
-#   * the id they named IS the legacy record's own id -- the legacy slot holds a
-#     single record and does not index by id, so a caller who read the id off
-#     that record and passed it back must still get it.
-#
-# It is NOT honest when they named some other id and no record by that id
-# exists: the answer is "there is no such record", and returning a different one
-# is worse than returning NULL, because `has_<type>(sce, id = "typo")` then
-# reports TRUE and the caller reads a record it never asked for. Measured
-# 2026-10-22: `get_velocity(sce, id = "typo")` returned the record whose id is
-# "velocity", and `has_velocity(sce, id = "typo")` returned TRUE.
-# One resolution, ten analysis getters.
-#
-# Every `get_<analysis>()` does the same four things: take the active record of
-# a state type unless an id is given, fall back to the legacy analysis record,
-# normalise both into one shape, and extract the requested element. Written out
-# it is ~20 lines per getter, and a fix to the resolution had to be made in ten
-# places (measured 2026-10-26: `requested_id <- id` appeared 10 times).
-#
-# Four knobs, because the getters genuinely differ on four things:
-#   * `type`        the state type to read ("aggregation" for SuperCell).
-#   * `legacy_key`  the LEGACY ANALYSIS key, which is not always the state type
-#                   (SuperCell reads state type "aggregation" but analysis key
-#                   "supercell"; CellRank reads "trajectory" but "cellrank").
-#   * `default_id`  the record id used when none is active ("supercell",
-#                   "cellrank", or the type itself).
-#   * `method` / `analysis_key`  optional filters, for a getter that accepts
-#                   only one backend's records (milo, CellRank, SuperCell).
-#                   NULL means "whatever is active".
-# `default_method` may be a function: `get_geneset_scoring()` derives it from
-# the record it found, so the caller passes `function(record) ...`.
-sclet_get_analysis_by_type <- function(object, type, legacy_key = type,
-                                       legacy_state_type = type,
-                                       default_id = NULL, default_method = NULL,
-                                       method = NULL, analysis_key = NULL,
-                                       element = NULL, id = NULL) {
-    default_id <- default_id %||% type
-    requested_id <- id
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, type)
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        candidate <- sclet_get_state_record(object, type, id = id)
-        accepts <- is.null(method) && is.null(analysis_key)
-        if (!accepts && !is.null(candidate)) {
-            accepts <- (!is.null(method) && identical(candidate$method, method)) ||
-                (!is.null(analysis_key) &&
-                 identical(candidate$artifacts$analysis_key, analysis_key))
-        }
-        if (accepts) {
-            result <- candidate
-        }
-    }
-    # `legacy_state_type` is separate from `type`: `sclet_legacy_analysis()`
-    # compares the resolved id against the ACTIVE id of a state type, and
-    # SuperCell overrides both of the two places that name its type.
-    # `type = "aggregation"` (where its records live), `legacy_key` and
-    # `legacy_state_type` are both "supercell" -- but "supercell" is NOT a
-    # registered state type, so the active-record branch of
-    # `sclet_legacy_analysis()` silently never fires for it and the fallback
-    # only ever matches on the analysis id. That is the original getter's
-    # behaviour, preserved verbatim: passing `type` here would let an
-    # aggregation-passed id resolve via the active branch and change the
-    # result (measured 2026-10-26).
-    analysis <- sclet_legacy_analysis(object, legacy_state_type, legacy_key,
-        requested_id, id)
-    resolved_method <- if (is.function(default_method)) {
-        default_method(result)
-    } else {
-        default_method
-    }
-    result <- sclet_normalize_analysis_record(
-        type = type,
-        id = if (is.null(id)) default_id else id,
-        record = result,
-        analysis = analysis,
-        default_method = resolved_method
-    )
-    extract_analysis_element(sclet_analysis_record(result, type), element)
-}
 
-sclet_legacy_analysis <- function(object, state_type, legacy_key, requested_id, resolved_id) {
-    if (is.null(legacy_key)) {
-        return(NULL)
-    }
-    # Namespaced keys ("<engine>::<id>") keep every run; fall back to the bare
-    # engine key for objects written before that change.
-    analysis <- tryCatch({
-        value <- NULL
-        if (!is.null(requested_id)) {
-            value <- sclet_get_analysis(object, sclet_analysis_key(legacy_key, requested_id))
-        }
-        if (is.null(value)) {
-            value <- sclet_get_analysis(object, legacy_key, engine = legacy_key)
-        }
-        value
-    }, error = function(e) NULL)
-    if (is.null(analysis)) {
-        return(NULL)
-    }
-    if (is.null(requested_id)) {
-        return(analysis)
-    }
-    active <- tryCatch(sclet_get_active_state(object, state_type), error = function(e) NULL)
-    if (!is.null(active) && identical(as.character(resolved_id), as.character(active))) {
-        return(analysis)
-    }
-    legacy_id <- tryCatch(analysis$id, error = function(e) NULL)
-    if (!is.null(legacy_id) && length(legacy_id) == 1L &&
-        identical(as.character(legacy_id), as.character(requested_id))) {
-        return(analysis)
-    }
-    NULL
-}
+
 
 sclet_normalize_analysis_record <- function(type, id, record = NULL, analysis = NULL, default_method = NULL) {
     if (is.null(record) && is.null(analysis)) {
@@ -999,15 +726,23 @@ sclet_normalize_analysis_record <- function(type, id, record = NULL, analysis = 
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' record <- list(id = "batchcorrect", type = "batch", method = "BatchRemover")
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(batch = record))
+#' S4Vectors::metadata(sce)$sclet <- list(cache = list(batch = record))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' get_batch(sce)$method
 get_batch <- function(object, element = NULL) {
-    result <- sclet_normalize_analysis_record(
+    record <- sclet_record_get(object, "integration", id = "batchcorrect")
+    if (is.null(record)) {
+        return(NULL)
+    }
+    # Presented under the `batch` label so the printed record says what it is;
+    # the storage type is `integration`, like every other integration result.
+    record <- sclet_normalize_analysis_record(
         type = "batch",
         id = "batchcorrect",
-        analysis = sclet_get_analysis(object, "batch")
+        record = record
     )
-    extract_analysis_element(result, element)
+    record$type <- "batch"      # the storage type is integration; the door is batch
+    extract_analysis_element(sclet_analysis_record(record, "batch"), element)
 }
 
 #' Check whether batch correction results are available
@@ -1019,7 +754,8 @@ get_batch <- function(object, element = NULL) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' record <- list(id = "batchcorrect", type = "batch", method = "BatchRemover")
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(batch = record))
+#' S4Vectors::metadata(sce)$sclet <- list(cache = list(batch = record))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' has_batch(sce)
 has_batch <- function(object) {
     !is.null(get_batch(object))
@@ -1037,36 +773,11 @@ has_batch <- function(object) {
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' record <- list(id = "batchcorrect", type = "batch", method = "BatchRemover",
 #'     artifacts = list(layer = "corrected"))
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(batch = record))
+#' S4Vectors::metadata(sce)$sclet <- list(cache = list(batch = record))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' get_integration(sce)$artifacts$layer
 get_integration <- function(object, element = NULL, id = NULL) {
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "integration")
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        result <- sclet_get_state_record(object, "integration", id = id)
-    }
-    if (is.null(result)) {
-        batch <- get_batch(object)
-        if (is.null(id) && !is.null(batch)) {
-            result <- sclet_normalize_analysis_record(
-                type = "integration",
-                id = "batchcorrect",
-                analysis = batch,
-                default_method = batch$method
-            )
-            result$type <- "integration"
-            result$artifacts <- utils::modifyList(
-                list(layer = "corrected", analysis_key = "batch"),
-                result$artifacts
-            )
-            if (is.null(result$summary$n_hvg) && !is.null(batch$hvg_n)) {
-                result$summary$n_hvg <- batch$hvg_n
-            }
-        }
-    }
-    extract_analysis_element(sclet_analysis_record(result, "integration"), element)
+    sclet_record_get(object, "integration", id = id, element = element)
 }
 
 #' Check whether integration results are available
@@ -1080,7 +791,8 @@ get_integration <- function(object, element = NULL, id = NULL) {
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' record <- list(id = "batchcorrect", type = "batch", method = "BatchRemover",
 #'     artifacts = list(layer = "corrected"))
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(batch = record))
+#' S4Vectors::metadata(sce)$sclet <- list(cache = list(batch = record))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' has_integration(sce)
 has_integration <- function(object, id = NULL) {
     !is.null(get_integration(object, id = id))
@@ -1108,9 +820,11 @@ get_hvg <- function(object, element = NULL) {
     if (!is.null(result$rowData_cols)) {
         result$rowData <- rd[, result$rowData_cols, drop = FALSE]
     }
-    state <- sclet_get_state(object)
-    if (!is.null(state$features$hvg$selected)) {
-        result$selected <- state$features$hvg$selected
+    record <- sclet_hvg_record(object)
+    selected <- record$artifacts$selected %||%
+        sclet_get_state(object)$features$hvg$selected
+    if (!is.null(selected)) {
+        result$selected <- selected
     }
     if (all(vapply(result, is.null, logical(1)))) {
         return(NULL)
@@ -1248,10 +962,7 @@ get_analysis_context <- function(object, element = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_velocity(sce)$method
 get_velocity <- function(object, element = NULL, id = NULL) {
-    sclet_get_analysis_by_type(object,
-        type = "velocity",
-        default_method = "velociraptor::scvelo",
-        element = element, id = id)
+    sclet_record_get(object, "velocity", id = id, element = element)
 }
 
 #' Check whether velocity results are available
@@ -1288,10 +999,7 @@ has_velocity <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_scenic(sce)$method
 get_scenic <- function(object, element = NULL, id = NULL) {
-    sclet_get_analysis_by_type(object,
-        type = "scenic",
-        default_method = "pySCENIC",
-        element = element, id = id)
+    sclet_record_get(object, "scenic", id = id, element = element)
 }
 
 #' Check whether SCENIC results are available
@@ -1330,10 +1038,7 @@ has_scenic <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_geneset_scoring(sce)$method
 get_geneset_scoring <- function(object, element = NULL, id = NULL) {
-    sclet_get_analysis_by_type(object,
-        type = "geneset_scoring",
-        default_method = function(record) if (!is.null(record$method)) record$method else NULL,
-        element = element, id = id)
+    sclet_record_get(object, "geneset_scoring", id = id, element = element)
 }
 
 #' Check whether gene set scoring results are available
@@ -1372,12 +1077,8 @@ has_geneset_scoring <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_cellrank(sce)$method
 get_cellrank <- function(object, element = NULL, id = NULL) {
-    sclet_get_analysis_by_type(object,
-        type = "trajectory",
-        legacy_key = "cellrank",
-        default_id = "cellrank", default_method = "CellRank",
-        method = "CellRank", analysis_key = "cellrank",
-        element = element, id = id)
+    sclet_record_get(object, "trajectory", id = id, element = element,
+        method = "CellRank", engine = "cellrank", match = "any")
 }
 
 #' Check whether CellRank results are available
@@ -1414,25 +1115,7 @@ has_cellrank <- function(object, id = NULL) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_spatial(sce)$method
 get_spatial <- function(object, element = NULL, id = NULL) {
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "spatial")
-    }
-    result <- NULL
-    if (!is.null(id)) {
-        candidate <- sclet_get_state_record(object, "spatial", id = id)
-        if (!is.null(candidate)) {
-            result <- candidate
-        } else if (id == "spatial_deconv") {
-            result <- sclet_get_analysis(object, "spatial_deconv")
-        } else if (id == "colocalization") {
-            result <- sclet_get_analysis(object, "colocalization")
-        } else if (id == "spatial_niche") {
-            result <- sclet_get_analysis(object, "spatial_niche")
-        }
-    } else {
-        result <- sclet_get_analysis(object, "spatial_deconv")
-    }
-    extract_analysis_element(result, element)
+    sclet_record_get(object, "spatial", id = id, element = element)
 }
 
 #' Check whether Spatial Deconvolution results are available
@@ -1463,11 +1146,11 @@ has_spatial <- function(object, id = NULL) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' record <- list(id = "colocalization", type = "spatial", method = "SVP")
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(colocalization = record))
+#' S4Vectors::metadata(sce)$sclet <- list(cache = list(colocalization = record))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' get_colocalization(sce)$method
 get_colocalization <- function(object, element = NULL) {
-    result <- sclet_get_analysis(object, "colocalization")
-    extract_analysis_element(result, element)
+    sclet_record_get(object, "spatial", id = "colocalization", element = element)
 }
 
 #' Check whether colocalization results are available
@@ -1479,7 +1162,8 @@ get_colocalization <- function(object, element = NULL) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' record <- list(id = "colocalization", type = "spatial", method = "SVP")
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(colocalization = record))
+#' S4Vectors::metadata(sce)$sclet <- list(cache = list(colocalization = record))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' has_colocalization(sce)
 has_colocalization <- function(object) {
     !is.null(get_colocalization(object))
@@ -1495,11 +1179,11 @@ has_colocalization <- function(object) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' record <- list(id = "spatial_niche", type = "spatial", method = "SVP")
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(spatial_niche = record))
+#' S4Vectors::metadata(sce)$sclet <- list(cache = list(spatial_niche = record))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' get_spatial_niche(sce)$method
 get_spatial_niche <- function(object, element = NULL) {
-    result <- sclet_get_analysis(object, "spatial_niche")
-    extract_analysis_element(result, element)
+    sclet_record_get(object, "spatial", id = "spatial_niche", element = element)
 }
 
 #' Check whether spatial niche results are available
@@ -1511,7 +1195,8 @@ get_spatial_niche <- function(object, element = NULL) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' record <- list(id = "spatial_niche", type = "spatial", method = "SVP")
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(spatial_niche = record))
+#' S4Vectors::metadata(sce)$sclet <- list(cache = list(spatial_niche = record))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' has_spatial_niche(sce)
 has_spatial_niche <- function(object) {
     !is.null(get_spatial_niche(object))
@@ -1533,15 +1218,7 @@ has_spatial_niche <- function(object) {
 #' S4Vectors::metadata(sce)$sclet <- state
 #' get_perturbation(sce)$method
 get_perturbation <- function(object, element = NULL, id = NULL) {
-    if (is.null(id)) {
-        id <- sclet_get_active_state(object, "perturbation")
-    }
-    result <- sclet_get_state_record(object, "perturbation", id)
-    if (is.null(result)) {
-        # Fallback for objects created before the state contract
-        result <- sclet_get_analysis(object, "celloracle")
-    }
-    extract_analysis_element(result, element)
+    sclet_record_get(object, "perturbation", id = id, element = element)
 }
 
 #' Check whether CellOracle Perturbation results are available
@@ -1573,11 +1250,11 @@ has_perturbation <- function(object, id = NULL) {
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' record <- list(id = "augur", type = "priority", method = "Augur",
 #'     AUC = data.frame(cell_type = c("alpha", "beta"), auc = c(0.7, 0.4)))
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(augur = record))
+#' S4Vectors::metadata(sce)$sclet <- list(cache = list(augur = record))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' get_perturbation_priority(sce)$AUC$auc
 get_perturbation_priority <- function(object, element = NULL) {
-    result <- sclet_get_analysis(object, "augur")
-    extract_analysis_element(result, element)
+    sclet_record_get(object, "priority", element = element)
 }
 
 #' Check whether perturbation priority results are available
@@ -1590,7 +1267,8 @@ get_perturbation_priority <- function(object, element = NULL) {
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' record <- list(id = "augur", type = "priority", method = "Augur",
 #'     AUC = data.frame(cell_type = c("alpha", "beta"), auc = c(0.7, 0.4)))
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(augur = record))
+#' S4Vectors::metadata(sce)$sclet <- list(cache = list(augur = record))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' has_perturbation_priority(sce)
 has_perturbation_priority <- function(object) {
     !is.null(get_perturbation_priority(object))
@@ -1608,11 +1286,11 @@ has_perturbation_priority <- function(object) {
 #' record <- list(id = "rareq", type = "rare_cells", method = "density",
 #'     artifacts = list(label_col = "rare_cluster"),
 #'     summary = list(n_clusters = 3, n_rare_clusters = 1))
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(rare_cells = record))
+#' S4Vectors::metadata(sce)$sclet <- list(cache = list(rare_cells = record))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' get_rare_cells(sce)$summary$n_clusters
 get_rare_cells <- function(object, element = NULL) {
-    result <- sclet_get_analysis(object, "rare_cells")
-    extract_analysis_element(result, element)
+    sclet_record_get(object, "rare_cells", element = element)
 }
 
 #' Check whether rare cell detection results are available
@@ -1626,7 +1304,8 @@ get_rare_cells <- function(object, element = NULL) {
 #' record <- list(id = "rareq", type = "rare_cells", method = "density",
 #'     artifacts = list(label_col = "rare_cluster"),
 #'     summary = list(n_clusters = 3, n_rare_clusters = 1))
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(rare_cells = record))
+#' S4Vectors::metadata(sce)$sclet <- list(cache = list(rare_cells = record))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' has_rare_cells(sce)
 has_rare_cells <- function(object) {
     !is.null(get_rare_cells(object))
@@ -1714,7 +1393,7 @@ GetAnalysisResult <- function(object, engine, id = NULL) {
         stop("`engine` must be one backend name.", call. = FALSE)
     }
     key <- if (is.null(id)) engine else sclet_analysis_key(engine, id)
-    value <- sclet_get_analysis(object, key, engine = engine)
+    value <- sclet_cache_get(object, key, engine = engine)
     value
 }
 
@@ -1728,7 +1407,7 @@ GetAnalysisResult <- function(object, engine, id = NULL) {
 #' sce <- NormalizeData(sce)
 #' ListAnalysisResults(sce)
 ListAnalysisResults <- function(object) {
-    keys <- names(sclet_get_state(object)$analyses %||% list())
+    keys <- names(sclet_get_state(object)$cache %||% list())
     if (!is.character(keys) || !length(keys)) {
         return(data.frame(key = character(), engine = character(), id = character(),
             stringsAsFactors = FALSE))

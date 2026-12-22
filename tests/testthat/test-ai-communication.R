@@ -26,6 +26,7 @@
 ## and shared with test-ai-cross-domain-e2e.R instead of being copied.
 
 ## -- Block 1: readiness is blocked on an empty object ---------------------
+testthat::skip_if_not_installed("sclet.ai")
 test_that("check_communication_readiness is blocked on a bare object", {
     bare <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1L, 3L, 4L)))
     result <- check_communication_readiness(bare)
@@ -164,7 +165,7 @@ test_that("run_cci executes with a stubbed engine and records bounded evidence",
         ExecuteAIPlan(object, validation$plan, registry, validation = validation,
             dry_run = FALSE, confirmation = validation$confirmation_token),
         RunCCI = sclet_ai_test_cci_engine_stub(id = "cci_action", method = "CellChat"),
-        .package = "sclet"
+        .package = "sclet.ai"
     )
     expect_equal(executed$status, "completed")
     expect_true(has_cci(executed$object, "cci_action"))
@@ -190,7 +191,7 @@ test_that("a silent engine run surfaces communication_no_result", {
         ExecuteAIPlan(object, validation$plan, registry, validation = validation,
             dry_run = FALSE, confirmation = validation$confirmation_token),
         RunCCI = sclet_ai_test_cci_engine_stub(writes = FALSE),
-        .package = "sclet"
+        .package = "sclet.ai"
     )
     expect_equal(executed$status, "failed")
     messages <- unlist(lapply(executed$results, function(step) step$error))
@@ -273,8 +274,8 @@ test_that("the communication diagnostics never mutate the object", {
 ## -- Block 11: the registry surface is opt-in -----------------------------
 test_that("communication is an opt-in group and run_cci is a mutating action", {
     object <- sclet_ai_test_cci_object()
-    expect_false("run_cci" %in% names(AIDefaultExecutionRegistry(object)))
-    registry <- AIDefaultExecutionRegistry(object, include = "all")
+    expect_false("run_cci" %in% names(sclet.ai::AIDefaultExecutionRegistry(object)))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(object, include = "all")
     expect_true("run_cci" %in% names(registry))
 
     descriptor <- registry$run_cci
@@ -286,7 +287,7 @@ test_that("communication is an opt-in group and run_cci is a mutating action", {
 })
 
 test_that("run_cci may normalise a counts-only object and still pass the state contract", {
-    # Both handlers call NormalizeData() when logcounts is absent, which writes a
+    # Both handlers call sclet::NormalizeData() when logcounts is absent, which writes a
     # `preprocess` state. The action's allowed_state_types did not list it, so on a
     # counts-only object CellPhoneDB ran to completion and the step was then
     # refused: "action registered unexpected state type(s): preprocess"
@@ -295,7 +296,7 @@ test_that("run_cci may normalise a counts-only object and still pass the state c
     sce$group <- rep(c("a", "b"), length.out = ncol(sce))
     # counts-only on purpose: no logcounts.
     expect_false("logcounts" %in% SummarizedExperiment::assayNames(sce))
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     descriptor <- registry[["run_cci"]]
     expect_true("preprocess" %in% descriptor$allowed_state_types)
     # The gate accepts a normalised-only object, i.e. the state the handler will add.

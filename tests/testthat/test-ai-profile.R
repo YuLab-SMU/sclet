@@ -1,9 +1,10 @@
+testthat::skip_if_not_installed("sclet.ai")
 test_that("GetAIProfile reports missing design metadata without values", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         assays = list(counts = matrix(1, nrow = 3, ncol = 2))
     )
 
-    profile <- sclet:::GetAIProfile(sce)
+    profile <- sclet.ai:::GetAIProfile(sce)
 
     expect_equal(
         names(profile)[seq_len(10L)],
@@ -34,7 +35,7 @@ test_that("GetAIProfile exposes metadata design candidates as unknown", {
         )
     )
 
-    profile <- sclet:::GetAIProfile(sce)
+    profile <- sclet.ai:::GetAIProfile(sce)
 
     expect_equal(profile$design$sample$status, "candidate")
     expect_equal(profile$design$sample$semantic, "unknown")
@@ -52,8 +53,8 @@ test_that("GetAIProfile fingerprint is stable across repeated calls", {
         assays = list(counts = matrix(1, nrow = 5, ncol = 3))
     )
 
-    first <- sclet:::GetAIProfile(sce)
-    second <- sclet:::GetAIProfile(sce)
+    first <- sclet.ai:::GetAIProfile(sce)
+    second <- sclet.ai:::GetAIProfile(sce)
 
     expect_match(first$fingerprint, "^sclet-ai-profile-[0-9a-f]{8}$")
     expect_identical(first$fingerprint, second$fingerprint)
@@ -71,8 +72,8 @@ test_that("sparse assay summaries stay within the configured bound", {
         assays = list(counts = sparse_counts)
     )
 
-    available <- sclet:::GetAIProfile(sce, max_sparse_elements = 20L)
-    skipped <- sclet:::GetAIProfile(sce, max_sparse_elements = 3L)
+    available <- sclet.ai:::GetAIProfile(sce, max_sparse_elements = 20L)
+    skipped <- sclet.ai:::GetAIProfile(sce, max_sparse_elements = 3L)
 
     expect_true(available$dataset$assays$counts$sparse)
     expect_equal(available$dataset$assays$counts$bounded_summary$status, "available")
@@ -91,7 +92,7 @@ test_that("profile output does not contain matrix or metadata values", {
         )
     )
 
-    profile <- sclet:::GetAIProfile(sce)
+    profile <- sclet.ai:::GetAIProfile(sce)
     serialized_profile <- paste(capture.output(str(profile)), collapse = " ")
 
     expect_false(grepl("private-cell|private-note|101|202|303|404", serialized_profile))

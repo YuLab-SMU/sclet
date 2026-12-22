@@ -23,7 +23,7 @@ RunSlingshot_trajectory <- function(object, reduction = "UMAP", cluster.labels =
     pt <- as.data.frame(slingshot::slingPseudotime(sds))
     colData(object)$slingPseudotime <- pt
     object <- sclet_restore_state(object, prev_state)
-    object <- sclet_set_analysis(
+    object <- sclet_cache_put(
         object,
         "trajectory",
         list(

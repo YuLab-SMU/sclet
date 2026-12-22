@@ -1,5 +1,6 @@
 ## Redundant DE steps are removed, but never one something depends on.
 
+testthat::skip_if_not_installed("sclet.ai")
 dedupe_plan <- function(...) {
     sclet:::new_sclet_ai_plan(task = "dedupe", actions = list(...))
 }
@@ -15,7 +16,7 @@ contrast_step <- function(id = "c1") {
 
 test_that("all-cluster markers are dropped when a targeted contrast exists", {
     plan <- dedupe_plan(markers_step(), contrast_step())
-    out <- sclet:::sclet_ai_deduplicate_de_steps(plan,
+    out <- sclet.ai:::sclet_ai_deduplicate_de_steps(plan,
         "Compare stimulated versus control cells within donors.")
     expect_equal(length(out$actions), 1L)
     expect_equal(out$actions[[1L]]$action, "run_de_test")
@@ -25,7 +26,7 @@ test_that("all-cluster markers are dropped when a targeted contrast exists", {
 
 test_that("markers stay when the goal asks for them", {
     plan <- dedupe_plan(markers_step(), contrast_step())
-    out <- sclet:::sclet_ai_deduplicate_de_steps(plan,
+    out <- sclet.ai:::sclet_ai_deduplicate_de_steps(plan,
         "Find marker genes for each cluster and compare stim vs control.")
     expect_equal(length(out$actions), 2L)
 })
@@ -35,14 +36,14 @@ test_that("markers stay when a later step references them", {
         list(id = "e1", action = "run_enrichment",
             params = list(detest_id = "${m1.output.detest_id}")),
         contrast_step())
-    out <- sclet:::sclet_ai_deduplicate_de_steps(plan,
+    out <- sclet.ai:::sclet_ai_deduplicate_de_steps(plan,
         "Compare stimulated versus control cells within donors.")
     expect_equal(length(out$actions), 3L)
 })
 
 test_that("a plan with only markers is untouched", {
     plan <- dedupe_plan(markers_step())
-    out <- sclet:::sclet_ai_deduplicate_de_steps(plan, "Find clusters.")
+    out <- sclet.ai:::sclet_ai_deduplicate_de_steps(plan, "Find clusters.")
     expect_equal(length(out$actions), 1L)
     expect_null(out$metadata$removed_redundant_steps)
 })
@@ -51,7 +52,7 @@ test_that("markers stay when a success criterion references them", {
     plan <- dedupe_plan(markers_step(), contrast_step())
     plan$success_criteria <- list(list(id = "c9",
         criterion = "marker table from ${m1.output.detest_id} is non-empty"))
-    out <- sclet:::sclet_ai_deduplicate_de_steps(plan,
+    out <- sclet.ai:::sclet_ai_deduplicate_de_steps(plan,
         "Compare stimulated versus control cells within donors.")
     expect_equal(length(out$actions), 2L)
     expect_null(out$metadata$removed_redundant_steps)
@@ -64,7 +65,7 @@ test_that("markers stay when a criterion names the step by id", {
     plan <- dedupe_plan(markers_step(), contrast_step())
     plan$success_criteria <- list(list(id = "c9", source = "action_output",
         step_id = "m1", check = "exists", field = "n_genes"))
-    out <- sclet:::sclet_ai_deduplicate_de_steps(plan,
+    out <- sclet.ai:::sclet_ai_deduplicate_de_steps(plan,
         "Compare stimulated versus control cells within donors.")
     expect_equal(length(out$actions), 2L)
     expect_null(out$metadata$removed_redundant_steps)
@@ -77,7 +78,7 @@ test_that("markers stay when a later step depends on them", {
         list(id = "e1", action = "run_enrichment",
             params = list(detest_id = "markers"), depends_on = "m1"),
         contrast_step())
-    out <- sclet:::sclet_ai_deduplicate_de_steps(plan,
+    out <- sclet.ai:::sclet_ai_deduplicate_de_steps(plan,
         "Compare stimulated versus control cells within donors.")
     expect_equal(length(out$actions), 3L)
     expect_null(out$metadata$removed_redundant_steps)

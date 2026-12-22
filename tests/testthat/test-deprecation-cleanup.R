@@ -21,10 +21,10 @@ test_that("preprocess and batch helpers avoid legacy deprecation warnings", {
     sce2$batch <- rep(c("c", "d"), each = 10)
 
     warning_messages <- collect_warning_messages({
-        sce1 <- NormalizeData(sce1)
-        sce1 <- FindVariableFeatures(sce1, n_features = 20, method = "scran")
-        sce2 <- NormalizeData(sce2)
-        sce2 <- FindVariableFeatures(sce2, n_features = 20, method = "scran")
+        sce1 <- sclet::NormalizeData(sce1)
+        sce1 <- sclet::FindVariableFeatures(sce1, n_features = 20, method = "scran")
+        sce2 <- sclet::NormalizeData(sce2)
+        sce2 <- sclet::FindVariableFeatures(sce2, n_features = 20, method = "scran")
         merged <- sce_merge(list(a = sce1, b = sce2))
         BatchRemover(merged, nHVG = 20, correct.all = FALSE)
     })

@@ -24,8 +24,8 @@
 #'                                base_grn_path = "base_grn.csv")
 #' }
 RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, base_grn_path, cluster_key = ActiveIdent(sce), reduction = "PCA", ...) {
-    if (!requireNamespace("basilisk", quietly = TRUE)) {
-        stop("Please install 'basilisk' to run CellOracle.")
+    if (!requireNamespace("sclet.backends", quietly = TRUE)) {
+        stop("Please install 'sclet.backends' to run CellOracle.")
     }
     
     if (!target_gene %in% rownames(sce)) {
@@ -55,7 +55,7 @@ RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, 
     message("(First run will take several minutes to set up the Python environment)")
     
     co_res <- sclet_basilisk_run(
-        sclet_celloracle_env,
+        "sclet_celloracle_env",
         function(counts, cluster_labels, emb, tgt, pval, grn_f, reduction_name, ...) {
         ad <- reticulate::import("anndata")
         pd <- reticulate::import("pandas")
@@ -150,7 +150,7 @@ RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, 
     # Register state via the standard analysis-state contract
     perturbation_id <- paste0("celloracle_", target_gene)
     sce <- sclet_record_env_provenance(sce, "sclet_celloracle_env")
-    sce <- sclet_set_analysis(
+    sce <- sclet_cache_put(
         sce,
         "celloracle",
         list(

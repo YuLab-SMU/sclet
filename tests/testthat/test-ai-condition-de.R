@@ -6,6 +6,7 @@
 ## column, and adjusts for donor by pseudobulk + limma instead of claiming a
 ## paired analysis the cell-level test cannot provide.
 
+testthat::skip_if_not_installed("sclet.ai")
 paired_de_object <- function(ng = 60L, per = 20L, fold = 4) {
     set.seed(42)
     cells <- expand.grid(donor = c("d1", "d2"), condition = c("ctrl", "stim"),
@@ -34,10 +35,10 @@ condition_de_plan <- function(...) {
 test_that("run_de_test contrasts a condition column with donor adjustment", {
     skip_if_not_installed("limma")
     sce <- paired_de_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- condition_de_plan(group = "condition", ident.1 = "stim",
         ident.2 = "ctrl", covariates = "donor", name = "cond_de")
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
     expect_true(validation$valid)
 
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
@@ -59,9 +60,9 @@ test_that("run_de_test contrasts a condition column with donor adjustment", {
 
 test_that("a condition contrast without both groups is refused", {
     sce <- paired_de_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- condition_de_plan(group = "condition", ident.1 = "stim")
-    err <- tryCatch(ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
+    err <- tryCatch(sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
         error = function(e) e)
     expect_s3_class(err, "sclet_ai_invalid_plan")
     expect_true(grepl("contrast_missing", conditionMessage(err), fixed = TRUE))
@@ -69,16 +70,16 @@ test_that("a condition contrast without both groups is refused", {
 
 test_that("an unknown group level or covariate is refused", {
     sce <- paired_de_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     bad_level <- condition_de_plan(group = "condition", ident.1 = "treated",
         ident.2 = "ctrl")
-    err <- tryCatch(ValidateAIPlan(bad_level, object = sce, registry = registry,
+    err <- tryCatch(sclet.ai::ValidateAIPlan(bad_level, object = sce, registry = registry,
         strict = TRUE), error = function(e) e)
     expect_true(grepl("contrast_invalid", conditionMessage(err), fixed = TRUE))
 
     bad_cov <- condition_de_plan(group = "condition", ident.1 = "stim",
         ident.2 = "ctrl", covariates = "patient")
-    err2 <- tryCatch(ValidateAIPlan(bad_cov, object = sce, registry = registry,
+    err2 <- tryCatch(sclet.ai::ValidateAIPlan(bad_cov, object = sce, registry = registry,
         strict = TRUE), error = function(e) e)
     expect_true(grepl("covariates_missing", conditionMessage(err2), fixed = TRUE))
 })
@@ -97,7 +98,7 @@ test_that("donors measured in one condition only are excluded, not fatal", {
     SummarizedExperiment::colData(extra)$donor <- "d3"
     combined <- cbind(sce, extra)
 
-    result <- RunDEtest(combined, group = "condition", ident.1 = "stim",
+    result <- sclet::RunDEtest(combined, group = "condition", ident.1 = "stim",
         ident.2 = "ctrl", covariates = "donor", name = "paired_only")
     rec <- sclet:::sclet_get_state_record(result, "detest", "paired_only")
     expect_equal(rec$inputs$n_pseudobulk_samples, 4L)
@@ -112,7 +113,7 @@ test_that("a contrast with no paired donor at all is still refused", {
     SummarizedExperiment::colData(sce)$donor <- ifelse(
         SummarizedExperiment::colData(sce)$condition == "stim", "d2", "d1")
     expect_error(
-        RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+        sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
             covariates = "donor", name = "no_pair"),
         "not identifiable|not identifiable otherwise")
 })

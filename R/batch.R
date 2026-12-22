@@ -312,7 +312,24 @@ BatchRemover <- function (sce, batch = NULL, HVG = NULL, nHVG = 5000,
       batch_var = if (is.null(batch)) "internal_batch" else "user_provided",
       timestamp = Sys.time()
   )
-  object <- sclet_set_analysis(object, "batch", batch_record)
+  # The batch correction is an integration record, not a flat cache entry:
+  # it is a result a reader asks for (`get_batch()`, `get_integration()`), and a
+  # result belongs in the typed store (2026-12 redesign).
+  object <- sclet_set_analysis_state(
+      object = object,
+      type = "integration",
+      id = "batchcorrect",
+      method = batch_record$method,
+      inputs = list(
+          assay = source_assay,
+          layer = layer_assay,
+          batch = batch_record$batch_var
+      ),
+      artifacts = batch_record,
+      params = list(n_hvg = nHVG, method = method),
+      summary = list(n_hvg = nHVG),
+      active = is.null(sclet_get_active_state(object, "integration"))
+  )
 
   # --- 6. register integration + reduction state --------------------------------
   merge_input <- {

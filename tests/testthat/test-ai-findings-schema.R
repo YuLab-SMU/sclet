@@ -8,6 +8,7 @@
 # field is named in the schema, and the instruction that tells the model to
 # fill it reaches both the tool-loop prompt and the structured-summary prompt.
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("finding schema names evidence_refs and the claim-level ladder", {
     skip_if_not_installed("aisdk")
     schema <- sclet:::sclet_ai_native_result_schema()
@@ -186,7 +187,7 @@ test_that("the citation instruction is carried by the structured-summary prompt"
     )
     on.exit(options(old), add = TRUE)
 
-    result <- AIStatus(sce)
+    result <- sclet.ai::AIStatus(sce)
     expect_s3_class(result, "sclet_ai_result")
     expect_true(isTRUE(result$metadata$structured_output))
 
@@ -226,7 +227,7 @@ test_that("the citation instruction is also carried by the tool-loop prompt", {
     )
     on.exit(options(old), add = TRUE)
 
-    AIStatus(sce)
+    sclet.ai::AIStatus(sce)
     # The mock factory only receives the named args, so read it back through
     # the option the adapter used.
     expect_true(grepl("evidence_refs", captured$system_prompt, fixed = TRUE))

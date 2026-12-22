@@ -1,3 +1,4 @@
+testthat::skip_if_not_installed("sclet.ai")
 test_that("RunBasicWorkflow runs the standard pipeline end-to-end with defaults", {
     set.seed(1)
     sce <- SingleCellExperiment::SingleCellExperiment(
@@ -7,7 +8,7 @@ test_that("RunBasicWorkflow runs the standard pipeline end-to-end with defaults"
     result <- RunBasicWorkflow(sce, n_pcs = 5, verbose = FALSE)
     expect_true("PCA" %in% SingleCellExperiment::reducedDimNames(result))
     expect_true("UMAP" %in% SingleCellExperiment::reducedDimNames(result))
-    expect_false(is.null(ActiveIdent(result)))
+    expect_false(is.null(sclet::ActiveIdent(result)))
     expect_true("logcounts" %in% SummarizedExperiment::assayNames(result))
     expect_equal(ncol(result), ncol(sce))
     expect_equal(
@@ -30,7 +31,7 @@ test_that("RunBasicWorkflow respects a restricted steps argument", {
     expect_true("logcounts" %in% SummarizedExperiment::assayNames(result))
     expect_false("PCA" %in% SingleCellExperiment::reducedDimNames(result))
     expect_false("UMAP" %in% SingleCellExperiment::reducedDimNames(result))
-    expect_null(ActiveIdent(result))
+    expect_null(sclet::ActiveIdent(result))
 })
 
 test_that("RunBasicWorkflow rejects unknown steps and steps that need a missing reduction", {
@@ -44,7 +45,7 @@ test_that("RunBasicWorkflow rejects unknown steps and steps that need a missing 
 
 test_that("RunBasicWorkflow is not registered as an AI execution action", {
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, 5L, 4L)))
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     expect_false("RunBasicWorkflow" %in% names(registry))
 })
 
@@ -57,7 +58,7 @@ test_that("AskAI provides a bounded beginner question interface", {
     })
     on.exit(options(old), add = TRUE)
 
-    result <- AskAI(sce, "What should I do first?")
+    result <- sclet.ai::AskAI(sce, "What should I do first?")
     expect_s3_class(result, "sclet_ai_result")
     expect_equal(result$task, "copilot")
     expect_match(result$answer, "counts")
@@ -80,7 +81,7 @@ test_that("RunAIAnalysis hides plan execution details behind a beginner workflow
     })
     on.exit(options(old), add = TRUE)
 
-    dry <- RunAIAnalysis(
+    dry <- sclet.ai::RunAIAnalysis(
         sce,
         goal = "Help me understand the current object.",
         confirm = "no"
@@ -90,7 +91,7 @@ test_that("RunAIAnalysis hides plan execution details behind a beginner workflow
     expect_equal(dry$preview$status, "dry_run")
     expect_equal(nrow(dry$object), nrow(sce))
 
-    done <- RunAIAnalysis(
+    done <- sclet.ai::RunAIAnalysis(
         sce,
         goal = "Help me understand the current object.",
         confirm = TRUE
@@ -113,7 +114,7 @@ test_that("RunAIAnalysis returns validation errors instead of executing an inval
     })
     on.exit(options(old), add = TRUE)
 
-    result <- RunAIAnalysis(sce, goal = "Do something useful", confirm = TRUE)
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "Do something useful", confirm = TRUE)
     expect_equal(result$status, "invalid_plan")
     expect_null(result$execution)
     expect_true(any(grepl("not registered", result$validation$errors, fixed = TRUE)))

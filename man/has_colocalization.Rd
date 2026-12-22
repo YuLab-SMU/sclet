@@ -18,6 +18,7 @@ Check whether colocalization results are available
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 record <- list(id = "colocalization", type = "spatial", method = "SVP")
-S4Vectors::metadata(sce)$sclet <- list(analyses = list(colocalization = record))
+S4Vectors::metadata(sce)$sclet <- list(cache = list(colocalization = record))
+sce <- upgrade_state(sce, verbose = FALSE)
 has_colocalization(sce)
 }

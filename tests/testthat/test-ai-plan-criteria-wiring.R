@@ -1,5 +1,5 @@
 ## Tests for end-to-end wiring of plan-level success_criteria and stop_conditions
-## through AIPlanAnalysis() -> new_sclet_ai_plan() -> ValidateAIPlan() -> RunAIPlan().
+## through sclet.ai::AIPlanAnalysis() -> new_sclet_ai_plan() -> sclet.ai::ValidateAIPlan() -> sclet.ai::RunAIPlan().
 ##
 ## Background:
 ##   Before these fixes, three links were broken so model-produced plans could
@@ -7,7 +7,7 @@
 ##     1. The native structured-output schema did not declare the fields,
 ##        so the model had nowhere to put them.
 ##     2. new_sclet_ai_result() / validate_sclet_ai_result() dropped them.
-##     3. sclet_ai_plan_once() never forwarded result$success_criteria or
+##     3. sclet.ai:::sclet_ai_plan_once() never forwarded result$success_criteria or
 ##        result$stop_conditions into new_sclet_ai_plan().
 ##   Each test below targets one of those links so any future regression that
 ##   re-breaks a link will fail exactly one named test.
@@ -20,6 +20,7 @@
 ##   `required_states`). An earlier attempt to reject unmeetable fields at
 ##   validation broke those tests and was reverted.
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("mock-supplied success_criteria and stop_conditions reach the plan (link 3)", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(rpois(20, 5), nrow = 5, ncol = 4))
@@ -62,7 +63,7 @@ test_that("mock-supplied success_criteria and stop_conditions reach the plan (li
     # Register an action whose output_summary actually carries referenceable
     # fields (n_cells, n_features, ...), which Status(object) / inspect_status
     # do not: their summaries collapse to list(class=..., length=...).
-    test_action <- AIAction(
+    test_action <- sclet.ai::AIAction(
         name = "test_sce_action_wired",
         handler = function(object, params) object,
         returns = "sce",
@@ -71,7 +72,7 @@ test_that("mock-supplied success_criteria and stop_conditions reach the plan (li
         idempotent = TRUE
     )
     registry <- AIExecutionRegistry(list(test_action))
-    plan <- AIPlanAnalysis(
+    plan <- sclet.ai::AIPlanAnalysis(
         sce,
         model = NULL,
         structured_output = FALSE,
@@ -86,7 +87,7 @@ test_that("mock-supplied success_criteria and stop_conditions reach the plan (li
     expect_equal(plan$stop_conditions[[1L]]$id, "s1")
     expect_true(isTRUE(plan$validation$valid))
     # RunAIPlan exercises the assessment path that used to be unreachable.
-    exec <- RunAIPlan(sce, plan, registry, dry_run = FALSE, record = FALSE)
+    exec <- sclet.ai::RunAIPlan(sce, plan, registry, dry_run = FALSE, record = FALSE)
     expect_equal(exec$status, "completed")
     expect_length(exec$success_assessment, 1L)
     expect_equal(exec$success_assessment[[1L]]$status, "met")
@@ -134,13 +135,13 @@ test_that("result link carries both fields through new_sclet_ai_result (link 2)"
 
 test_that("direct-construction path still works (no regression on existing tests)", {
     # Regression guard for the file-level tests already covering
-    # new_sclet_ai_plan() / ValidateAIPlan() / ExecuteAIPlan(): the same
+    # new_sclet_ai_plan() / sclet.ai::ValidateAIPlan() / ExecuteAIPlan(): the same
     # construction shape must keep passing after the new fields and the new
     # unmeetable rule land.
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(rpois(20, 5), nrow = 5, ncol = 4))
     )
-    test_action <- AIAction(
+    test_action <- sclet.ai::AIAction(
         name = "test_direct_action",
         handler = function(object, params) object,
         returns = "sce",
@@ -172,7 +173,7 @@ test_that("direct-construction path still works (no regression on existing tests
             field = "no_such_field_expected_absent"
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE, record = FALSE)
     expect_equal(exec$status, "completed")
@@ -205,7 +206,7 @@ test_that("mock supplying success_criteria alone still validates and assesses", 
         )
     })
     on.exit(options(old), add = TRUE)
-    test_action <- AIAction(
+    test_action <- sclet.ai::AIAction(
         name = "test_sce_action_partial",
         handler = function(object, params) object,
         returns = "sce",
@@ -214,7 +215,7 @@ test_that("mock supplying success_criteria alone still validates and assesses", 
         idempotent = TRUE
     )
     registry <- AIExecutionRegistry(list(test_action))
-    plan <- AIPlanAnalysis(
+    plan <- sclet.ai::AIPlanAnalysis(
         sce,
         model = NULL,
         structured_output = FALSE,
@@ -224,7 +225,7 @@ test_that("mock supplying success_criteria alone still validates and assesses", 
     expect_equal(length(plan$success_criteria), 1L)
     expect_equal(length(plan$stop_conditions), 0L)
     expect_true(isTRUE(plan$validation$valid))
-    exec <- RunAIPlan(sce, plan, registry, dry_run = FALSE, record = FALSE)
+    exec <- sclet.ai::RunAIPlan(sce, plan, registry, dry_run = FALSE, record = FALSE)
     expect_equal(exec$status, "completed")
     expect_length(exec$success_assessment, 1L)
     expect_equal(exec$success_assessment[[1L]]$status, "met")

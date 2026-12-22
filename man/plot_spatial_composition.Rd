@@ -32,8 +32,9 @@ sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 SummarizedExperiment::colData(sce)$c2l_A <- runif(20)
 SummarizedExperiment::colData(sce)$c2l_B <- runif(20)
 # a deconvolution result, as RunSpatialDeconvolution() would record it
-S4Vectors::metadata(sce)$sclet$analyses$spatial_deconv <- list(
+S4Vectors::metadata(sce)$sclet$cache$spatial_deconv <- list(
     id = "spatial_deconv", method = "cell2location",
     columns = c("c2l_A", "c2l_B"))
+sce <- upgrade_state(sce, verbose = FALSE)
 plot_spatial_composition(sce)
 }

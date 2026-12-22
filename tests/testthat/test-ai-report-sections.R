@@ -1,4 +1,4 @@
-## RenderAIReport() prints a section for every record type a round can leave
+## sclet.ai::RenderAIReport() prints a section for every record type a round can leave
 ## behind: CNV, malignancy, the four sample-level types, preprocessing,
 ## aggregation and priority -- not only the clustering/DE family it started with.
 ##
@@ -9,12 +9,13 @@
 ## built from a hand-written record would pin the path the test author guessed,
 ## not the one the writer uses. Assertions are on values, not on "not NA".
 
+testthat::skip_if_not_installed("sclet.ai")
 rs_quiet <- function(expr) suppressWarnings(suppressMessages(expr))
 
 rs_render <- function(sce, id = "ai_report_sections") {
     result <- sclet:::new_sclet_ai_result(task = "report sections", answer = "x")
-    sce <- RecordAIResult(sce, result, id = id)
-    RenderAIReport(sce, id = id)
+    sce <- sclet.ai::RecordAIResult(sce, result, id = id)
+    sclet.ai::RenderAIReport(sce, id = id)
 }
 
 # The body of one `### type `id`` section, up to the next heading.
@@ -42,8 +43,8 @@ rs_sample_level <- function() {
     sce <- scuttle::mockSCE(ncells = 600, ngenes = 300)
     sce$sample <- paste0("s", rep(1:8, length.out = 600))
     sce$condition <- ifelse(sce$sample %in% paste0("s", 1:4), "a", "b")
-    sce <- rs_quiet(NormalizeData(sce))
-    sce <- rs_quiet(RunPCA(sce, n_pcs = 10))
+    sce <- rs_quiet(sclet::NormalizeData(sce))
+    sce <- rs_quiet(sclet::RunPCA(sce, n_pcs = 10))
     res <- rs_quiet(RunMilo(sce, sample_col = "sample", condition_col = "condition",
         contrasts = "b - a", k2 = 20, d2 = 10, d1 = 10, d3 = 10))
     e <- rs_quiet(RunSampleEmbedding(res$sce, normalization = "log_cpm"))
@@ -98,7 +99,7 @@ test_that("the four sample-level records each get a section with their real numb
         format(signif(rec$summary$p_value, 4L))) %in% assoc)
     expect_true("- trajectory_id: sample_trajectory" %in% assoc)
 
-    # NormalizeData() left a preprocess record on the same object.
+    # sclet::NormalizeData() left a preprocess record on the same object.
     pre <- rs_section(text, "preprocess", "normalize_logcounts")
     expect_true("- n_cells: 600" %in% pre)
     expect_true("- n_features: 300" %in% pre)
@@ -215,7 +216,7 @@ test_that("a SuperCell aggregation record is rendered with its metacell count", 
     skip_if_not_installed("SuperCell")
     set.seed(1)
     sce <- scuttle::mockSCE(ncells = 300, ngenes = 200)
-    sce <- rs_quiet(NormalizeData(sce))
+    sce <- rs_quiet(sclet::NormalizeData(sce))
     sc <- rs_quiet(RunSuperCell(sce, gamma = 10))
     rec <- rs_state(sc, "aggregation", "supercell")
     expect_identical(rec$summary$n_metacells, 30L)
@@ -239,7 +240,7 @@ test_that("an Augur priority record is rendered from its AUC table", {
     sce$condition <- grid$cond
     sce <- rs_quiet(RunPerturbationPriority(sce, condition_col = "condition",
         group_col = "grp"))
-    auc <- get_perturbation_priority(sce)$AUC
+    auc <- get_perturbation_priority(sce)$artifacts$AUC
 
     text <- rs_render(sce)
     pri <- rs_section(text, "priority", "augur")

@@ -78,7 +78,7 @@
 #' SummarizedExperiment::colData(sce)$cnv_burden <- ifelse(colnames(sce) %in% ref, 0, 0.2)
 #' SummarizedExperiment::colData(sce)$cnv_is_reference <- colnames(sce) %in% ref
 #' # a completed CNV run, as RunCNVInference() would record it
-#' S4Vectors::metadata(sce)$sclet$analyses$malignant_cnv$cnv <- list(status = "completed")
+#' S4Vectors::metadata(sce)$sclet$cache$malignant_cnv$cnv <- list(status = "completed")
 #' sce <- CallMalignantCells(sce, signature = rownames(sce)[1:10])
 #' table(SummarizedExperiment::colData(sce)$malignant_call_state)
 CallMalignantCells <- function(object,
@@ -102,7 +102,7 @@ CallMalignantCells <- function(object,
     # The malignant call is defined as a TWO-line call. Running it with no CNV
     # record would silently degrade it to a signature-only call, so say so here
     # rather than producing a weaker answer under the stronger name.
-    cnv_rec <- sclet_get_analysis(object, "malignant_cnv")
+    cnv_rec <- sclet_cache_get(object, "malignant_cnv")
     if (is.null(cnv_rec) || is.null(cnv_rec[[cnv_id]])) {
         stop(
             "No CNV record '", cnv_id, "' found. Run RunCNVInference(object, name = \"",
@@ -148,7 +148,7 @@ CallMalignantCells <- function(object,
     # Use the cutoff the generic layer actually applied, not a fresh median:
     # recomputing here would disagree with the `call` column whenever the caller
     # supplied a cutoff.
-    sig_cut <- sclet_get_analysis(object, "phenotype_call")[[name]]$signature_cut$value
+    sig_cut <- sclet_cache_get(object, "phenotype_call")[[name]]$signature_cut$value
     sig_score <- cdata[[paste0(name, "_signature_score")]]
     sig_pos <- !is.na(sig_score) & sig_score >= sig_cut
     cdata[[paste0(name, "_state")]] <- factor(state, levels = c("malignant", "likely_malignant",
@@ -161,7 +161,7 @@ CallMalignantCells <- function(object,
     SummarizedExperiment::colData(object) <- cdata
 
     counts <- table(cdata[[paste0(name, "_state")]])
-    pheno <- sclet_get_analysis(object, "phenotype_call")
+    pheno <- sclet_cache_get(object, "phenotype_call")
     pheno_rec <- if (!is.null(pheno)) pheno[[name]] else NULL
     demoted <- if (!is.null(pheno_rec$competing)) {
         any(vapply(pheno_rec$competing, function(x) isTRUE(x$demote), logical(1)))

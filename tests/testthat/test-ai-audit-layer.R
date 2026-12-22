@@ -1,21 +1,22 @@
-## `AIAuditAnalysisChain()` must accept the LOGICAL layer name.
+## `sclet.ai::AIAuditAnalysisChain()` must accept the LOGICAL layer name.
 ##
 ## The package's vocabulary for an integration result is the layer, not the
-## assay: `RunIntegration(method = "fastMNN", correct.all = TRUE)` registers a
+## assay: `sclet::RunIntegration(method = "fastMNN", correct.all = TRUE)` registers a
 ## layer called `"corrected"` and backs it with an assay whose name comes from
 ## batchelor (`"reconstructed"`). The audit required the value to be present in
 ## `assayNames()`, so the documented call
 ##
-##     AIAuditAnalysisChain(sce, features, raw_layer = "counts",
+##     sclet.ai::AIAuditAnalysisChain(sce, features, raw_layer = "counts",
 ##                          integrated_layer = "corrected")
 ##
-## failed with "An integrated assay is required for AIAuditAnalysisChain()" on
+## failed with "An integrated assay is required for sclet.ai::AIAuditAnalysisChain()" on
 ## an object that had just been integrated successfully. Measured 2026-10-21
 ## while running the book chapter, which is the only thing that exercised it.
 ##
 ## `sclet_ai_call()` is mocked through the documented
 ## `options(sclet.ai.call = ...)` hook, so no model is contacted.
 
+testthat::skip_if_not_installed("sclet.ai")
 skip_if_not_installed("batchelor")
 
 fake_call <- function(task, context, ...) {
@@ -45,7 +46,7 @@ test_that("the logical 'corrected' layer resolves to its backing assay", {
     old <- options(sclet.ai.call = fake_call)
     on.exit(options(old), add = TRUE)
 
-    audit <- AIAuditAnalysisChain(
+    audit <- sclet.ai::AIAuditAnalysisChain(
         sce,
         features = head(rownames(sce), 3),
         raw_layer = "counts",
@@ -63,7 +64,7 @@ test_that("an explicit assay name still works", {
     old <- options(sclet.ai.call = fake_call)
     on.exit(options(old), add = TRUE)
 
-    audit <- AIAuditAnalysisChain(
+    audit <- sclet.ai::AIAuditAnalysisChain(
         sce,
         features = head(rownames(sce), 3),
         raw_layer = "counts",
@@ -79,7 +80,7 @@ test_that("an object with no integration is still refused", {
     SummarizedExperiment::colData(sce)$group <- rep(c("a", "b"), each = 2)
 
     expect_error(
-        AIAuditAnalysisChain(sce, features = rownames(sce),
+        sclet.ai::AIAuditAnalysisChain(sce, features = rownames(sce),
             raw_layer = "counts", integrated_layer = "corrected"),
         "integrated assay"
     )

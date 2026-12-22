@@ -18,6 +18,7 @@
 ## differ. `RecordAIEvidence()` is called with `source = NULL` so the node can
 ## be created without a completed analysis record; the node's own `source`
 ## field is what the ceiling reads.
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_ceiling_test_node <- function(object, id, source, claim = "associated",
                                      dependency_group = NULL, parents = character(),
                                      kind = "deterministic_summary") {
@@ -36,7 +37,7 @@ sclet_ai_ceiling_test_node <- function(object, id, source, claim = "associated",
 sclet_ai_ceiling_test_object <- function(n_cells = 6L) {
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1L, 3L, n_cells)))
     sce$cluster <- factor(rep(c("A", "B"), length.out = n_cells))
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
     sce
 }
 
@@ -283,9 +284,9 @@ test_that("AIInvestigate, AIExplainAnalysis and AIRecommendNextStep annotate fin
         evidence_refs = "ev:a"
     )))
 
-    investigated <- AIInvestigate(sce, "what does the velocity say?", scope = "diagnosis")
-    explained <- AIExplainAnalysis(sce, type = "velocity", id = "vel1")
-    recommended <- AIRecommendNextStep(sce)
+    investigated <- sclet.ai::AIInvestigate(sce, "what does the velocity say?", scope = "diagnosis")
+    explained <- sclet.ai::AIExplainAnalysis(sce, type = "velocity", id = "vel1")
+    recommended <- sclet.ai::AIRecommendNextStep(sce)
 
     results <- list(
         AIInvestigate = investigated,
@@ -315,9 +316,9 @@ test_that("the entry points are a no-op on empty findings", {
 
     for (name in sclet_ai_ceiling_entry_points()) {
         result <- switch(name,
-            AIInvestigate = AIInvestigate(sce, "anything", scope = "diagnosis"),
-            AIExplainAnalysis = AIExplainAnalysis(sce, type = "velocity", id = "vel1"),
-            AIRecommendNextStep = AIRecommendNextStep(sce)
+            AIInvestigate = sclet.ai::AIInvestigate(sce, "anything", scope = "diagnosis"),
+            AIExplainAnalysis = sclet.ai::AIExplainAnalysis(sce, type = "velocity", id = "vel1"),
+            AIRecommendNextStep = sclet.ai::AIRecommendNextStep(sce)
         )
         expect_equal(length(result$findings), 0L, info = name)
         expect_s3_class(result, "sclet_ai_result")
@@ -327,13 +328,13 @@ test_that("the entry points are a no-op on empty findings", {
 ## -- Block 8: the plan layer's informational ceiling ------------------------
 test_that("ValidateAIPlan exposes a read-only claim_ceiling field", {
     sce <- sclet_ai_ceiling_one_line()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "ceiling_check",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "s1", action = "check_qc", params = list()))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
 
     expect_true(!is.null(validation$claim_ceiling))
     expect_equal(validation$claim_ceiling$ceiling_claim_level, "associated")
@@ -344,13 +345,13 @@ test_that("ValidateAIPlan exposes a read-only claim_ceiling field", {
 test_that("the plan ceiling field never changes validation's verdict", {
     ## An informational field must not be able to invalidate a plan.
     for (sce in list(sclet_ai_ceiling_test_object(), sclet_ai_ceiling_one_line())) {
-        registry <- AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
+        registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
         plan <- sclet:::new_sclet_ai_plan(
             task = "t",
             context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
             actions = list(list(id = "s1", action = "check_qc", params = list()))
         )
-        with_ceiling <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+        with_ceiling <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
 
         expect_true(with_ceiling$valid)
         expect_length(with_ceiling$errors, 0L)
@@ -364,13 +365,13 @@ test_that("the plan ceiling field never changes validation's verdict", {
 
 test_that("the plan ceiling field survives a missing object", {
     sce <- sclet_ai_ceiling_one_line()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "t",
         actions = list(list(id = "s1", action = "check_qc", params = list()))
     )
     ## The no-object branch is reachable and must not raise.
-    validation <- ValidateAIPlan(plan, object = NULL, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = NULL, registry = registry, strict = FALSE)
     expect_true(!is.null(validation$claim_ceiling))
     expect_equal(validation$claim_ceiling$status, "unavailable")
 })

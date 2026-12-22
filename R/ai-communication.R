@@ -9,7 +9,7 @@
 #
 # The interaction table lives in the ANALYSIS layer, not the state record:
 # RunCellChat()/RunCellPhoneDB()/RunNicheNet() write the table through
-# sclet_set_analysis(..., interactions = ...) and keep only group/interaction
+# sclet_cache_put(..., interactions = ...) and keep only group/interaction
 # counts in the state record, so everything here reaches the table through
 # get_cci().
 #
@@ -47,7 +47,7 @@ check_communication_readiness <- function(object, method = NULL) {
         stop("object must be a SingleCellExperiment", call. = FALSE)
     }
     engines <- sclet_ai_clarification_engines()
-    required_packages <- c(CellChat = "CellChat", CellPhoneDB = "basilisk",
+    required_packages <- c(CellChat = "CellChat", CellPhoneDB = "sclet.backends",
         NicheNet = "nichenetr")
 
     columns <- colnames(SummarizedExperiment::colData(object))

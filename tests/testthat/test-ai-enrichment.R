@@ -24,6 +24,7 @@
 ## Real human symbols drawn from two genuine biology buckets: a hemoglobin /
 ## erythrocyte set that scores strongly for oxygen-transport GO terms, and a
 ## proliferation set. The first cluster is the one that will enrich.
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_test_enrichment_genes <- function() {
     c("HBB", "HBA1", "HBD", "HBE1", "HBG1", "HBG2", "AHSP", "ALAS2", "SLC4A1",
         "GYPA", "TP53", "ACTB", "GAPDH", "CDK1", "CCNB1", "MCM2", "PCNA",
@@ -54,7 +55,7 @@ sclet_ai_test_enrichment_object <- function(detest_id = "de_ai", with_cluster = 
         dimnames = list(genes, paste0("cell_", seq_len(6L))))
     sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = counts))
     sce$cluster <- factor(rep(c("cluster_1", "cluster_2"), each = 3L))
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
     sclet_set_analysis_state(
         object = sce, type = "detest", id = detest_id,
         method = "sclet::RunDEtest", inputs = list(),
@@ -80,7 +81,7 @@ sclet_ai_test_enrichment_de_evidence <- function(object, detest_id = "de_ai") {
 }
 
 sclet_ai_test_enrichment_registry <- function(object) {
-    AIDefaultExecutionRegistry(object, include = c("read", "enrichment"))
+    sclet.ai::AIDefaultExecutionRegistry(object, include = c("read", "enrichment"))
 }
 
 sclet_ai_test_enrichment_plan <- function(object, registry, params) {
@@ -89,7 +90,7 @@ sclet_ai_test_enrichment_plan <- function(object, registry, params) {
         context_fingerprint = GetAnalysisLedger(object)$fingerprint,
         actions = list(list(id = "en1", action = "run_enrichment", params = as.list(params)))
     )
-    ValidateAIPlan(plan, object = object, registry = registry, strict = FALSE)
+    sclet.ai::ValidateAIPlan(plan, object = object, registry = registry, strict = FALSE)
 }
 
 ## Every character value anywhere in a nested object, so a leak cannot hide in
@@ -113,7 +114,7 @@ sclet_ai_test_enrichment_identity_tokens <- function(values) {
 }
 
 ## -- Block 1: readiness is blocked with no detest, and names the fix -------
-test_that("check_enrichment_readiness is blocked on a bare object and names RunDEtest()", {
+test_that("check_enrichment_readiness is blocked on a bare object and names sclet::RunDEtest()", {
     bare <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1L, 3L, 4L)))
     result <- check_enrichment_readiness(bare)
     expect_equal(result$status, "not_ready")
@@ -375,10 +376,10 @@ test_that("the enrichment diagnostics never mutate the object", {
 ## -- Block 11: the registry surface is opt-in and read-only where it should be
 test_that("enrichment is an opt-in group and defaults hide it", {
     bare <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1L, 3L, 4L)))
-    default_registry <- AIDefaultExecutionRegistry(bare)
+    default_registry <- sclet.ai::AIDefaultExecutionRegistry(bare)
     expect_false("run_enrichment" %in% names(default_registry))
 
-    all_registry <- AIDefaultExecutionRegistry(bare, include = "all")
+    all_registry <- sclet.ai::AIDefaultExecutionRegistry(bare, include = "all")
     expect_true("run_enrichment" %in% names(all_registry))
 
     descriptor <- all_registry$run_enrichment
@@ -417,7 +418,7 @@ test_that("an enrichment round that finds nothing fails instead of completing", 
             params = list(detest_id = "de_ai", db = "KEGG", keyType = "SYMBOL",
                 name = "empty_kegg")))
     )
-    kegg_validation <- ValidateAIPlan(kegg, object = sce, registry = registry, strict = FALSE)
+    kegg_validation <- sclet.ai::ValidateAIPlan(kegg, object = sce, registry = registry, strict = FALSE)
     expect_false(isTRUE(kegg_validation$valid))
     expect_true(any(grepl("key_type_incompatible", kegg_validation$errors)))
 
@@ -431,7 +432,7 @@ test_that("an enrichment round that finds nothing fails instead of completing", 
             params = list(detest_id = "de_ai", db = "GO", keyType = "SYMBOL",
                 p_val_cutoff = 1e-300, name = "empty_go")))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     expect_true(validation$valid)
 
     executed <- suppressWarnings(ExecuteAIPlan(sce, plan, registry,

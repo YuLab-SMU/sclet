@@ -731,7 +731,7 @@ ClassifyMalignantEpithelium <- function(
     }
     SummarizedExperiment::colData(object) <- cdata
 
-    object <- sclet_set_analysis(object, "malignancy", result)
+    object <- sclet_cache_put(object, "malignancy", result)
     md <- S4Vectors::metadata(object)
     md$malignancy <- if (is.null(md$malignancy)) list() else md$malignancy
     md$malignancy[[name]] <- result

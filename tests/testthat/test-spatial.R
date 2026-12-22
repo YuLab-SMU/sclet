@@ -60,15 +60,15 @@ test_that("colData feature columns are promoted to assay rows SVP can index", {
 
     record <- get_colocalization(out)
     expect_false(is.null(record))
-    expect_true(isTRUE(record$features_promoted))
-    expect_identical(record$weight_method, "voronoi")
-    expect_identical(record$n_features, 2L)
+    expect_true(isTRUE(record$artifacts$features_promoted))
+    expect_identical(record$artifacts$weight_method, "voronoi")
+    expect_identical(record$artifacts$n_features, 2L)
     # A real Lee matrix, square over the requested features -- not an empty
     # placeholder that would pass a `not null` check.
-    expect_identical(dim(record$matrix), c(2L, 2L))
-    expect_identical(sort(rownames(record$matrix)),
+    expect_identical(dim(record$artifacts$matrix), c(2L, 2L))
+    expect_identical(sort(rownames(record$artifacts$matrix)),
         sort(c("celltype_A", "celltype_B")))
-    expect_true(all(is.finite(record$matrix)))
+    expect_true(all(is.finite(record$artifacts$matrix)))
 })
 
 test_that("gene features take SVP's native path without promotion", {
@@ -77,8 +77,8 @@ test_that("gene features take SVP's native path without promotion", {
     out <- RunSpatialColocalization(sce, features = c("gene_1", "gene_5"),
         permutation = 10L)
     record <- get_colocalization(out)
-    expect_false(isTRUE(record$features_promoted))
-    expect_identical(dim(record$matrix), c(2L, 2L))
+    expect_false(isTRUE(record$artifacts$features_promoted))
+    expect_identical(dim(record$artifacts$matrix), c(2L, 2L))
 })
 
 test_that("a feature the object does not have is named in the error", {
@@ -99,8 +99,8 @@ test_that("the wrapper keeps sample_id, so a multi-slice object stays multi-slic
     out <- RunSpatialColocalization(sce, features = c("celltype_A", "celltype_B"),
         permutation = 5L)
     record <- get_colocalization(out)
-    expect_identical(record$n_samples, 2L)
-    expect_identical(record$weight_method, "voronoi")
+    expect_identical(record$artifacts$n_samples, 2L)
+    expect_identical(record$artifacts$weight_method, "voronoi")
 })
 
 test_that("promoted features without coordinates are refused by name", {
@@ -151,14 +151,14 @@ test_that("niche tests the feature the caller named, not every feature", {
     # rather than the absence of an error.
     sce <- spatial_fixture()
     out <- RunSpatialNiche(sce, features = c("celltype_A", "celltype_B"))
-    record <- sclet:::sclet_get_analysis(out, "spatial_niche")
+    record <- get_spatial_niche(out)
     expect_false(is.null(record))
-    expect_identical(record$features, c("celltype_A", "celltype_B"))
-    expect_true(isTRUE(record$features_promoted))
-    expect_identical(record$n_features, 2L)
+    expect_identical(record$artifacts$features, c("celltype_A", "celltype_B"))
+    expect_true(isTRUE(record$artifacts$features_promoted))
+    expect_identical(record$artifacts$n_features, 2L)
     # `features` is what answers "what was tested"; the result table itself is
     # not stored (it can be large, and the object is the return value).
-    expect_true("features" %in% names(record))
+    expect_true("features" %in% names(record$artifacts))
 })
 
 test_that("the SVP input helper promotes without mutating the caller's object", {
@@ -252,7 +252,7 @@ test_that("both weight_method spellings are honoured, and a bad one is refused",
     # And a valid one still runs.
     out <- RunSpatialColocalization(sce, features = c("celltype_A", "celltype_B"),
         weight_method = "voronoi", permutation = 5L)
-    expect_identical(get_colocalization(out)$weight_method, "voronoi")
+    expect_identical(get_colocalization(out)$artifacts$weight_method, "voronoi")
 })
 
 test_that("giving weight_method twice is refused, not silently resolved", {
@@ -273,7 +273,7 @@ test_that("giving weight_method twice is refused, not silently resolved", {
     # One spelling alone still resolves, in either form.
     out <- RunSpatialColocalization(sce, features = c("celltype_A", "celltype_B"),
         weight.method = "voronoi", permutation = 5L)
-    expect_identical(get_colocalization(out)$weight_method, "voronoi")
+    expect_identical(get_colocalization(out)$artifacts$weight_method, "voronoi")
 })
 
 test_that("a NULL feature set and a one-feature set get different messages", {
@@ -312,7 +312,7 @@ test_that("knn above the floor really runs, on coordinates that carry row names"
     out <- RunSpatialColocalization(sce, features = c("celltype_A", "celltype_B"),
         weight_method = "knn", permutation = 5L)
     record <- get_colocalization(out)
-    expect_identical(record$weight_method, "knn")
-    expect_identical(dim(record$matrix), c(2L, 2L))
-    expect_true(all(is.finite(record$matrix)))
+    expect_identical(record$artifacts$weight_method, "knn")
+    expect_identical(dim(record$artifacts$matrix), c(2L, 2L))
+    expect_true(all(is.finite(record$artifacts$matrix)))
 })

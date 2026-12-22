@@ -1,8 +1,9 @@
-# ServeMCP(): open R code in a resident session, every step recorded in the
+# sclet.ai::ServeMCP(): open R code in a resident session, every step recorded in the
 # object's ledger, checked afterwards, rendered in the report. These tests
 # drive the tools the way a client does -- through JSON-RPC messages -- and one
 # of them launches the server as a separate Rscript process over pipes.
 
+testthat::skip_if_not_installed("sclet.ai")
 skip_if_no_mcp <- function() {
     skip_if_not_installed("aisdk")
     skip_if_not_installed("aisdk.mcp", minimum_version = "0.1.4")
@@ -29,7 +30,7 @@ code_steps <- function(object) sclet:::sclet_mcp_code_records(object)
 
 test_that("a filtering step is recorded with its parameters and the cells it removed", {
     skip_if_no_mcp()
-    server <- sclet_mcp_server(list(sce = mcp_fixture()))
+    server <- sclet.ai::sclet_mcp_server(list(sce = mcp_fixture()))
     out <- mcp_call(server, "run_r", list(
         code = "sce <- scuttle::addPerCellQCMetrics(sce); sce <- sce[, sce$detected > quantile(sce$detected, 0.05)]",
         name = "sce", rationale = "drop the lowest 5% by detected genes",
@@ -56,7 +57,7 @@ test_that("a filtering step is recorded with its parameters and the cells it rem
 test_that("a failed call leaves the object as it was and is recorded as failed", {
     skip_if_no_mcp()
     sce <- mcp_fixture()
-    server <- sclet_mcp_server(list(sce = sce))
+    server <- sclet.ai::sclet_mcp_server(list(sce = sce))
     out <- mcp_call(server, "run_r", list(
         code = "sce <- sce[, 1:10]; stop('deliberate')", name = "sce"))
     expect_match(out$text, "status: failed", fixed = TRUE)
@@ -72,7 +73,7 @@ test_that("a failed call leaves the object as it was and is recorded as failed",
 
 test_that("a look-up that changes nothing and names no object is not recorded", {
     skip_if_no_mcp()
-    server <- sclet_mcp_server(list(sce = mcp_fixture()))
+    server <- sclet.ai::sclet_mcp_server(list(sce = mcp_fixture()))
     out <- mcp_call(server, "run_r", list(code = "dim(sce)"))
     expect_match(out$text, "300 200", fixed = TRUE)
     expect_length(code_steps(session_object(server)), 0L)
@@ -85,7 +86,7 @@ test_that("a look-up that changes nothing and names no object is not recorded", 
 
 test_that("what the code prints is returned, not written to the protocol stream", {
     skip_if_no_mcp()
-    server <- sclet_mcp_server(list(sce = mcp_fixture()))
+    server <- sclet.ai::sclet_mcp_server(list(sce = mcp_fixture()))
     out <- mcp_call(server, "run_r", list(code = "cat('hello from R\\n'); message('a note')"))
     expect_match(out$text, "hello from R", fixed = TRUE)
     expect_match(out$text, "a note", fixed = TRUE)
@@ -93,7 +94,7 @@ test_that("what the code prints is returned, not written to the protocol stream"
 
 test_that("CheckAnalysis reports thresholds, unparameterised clusters and unreferenced labels", {
     skip_if_no_mcp()
-    server <- sclet_mcp_server(list(sce = mcp_fixture()))
+    server <- sclet.ai::sclet_mcp_server(list(sce = mcp_fixture()))
     mcp_call(server, "run_r", list(code = "sce <- sce[, 1:150]", name = "sce"))
     mcp_call(server, "run_r", list(code = "sce$cluster_k <- rep(c('a','b'), length.out = ncol(sce))", name = "sce"))
     mcp_call(server, "run_r", list(code = "sce$cell_type <- 'T'", name = "sce"))
@@ -106,7 +107,7 @@ test_that("CheckAnalysis reports thresholds, unparameterised clusters and unrefe
     expect_match(checks$detail[checks$check == "cells_removed_without_parameters"], "removed 50 cells")
 
     # Declared parameters and a declared reference clear the same checks.
-    server <- sclet_mcp_server(list(sce = mcp_fixture()))
+    server <- sclet.ai::sclet_mcp_server(list(sce = mcp_fixture()))
     mcp_call(server, "run_r", list(code = "sce <- sce[, 1:150]", name = "sce",
         params = list(keep_first = 150)))
     mcp_call(server, "run_r", list(code = "sce$cell_type <- 'T'", name = "sce",
@@ -119,7 +120,7 @@ test_that("CheckAnalysis reports thresholds, unparameterised clusters and unrefe
 
 test_that("the report renders the code steps and the checks, and counts check warnings", {
     skip_if_no_mcp()
-    server <- sclet_mcp_server(list(sce = mcp_fixture()))
+    server <- sclet.ai::sclet_mcp_server(list(sce = mcp_fixture()))
     mcp_call(server, "run_r", list(code = "sce <- sce[, 1:150]", name = "sce",
         params = list(keep_first = 150), rationale = "keep the first 150 cells"))
     mcp_call(server, "run_r", list(code = "sce$cell_type <- 'T'", name = "sce"))
@@ -136,7 +137,7 @@ test_that("the report renders the code steps and the checks, and counts check wa
 
 test_that("a registered action still runs as a recipe, validated first", {
     skip_if_no_mcp()
-    server <- sclet_mcp_server(list(sce = mcp_fixture()))
+    server <- sclet.ai::sclet_mcp_server(list(sce = mcp_fixture()))
     refused <- mcp_call(server, "run_action", list(name = "sce", action = "normlize_data"))
     expect_match(refused$text, "did you mean 'normalize_data'", fixed = TRUE)
     ok <- mcp_call(server, "run_action", list(name = "sce", action = "normalize_data"))
@@ -147,7 +148,7 @@ test_that("a registered action still runs as a recipe, validated first", {
 test_that("a background job runs the code in another process and is recorded on collect", {
     skip_if_no_mcp()
     skip_if_not_installed("callr")
-    server <- sclet_mcp_server(list(sce = mcp_fixture()))
+    server <- sclet.ai::sclet_mcp_server(list(sce = mcp_fixture()))
     started <- mcp_call(server, "start_job", list(code = "sce <- sce[, 1:120]", name = "sce",
         params = list(keep_first = 120)))
     id <- sub("^started ", "", started$text)
@@ -177,8 +178,11 @@ test_that("ServeMCP answers a real client over stdio", {
     script <- file.path(dir, "serve.R")
     writeLines(c(
         sprintf("src <- %s", deparse(source_dir)),
-        "if (nzchar(src)) suppressMessages(pkgload::load_all(src, quiet = TRUE)) else suppressMessages(library(sclet))",
-        sprintf("ServeMCP(c(sce = %s))", deparse(path))
+        # sclet.ai::ServeMCP() lives in the optional sclet.ai package (stage 5); the child
+        # needs it attached, and it needs sclet attached first because it
+        # Imports it.
+        "suppressMessages(library(sclet)); suppressMessages(library(sclet.ai))",
+        sprintf("sclet.ai::ServeMCP(c(sce = %s))", deparse(path))
     ), script)
     proc <- processx::process$new(file.path(R.home("bin"), "Rscript"), script,
         stdin = "|", stdout = "|", stderr = "|",
@@ -218,7 +222,7 @@ test_that("a finding's evidence reaches the report as a resolved citation", {
     # The report tool wrote `evidence_ids`; the engine reads `evidence_refs`, so
     # every citation was a missing field and printed as FALSE (2026-12-04).
     skip_if_no_mcp()
-    server <- sclet_mcp_server(list(sce = mcp_fixture()))
+    server <- sclet.ai::sclet_mcp_server(list(sce = mcp_fixture()))
     for (a in list(list(action = "normalize_data"),
         list(action = "find_variable_features", params = list(nfeatures = 100L)),
         list(action = "run_pca", params = list(ncomponents = 10L)),

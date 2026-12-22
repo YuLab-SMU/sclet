@@ -9,11 +9,11 @@ test_that("RunIntegration fastMNN works correctly", {
     sce <- SingleCellExperiment(assays = list(counts = counts))
     sce$batch <- sample(c("B1", "B2"), 100, replace = TRUE)
     
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features=10)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features=10)
     
     suppressWarnings({
-        sce <- RunIntegration(sce, method = "fastMNN", batch = "batch", PARAM = batchelor::FastMnnParam(d=5))
+        sce <- sclet::RunIntegration(sce, method = "fastMNN", batch = "batch", PARAM = batchelor::FastMnnParam(d=5))
     })
     
     # The corrected embedding must be preserved (fastMNN's intended artifact)
@@ -25,7 +25,7 @@ test_that("RunIntegration fastMNN works correctly", {
     expect_true("logcounts" %in% assayNames(sce))
     expect_equal(nrow(sce), 20)
     
-    expect_true("corrected" %in% Layers(sce))
+    expect_true("corrected" %in% sclet::Layers(sce))
     expect_equal(sclet_get_active_layer(sce), "corrected")
     
     state <- get_analysis_context(sce)
@@ -38,7 +38,7 @@ test_that("RunIntegration fastMNN works correctly", {
     expect_equal(get_integration(sce, "artifacts")$reduction, "corrected")
     
     # Check downstream
-    sce <- RunPCA(sce, n_pcs=5)
+    sce <- sclet::RunPCA(sce, n_pcs=5)
     expect_equal(get_analysis_context(sce)$active$reduction, "PCA")
     
     # PCA should depend on integration batchcorrect
@@ -55,18 +55,18 @@ test_that("RunIntegration Harmony works correctly", {
     sce <- SingleCellExperiment(assays = list(counts = counts))
     sce$batch <- sample(c("B1", "B2"), 100, replace = TRUE)
     
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features=10)
-    sce <- ScaleData(sce)
-    sce <- RunPCA(sce, n_pcs=5)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features=10)
+    sce <- sclet::ScaleData(sce)
+    sce <- sclet::RunPCA(sce, n_pcs=5)
     
-    sce <- RunIntegration(sce, method = "Harmony", batch = "batch")
+    sce <- sclet::RunIntegration(sce, method = "Harmony", batch = "batch")
     
     expect_true("HARMONY" %in% reducedDimNames(sce))
     expect_equal(sclet_get_active_reduction(sce), "HARMONY")
     
     # Check downstream
-    sce <- RunUMAP(sce, dims=1:2)
+    sce <- sclet::RunUMAP(sce, dims=1:2)
     expect_equal(get_analysis_context(sce)$active$reduction, "UMAP")
     
     # UMAP should depend on Harmony

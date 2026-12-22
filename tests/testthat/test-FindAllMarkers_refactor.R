@@ -29,7 +29,7 @@ test_that("FindAllMarkers works with refactored presto implementation", {
     # Note: sclet package needs to be loaded or functions available. 
     # In devtools::test(), they are available.
     
-    markers <- FindAllMarkers(sce, min.pct = 0, logfc.threshold = 0, return.thresh = 1)
+    markers <- sclet::FindAllMarkers(sce, min.pct = 0, logfc.threshold = 0, return.thresh = 1)
     
     expect_s3_class(markers, "data.frame")
     

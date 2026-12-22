@@ -178,7 +178,7 @@ sclet_ai_record_decontx_evidence <- function(object, name = "decontX",
 # the old node could not tell that run apart from an HMM run even though the
 # burden comes from a different profile.
 sclet_ai_record_cnv_evidence <- function(object, name = "cnv", replace = FALSE) {
-    records <- sclet_get_analysis(object, "malignant_cnv")
+    records <- sclet_cache_get(object, "malignant_cnv")
     record <- records[[name]]
     if (is.null(record) || !identical(record$status, "completed")) {
         # A recorded `unavailable` state is an honest answer, not a failure; no

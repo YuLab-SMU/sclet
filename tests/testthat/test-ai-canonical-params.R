@@ -1,8 +1,9 @@
 # AI action schemas publish the same vocabulary as the README (2026-12-12).
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("action schemas use canonical parameter names", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
-    payload <- GetAIAgentPayload(sce, what = "registry")$payload
+    payload <- sclet.ai::GetAIAgentPayload(sce, what = "registry")$payload
     get <- function(action) Filter(function(a) identical(a$action, action), payload$actions)[[1L]]
     expect_true("n_features" %in% names(get("find_variable_features")$input_schema))
     expect_true("n_pcs" %in% names(get("run_pca")$input_schema))

@@ -1,3 +1,4 @@
+testthat::skip_if_not_installed("sclet.ai")
 test_that("RecordAIResult accepts findings with resolvable evidence_refs", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 3, ncol = 2))
@@ -17,8 +18,8 @@ test_that("RecordAIResult accepts findings with resolvable evidence_refs", {
             evidence_refs = "ev:valid_ref"
         ))
     )
-    updated <- RecordAIResult(sce, result, id = "ai_test_1")
-    record <- sclet_get_analysis(updated, "ai_test_1")
+    updated <- sclet.ai::RecordAIResult(sce, result, id = "ai_test_1")
+    record <- sclet_cache_get(updated, "ai_test_1")
     expect_equal(record$type, "ai_test_task")
     expect_equal(record$summary$n_findings, 1L)
 })
@@ -37,7 +38,7 @@ test_that("RecordAIResult closes the non-support-level stale-reference gap", {
         ))
     )
     expect_error(
-        RecordAIResult(sce, result),
+        sclet.ai::RecordAIResult(sce, result),
         "unresolvable|evidence ref"
     )
 })
@@ -54,8 +55,8 @@ test_that("RecordAIResult accepts findings with no evidence_refs at hypothesis l
             claim_level = "hypothesis"
         ))
     )
-    updated <- RecordAIResult(sce, result, id = "ai_test_2")
-    record <- sclet_get_analysis(updated, "ai_test_2")
+    updated <- sclet.ai::RecordAIResult(sce, result, id = "ai_test_2")
+    record <- sclet_cache_get(updated, "ai_test_2")
     expect_equal(record$summary$n_findings, 1L)
 })
 
@@ -73,7 +74,7 @@ test_that("RecordAIResult claim-ceiling error takes precedence for consistent_wi
         ))
     )
     expect_error(
-        RecordAIResult(sce, result),
+        sclet.ai::RecordAIResult(sce, result),
         "over-claimed|unresolvable|evidence ref"
     )
 })
@@ -91,8 +92,8 @@ test_that("RecordAIResult with audit_claims = FALSE accepts stale evidence_refs"
             evidence_refs = "ev:does_not_exist"
         ))
     )
-    updated <- RecordAIResult(sce, result, id = "ai_test_3", audit_claims = FALSE)
-    record <- sclet_get_analysis(updated, "ai_test_3")
+    updated <- sclet.ai::RecordAIResult(sce, result, id = "ai_test_3", audit_claims = FALSE)
+    record <- sclet_cache_get(updated, "ai_test_3")
     expect_equal(record$summary$n_findings, 1L)
 })
 
@@ -113,7 +114,7 @@ test_that("RunAIAnalysis report includes success_assessment from execution", {
         )
     })
     on.exit(options(old), add = TRUE)
-    result <- RunAIAnalysis(sce, goal = "test goal", confirm = "yes")
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "test goal", confirm = "yes")
     expect_true(!is.null(result$report$success_assessment))
     expect_equal(result$report$success_assessment, result$execution$success_assessment)
     expect_identical(formals(RunAIAnalysis)$interpret, FALSE)
@@ -136,7 +137,7 @@ test_that("RunAIAnalysis with interpret = FALSE does not populate interpretation
         )
     })
     on.exit(options(old), add = TRUE)
-    result <- RunAIAnalysis(sce, goal = "test goal", confirm = "yes", interpret = FALSE)
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "test goal", confirm = "yes", interpret = FALSE)
     expect_null(result$report$interpretation)
 })
 
@@ -193,7 +194,7 @@ test_that("RunAIAnalysis with interpret = TRUE populates interpretation on succe
         }
     )
     on.exit(options(old), add = TRUE)
-    result <- RunAIAnalysis(sce, goal = "test goal", confirm = "yes", interpret = TRUE)
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "test goal", confirm = "yes", interpret = TRUE)
     expect_true(!is.null(result$report$interpretation))
     expect_s3_class(result$report$interpretation, "sclet_ai_result")
     expect_true(validate_sclet_ai_result(result$report$interpretation, error = FALSE))
@@ -247,7 +248,7 @@ test_that("RunAIAnalysis with interpret = TRUE and record = FALSE returns a vali
         }
     )
     on.exit(options(old), add = TRUE)
-    result <- suppressWarnings(RunAIAnalysis(
+    result <- suppressWarnings(sclet.ai::RunAIAnalysis(
         sce, goal = "test goal", confirm = "yes", record = FALSE, interpret = TRUE
     ))
     expect_s3_class(result$report$interpretation, "sclet_ai_result")
@@ -277,8 +278,8 @@ test_that("RunAIAnalysis with interpret = TRUE reports invalid interpretation re
     )
     on.exit(options(old), add = TRUE)
     mock_interpret <- function(...) structure(as.raw(1L), class = "unrelated_result")
-    local_mocked_bindings(AIExplainAnalysis = mock_interpret, .package = "sclet")
-    result <- RunAIAnalysis(sce, goal = "test goal", confirm = "yes", interpret = TRUE)
+    local_mocked_bindings(AIExplainAnalysis = mock_interpret, .package = "sclet.ai")
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "test goal", confirm = "yes", interpret = TRUE)
     expect_false("interpretation" %in% names(result$report))
     expect_match(result$report$interpretation_error, "invalid interpretation result")
     expect_equal(call_count, 1L)
@@ -322,7 +323,7 @@ test_that("RunAIAnalysis with interpret = TRUE catches interpretation errors", {
         }
     )
     on.exit(options(old), add = TRUE)
-    result <- RunAIAnalysis(sce, goal = "test goal", confirm = "yes", interpret = TRUE)
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "test goal", confirm = "yes", interpret = TRUE)
     expect_true(!is.null(result$report$interpretation_error))
     expect_type(result$report$interpretation_error, "character")
     expect_equal(result$status, result$execution$status)
@@ -348,8 +349,8 @@ test_that("RecordAIResult summary includes cited_user_decisions when present", {
             evidence_refs = "ev:user_dec_1"
         ))
     )
-    updated <- RecordAIResult(sce, result, id = "ai_test_4")
-    record <- sclet_get_analysis(updated, "ai_test_4")
+    updated <- sclet.ai::RecordAIResult(sce, result, id = "ai_test_4")
+    record <- sclet_cache_get(updated, "ai_test_4")
     expect_true("cited_user_decisions" %in% names(record$summary))
     expect_true("ev:user_dec_1" %in% record$summary$cited_user_decisions)
 })
@@ -366,8 +367,8 @@ test_that("RecordAIResult summary includes empty cited_user_decisions when none 
             claim_level = "hypothesis"
         ))
     )
-    updated <- RecordAIResult(sce, result, id = "ai_test_5")
-    record <- sclet_get_analysis(updated, "ai_test_5")
+    updated <- sclet.ai::RecordAIResult(sce, result, id = "ai_test_5")
+    record <- sclet_cache_get(updated, "ai_test_5")
     expect_true("cited_user_decisions" %in% names(record$summary))
     expect_equal(record$summary$cited_user_decisions, character())
 })
@@ -382,8 +383,8 @@ test_that("existing test files still pass after RecordAIResult changes", {
         context = list(schema_version = "1.0", fingerprint = "test"),
         metadata = list(provider = "mock")
     )
-    updated <- RecordAIResult(sce, result, id = "ai_status_1")
-    record <- sclet_get_analysis(updated, "ai_status_1")
+    updated <- sclet.ai::RecordAIResult(sce, result, id = "ai_status_1")
+    record <- sclet_cache_get(updated, "ai_status_1")
     expect_equal(record$type, "ai_status_review")
     expect_equal(record$inputs$context_fingerprint, "test")
     expect_true("cited_user_decisions" %in% names(record$summary))

@@ -1,9 +1,9 @@
-## End-to-end RunAIAnalysis() coverage for opt-in domains outside the
+## End-to-end sclet.ai::RunAIAnalysis() coverage for opt-in domains outside the
 ## beginner default registry.
 ##
 ## Proves that communication and malignant-cell workflows complete a real
-## context -> plan -> execute -> report loop through RunAIAnalysis(), not just
-## ValidateAIPlan()/ExecuteAIPlan() on hand-built plans.
+## context -> plan -> execute -> report loop through sclet.ai::RunAIAnalysis(), not just
+## sclet.ai::ValidateAIPlan()/ExecuteAIPlan() on hand-built plans.
 ##
 ## The communication fixtures live in helper-ai-fixtures.R, which testthat
 ## loads for this file whether it is run alone or as part of the suite.
@@ -15,6 +15,7 @@
 ## (setting the state mapping to a single label left every assertion green).
 ##   * 6 malignant, 4 likely_malignant, 1 undetermined, 9 non_malignant
 ##   * 5 normal cells are the reference population and carry the LOWEST burden
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_test_e2e_malignant_design <- function() {
     list(
         n_malignant = 6L,
@@ -139,10 +140,10 @@ sclet_ai_test_e2e_cnv_stub <- function(default_name = "cnv") {
             params = list(hmm = isTRUE(hmm), cutoff = cutoff),
             created_at = Sys.time()
         )
-        existing <- sclet:::sclet_get_analysis(object, "malignant_cnv")
+        existing <- sclet:::sclet_cache_get(object, "malignant_cnv")
         if (is.null(existing)) existing <- list()
         existing[[actual_name]] <- record
-        object <- sclet:::sclet_set_analysis(object, "malignant_cnv", existing)
+        object <- sclet:::sclet_cache_put(object, "malignant_cnv", existing)
         object <- sclet:::sclet_set_state_record(
             object = object,
             type = "cnv",
@@ -258,12 +259,12 @@ test_that("run_cci survives RunAIAnalysis end to end with bounded evidence", {
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(object, include = c("read", "communication"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(object, include = c("read", "communication"))
     result <- with_mocked_bindings(
-        RunAIAnalysis(object, goal = "Infer cell-cell interactions between the clusters.",
+        sclet.ai::RunAIAnalysis(object, goal = "Infer cell-cell interactions between the clusters.",
             confirm = "yes", registry = registry),
         RunCCI = sclet_ai_test_cci_engine_stub(id = "e2e_cci", method = "CellChat"),
-        .package = "sclet"
+        .package = "sclet.ai"
     )
 
     expect_equal(result$status, "completed")
@@ -303,13 +304,13 @@ test_that("malignant two-step plan survives RunAIAnalysis end to end with bounde
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(object, include = c("read", "malignant"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(object, include = c("read", "malignant"))
     result <- with_mocked_bindings(
-        RunAIAnalysis(object, goal = "Identify malignant cells in this tumour sample.",
+        sclet.ai::RunAIAnalysis(object, goal = "Identify malignant cells in this tumour sample.",
             confirm = "yes", registry = registry),
         RunCNVInference = sclet_ai_test_e2e_cnv_stub(default_name = "e2e_cnv"),
         CallMalignantCells = sclet_ai_test_e2e_call_malignant_stub(default_name = "e2e_malignant"),
-        .package = "sclet"
+        .package = "sclet.ai"
     )
 
     expect_equal(result$status, "completed")

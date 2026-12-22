@@ -4,6 +4,7 @@
 # inputs live on the object, so several actions are planner-visible; the ones
 # that need a SECOND object or a prior network are driver-only.
 
+testthat::skip_if_not_installed("sclet.ai")
 ro_sce <- function(ncells = 80, ngenes = 120) {
     set.seed(11)
     counts <- matrix(stats::rpois(ngenes * ncells, 6), nrow = ngenes, ncol = ncells,
@@ -101,13 +102,13 @@ test_that("the record-only actions are registered under their own groups", {
         run_spatial_deconvolution = "spatial",
         run_regvelo = "velocity"
     )
-    all_actions <- AIDefaultExecutionRegistry(sce, include = "all")
+    all_actions <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     # The registry's size is deliberately not pinned here (54 on 2026-11-27,
     # counted live): the guard that matters is in test-ai-skills.R -- every
     # planner-visible action must be named in a skill or in the goal map.
     for (action in names(expected)) {
         expect_true(action %in% names(all_actions), info = action)
-        expect_true(action %in% names(AIDefaultExecutionRegistry(sce,
+        expect_true(action %in% names(sclet.ai::AIDefaultExecutionRegistry(sce,
             include = expected[[action]])), info = action)
         descriptor <- all_actions[[action]]
         expect_identical(descriptor$returns, "sce")
@@ -115,7 +116,7 @@ test_that("the record-only actions are registered under their own groups", {
         expect_true(descriptor$requires_confirmation)
     }
     # `preprocess` gained one action, and nothing else in it changed.
-    expect_setequal(names(AIDefaultExecutionRegistry(sce, include = "preprocess")),
+    expect_setequal(names(sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")),
         c("normalize_data", "find_variable_features", "scale_data",
           "run_decontx", "run_imputation"))
 })
@@ -123,31 +124,31 @@ test_that("the record-only actions are registered under their own groups", {
 test_that("exactly two of the six are offered to the planner", {
     sce <- ro_sce()
     catalog <- sclet:::sclet_ai_describe_registry(
-        AIDefaultExecutionRegistry(sce, include = "all"))
+        sclet.ai::AIDefaultExecutionRegistry(sce, include = "all"))
     expect_true("run_imputation" %in% names(catalog))
     expect_true("classify_malignant_epithelium" %in% names(catalog))
     hidden <- c("map_reference_knn", "map_reference_symphony", "run_regvelo",
         "run_spatial_deconvolution")
     expect_false(any(hidden %in% names(catalog)))
-    expect_true(all(hidden %in% names(AIDefaultExecutionRegistry(sce, include = "all"))))
+    expect_true(all(hidden %in% names(sclet.ai::AIDefaultExecutionRegistry(sce, include = "all"))))
 })
 
 test_that("every registered action is discoverable through the group hint", {
     sce <- ro_sce()
-    for (action in names(AIDefaultExecutionRegistry(sce, include = "all"))) {
-        expect_true(length(sclet:::sclet_ai_action_groups(sce, action)) >= 1L,
+    for (action in names(sclet.ai::AIDefaultExecutionRegistry(sce, include = "all"))) {
+        expect_true(length(sclet.ai:::sclet_ai_action_groups(sce, action)) >= 1L,
             info = action)
     }
 })
 
 test_that("each action refuses a fixture that lacks its input, naming the gate", {
     # imputation: the assay it imputes must exist
-    imp <- AIDefaultExecutionRegistry(ro_sce(), include = "preprocess")[["run_imputation"]]
+    imp <- sclet.ai::AIDefaultExecutionRegistry(ro_sce(), include = "preprocess")[["run_imputation"]]
     expect_match(ro_gate(imp, ro_sce(), list(assay = "nope")), "assay_missing")
     expect_true(isTRUE(ro_gate(imp, ro_sce(), list())))
 
     # malignant: two seed vectors, a sample column, and limma
-    mal <- AIDefaultExecutionRegistry(ro_sce(), include = "malignant")[["classify_malignant_epithelium"]]
+    mal <- sclet.ai::AIDefaultExecutionRegistry(ro_sce(), include = "malignant")[["classify_malignant_epithelium"]]
     genes <- rownames(ro_sce())
     expect_match(ro_gate(mal, ro_sce(), list(seed_tumor = genes[1:3])), "seed_missing")
     expect_match(ro_gate(mal, ro_sce(), list(seed_tumor = "x", seed_normal = "y")),
@@ -156,20 +157,20 @@ test_that("each action refuses a fixture that lacks its input, naming the gate",
         seed_normal = genes[4:6], sample_col = "nope")), "sample_column_missing")
 
     # mappings: a second SCE is required
-    knn <- AIDefaultExecutionRegistry(ro_sce(), include = "annotation")[["map_reference_knn"]]
+    knn <- sclet.ai::AIDefaultExecutionRegistry(ro_sce(), include = "annotation")[["map_reference_knn"]]
     expect_match(ro_gate(knn, ro_sce(), list()), "reference_missing")
     no_label <- ro_ref()
     SummarizedExperiment::colData(no_label)$label <- NULL
     expect_match(ro_gate(knn, ro_sce(), list(ref = no_label)), "annotation_levels_missing")
 
     # deconvolution: reference, group key, counts both sides
-    dec <- AIDefaultExecutionRegistry(ro_sce(), include = "spatial")[["run_spatial_deconvolution"]]
+    dec <- sclet.ai::AIDefaultExecutionRegistry(ro_sce(), include = "spatial")[["run_spatial_deconvolution"]]
     expect_match(ro_gate(dec, ro_sce(), list()), "reference_missing")
     expect_match(ro_gate(dec, ro_sce(), list(sce_ref = ro_ref(),
         ref_group_key = "nope")), "reference_group_missing")
 
     # RegVelo: spliced/unspliced and a GRN with regulators + W
-    rv <- AIDefaultExecutionRegistry(ro_sce(), include = "velocity")[["run_regvelo"]]
+    rv <- sclet.ai::AIDefaultExecutionRegistry(ro_sce(), include = "velocity")[["run_regvelo"]]
     expect_match(ro_gate(rv, ro_sce(), list(grn = list())), "spliced_unspliced_missing")
     with_assays <- ro_sce()
     base_assay <- SummarizedExperiment::assay(with_assays, "counts")
@@ -190,7 +191,7 @@ test_that("imputation runs for real, records and evidences the real assay name",
     # REAL RunImputation, no mock: ALRA is installed, and mocking it is exactly
     # what let a wrong assay name ("ALRA" vs the real "alra_imputed") ship.
     skip_if_not_installed("ALRA")
-    action <- AIDefaultExecutionRegistry(ro_sce(), include = "preprocess")[["run_imputation"]]
+    action <- sclet.ai::AIDefaultExecutionRegistry(ro_sce(), include = "preprocess")[["run_imputation"]]
     # ALRA's automatic k-selection (`ALRA::choose_k`) can pick a k that does not
     # fit the matrix, which fails on any shape without an explicit `k`. The
     # action forwards extra arguments, so a real run passes one.
@@ -213,14 +214,14 @@ test_that("imputation runs for real, records and evidences the real assay name",
 })
 
 test_that("the malignant classifier takes two seed vectors and evidencing is 'associated'", {
-    action <- AIDefaultExecutionRegistry(ro_sce(), include = "malignant")[["classify_malignant_epithelium"]]
+    action <- sclet.ai::AIDefaultExecutionRegistry(ro_sce(), include = "malignant")[["classify_malignant_epithelium"]]
     sce <- ro_sce()
     genes <- rownames(sce)
     result <- with_mocked_bindings(
         action$handler(sce, list(seed_tumor = genes[1:5], seed_normal = genes[6:10],
             sample_col = "sample", name = "malignant")),
         ClassifyMalignantEpithelium = ro_malignant_stub(),
-        .package = "sclet"
+        .package = "sclet.ai"
     )
     evidence <- sclet:::sclet_ai_evidence_get_all(result)[["ev:malignant_iterative_malignant"]]
     expect_false(is.null(evidence))
@@ -235,21 +236,21 @@ test_that("the malignant classifier takes two seed vectors and evidencing is 'as
 test_that("both mappings transfer labels and evidence their label counts", {
     sce <- ro_sce()
     ref <- ro_ref()
-    knn <- AIDefaultExecutionRegistry(sce, include = "annotation")[["map_reference_knn"]]
+    knn <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "annotation")[["map_reference_knn"]]
     out <- with_mocked_bindings(
         knn$handler(sce, list(ref = ref, name = "knn_map")),
         RunKNNPredict = ro_mapping_stub("KNNPredict", "knn_map"),
-        .package = "sclet"
+        .package = "sclet.ai"
     )
     ev <- sclet:::sclet_ai_evidence_get_all(out)[["ev:mapping_knn_knn_map"]]
     expect_equal(ev$values$n_labels, 2L)
     expect_equal(ev$values$n_cells, ncol(sce))
 
-    sym <- AIDefaultExecutionRegistry(sce, include = "annotation")[["map_reference_symphony"]]
+    sym <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "annotation")[["map_reference_symphony"]]
     out2 <- with_mocked_bindings(
         sym$handler(sce, list(ref = ref, name = "sym_map")),
         RunSymphonyMapping = ro_mapping_stub("Symphony", "sym_map"),
-        .package = "sclet"
+        .package = "sclet.ai"
     )
     ev2 <- sclet:::sclet_ai_evidence_get_all(out2)[["ev:mapping_symphony_sym_map"]]
     # The real Symphony record has n_query_cells / n_ref_cells, not n_labels.
@@ -261,12 +262,12 @@ test_that("both mappings transfer labels and evidence their label counts", {
 test_that("deconvolution records the spatial result with its common-gene count", {
     sce <- ro_sce()
     ref <- ro_ref()
-    action <- AIDefaultExecutionRegistry(sce, include = "spatial")[["run_spatial_deconvolution"]]
+    action <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "spatial")[["run_spatial_deconvolution"]]
     out <- with_mocked_bindings(
         action$handler(sce, list(sce_ref = ref, ref_group_key = "label",
             name = "spatial_deconv")),
         RunSpatialDeconvolution = ro_deconv_stub(),
-        .package = "sclet"
+        .package = "sclet.ai"
     )
     ev <- sclet:::sclet_ai_evidence_get_all(out)[["ev:spatial_deconv_spatial_deconv"]]
     expect_false(is.null(ev))
@@ -276,12 +277,12 @@ test_that("deconvolution records the spatial result with its common-gene count",
 })
 
 test_that("RegVelo records its GRN counts", {
-    action <- AIDefaultExecutionRegistry(ro_sce(), include = "velocity")[["run_regvelo"]]
+    action <- sclet.ai::AIDefaultExecutionRegistry(ro_sce(), include = "velocity")[["run_regvelo"]]
     out <- with_mocked_bindings(
         action$handler(ro_sce(), list(grn = matrix(1, 2, 2,
             dimnames = list(c("gene_1", "gene_2"), c("gene_3", "gene_4"))))),
         RunRegVelo = ro_regvelo_stub(),
-        .package = "sclet"
+        .package = "sclet.ai"
     )
     ev <- sclet:::sclet_ai_evidence_get_all(out)[["ev:velocity_regvelo_regvelo"]]
     expect_equal(ev$values$n_targets, 40L)
@@ -292,23 +293,23 @@ test_that("RegVelo records its GRN counts", {
 test_that("a driver plan for a mapping round-trips into the trace graph", {
     sce <- ro_sce()
     ref <- ro_ref()
-    registry <- AIDefaultExecutionRegistry(sce, include = "annotation")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "annotation")
     plan <- sclet:::new_sclet_ai_plan(
         task = "knn_map",
         actions = list(list(id = "s1", action = "map_reference_knn",
             params = list(ref = ref, name = "knn_map"))),
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(validation$valid)
     executed <- with_mocked_bindings(
         ExecuteAIPlan(sce, plan, registry, validation = validation,
             dry_run = FALSE, confirmation = validation$confirmation_token),
         RunKNNPredict = ro_mapping_stub("KNNPredict", "knn_map"),
-        .package = "sclet"
+        .package = "sclet.ai"
     )
     expect_equal(executed$status, "completed")
-    graph <- AnalysisGraph(executed$object)
+    graph <- sclet.ai::AnalysisGraph(executed$object)
     produced <- graph$edges$to[graph$edges$kind == "produced"]
     expect_true("record:mapping::knn_map" %in% produced)
     expect_true("evidence:ev:mapping_knn_knn_map" %in% produced)
@@ -317,7 +318,7 @@ test_that("a driver plan for a mapping round-trips into the trace graph", {
 
 test_that("imputation can chain into the rest of a plan", {
     sce <- ro_sce()
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- sclet:::new_sclet_ai_plan(
         task = "impute_then_hvg",
         actions = list(
@@ -327,13 +328,13 @@ test_that("imputation can chain into the rest of a plan", {
         ),
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(validation$valid)
 })
 
 test_that("a seed supplied as one flat vector is refused", {
     sce <- ro_sce()
-    registry <- AIDefaultExecutionRegistry(sce, include = "malignant")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "malignant")
     genes <- rownames(sce)
     plan <- sclet:::new_sclet_ai_plan(
         task = "flat_seed",
@@ -341,13 +342,13 @@ test_that("a seed supplied as one flat vector is refused", {
             params = list(seed = genes[1:6], sample_col = "sample"))),
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(isTRUE(validation$valid))
     expect_match(paste(unlist(validation$errors), collapse = " | "), "seed_tumor")
 })
 
 test_that("the skill describes the newly hidden actions", {
-    block <- sclet:::sclet_ai_skill_context(NULL)
+    block <- sclet.ai:::sclet_ai_skill_context(NULL)
     for (id in c("map_reference_knn", "map_reference_symphony", "run_regvelo",
         "run_spatial_deconvolution")) {
         expect_match(block, id, fixed = TRUE)

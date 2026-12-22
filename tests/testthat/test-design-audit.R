@@ -9,7 +9,7 @@ design_object <- function(colData) {
     # Replace mockSCE's own design columns: they are random, and a random binary
     # column with both groups in every level would look like a replicate unit.
     SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(colData)
-    NormalizeData(sce)
+    sclet::NormalizeData(sce)
 }
 
 paired_design <- function(n = 10, donors = c("d1", "d2", "d3", "d4")) {
@@ -81,7 +81,7 @@ test_that("the audit is recorded and bound to the object", {
 test_that("a paired design defaults to the audited unit, not to pseudoreplication", {
     sce <- design_object(paired_design(n = 15, donors = c("d1", "d2")))
     expect_silent(
-        paired <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+        paired <- sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
             name = "paired"))
     rec <- get_detest(paired, detest_id = "paired")
     expect_identical(rec$params$unit, "donor")
@@ -90,7 +90,7 @@ test_that("a paired design defaults to the audited unit, not to pseudoreplicatio
     expect_match(rec$inputs$adjustment, "design audit")
     # An explicit covariate still wins and is not relabelled as automatic.
     expect_silent(
-        explicit <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+        explicit <- sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
             covariates = "donor", name = "explicit"))
     expect_false(grepl("design audit", get_detest(explicit, detest_id = "explicit")$inputs$adjustment,
         fixed = TRUE))
@@ -99,7 +99,7 @@ test_that("a paired design defaults to the audited unit, not to pseudoreplicatio
 test_that("forcing a cell-level test records pseudoreplication and a hypothesis role", {
     sce <- design_object(paired_design(n = 15, donors = c("d1", "d2")))
     expect_warning(
-        cell <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+        cell <- sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
             unit = "cell", name = "cell"),
         "Cells are not replicates")
     rec <- get_detest(cell, detest_id = "cell")
@@ -107,7 +107,7 @@ test_that("forcing a cell-level test records pseudoreplication and a hypothesis 
     expect_identical(rec$params$role, "hypothesis")
     expect_identical(rec$params$unit, "cell")
     expect_error(
-        RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+        sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
             unit = "cell", covariates = "donor"),
         "cannot be combined")
 })
@@ -119,7 +119,7 @@ test_that("a contrast with no paired unit stays a cell-level hypothesis", {
         sample = rep(c("s1", "s2"), each = 15), stringsAsFactors = FALSE)
     sce <- design_object(cd)
     expect_warning(
-        out <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl"),
+        out <- sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl"),
         "No independent unit")
     rec <- get_detest(out)
     expect_true(isTRUE(rec$params$pseudoreplication))
@@ -135,7 +135,7 @@ test_that("a within-scope contrast records the scope and tests only that scope",
             rep(c("d1", "d2"), each = 10), rep(c("d1", "d2"), each = 10)),
         batch = c(rep("b1", 30), rep("b2", 40)), stringsAsFactors = FALSE)
     sce <- design_object(cd)
-    out <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+    out <- sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
         name = "within")
     rec <- get_detest(out, detest_id = "within")
     expect_identical(rec$params$audit_verdict, "identifiable_within")

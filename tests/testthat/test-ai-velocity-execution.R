@@ -5,6 +5,7 @@
 ## for run_velocity, and that run_velocity is robust across its own parameter
 ## space (stochastic/dynamical modes, invalid mode).
 
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_test_vx_object <- function(n_cells = 40L) {
     set.seed(42L)
     n_genes <- 30L
@@ -21,9 +22,9 @@ sclet_ai_test_vx_object <- function(n_cells = 40L) {
 
 sclet_ai_test_vx_ready_object <- function(n_cells = 40L) {
     sce <- sclet_ai_test_vx_object(n_cells)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 20L)
-    sce <- RunPCA(sce, n_pcs = 5L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 20L)
+    sce <- sclet::RunPCA(sce, n_pcs = 5L)
     sce
 }
 
@@ -31,7 +32,7 @@ sclet_ai_test_vx_ready_object <- function(n_cells = 40L) {
 test_that("success_criteria referencing run_velocity output is met after real execution", {
     skip_if_not_installed("velociraptor")
     sce <- sclet_ai_test_vx_ready_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "velocity_success",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -48,7 +49,7 @@ test_that("success_criteria referencing run_velocity output is met after real ex
             field = "n_cells"
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
 
     executed <- ExecuteAIPlan(sce, plan, registry, validation = v,
@@ -62,7 +63,7 @@ test_that("success_criteria referencing run_velocity output is met after real ex
 test_that("well-formed stop_conditions on a run_velocity plan passes validation", {
     skip_if_not_installed("velociraptor")
     sce <- sclet_ai_test_vx_ready_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "velocity_stop",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -79,7 +80,7 @@ test_that("well-formed stop_conditions on a run_velocity plan passes validation"
             field = "required_states"
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
     expect_identical(v$plan$stop_conditions, plan$stop_conditions)
 })
@@ -88,7 +89,7 @@ test_that("well-formed stop_conditions on a run_velocity plan passes validation"
 test_that("dry run of a run_velocity plan surfaces success_criteria_preview and stop_conditions_preview", {
     skip_if_not_installed("velociraptor")
     sce <- sclet_ai_test_vx_ready_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "velocity_dry",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -113,7 +114,7 @@ test_that("dry run of a run_velocity plan surfaces success_criteria_preview and 
             field = "required_states"
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
 
     exec <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = TRUE)
@@ -138,8 +139,8 @@ test_that("run_velocity with mode stochastic executes end-to-end with evidence",
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
-    result <- suppressWarnings(RunAIAnalysis(sce, goal = "Estimate RNA velocity.",
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    result <- suppressWarnings(sclet.ai::RunAIAnalysis(sce, goal = "Estimate RNA velocity.",
         confirm = "yes", registry = registry))
 
     # Report WHY the step failed rather than only that a status differed: on
@@ -210,8 +211,8 @@ test_that("run_velocity with mode dynamical is handled correctly by the orchestr
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
-    result <- suppressWarnings(RunAIAnalysis(sce, goal = "Estimate RNA velocity.",
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    result <- suppressWarnings(sclet.ai::RunAIAnalysis(sce, goal = "Estimate RNA velocity.",
         confirm = "yes", registry = registry))
 
     # Dynamical mode may fail on synthetic data due to convergence issues in scVelo.
@@ -245,8 +246,8 @@ test_that("run_velocity with invalid mode fails as a structured action failure",
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
-    result <- suppressWarnings(RunAIAnalysis(sce, goal = "Estimate RNA velocity.",
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    result <- suppressWarnings(sclet.ai::RunAIAnalysis(sce, goal = "Estimate RNA velocity.",
         confirm = "yes", registry = registry))
 
     expect_equal(result$status, "failed")
@@ -278,8 +279,8 @@ test_that("run_velocity preserves ncol and colnames of the input object", {
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
-    result <- suppressWarnings(RunAIAnalysis(sce, goal = "Estimate RNA velocity.",
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    result <- suppressWarnings(sclet.ai::RunAIAnalysis(sce, goal = "Estimate RNA velocity.",
         confirm = "yes", registry = registry))
 
     expect_equal(result$status, "completed")

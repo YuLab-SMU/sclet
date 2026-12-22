@@ -16,8 +16,8 @@ test_that("Plot(marker) reads genes from FindMarkers row names", {
     sce <- RunBasicWorkflow(scuttle::mockSCE(ncells = 40, ngenes = 40),
         n_features = 30L, n_pcs = 4L, verbose = FALSE)
     colData(sce)$grp <- rep(c("A", "B"), length.out = ncol(sce))
-    ActiveIdent(sce) <- "grp"
-    sce <- RunDEtest(sce, ident.1 = "A", ident.2 = "B")
+    sclet::ActiveIdent(sce) <- "grp"
+    sce <- sclet::RunDEtest(sce, ident.1 = "A", ident.2 = "B")
     result <- get_detest(sce)$artifacts$result
     expect_false("gene" %in% colnames(result))
     expect_true(length(rownames(result)) > 0L)

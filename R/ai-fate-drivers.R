@@ -38,7 +38,7 @@ sclet_ai_fate_drivers_record <- function(object, id = NULL) {
 sclet_ai_fate_drivers_table <- function(object, record) {
     drivers <- record$artifacts$lineage_drivers %||% record$lineage_drivers
     if (is.null(drivers)) {
-        analysis <- tryCatch(sclet_get_analysis(object, "cellrank"), error = function(e) NULL)
+        analysis <- tryCatch(sclet_cache_get(object, "cellrank"), error = function(e) NULL)
         drivers <- analysis$lineage_drivers
     }
     if (is.null(drivers)) return(NULL)

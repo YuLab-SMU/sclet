@@ -1,10 +1,11 @@
 ## Trajectory multi-root comparison (Phase D / trajectory follow-up)
 ##
-## Proves that compare_trajectory_roots() reads only completed trajectory state
+## Proves that sclet.ai::compare_trajectory_roots() reads only completed trajectory state
 ## records plus bounded ev:trajectory_<name> evidence nodes, compares explicit
 ## root hypotheses as a read-only summary layer, and never chooses a preferred
 ## root or exposes per-cell values.
 
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_test_root_object <- function() {
     counts <- matrix(1, nrow = 12L, ncol = 18L,
         dimnames = list(paste0("gene_", seq_len(12L)), paste0("cell_", seq_len(18L))))
@@ -59,7 +60,7 @@ sclet_ai_test_add_root_run <- function(
 
 test_that("compare_trajectory_roots returns not_available when no trajectory runs exist", {
     sce <- sclet_ai_test_root_object()
-    result <- compare_trajectory_roots(sce)
+    result <- sclet.ai::compare_trajectory_roots(sce)
     expect_equal(result$status, "not_available")
     expect_equal(result$reason, "no_trajectory_runs")
     expect_equal(result$n_runs, 0L)
@@ -70,7 +71,7 @@ test_that("compare_trajectory_roots returns not_available when no trajectory run
 test_that("compare_trajectory_roots returns not_available when only one usable run exists", {
     sce <- sclet_ai_test_root_object()
     sce <- sclet_ai_test_add_root_run(sce, "traj_one", root_code = "cluster_1")
-    result <- compare_trajectory_roots(sce)
+    result <- sclet.ai::compare_trajectory_roots(sce)
     expect_equal(result$status, "not_available")
     expect_equal(result$reason, "at_least_two_completed_trajectory_runs_required")
     expect_equal(result$n_runs, 1L)
@@ -85,7 +86,7 @@ test_that("compare_trajectory_roots compares two different root hypotheses", {
     sce <- sclet_ai_test_add_root_run(sce, "traj_b",
         root_code = "cluster_2", start_group_code = 2L,
         n_lineages = 3L, iqr = 0.3, max_val = 1.2)
-    result <- compare_trajectory_roots(sce)
+    result <- sclet.ai::compare_trajectory_roots(sce)
 
     expect_equal(result$status, "available")
     expect_equal(result$n_runs, 2L)
@@ -112,7 +113,7 @@ test_that("compare_trajectory_roots keeps same-root runs available without choos
     sce <- sclet_ai_test_add_root_run(sce, "traj_same_2",
         root_code = "cluster_1", start_group_code = 1L,
         n_lineages = 2L, iqr = 0.5, max_val = 1.0)
-    result <- compare_trajectory_roots(sce)
+    result <- sclet.ai::compare_trajectory_roots(sce)
 
     expect_equal(result$status, "available")
     expect_equal(result$n_roots, 1L)
@@ -127,7 +128,7 @@ test_that("compare_trajectory_roots respects explicit ids filtering", {
     sce <- sclet_ai_test_add_root_run(sce, "traj_keep_1", root_code = "cluster_1")
     sce <- sclet_ai_test_add_root_run(sce, "traj_keep_2", root_code = "cluster_2")
     sce <- sclet_ai_test_add_root_run(sce, "traj_drop", root_code = "cluster_3")
-    result <- compare_trajectory_roots(sce, ids = c("traj_keep_1", "traj_keep_2"))
+    result <- sclet.ai::compare_trajectory_roots(sce, ids = c("traj_keep_1", "traj_keep_2"))
 
     expect_equal(result$status, "available")
     expect_equal(result$n_runs, 2L)
@@ -149,7 +150,7 @@ test_that("compare_trajectory_roots skips trajectory runs without bounded eviden
         summary = list(n_lineages = 2L),
         active = FALSE
     )
-    result <- compare_trajectory_roots(sce)
+    result <- sclet.ai::compare_trajectory_roots(sce)
 
     expect_equal(result$status, "not_available")
     expect_equal(result$reason, "at_least_two_completed_trajectory_runs_required")
@@ -159,7 +160,7 @@ test_that("compare_trajectory_roots skips trajectory runs without bounded eviden
 test_that("compare_trajectory_roots returns not_available for unknown requested ids", {
     sce <- sclet_ai_test_root_object()
     sce <- sclet_ai_test_add_root_run(sce, "traj_known", root_code = "cluster_1")
-    result <- compare_trajectory_roots(sce, ids = c("traj_missing"))
+    result <- sclet.ai::compare_trajectory_roots(sce, ids = c("traj_missing"))
     expect_equal(result$status, "not_available")
     expect_equal(result$reason, "no_requested_trajectory_runs")
     expect_equal(result$n_runs, 0L)
@@ -169,7 +170,7 @@ test_that("compare_trajectory_roots output is bounded and privacy-safe", {
     sce <- sclet_ai_test_root_object()
     sce <- sclet_ai_test_add_root_run(sce, "traj_priv_1", root_code = "cluster_1")
     sce <- sclet_ai_test_add_root_run(sce, "traj_priv_2", root_code = "cluster_2")
-    result <- compare_trajectory_roots(sce)
+    result <- sclet.ai::compare_trajectory_roots(sce)
 
     expect_equal(result$status, "available")
     all_names <- unique(c(

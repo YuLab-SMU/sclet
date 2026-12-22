@@ -3,23 +3,24 @@
 ## The message was correct but a dead end: when a plan names a real action that
 ## the registry simply did not request, the caller was told only that it was
 ## "not registered" and reasonably concluded the package could not do it.
-## Measured 2026-10-21 running the book: `RunAIAnalysis(goal = "find markers")`
+## Measured 2026-10-21 running the book: `sclet.ai::RunAIAnalysis(goal = "find markers")`
 ## proposed `run_de_test` (a real action, in the `annotation` group) and the only
 ## feedback was the bare "not registered" line.
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("an action that exists in another group is named as such", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 4, ncol = 3))
     )
-    expect_setequal(sclet_ai_action_groups(sce, "run_de_test"), "annotation")
-    expect_setequal(sclet_ai_action_groups(sce, "normalize_data"), "preprocess")
+    expect_setequal(sclet.ai:::sclet_ai_action_groups(sce, "run_de_test"), "annotation")
+    expect_setequal(sclet.ai:::sclet_ai_action_groups(sce, "normalize_data"), "preprocess")
 
     plan <- new_sclet_ai_plan(task = "t", actions = list(
         list(id = "s1", action = "run_de_test")
     ))
-    registry <- AIDefaultExecutionRegistry(sce,
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce,
         include = c("read", "preprocess", "dimred", "graph", "cluster"))
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
 
     expect_false(validation$valid)
     msg <- paste(unlist(validation$errors), collapse = " ")
@@ -32,13 +33,13 @@ test_that("an action that exists nowhere keeps the original, actionable text", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 4, ncol = 3))
     )
-    expect_length(sclet_ai_action_groups(sce, "no_such_action"), 0L)
+    expect_length(sclet.ai:::sclet_ai_action_groups(sce, "no_such_action"), 0L)
 
     plan <- new_sclet_ai_plan(task = "t", actions = list(
         list(id = "s1", action = "no_such_action")
     ))
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
 
     expect_false(validation$valid)
     msg <- paste(unlist(validation$errors), collapse = " ")
@@ -57,8 +58,8 @@ test_that("an action already in the registry validates without that error", {
     plan <- new_sclet_ai_plan(task = "t", actions = list(
         list(id = "s1", action = "normalize_data")
     ))
-    registry <- AIDefaultExecutionRegistry(sce, include = "preprocess")
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     msg <- paste(unlist(validation$errors), collapse = " ")
     expect_false(grepl("action is not registered", msg, fixed = TRUE))
 })

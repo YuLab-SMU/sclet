@@ -1,11 +1,12 @@
 ## -- the outbound door keeps planning-critical, already-anonymised fields ---
 
+testthat::skip_if_not_installed("sclet.ai")
 agent_payload_clustered_sce <- function() {
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 80)
-    sce <- NormalizeData(sce)
-    sce <- RunPCA(sce)
-    sce <- FindNeighbors(sce, dims = 1:10)
-    sce <- FindClusters(sce, resolution = 0.5)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::RunPCA(sce)
+    sce <- sclet::FindNeighbors(sce, dims = 1:10)
+    sce <- sclet::FindClusters(sce, resolution = 0.5)
     ConfirmAIDesignSemantics(sce, design = list(condition = "Treatment"))
 }
 
@@ -25,12 +26,12 @@ agent_payload_report_sce <- function(answer) {
         metadata = list(provider = "example")
     )
     class(result) <- c("sclet_ai_result", "list")
-    RecordAIResult(sce, result, id = "ai_report_example")
+    sclet.ai::RecordAIResult(sce, result, id = "ai_report_example")
 }
 
 test_that("ledger payload keeps the planning-critical fields under standard privacy", {
     sce <- agent_payload_clustered_sce()
-    out <- GetAIAgentPayload(sce, what = "ledger", detail = "full")
+    out <- sclet.ai::GetAIAgentPayload(sce, what = "ledger", detail = "full")
 
     expect_identical(out$what, "ledger")
     payload <- out$payload
@@ -64,7 +65,7 @@ test_that("ledger payload keeps the planning-critical fields under standard priv
 
 test_that("profile payload keeps the design vocabulary and the privacy contract", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-    out <- GetAIAgentPayload(sce, what = "profile")
+    out <- sclet.ai::GetAIAgentPayload(sce, what = "profile")
 
     expect_identical(out$what, "profile")
     design <- out$payload$design
@@ -88,7 +89,7 @@ test_that("report payload is not truncated and always requires consent", {
     answer <- paste(rep("a finding sentence that must survive whole.", 20),
         collapse = " ")
     sce <- agent_payload_report_sce(answer)
-    out <- GetAIAgentPayload(sce, what = "report", record_id = "ai_report_example")
+    out <- sclet.ai::GetAIAgentPayload(sce, what = "report", record_id = "ai_report_example")
 
     expect_identical(out$what, "report")
     expect_match(out$payload$report, "ai_report_example", fixed = TRUE)
@@ -107,7 +108,7 @@ test_that("an aggregate character value cannot carry a private path", {
         sce, "integration", "harmony_1", "harmony",
         summary = list(status = "completed", method = "/home/user/secret.txt")
     )
-    out <- GetAIAgentPayload(sce, what = "ledger", detail = "full")
+    out <- sclet.ai::GetAIAgentPayload(sce, what = "ledger", detail = "full")
 
     serialized <- paste(utils::capture.output(dput(out$payload)), collapse = " ")
     expect_false(grepl("/home/user/secret.txt", serialized, fixed = TRUE))
@@ -138,9 +139,9 @@ test_that("an analysis record's type, inputs and artifacts survive the scanner",
     # Adding a field to a record must not make the whole ledger payload
     # un-sendable: the record's own structural fields are allowlisted
     # (2026-12-05, after `runtime` and then `analyses.<id>.type` were refused).
-    sce <- NormalizeData(scuttle::mockSCE(ncells = 40, ngenes = 20))
-    sce <- RunPCA(sce, n_pcs = 3)
-    payload <- GetAIAgentPayload(sce, what = "ledger", detail = "full")
+    sce <- sclet::NormalizeData(scuttle::mockSCE(ncells = 40, ngenes = 20))
+    sce <- sclet::RunPCA(sce, n_pcs = 3)
+    payload <- sclet.ai::GetAIAgentPayload(sce, what = "ledger", detail = "full")
     expect_true(length(payload$payload$analyses) > 0L)
     expect_false(any(grepl("Unknown outbound payload field",
         payload$privacy$warnings)))

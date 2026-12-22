@@ -46,11 +46,11 @@ test_that("RunUMAP is reproducible under a fixed seed", {
     # and ngenes return different count matrices -- so building two objects
     # and comparing their embeddings would compare two different datasets.
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 200)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 50)
-    sce <- RunPCA(sce, n_pcs = 5)
-    a <- RunUMAP(sce, seed = 11L)
-    b <- RunUMAP(sce, seed = 11L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 50)
+    sce <- sclet::RunPCA(sce, n_pcs = 5)
+    a <- sclet::RunUMAP(sce, seed = 11L)
+    b <- sclet::RunUMAP(sce, seed = 11L)
     expect_equal(
         SingleCellExperiment::reducedDim(a, "UMAP"),
         SingleCellExperiment::reducedDim(b, "UMAP")
@@ -64,11 +64,11 @@ test_that("RunUMAP without a seed is NOT reproducible (the reason the seed exist
     # that a future change to the seeding cannot quietly remove the
     # difference without someone noticing.
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 200)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 50)
-    sce <- RunPCA(sce, n_pcs = 5)
-    a <- RunUMAP(sce, seed = NULL)
-    b <- RunUMAP(sce, seed = NULL)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 50)
+    sce <- sclet::RunPCA(sce, n_pcs = 5)
+    a <- sclet::RunUMAP(sce, seed = NULL)
+    b <- sclet::RunUMAP(sce, seed = NULL)
     expect_false(identical(
         SingleCellExperiment::reducedDim(a, "UMAP"),
         SingleCellExperiment::reducedDim(b, "UMAP")
@@ -79,10 +79,10 @@ test_that("RunUMAP records the seed in the reduction state", {
     # A seed that is not written down is not reproducible.
     skip_if_not_installed("scuttle")
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 100)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30)
-    sce <- RunPCA(sce, n_pcs = 5)
-    sce <- RunUMAP(sce, seed = 23L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30)
+    sce <- sclet::RunPCA(sce, n_pcs = 5)
+    sce <- sclet::RunUMAP(sce, seed = 23L)
     record <- sclet_get_state_record(sce, "reduction", "umap")
     expect_false(is.null(record))
     expect_equal(record$params$seed, 23L)
@@ -91,13 +91,13 @@ test_that("RunUMAP records the seed in the reduction state", {
 test_that("RunUMAP does not move the caller's RNG stream", {
     skip_if_not_installed("scuttle")
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 100)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30)
-    sce <- RunPCA(sce, n_pcs = 5)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30)
+    sce <- sclet::RunPCA(sce, n_pcs = 5)
     set.seed(5)
     before <- runif(2)
     set.seed(5)
-    RunUMAP(sce, seed = 3L)
+    sclet::RunUMAP(sce, seed = 3L)
     after <- runif(2)
     expect_equal(after, before)
 })
@@ -107,10 +107,10 @@ test_that("RunIntegration records the seed it used for the stochastic backends",
     # implying a seed controlled something it did not.
     skip_if_not_installed("batchelor")
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 100)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30)
     colData(sce)$batch <- rep(c("b1", "b2"), length.out = ncol(sce))
-    sce <- RunIntegration(sce, method = "fastMNN", batch = "batch", seed = 5L)
+    sce <- sclet::RunIntegration(sce, method = "fastMNN", batch = "batch", seed = 5L)
     record <- sclet_get_state_record(sce, "integration", "fastmnn")
     if (!is.null(record)) {
         expect_true(is.null(record$params$seed))

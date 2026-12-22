@@ -52,7 +52,7 @@ sclet_cnv_test_record <- function(sce, burden, name = "cnv") {
     SummarizedExperiment::colData(sce) <- cd
     rec <- list(status = "completed", reference_cells = rownames(cd)[cd$reference],
                 burden = data.frame(cell = rownames(cd), burden = burden))
-    sce <- sclet_cnv_ns("sclet_set_analysis")(sce, "malignant_cnv",
+    sce <- sclet_cnv_ns("sclet_cache_put")(sce, "malignant_cnv",
                                              stats::setNames(list(rec), name))
     sce
 }

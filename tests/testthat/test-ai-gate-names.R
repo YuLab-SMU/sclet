@@ -1,18 +1,19 @@
 ## Every refusal of these eight actions starts with a snake_case gate name.
 ##
 ## The engine reads the gate as the prefix before the first colon
-## (sclet_ai_execution_gate_problem()); a prose refusal ("knn_graph is
+## (sclet.ai:::sclet_ai_execution_gate_problem()); a prose refusal ("knn_graph is
 ## required; ...") was reported as the catch-all gate "prerequisites", so an
 ## execution failure on find_clusters and one on run_integration were
 ## indistinguishable to anything reading `gate`. The assertions call the live
 ## prerequisites and the live engine -- nothing reads source text -- and keep
 ## the human explanation after the colon.
 
+testthat::skip_if_not_installed("sclet.ai")
 gn_pattern <- "^[a-z_]+: \\S"
 
 # The gate as the engine extracts it, from the verdict an action returns.
 gn_gate <- function(registry, action, object, params) {
-    sclet:::sclet_ai_execution_gate_problem(registry[[action]], object, params)$gate
+    sclet.ai:::sclet_ai_execution_gate_problem(registry[[action]], object, params)$gate
 }
 
 # `validate = FALSE` where the schema check refuses the literal params first
@@ -21,7 +22,7 @@ gn_gate <- function(registry, action, object, params) {
 # schema error and skips the prerequisite by design.
 gn_expect_gate <- function(object, action, params, gate, explanation = NULL,
                            validate = TRUE) {
-    registry <- AIDefaultExecutionRegistry(object, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(object, include = "all")
     verdict <- registry[[action]]$prerequisites(object, params)
     expect_type(verdict, "character")
     expect_match(verdict, gn_pattern, info = action)
@@ -34,7 +35,7 @@ gn_expect_gate <- function(object, action, params, gate, explanation = NULL,
     # ...and plan validation carries the name through to its error text.
     plan <- list(plan_id = "gates", task = "gates",
         actions = list(list(id = "s1", action = action, params = params)))
-    validation <- ValidateAIPlan(plan, object = object, registry = registry,
+    validation <- sclet.ai::ValidateAIPlan(plan, object = object, registry = registry,
         strict = FALSE)
     expect_false(isTRUE(validation$valid), info = action)
     expect_true(any(startsWith(validation$errors,
@@ -46,8 +47,8 @@ gn_expect_gate <- function(object, action, params, gate, explanation = NULL,
 gn_bare <- function() scuttle::mockSCE(ncells = 40, ngenes = 50)
 
 gn_pca <- function() {
-    sce <- suppressMessages(NormalizeData(gn_bare()))
-    suppressMessages(RunPCA(sce, n_pcs = 10))
+    sce <- suppressMessages(sclet::NormalizeData(gn_bare()))
+    suppressMessages(sclet::RunPCA(sce, n_pcs = 10))
 }
 
 test_that("each of the eight actions refuses a bare mockSCE with a named gate", {
@@ -94,7 +95,7 @@ test_that("the reduction and dims paths of run_umap / find_neighbors are named",
     gn_expect_gate(sce, "scale_data", list(features = c("no_such_gene_1", "no_such_gene_2")),
         "features_invalid")
     # Controls: the same actions pass when the condition holds.
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     expect_true(isTRUE(registry$run_umap$prerequisites(sce, list(dims = 1:5))))
     expect_true(isTRUE(registry$find_neighbors$prerequisites(sce, list(dims = 1:5))))
     expect_true(isTRUE(registry$find_variable_features$prerequisites(sce, list())))
@@ -104,7 +105,7 @@ test_that("the reduction and dims paths of run_umap / find_neighbors are named",
 test_that("run_de_test's identity paths are named", {
     sce <- gn_bare()
     sce$cl <- rep(c("k1", "k2"), length.out = ncol(sce))
-    ActiveIdent(sce) <- "cl"
+    sclet::ActiveIdent(sce) <- "cl"
     gn_expect_gate(sce, "run_de_test", list(ident.1 = "nope"), "ident_unknown",
         "ident.1 contains unknown group labels: nope")
     gn_expect_gate(sce, "run_de_test", list(ident.1 = "k1", ident.2 = "nope"),
@@ -114,17 +115,17 @@ test_that("run_de_test's identity paths are named", {
 
     one <- gn_bare()
     one$cl <- "k1"
-    ActiveIdent(one) <- "cl"
+    sclet::ActiveIdent(one) <- "cl"
     gn_expect_gate(one, "run_de_test", list(), "identity_levels_insufficient",
         "at least two distinct identity groups")
 
     tiny <- gn_bare()
     tiny$cl <- c("k1", rep("k2", ncol(tiny) - 1L))
-    ActiveIdent(tiny) <- "cl"
+    sclet::ActiveIdent(tiny) <- "cl"
     gn_expect_gate(tiny, "run_de_test", list(), "group_too_small",
         "minimum required per group: 2")
 
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     expect_true(isTRUE(registry$run_de_test$prerequisites(sce,
         list(ident.1 = "k1", ident.2 = "k2"))))
 })

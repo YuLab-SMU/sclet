@@ -250,8 +250,8 @@ sclet_spatial_resolve_weight_method <- function(sce, weight_method,
 #' }
 RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
     ref_batch_key = NULL, max_epochs = 250L, name = "spatial_deconv", ...) {
-    if (!requireNamespace("basilisk", quietly = TRUE)) {
-        stop("Please install 'basilisk' to run cell2location.")
+    if (!requireNamespace("sclet.backends", quietly = TRUE)) {
+        stop("Please install 'sclet.backends' to run cell2location.")
     }
 
     if (!"counts" %in% SummarizedExperiment::assayNames(sce_spatial)) {
@@ -283,7 +283,7 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
     message("(First run will take several minutes to set up the Python environment)")
 
     c2l_res <- sclet_basilisk_run(
-        sclet_cell2location_env,
+        "sclet_cell2location_env",
         function(sp, ref, grp, btc, max_ep, ...) {
         c2l <- reticulate::import("cell2location")
         ad <- reticulate::import("anndata")
@@ -347,7 +347,7 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
     }
 
     sce_spatial <- sclet_record_env_provenance(sce_spatial, "sclet_cell2location_env")
-    sce_spatial <- sclet_set_analysis(
+    sce_spatial <- sclet_cache_put(
         sce_spatial,
         "spatial_deconv",
         list(
@@ -421,7 +421,7 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
 #'
 #' @return Updated SingleCellExperiment with colocalization results in
 #'   the analysis state and a pairwise correlation matrix in
-#'   `metadata(sce)$sclet$analyses$colocalization$matrix`.
+#'   `metadata(sce)$sclet$cache$colocalization$matrix`.
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -499,7 +499,7 @@ RunSpatialColocalization <- function(sce, features = NULL,
         }
         corr_matrix <- if (is.list(gbv_result)) gbv_result$Lee else NULL
 
-        sce <- sclet_set_analysis(sce, "colocalization", list(
+        sce <- sclet_cache_put(sce, "colocalization", list(
             id = name,
             method = "SVP",
             features = features,
@@ -526,6 +526,10 @@ RunSpatialColocalization <- function(sce, features = NULL,
             artifacts = list(
                 analysis_key = "colocalization",
                 n_features = length(features),
+                # The Lee matrix is the answer; a record that named the method
+                # and left the result in the compatibility table would let the
+                # two disagree (2026-12 redesign).
+                matrix = corr_matrix,
                 features_promoted = isTRUE(input$promoted),
                 weight_method = weight_method,
                 n_samples = input$n_samples
@@ -561,7 +565,7 @@ RunSpatialColocalization <- function(sce, features = NULL,
         "Spatial colocalization backends will be added in a future release."
     )
 
-    sce <- sclet_set_analysis(sce, "colocalization", list(
+    sce <- sclet_cache_put(sce, "colocalization", list(
         id = name,
         method = "reserved",
         status = "reserved",
@@ -602,9 +606,10 @@ RunSpatialColocalization <- function(sce, features = NULL,
 #' SummarizedExperiment::colData(sce)$c2l_A <- runif(20)
 #' SummarizedExperiment::colData(sce)$c2l_B <- runif(20)
 #' # a deconvolution result, as RunSpatialDeconvolution() would record it
-#' S4Vectors::metadata(sce)$sclet$analyses$spatial_deconv <- list(
+#' S4Vectors::metadata(sce)$sclet$cache$spatial_deconv <- list(
 #'     id = "spatial_deconv", method = "cell2location",
 #'     columns = c("c2l_A", "c2l_B"))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' plot_spatial_deconvolution(sce)
 plot_spatial_deconvolution <- function(object, n = 20, fill_color = "darkgreen") {
     if (!requireNamespace("ggplot2", quietly = TRUE)) {
@@ -668,9 +673,10 @@ plot_spatial_deconvolution <- function(object, n = 20, fill_color = "darkgreen")
 #' SummarizedExperiment::colData(sce)$c2l_A <- runif(20)
 #' SummarizedExperiment::colData(sce)$c2l_B <- runif(20)
 #' # a deconvolution result, as RunSpatialDeconvolution() would record it
-#' S4Vectors::metadata(sce)$sclet$analyses$spatial_deconv <- list(
+#' S4Vectors::metadata(sce)$sclet$cache$spatial_deconv <- list(
 #'     id = "spatial_deconv", method = "cell2location",
 #'     columns = c("c2l_A", "c2l_B"))
+#' sce <- upgrade_state(sce, verbose = FALSE)
 #' plot_spatial_composition(sce)
 plot_spatial_composition <- function(object, n = 15, scale_rows = TRUE,
                                      low = "#2166AC", high = "#B2182B") {
@@ -809,7 +815,7 @@ RunSpatialNiche <- function(sce, features = NULL,
             list(input$object, features = features, weight_method = weight_method),
             extra
         )))
-        sce <- sclet_set_analysis(sce, "spatial_niche", list(
+        sce <- sclet_cache_put(sce, "spatial_niche", list(
             id = name,
             method = "SVP_LISA",
             features = features,
@@ -869,7 +875,7 @@ RunSpatialNiche <- function(sce, features = NULL,
         "Spatial niche detection backends will be added in a future release."
     )
 
-    sce <- sclet_set_analysis(sce, "spatial_niche", list(
+    sce <- sclet_cache_put(sce, "spatial_niche", list(
         id = name,
         method = "reserved",
         status = "reserved",
@@ -976,7 +982,7 @@ RunSpatialWorkflow <- function(sce, sce_ref = NULL, ref_group_key = NULL,
         ),
         created_at = Sys.time()
     )
-    sce <- sclet_set_analysis(sce, "spatial_workflow", workflow_analysis)
+    sce <- sclet_cache_put(sce, "spatial_workflow", workflow_analysis)
     sce <- sclet_log_command(
         sce,
         "RunSpatialWorkflow",

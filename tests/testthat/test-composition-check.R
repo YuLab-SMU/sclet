@@ -29,12 +29,12 @@ composition_fixture <- function(shift = TRUE, n_donors = 4, n_cells = 20,
     SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(
         data.frame(condition = condition, donor = donor, cell_type = types,
             stringsAsFactors = FALSE))
-    NormalizeData(sce)
+    sclet::NormalizeData(sce)
 }
 
 test_that("a type that expands in the treated group implicates its markers", {
     sce <- composition_fixture(shift = TRUE)
-    sce <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+    sce <- sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
         covariates = "donor", name = "paired")
     sce <- CheckComposition(sce, id = "paired", cell_type_col = "cell_type")
     check <- GetCompositionCheck(sce)
@@ -46,7 +46,7 @@ test_that("a type that expands in the treated group implicates its markers", {
 
 test_that("a stable composition reports no shift", {
     sce <- composition_fixture(shift = FALSE)
-    sce <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+    sce <- sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
         covariates = "donor", name = "paired")
     sce <- CheckComposition(sce, id = "paired", cell_type_col = "cell_type")
     check <- GetCompositionCheck(sce)
@@ -57,7 +57,7 @@ test_that("a stable composition reports no shift", {
 
 test_that("the label column is required, not guessed", {
     sce <- composition_fixture()
-    sce <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+    sce <- sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
         covariates = "donor", name = "paired")
     expect_error(CheckComposition(sce, id = "paired"), "cell_type_col")
     expect_error(CheckComposition(sce, id = "paired", cell_type_col = "nope"),
@@ -66,7 +66,7 @@ test_that("the label column is required, not guessed", {
 
 test_that("the check is recorded beside the contrast it attributes", {
     sce <- composition_fixture(shift = TRUE)
-    sce <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+    sce <- sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
         covariates = "donor", name = "paired")
     sce <- CheckComposition(sce, id = "paired", cell_type_col = "cell_type")
     rec <- sclet_get_state(sce)$states$records$composition_check[["paired_composition"]]
@@ -80,7 +80,7 @@ test_that("a shifted composition is found under arbitrary level names", {
     # The paired test used to hardcode ctrl/stim and called every other
     # contrast "composition_stable" with p = NA (2026-12-10).
     sce <- composition_fixture(shift = TRUE, levels = c("untreated", "treated"))
-    sce <- RunDEtest(sce, group = "condition", ident.1 = "treated",
+    sce <- sclet::RunDEtest(sce, group = "condition", ident.1 = "treated",
         ident.2 = "untreated", covariates = "donor", name = "paired")
     sce <- CheckComposition(sce, id = "paired", cell_type_col = "cell_type")
     check <- GetCompositionCheck(sce)
@@ -108,8 +108,8 @@ test_that("composition pairs on every covariate the DE used", {
         dimnames = list(paste0("g", seq_len(40)), NULL))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(cd)
-    sce <- NormalizeData(sce)
-    sce <- RunDEtest(sce, group = "condition", ident.1 = "stim",
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::RunDEtest(sce, group = "condition", ident.1 = "stim",
         ident.2 = "ctrl", covariates = c("donor", "batch"), name = "paired")
     sce <- CheckComposition(sce, id = "paired", cell_type_col = "cell_type")
     keys <- GetCompositionCheck(sce)$sample_keys

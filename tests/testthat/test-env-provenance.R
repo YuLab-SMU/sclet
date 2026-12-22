@@ -4,6 +4,7 @@
 # fingerprint, so the answer is on disk -- these tests pin that it reaches the
 # object and the env table.
 
+testthat::skip_if_not_installed("sclet.backends")
 skip_if_no_env <- function(envname) {
     skip_if(!identical(Sys.getenv("SCLET_TEST_ENVS"), "true"),
         "set SCLET_TEST_ENVS=true to probe the built Python environments")
@@ -26,7 +27,7 @@ test_that("env provenance names the environment, its fingerprint and its version
 
 test_that("the provenance reaches the object's runtime block", {
     skip_if_no_env("sclet_cellphonedb_env")
-    sce <- NormalizeData(scuttle::mockSCE(ncells = 40, ngenes = 80))
+    sce <- sclet::NormalizeData(scuttle::mockSCE(ncells = 40, ngenes = 80))
     sce <- sclet:::sclet_record_env_provenance(sce, "sclet_cellphonedb_env")
     runtime <- sclet_get_state(sce)$runtime
     expect_true("sclet_cellphonedb_env" %in% names(runtime$python_envs))

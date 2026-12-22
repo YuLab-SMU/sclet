@@ -16,6 +16,7 @@
 ## An object with two embeddings: a PCA that separates the batches and a
 ## "corrected" embedding that does not, plus an integration record naming the
 ## corrected one as the route's artifact.
+testthat::skip_if_not_installed("sclet.ai")
 route_metric_object <- function(n_per = 40L, with_metrics = TRUE) {
     set.seed(5L)
     n <- n_per * 2L
@@ -94,7 +95,7 @@ test_that("the plan-driven run_integration action records its route metrics", {
     sce <- route_metric_object()
     sce <- ConfirmAIDesignSemantics(sce, design = list(batch = "batch",
         condition = "condition"))
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
     expect_true("run_integration" %in% names(registry))
     expect_true("compare_integration_routes" %in% names(registry))
 })
@@ -103,13 +104,13 @@ test_that("the route comparison registers one anonymous evidence node", {
     sce <- route_metric_object()
     sce <- ConfirmAIDesignSemantics(sce, design = list(batch = "batch",
         condition = "condition"))
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "compare routes",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "c1", action = "compare_integration_routes"))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     expect_true(validation$valid)
 
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
@@ -135,13 +136,13 @@ test_that("the route comparison registers one anonymous evidence node", {
 
 test_that("the route comparison refuses when no route was recorded", {
     sce <- route_metric_object(with_metrics = FALSE)
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "compare routes",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "c1", action = "compare_integration_routes"))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     ## The fixture carries an integration record without metrics, so the
     ## comparison has nothing to read.
     expect_false(isTRUE(validation$valid))
@@ -152,13 +153,13 @@ test_that("the route comparison is one line of support, not several", {
     sce <- route_metric_object()
     sce <- ConfirmAIDesignSemantics(sce, design = list(batch = "batch",
         condition = "condition"))
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "compare routes",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "c1", action = "compare_integration_routes"))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)
 

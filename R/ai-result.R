@@ -1,11 +1,3 @@
-sclet_ai_error <- function(class, message, parent = NULL) {
-    condition <- structure(
-        list(message = message, call = NULL, parent = parent),
-        class = c(class, "sclet_ai_error", "error", "condition")
-    )
-    stop(condition)
-}
-
 sclet_ai_normalize_list_field <- function(value) {
     if (is.null(value)) return(list())
     if (is.list(value)) return(value)

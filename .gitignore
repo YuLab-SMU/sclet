@@ -18,3 +18,5 @@ inst/regvelo-smoke-test/__pycache__/
 .serena/
 tests/testthat/_problems/
 tests/testthat/testthat-problems.rds
+
+.dev/tools/__pycache__/

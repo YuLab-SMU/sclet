@@ -15,6 +15,7 @@
 # are unchanged -- this is message quality, not a relaxed or tightened gate, so
 # each case asserts both the verdict AND the guidance.
 
+testthat::skip_if_not_installed("sclet.ai")
 m12c_fixture <- function() {
     SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 3, ncol = 2))
@@ -23,13 +24,13 @@ m12c_fixture <- function() {
 
 test_that("plan_empty states the floor a plan must clear, and still refuses", {
     sce <- m12c_fixture()
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     plan <- new_sclet_ai_plan(
         task = "m12c_empty",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list()
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(validation$valid)
 
     error <- paste(validation$errors, collapse = " ")
@@ -42,7 +43,7 @@ test_that("plan_empty states the floor a plan must clear, and still refuses", {
 
 test_that("a dependency on a removed step names both repairs it could take", {
     sce <- m12c_fixture()
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- new_sclet_ai_plan(
         task = "m12c_dangling_dep",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -62,7 +63,7 @@ test_that("a dependency on a removed step names both repairs it could take", {
             )
         )
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(validation$valid)
 
     dep_errors <- grep("depends on unknown step", validation$errors, value = TRUE)
@@ -78,7 +79,7 @@ test_that("a dependency on a removed step names both repairs it could take", {
 
 test_that("an unregistered action keeps its do-not-use-a-placeholder guidance", {
     sce <- m12c_fixture()
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     plan <- new_sclet_ai_plan(
         task = "m12c_not_run",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -89,7 +90,7 @@ test_that("an unregistered action keeps its do-not-use-a-placeholder guidance", 
             depends_on = list()
         ))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(validation$valid)
 
     error <- paste(validation$errors, collapse = " ")
@@ -101,7 +102,7 @@ test_that("an unregistered action keeps its do-not-use-a-placeholder guidance", 
 
 test_that("an unknown step reference states how to repair it", {
     sce <- m12c_fixture()
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     plan <- new_sclet_ai_plan(
         task = "m12c_dangling_ref",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -120,7 +121,7 @@ test_that("an unknown step reference states how to repair it", {
             )
         )
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(validation$valid)
 
     ref_errors <- grep("references unknown step", validation$errors, value = TRUE)
@@ -203,7 +204,7 @@ test_that("the planning prompt names where group contrasts get their levels", {
     }
     testthat::with_mocked_bindings(
         {
-            invisible(AIPlanAnalysis(sce, goal = "compare stimulated vs control", model = "mock"))
+            invisible(sclet.ai::AIPlanAnalysis(sce, goal = "compare stimulated vs control", model = "mock"))
             prompt <- captured$system_prompt %||% ""
             # the old instruction pointed every group-valued parameter at the
             # clustering codes; the contrast case must be stated separately
@@ -221,7 +222,7 @@ test_that("contrast_invalid tells the model to copy a listed level", {
         list(counts = matrix(1L, nrow = 3L, ncol = 8L))
     )
     SummarizedExperiment::colData(sce)$condition <- rep(c("ctrl", "stim"), each = 4L)
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     de <- registry[["run_de_test"]]
     expect_true(!is.null(de))
     result <- de$prerequisites(sce, list(

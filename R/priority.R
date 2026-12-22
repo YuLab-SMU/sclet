@@ -49,7 +49,7 @@ sclet_augur_threads <- function(requested = NULL) {
 #'
 #' @return A `SingleCellExperiment` object with perturbation priority results
 #'   registered in the analysis-state layer. The raw Augur result list is also
-#'   stored under `metadata(sce)$sclet$analyses$augur` for backwards
+#'   stored under `metadata(sce)$sclet$cache$augur` for backwards
 #'   compatibility.
 #' @export
 #' @examples
@@ -158,7 +158,7 @@ RunPerturbationPriority <- function(sce, condition_col, group_col = NULL,
         )
     )
 
-    sce <- sclet_set_analysis(
+    sce <- sclet_cache_put(
         sce,
         "augur",
         list(
@@ -216,9 +216,11 @@ RunPerturbationPriority <- function(sce, condition_col, group_col = NULL,
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-#' record <- list(id = "augur", type = "priority", method = "Augur",
-#'     AUC = data.frame(cell_type = c("alpha", "beta"), auc = c(0.7, 0.4)))
-#' S4Vectors::metadata(sce)$sclet <- list(analyses = list(augur = record))
+#' # a perturbation-priority record, as RunPerturbationPriority() writes it
+#' sce <- sclet:::sclet_set_state_record(sce, "priority", id = "augur",
+#'     value = list(method = "Augur",
+#'         artifacts = list(AUC = data.frame(cell_type = c("alpha", "beta"),
+#'             auc = c(0.7, 0.4)))))
 #' plot_perturbation_ranking(sce)
 plot_perturbation_ranking <- function(object, n = 20, fill_color = "steelblue") {
     if (!requireNamespace("ggplot2", quietly = TRUE)) {
@@ -232,7 +234,9 @@ plot_perturbation_ranking <- function(object, n = 20, fill_color = "steelblue") 
             "Run RunPerturbationPriority() or RunStatePriorityWorkflow() first."
         )
     }
-    auc_table <- priority$AUC
+    # Read the artifact, like every other record reader: results live under
+    # `artifacts`, not at the record's top level (2026-12 redesign).
+    auc_table <- priority$artifacts$AUC %||% priority$AUC
     if (is.null(auc_table)) {
         stop("No AUC table found in perturbation priority results.")
     }
@@ -465,7 +469,7 @@ RunRareCellDetection <- function(sce, method = c("density"),
 
         rare_clusters <- names(cluster_counts[cluster_counts <= rare_threshold])
 
-        sce <- sclet_set_analysis(
+        sce <- sclet_cache_put(
             sce,
             "rare_cells",
             list(
@@ -590,7 +594,7 @@ RunStatePriorityWorkflow <- function(sce, condition_col = NULL,
         ),
         created_at = Sys.time()
     )
-    sce <- sclet_set_analysis(sce, "state_priority", workflow_analysis)
+    sce <- sclet_cache_put(sce, "state_priority", workflow_analysis)
     sce <- sclet_log_command(
         sce,
         "RunStatePriorityWorkflow",

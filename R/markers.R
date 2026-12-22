@@ -363,9 +363,7 @@ get_detest <- function(object, detest_id = NULL, id = NULL) {
     detest_id <- sclet_resolve_arg_alias(detest_id, id,
         "id", "detest_id", "get_detest",
         missing(detest_id), !missing(id))
-    if (is.null(detest_id)) detest_id <- sclet_get_active_state(object, "detest")
-    if (is.null(detest_id)) return(NULL)
-    sclet_analysis_record(sclet_get_state_record(object, "detest", detest_id), "detest")
+    sclet_record_get(object, "detest", id = detest_id)
 }
 
 #' Check if Differential Expression Test Results exist
@@ -899,7 +897,7 @@ sclet_pseudobulk_condition_de <- function(object, group, ident.1, ident.2,
 #'
 #' Mark which contrast answers the question (`primary`), which re-runs a setting
 #' (`sensitivity`), and which is kept as a deliberate wrong version (`naive`).
-#' [RenderAIReport()] lists the primary first and refuses to present a
+#' `RenderAIReport()` lists the primary first and refuses to present a
 #' conclusion when no record is marked primary.
 #'
 #' @param object A SingleCellExperiment.

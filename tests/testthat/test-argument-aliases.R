@@ -8,7 +8,7 @@
 alias_fixture <- function() {
     set.seed(11)
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 40)
-    NormalizeData(sce)
+    sclet::NormalizeData(sce)
 }
 
 test_that("a legacy argument warns once and both spellings are never accepted", {
@@ -48,9 +48,9 @@ test_that("AggregateExpression accepts assay.type as a deprecated alias", {
     sclet:::sclet_reset_arg_deprecation()
     sce <- alias_fixture()
     SummarizedExperiment::colData(sce)$sample <- rep(c("a", "b"), length.out = ncol(sce))
-    canonical <- AggregateExpression(sce, group_by = "sample")
+    canonical <- sclet::AggregateExpression(sce, group_by = "sample")
     expect_warning(
-        legacy <- AggregateExpression(sce, group_by = "sample", assay.type = "counts"),
+        legacy <- sclet::AggregateExpression(sce, group_by = "sample", assay.type = "counts"),
         "assay.type.*deprecated")
     expect_identical(SummarizedExperiment::assayNames(legacy),
         SummarizedExperiment::assayNames(canonical))
@@ -60,9 +60,9 @@ test_that("AggregateExpression accepts assay.type as a deprecated alias", {
 test_that("RunDiffusionMap accepts n_components as a deprecated alias", {
     skip_if_not_installed("destiny")
     sclet:::sclet_reset_arg_deprecation()
-    sce <- RunPCA(alias_fixture(), n_pcs = 5)
-    canonical <- RunDiffusionMap(sce, n_pcs = 3)
-    expect_warning(legacy <- RunDiffusionMap(sce, n_components = 3),
+    sce <- sclet::RunPCA(alias_fixture(), n_pcs = 5)
+    canonical <- sclet::RunDiffusionMap(sce, n_pcs = 3)
+    expect_warning(legacy <- sclet::RunDiffusionMap(sce, n_components = 3),
         "n_components.*deprecated")
     expect_identical(dim(SingleCellExperiment::reducedDim(legacy, "DM")),
         dim(SingleCellExperiment::reducedDim(canonical, "DM")))
@@ -83,25 +83,25 @@ test_that("assay and group aliases resolve to the canonical spelling", {
 
 test_that("FindVariableFeatures accepts nfeatures as a deprecated alias", {
     sclet:::sclet_reset_arg_deprecation()
-    canonical <- FindVariableFeatures(NormalizeData(alias_fixture()), n_features = 10L)
+    canonical <- sclet::FindVariableFeatures(sclet::NormalizeData(alias_fixture()), n_features = 10L)
     expect_warning(
-        legacy <- FindVariableFeatures(NormalizeData(alias_fixture()), nfeatures = 10L),
+        legacy <- sclet::FindVariableFeatures(sclet::NormalizeData(alias_fixture()), nfeatures = 10L),
         "nfeatures.*deprecated")
-    expect_identical(VariableFeatures(canonical), VariableFeatures(legacy))
+    expect_identical(sclet::VariableFeatures(canonical), sclet::VariableFeatures(legacy))
     expect_error(
-        FindVariableFeatures(NormalizeData(alias_fixture()),
+        sclet::FindVariableFeatures(sclet::NormalizeData(alias_fixture()),
             n_features = 10L, nfeatures = 10L),
         "Use only one")
 })
 
 test_that("RunPCA accepts ncomponents as a deprecated alias", {
     sclet:::sclet_reset_arg_deprecation()
-    canonical <- RunPCA(alias_fixture(), n_pcs = 3L)
-    expect_warning(legacy <- RunPCA(alias_fixture(), ncomponents = 3L),
+    canonical <- sclet::RunPCA(alias_fixture(), n_pcs = 3L)
+    expect_warning(legacy <- sclet::RunPCA(alias_fixture(), ncomponents = 3L),
         "ncomponents.*deprecated")
     expect_identical(dim(SingleCellExperiment::reducedDim(canonical, "PCA")),
         dim(SingleCellExperiment::reducedDim(legacy, "PCA")))
-    expect_error(RunPCA(alias_fixture(), n_pcs = 3L, ncomponents = 3L),
+    expect_error(sclet::RunPCA(alias_fixture(), n_pcs = 3L, ncomponents = 3L),
         "Use only one")
 })
 

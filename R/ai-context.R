@@ -106,7 +106,11 @@ sclet_ai_build_context <- function(
     # the real action catalog (2026-12-11). The fingerprint projection drops
     # this field below, so a catalog refresh does not look like an object change.
     if (is.null(registry)) {
-        registry <- AIDefaultExecutionRegistry(object, include = "all")
+        # Through the hook, not the catalogue directly: the ledger must not
+        # depend on the engine that runs the plans (stage 5). With no AI layer
+        # installed this returns an empty catalogue and `capabilities` is empty;
+        # everything else in the ledger still answers.
+        registry <- sclet_ai_catalogue(object, include = "all")
     }
     status <- Status(object)
     state <- sclet_get_state(object)
@@ -157,11 +161,7 @@ sclet_ai_build_context <- function(
         # the ledger never looked: on PBMC 10k (2026-10-19) features$hvg held
         # n = 2000 / method = "scran" and nothing in the context said so, so a
         # next-round planner could not see, or reproduce, the choice in force.
-        features = if (is.null(state$features)) {
-            list()
-        } else {
-            sclet_ai_safe_value(state$features, include_data = include_data)
-        },
+        features = sclet_ai_hvg_features(object, state, include_data = include_data),
         health = health,
         analyses = records$analyses,
         state_records = records$state_records,
@@ -332,7 +332,7 @@ sclet_ai_collect_records <- function(
         invisible(NULL)
     }
 
-    registry <- state$analyses
+    registry <- state$cache
     if (!is.list(registry)) {
         registry <- list()
     }
@@ -712,7 +712,7 @@ sclet_ai_build_analysis_story <- function(object, records, status) {
 # blocking reason, both of which the privacy layer bounds again downstream.
 sclet_ai_previous_round_summary <- function(raw_state, max_warnings = 8L,
         max_chars = 120L) {
-    analyses <- raw_state$analyses %||% list()
+    analyses <- raw_state$cache %||% list()
     if (!is.list(analyses) || !length(analyses)) return(NULL)
     keys <- names(analyses)
     is_report <- vapply(seq_along(analyses), function(i) {
@@ -898,6 +898,37 @@ sclet_ai_table_preview <- function(value, max_rows = 10L, max_columns = 25L) {
         })
     }
     preview
+}
+
+#' The HVG selection as the planner sees it
+#'
+#' Reads the `preprocess`/`hvg` record, falling back to the legacy
+#' `state$features` key. The value has the shape that key had, so the planner's
+#' payload is unchanged; what changed is where it comes from (2026-12 redesign,
+#' stage 4: the selection is a recorded analysis, so the ledger sees it).
+#'
+#' @keywords internal
+#' @noRd
+sclet_ai_hvg_features <- function(object, state = NULL, include_data = FALSE) {
+    record <- tryCatch(sclet_hvg_record(object), error = function(e) NULL)
+    hvg <- if (!is.null(record) && length(record$artifacts)) {
+        list(
+            n = record$artifacts$n,
+            method = record$artifacts$method,
+            rowData_cols = record$artifacts$rowData_cols,
+            selected = record$artifacts$selected
+        )
+    } else {
+        if (is.null(state)) {
+            state <- sclet_get_state(object)
+        }
+        state$features$hvg
+    }
+    hvg <- hvg[!vapply(hvg, is.null, logical(1))]
+    if (!length(hvg)) {
+        return(list())
+    }
+    sclet_ai_safe_value(list(hvg = hvg), include_data = include_data)
 }
 
 sclet_ai_safe_value <- function(value, include_data = FALSE, depth = 0L) {
@@ -1247,7 +1278,7 @@ sclet_ai_analysis_output_columns <- function(object) {
             columns <- c(columns, pick(record$artifacts))
         }
     }
-    for (analysis in state$analyses %||% list()) {
+    for (analysis in state$cache %||% list()) {
         columns <- c(columns, pick(analysis))
     }
     present <- tryCatch(

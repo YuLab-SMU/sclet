@@ -59,13 +59,13 @@ sclet_ai_multimodal_record_for <- function(records, key) {
 
 # The workflow record written by RunMultimodalWorkflow(). Note carefully WHERE
 # it lives: unlike the two registration functions, the workflow writes ONLY the
-# analysis layer via sclet_set_analysis(), under the key "multimodal_workflow".
+# analysis layer via sclet_cache_put(), under the key "multimodal_workflow".
 # It writes no state record of its own, so it must be read from the analyses
 # rather than from sclet_get_state_records(). It is the only record that stores
 # has_ADT / has_ATAC. The state-record scan is kept as a fallback so a future
 # workflow that also registers a state record is picked up either way.
 sclet_ai_multimodal_workflow_record <- function(object, records = NULL) {
-    record <- tryCatch(sclet_get_analysis(object, "multimodal_workflow"), error = function(e) NULL)
+    record <- tryCatch(sclet_cache_get(object, "multimodal_workflow"), error = function(e) NULL)
     if (is.null(record) && !is.null(records)) {
         record <- sclet_ai_multimodal_record_for(records, "multimodal_workflow")
     }

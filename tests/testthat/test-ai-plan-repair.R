@@ -1,4 +1,4 @@
-## Tests for AIPlanAnalysis() repair loop (spec: .dev/spec-ai-plan-repair.md)
+## Tests for sclet.ai::AIPlanAnalysis() repair loop (spec: .dev/spec-ai-plan-repair.md)
 ##
 ## Mock-invocation note:
 ## ---------------------
@@ -9,8 +9,9 @@
 ## distinguish first-call from repair-call by **invocation count** (the
 ## mock returns invalid on call 1, valid on call 2, etc.). Prompt
 ## *content* is covered by scenario 10, which tests the pure
-## `sclet_ai_repair_prompt_block()` helper directly.
+## `sclet.ai:::sclet_ai_repair_prompt_block()` helper directly.
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("first proposal valid -> no repair (scenario 1)", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1L, nrow = 3L, ncol = 2L))
@@ -30,7 +31,7 @@ test_that("first proposal valid -> no repair (scenario 1)", {
     })
     on.exit(options(old), add = TRUE)
 
-    plan <- AIPlanAnalysis(sce)
+    plan <- sclet.ai::AIPlanAnalysis(sce)
     expect_s3_class(plan, "sclet_ai_plan")
     expect_true(isTRUE(plan$validation$valid))
     expect_equal(plan$metadata$repair_rounds_used, 0L)
@@ -72,7 +73,7 @@ test_that("invalid then valid -> exactly one repair (scenario 2)", {
     })
     on.exit(options(old), add = TRUE)
 
-    plan <- AIPlanAnalysis(sce)
+    plan <- sclet.ai::AIPlanAnalysis(sce)
     expect_true(isTRUE(plan$validation$valid))
     expect_equal(plan$metadata$repair_rounds_used, 1L)
     expect_equal(length(plan$metadata$validation_error_counts), 2L)
@@ -109,7 +110,7 @@ test_that("max_repair_rounds = 0L -> no repair attempted (scenario 3)", {
     })
     on.exit(options(old), add = TRUE)
 
-    plan <- AIPlanAnalysis(sce, max_repair_rounds = 0L)
+    plan <- sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = 0L)
     expect_equal(plan$metadata$repair_rounds_used, 0L)
     expect_equal(calls, 1L)
     expect_false(isTRUE(plan$validation$valid))
@@ -134,7 +135,7 @@ test_that("never improves -> stops early after 2 calls, not 4 (scenario 4)", {
     })
     on.exit(options(old), add = TRUE)
 
-    plan <- AIPlanAnalysis(sce, max_repair_rounds = 3L)
+    plan <- sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = 3L)
     expect_equal(calls, 2L)
     expect_equal(plan$metadata$repair_rounds_used, 1L)
     expect_equal(plan$metadata$validation_error_counts, c(1L, 1L))
@@ -184,7 +185,7 @@ test_that("returns best attempt, not last (scenario 5)", {
     })
     on.exit(options(old), add = TRUE)
 
-    plan <- AIPlanAnalysis(sce, max_repair_rounds = 3L)
+    plan <- sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = 3L)
     expect_equal(length(plan$actions), 1L)
     expect_equal(plan$actions[[1L]]$action, "fake_only")
     expect_equal(plan$metadata$validation_error_counts, c(3L, 1L, 5L))
@@ -219,7 +220,7 @@ test_that("repair executes nothing (scenario 6)", {
     on.exit(options(old), add = TRUE)
 
     ledger_before <- GetAnalysisLedger(sce)
-    plan <- AIPlanAnalysis(sce)
+    plan <- sclet.ai::AIPlanAnalysis(sce)
     ledger_after <- GetAnalysisLedger(sce)
     expect_true(isTRUE(plan$validation$valid))
     # Falsifiable "nothing was executed" check. The ledger fingerprint is
@@ -242,35 +243,35 @@ test_that("out-of-range / non-integer max_repair_rounds errors (scenario 7)", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1L, nrow = 3L, ncol = 2L))
     )
-    expect_error(AIPlanAnalysis(sce, max_repair_rounds = -1L),
+    expect_error(sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = -1L),
                  class = "sclet_ai_invalid_arg")
-    expect_error(AIPlanAnalysis(sce, max_repair_rounds = 99L),
+    expect_error(sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = 99L),
                  class = "sclet_ai_invalid_arg")
-    expect_error(AIPlanAnalysis(sce, max_repair_rounds = NA),
+    expect_error(sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = NA),
                  class = "sclet_ai_invalid_arg")
-    expect_error(AIPlanAnalysis(sce, max_repair_rounds = "two"),
+    expect_error(sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = "two"),
                  class = "sclet_ai_invalid_arg")
-    expect_error(AIPlanAnalysis(sce, max_repair_rounds = 1.5),
+    expect_error(sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = 1.5),
                  class = "sclet_ai_invalid_arg")
-    expect_error(AIPlanAnalysis(sce, max_repair_rounds = NULL),
+    expect_error(sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = NULL),
                  class = "sclet_ai_invalid_arg")
-    expect_error(AIPlanAnalysis(sce, max_repair_rounds = c(1L, 2L)),
+    expect_error(sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = c(1L, 2L)),
                  class = "sclet_ai_invalid_arg")
-    expect_error(AIPlanAnalysis(sce, max_repair_rounds = TRUE),
+    expect_error(sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = TRUE),
                  class = "sclet_ai_invalid_arg")
     # Non-finite values are the case that originally slipped through: the
     # range predicate compared against as.integer(Inf), which both warned
     # ("NAs introduced by coercion to integer range") and made the enclosing
     # `if` condition NA, producing a bare simpleError instead of the typed
     # sclet_ai_invalid_arg. Guard the warning explicitly, not just the class.
-    expect_error(AIPlanAnalysis(sce, max_repair_rounds = Inf),
+    expect_error(sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = Inf),
                  class = "sclet_ai_invalid_arg")
-    expect_error(AIPlanAnalysis(sce, max_repair_rounds = -Inf),
+    expect_error(sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = -Inf),
                  class = "sclet_ai_invalid_arg")
-    expect_error(AIPlanAnalysis(sce, max_repair_rounds = NaN),
+    expect_error(sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = NaN),
                  class = "sclet_ai_invalid_arg")
     expect_warning(
-        tryCatch(AIPlanAnalysis(sce, max_repair_rounds = Inf),
+        tryCatch(sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = Inf),
                  error = function(e) NULL),
         NA
     )
@@ -291,7 +292,7 @@ test_that("no-repair path keeps full plan shape (scenario 8)", {
     })
     on.exit(options(old), add = TRUE)
 
-    plan <- AIPlanAnalysis(sce, max_repair_rounds = 0L)
+    plan <- sclet.ai::AIPlanAnalysis(sce, max_repair_rounds = 0L)
     required <- c("plan_id", "task", "rationale", "actions", "validation",
                   "metadata", "assumptions", "candidate_routes", "selected_route",
                   "success_criteria", "risks", "stop_conditions")
@@ -325,7 +326,7 @@ test_that("no-repair path keeps full plan shape (scenario 8)", {
 ## .dev/spec-ai-plan-repair.md section 4 scenario 9 and section 5.
 
 test_that("sclet_ai_repair_prompt_block content (scenario 10)", {
-    block <- sclet:::sclet_ai_repair_prompt_block(c(
+    block <- sclet.ai:::sclet_ai_repair_prompt_block(c(
         "action is not registered: fake_action",
         "parameter ncomponents has invalid type"
     ))
@@ -357,14 +358,14 @@ test_that("sclet_ai_repair_prompt_block content (scenario 10)", {
     expect_true(grepl("including its id, action name, and parameters", joined,
         fixed = TRUE))
 
-    empty_null <- sclet:::sclet_ai_repair_prompt_block(NULL)
+    empty_null <- sclet.ai:::sclet_ai_repair_prompt_block(NULL)
     expect_true(length(empty_null) == 0L)
-    empty_char <- sclet:::sclet_ai_repair_prompt_block(character(0))
+    empty_char <- sclet.ai:::sclet_ai_repair_prompt_block(character(0))
     expect_true(length(empty_char) == 0L)
 })
 
 test_that("the coverage repair asks for parameters, not bare step names", {
-    message <- sclet:::sclet_ai_goal_coverage_repair_message(list(
+    message <- sclet.ai:::sclet_ai_goal_coverage_repair_message(list(
         missing = c("run_annotation", "run_integration")))
     expect_true(grepl("WITH every required parameter", message, fixed = TRUE))
     expect_true(grepl("ref + labels", message, fixed = TRUE))
@@ -375,7 +376,7 @@ test_that("the coverage repair asks for parameters, not bare step names", {
 })
 
 test_that("the repair prompt sends a placeholder back to the user, not to a rewrite", {
-    block <- sclet:::sclet_ai_repair_prompt_block(c(
+    block <- sclet.ai:::sclet_ai_repair_prompt_block(c(
         "reference_missing: 'ref' is a placeholder ('<user-named celldex dataset>'), not a dataset."
     ))
     text <- paste(block, collapse = " ")

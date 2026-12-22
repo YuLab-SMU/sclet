@@ -41,12 +41,12 @@ test_that("group_col = 'colLabels' is accepted and used as the grouping", {
     # The record must carry the resolved column, not the magic value: a reader
     # cannot resolve "colLabels" again from a saved object.
     rec <- get_perturbation_priority(out)
-    expect_identical(rec$group_col, "sclet_priority_group_temp")
+    expect_identical(rec$inputs$group_col, "sclet_priority_group_temp")
 
     # Both cluster levels must have been scored, which is only true if the
     # grouping actually reached Augur.
-    expect_true(is.data.frame(rec$AUC))
-    expect_setequal(as.character(rec$AUC$cell_type), c("a", "b"))
+    expect_true(is.data.frame(rec$artifacts$AUC))
+    expect_setequal(as.character(rec$artifacts$AUC$cell_type), c("a", "b"))
 })
 
 test_that("a real colData column still works and is not renamed", {
@@ -55,18 +55,18 @@ test_that("a real colData column still works and is not renamed", {
 
     out <- RunPerturbationPriority(sce, condition_col = "condition", group_col = "grp")
     rec <- get_perturbation_priority(out)
-    expect_identical(rec$group_col, "grp")
-    expect_setequal(as.character(rec$AUC$cell_type), c("a", "b"))
+    expect_identical(rec$inputs$group_col, "grp")
+    expect_setequal(as.character(rec$artifacts$AUC$cell_type), c("a", "b"))
 })
 
 test_that("group_col = NULL falls back to the active identity", {
     sce <- fixture()
     out <- RunPerturbationPriority(sce, condition_col = "condition", group_col = NULL)
     rec <- get_perturbation_priority(out)
-    # ActiveIdent() resolves the clustering, which the fixture wrote into
+    # sclet::ActiveIdent() resolves the clustering, which the fixture wrote into
     # colLabels; the resolved name is whatever the object calls it.
-    expect_true(nzchar(rec$group_col))
-    expect_setequal(as.character(rec$AUC$cell_type), c("a", "b"))
+    expect_true(nzchar(rec$inputs$group_col))
+    expect_setequal(as.character(rec$artifacts$AUC$cell_type), c("a", "b"))
 })
 
 test_that("an unknown group_col is still refused", {
@@ -107,7 +107,7 @@ test_that("a DelayedMatrix assay is densified before reaching Augur", {
         group_col = "colLabels")
 
     rec <- get_perturbation_priority(out)
-    expect_setequal(as.character(rec$AUC$cell_type), c("a", "b"))
+    expect_setequal(as.character(rec$artifacts$AUC$cell_type), c("a", "b"))
 })
 
 ## Augur runs its cell types through `parallel::mclapply()`, which refuses any

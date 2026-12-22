@@ -3,6 +3,7 @@
 
 # An SCE carrying a Milo record with neighbourhood counts, which is what the
 # actions consume. Written by hand so the tests do not need miloR.
+testthat::skip_if_not_installed("sclet.ai")
 with_milo_counts <- function(n_samples = 4L, n_nhoods = 3L) {
     cells_per_sample <- 5L
     sce <- scuttle::mockSCE(
@@ -35,18 +36,18 @@ with_milo_counts <- function(n_samples = 4L, n_nhoods = 3L) {
 
 test_that("the sample-level actions belong to the milo group", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-    registry <- AIDefaultExecutionRegistry(sce, include = "milo")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "milo")
     expected <- c("run_sample_embedding", "run_sample_trajectory",
         "run_sample_trajectory_association")
     expect_true(all(expected %in% names(registry)))
 
-    read_only <- AIDefaultExecutionRegistry(sce, include = "read")
+    read_only <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     expect_false(any(expected %in% names(read_only)))
 })
 
 test_that("the gates name what is missing", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-    registry <- AIDefaultExecutionRegistry(sce, include = "milo")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "milo")
 
     expect_match(
         registry$run_sample_embedding$prerequisites(sce, list(), planned = list()),
@@ -80,9 +81,9 @@ test_that("a sample-level chain validates before anything has run", {
     cd$donor <- rep(paste0("d", 1:4), each = 30)
     cd$condition <- rep(c("ctrl", "ctrl", "stim", "stim"), each = 30)
     SummarizedExperiment::colData(sce) <- cd
-    sce <- RunPCA(sce, n_pcs = 10)
+    sce <- sclet::RunPCA(sce, n_pcs = 10)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- list(plan_id = "sample_level", task = "sample level structure",
         actions = list(
             list(id = "s1", action = "run_pca", params = list()),
@@ -96,14 +97,14 @@ test_that("a sample-level chain validates before anything has run", {
             list(id = "s5", action = "run_sample_trajectory",
                 params = list(n_clusters = 2L), depends_on = "s4")))
 
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry,
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry,
         strict = TRUE)
     expect_true(validation$valid)
 })
 
 test_that("the embedding handler writes a bounded evidence node", {
     skip_if_not_installed("miloR")
-    registry <- AIDefaultExecutionRegistry(
+    registry <- sclet.ai::AIDefaultExecutionRegistry(
         scuttle::mockSCE(ncells = 20, ngenes = 50), include = "milo"
     )
     sce <- with_milo_counts()
@@ -122,7 +123,7 @@ test_that("the embedding handler writes a bounded evidence node", {
 
 test_that("the association gate refuses a variable outside colData", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-    registry <- AIDefaultExecutionRegistry(sce, include = "milo")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "milo")
     msg <- registry$run_sample_trajectory_association$prerequisites(
         sce, list(variable = "nope"), planned = list()
     )
@@ -132,7 +133,7 @@ test_that("the association gate refuses a variable outside colData", {
 test_that("the sample-level chain runs end to end and records three nodes", {
     skip_if_not_installed("miloR")
     skip_if_not_installed("slingshot")
-    registry <- AIDefaultExecutionRegistry(
+    registry <- sclet.ai::AIDefaultExecutionRegistry(
         scuttle::mockSCE(ncells = 20, ngenes = 50), include = "milo"
     )
     sce <- with_milo_counts(n_samples = 6L, n_nhoods = 5L)
@@ -158,7 +159,7 @@ test_that("the sample-level chain runs end to end and records three nodes", {
 test_that("a categorical association variable is refused in words", {
     skip_if_not_installed("miloR")
     skip_if_not_installed("slingshot")
-    registry <- AIDefaultExecutionRegistry(
+    registry <- sclet.ai::AIDefaultExecutionRegistry(
         scuttle::mockSCE(ncells = 20, ngenes = 50), include = "milo"
     )
     sce <- with_milo_counts(n_samples = 6L, n_nhoods = 5L)
@@ -174,7 +175,7 @@ test_that("a categorical association variable is refused in words", {
 test_that("the actions pass input record selectors through and gate on them", {
     skip_if_not_installed("miloR")
     skip_if_not_installed("slingshot")
-    registry <- AIDefaultExecutionRegistry(
+    registry <- sclet.ai::AIDefaultExecutionRegistry(
         scuttle::mockSCE(ncells = 20, ngenes = 50), include = "milo"
     )
     sce <- with_milo_counts(n_samples = 6L, n_nhoods = 5L)

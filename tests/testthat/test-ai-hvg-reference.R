@@ -13,6 +13,7 @@
 # `available_actions` before any step runs, so the static value is the marker
 # "hvg" and only the post-execution summary carries the real names.
 
+testthat::skip_if_not_installed("sclet.ai")
 hvg_reference_fixture <- function(seed = 1L) {
     set.seed(seed)
     n <- 40L
@@ -44,7 +45,7 @@ hvg_pipeline_plan <- function(features_value) {
 
 test_that("the static declaration is a marker, not the gene set", {
     sce <- hvg_reference_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     schema <- reg$find_variable_features$output_schema
 
     expect_true("variable_features" %in% names(schema))
@@ -61,12 +62,12 @@ test_that("the static declaration is a marker, not the gene set", {
 test_that("the planning context carries the field name but no gene name", {
     sce <- hvg_reference_fixture()
     # Give the object a real HVG set so the names exist and could leak.
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 20L)
-    real_hvgs <- VariableFeatures(sce)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 20L)
+    real_hvgs <- sclet::VariableFeatures(sce)
     expect_true(length(real_hvgs) > 0L)
 
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     descriptors <- sclet:::sclet_ai_describe_registry(reg)
     exposed <- descriptors$find_variable_features$output_schema
 
@@ -82,10 +83,10 @@ test_that("the planning context carries the field name but no gene name", {
 
 test_that("the reference resolves to the real set and scales exactly it", {
     sce <- hvg_reference_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- hvg_pipeline_plan("${s2.output.variable_features}")
 
-    validation <- ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
     expect_true(validation$valid, info = paste(validation$errors, collapse = "; "))
 
     execution <- ExecuteAIPlan(
@@ -96,7 +97,7 @@ test_that("the reference resolves to the real set and scales exactly it", {
     expect_identical(execution$status, "completed")
 
     after <- execution$object
-    hvg <- VariableFeatures(after)
+    hvg <- sclet::VariableFeatures(after)
     scaled <- as.matrix(SummarizedExperiment::assay(after, "scaled"))
     logcounts <- as.matrix(SummarizedExperiment::assay(after, "logcounts"))
 
@@ -107,7 +108,7 @@ test_that("the reference resolves to the real set and scales exactly it", {
         hvg
     )
     # Exactly the HVG rows were scaled -- check the values, not the dimensions.
-    # ScaleData() with a subset keeps the full assay and writes only the
+    # sclet::ScaleData() with a subset keeps the full assay and writes only the
     # selected rows (R/preprocessing.R), so asserting nrow() would be wrong.
     untouched <- setdiff(rownames(scaled), hvg)
     expect_true(all(scaled[untouched, ] == logcounts[untouched, ]))
@@ -116,12 +117,12 @@ test_that("the reference resolves to the real set and scales exactly it", {
 
 test_that("the execution summary carries the real names, downstream or not", {
     sce <- hvg_reference_fixture()
-    sce <- NormalizeData(sce)
-    descriptor <- AIDefaultExecutionRegistry(sce, include = "all")$find_variable_features
-    after <- FindVariableFeatures(sce, n_features = 20L)
+    sce <- sclet::NormalizeData(sce)
+    descriptor <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")$find_variable_features
+    after <- sclet::FindVariableFeatures(sce, n_features = 20L)
 
-    summary <- sclet:::sclet_ai_execution_summary(after, descriptor)
-    hvg <- VariableFeatures(after)
+    summary <- sclet.ai:::sclet_ai_execution_summary(after, descriptor)
+    hvg <- sclet::VariableFeatures(after)
     expect_true("variable_features" %in% names(summary))
     # Real names, not the marker: the contract-fill loop must not have
     # overwritten the observation with the static declaration.
@@ -129,14 +130,14 @@ test_that("the execution summary carries the real names, downstream or not", {
     expect_false(identical(summary$variable_features, "hvg"))
 
     # An action that does not promise the field must not grow one.
-    other <- AIDefaultExecutionRegistry(sce, include = "all")$normalize_data
-    other_summary <- sclet:::sclet_ai_execution_summary(after, other)
+    other <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")$normalize_data
+    other_summary <- sclet.ai:::sclet_ai_execution_summary(after, other)
     expect_false("variable_features" %in% names(other_summary))
 })
 
 test_that("the four spellings the model actually used are still rejected, and taught", {
     sce <- hvg_reference_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
 
     for (spelling in c(
         "${s2.output.required_hvg}",
@@ -145,7 +146,7 @@ test_that("the four spellings the model actually used are still rejected, and ta
         "${s2}"
     )) {
         plan <- hvg_pipeline_plan(spelling)
-        validation <- ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
+        validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
         expect_false(validation$valid,
             info = paste(spelling, "must not validate"))
     }
@@ -153,7 +154,7 @@ test_that("the four spellings the model actually used are still rejected, and ta
     # The unresolvable-field rejection must name the field that does exist,
     # which is how a model repairs toward the right spelling.
     plan <- hvg_pipeline_plan("${s2.output.hvg}")
-    validation <- ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
     message <- paste(validation$errors, collapse = " ")
     expect_true(grepl("value_reference_unresolvable", message, fixed = TRUE))
     expect_true(grepl("variable_features", message, fixed = TRUE))
@@ -161,10 +162,10 @@ test_that("the four spellings the model actually used are still rejected, and ta
 
 test_that("prose in features is still rejected at validation", {
     sce <- hvg_reference_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- hvg_pipeline_plan("the top HVGs from step 2")
 
-    validation <- ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
     expect_false(validation$valid)
     expect_true(grepl("not usable", paste(validation$errors, collapse = " "), fixed = TRUE))
 })
@@ -175,7 +176,7 @@ test_that("only the reference form is deferred; a literal marker is not", {
     # validation and execution must agree: if the literal were accepted at
     # validation, the handler would still hand "hvg" to the gene selector and
     # fail after the plan had passed.
-    is_deferred <- sclet:::sclet_ai_is_deferred_gene_selector
+    is_deferred <- sclet.ai:::sclet_ai_is_deferred_gene_selector
     expect_true(is_deferred("${s2.output.variable_features}"))
     expect_false(is_deferred("hvg"))
     # Other references are not gene-set promises; they keep their own errors.
@@ -189,8 +190,8 @@ test_that("only the reference form is deferred; a literal marker is not", {
     # And it is not just the string: the literal really is rejected by the
     # validator, so validate/execute cannot disagree.
     sce <- hvg_reference_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
-    validation <- ValidateAIPlan(
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
+    validation <- sclet.ai::ValidateAIPlan(
         hvg_pipeline_plan("hvg"), object = sce, registry = reg, strict = FALSE
     )
     expect_false(validation$valid)
@@ -199,11 +200,11 @@ test_that("only the reference form is deferred; a literal marker is not", {
 
 test_that("the resolver turns the promise into the real set, or explains itself", {
     sce <- hvg_reference_fixture()
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 20L)
-    hvg <- VariableFeatures(sce)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 20L)
+    hvg <- sclet::VariableFeatures(sce)
 
-    resolved <- sclet:::sclet_ai_resolve_deferred_selector(
+    resolved <- sclet.ai:::sclet_ai_resolve_deferred_selector(
         sce, "${s2.output.variable_features}", "features"
     )
     expect_setequal(resolved, hvg)
@@ -211,20 +212,20 @@ test_that("the resolver turns the promise into the real set, or explains itself"
     # A value that is not a promise passes through untouched, so ordinary gene
     # vectors, row names and range notation keep working.
     expect_identical(
-        sclet:::sclet_ai_resolve_deferred_selector(sce, c("g1", "g2"), "features"),
+        sclet.ai:::sclet_ai_resolve_deferred_selector(sce, c("g1", "g2"), "features"),
         c("g1", "g2")
     )
     expect_identical(
-        sclet:::sclet_ai_resolve_deferred_selector(sce, "1:20", "features"),
+        sclet.ai:::sclet_ai_resolve_deferred_selector(sce, "1:20", "features"),
         "1:20"
     )
 
     # An object with no HVG set cannot satisfy the promise: the error must name
     # the cause rather than reaching the selector as a literal.
     bare <- hvg_reference_fixture()
-    bare <- NormalizeData(bare)
+    bare <- sclet::NormalizeData(bare)
     error <- tryCatch(
-        sclet:::sclet_ai_resolve_deferred_selector(
+        sclet.ai:::sclet_ai_resolve_deferred_selector(
             bare, "${s2.output.variable_features}", "features"
         ),
         error = function(e) e
@@ -234,14 +235,14 @@ test_that("the resolver turns the promise into the real set, or explains itself"
 })
 
 test_that("a plan-level criterion can name the field and be assessed", {
-    # The second consumer of the declared name: `sclet_ai_referenceable_output_fields()`
-    # offers it to criteria, and `sclet_ai_assess_success_criteria()` reads it out
+    # The second consumer of the declared name: `sclet.ai:::sclet_ai_referenceable_output_fields()`
+    # offers it to criteria, and `sclet.ai:::sclet_ai_assess_success_criteria()` reads it out
     # of the step summary. Worth pinning, because a criterion naming a field the
     # summary does not carry reports `not_met` at execution -- the exact
     # validation-accepts-what-execution-cannot-do defect the field list exists to
     # prevent.
     sce <- hvg_reference_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- new_sclet_ai_plan(
         task = "hvg_criterion",
         actions = list(
@@ -257,7 +258,7 @@ test_that("a plan-level criterion can name the field and be assessed", {
             check = "exists", field = "variable_features"
         ))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
     expect_true(validation$valid, info = paste(validation$errors, collapse = "; "))
 
     execution <- ExecuteAIPlan(
@@ -269,14 +270,14 @@ test_that("a plan-level criterion can name the field and be assessed", {
     expect_identical(assessment$status, "met")
     expect_setequal(
         as.character(unlist(assessment$observed_value)),
-        VariableFeatures(execution$object)
+        sclet::VariableFeatures(execution$object)
     )
 })
 
 test_that("run_pca reads the same promise through subset_row", {
     sce <- hvg_reference_fixture()
-    sce <- NormalizeData(sce)
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    sce <- sclet::NormalizeData(sce)
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- new_sclet_ai_plan(
         task = "hvg_pca",
         actions = list(
@@ -299,7 +300,7 @@ test_that("run_pca reads the same promise through subset_row", {
             )
         )
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
     expect_true(validation$valid, info = paste(validation$errors, collapse = "; "))
 
     execution <- ExecuteAIPlan(

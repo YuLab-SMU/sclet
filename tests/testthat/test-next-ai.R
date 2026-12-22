@@ -1,5 +1,6 @@
 # NextAI is an explicit opt-in AI layer over the deterministic Next().
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("NextAI hands the navigator result to the AI adapter", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
     nav <- Next(sce)
@@ -8,7 +9,7 @@ test_that("NextAI hands the navigator result to the AI adapter", {
         seen <<- list(task = task, context = context)
         list(answer = "Run RunBasicWorkflow(sce) first.", findings = list())
     }), {
-        out <- NextAI(sce, "What first?", navigation = nav)
+        out <- sclet.ai::NextAI(sce, "What first?", navigation = nav)
     })
     expect_identical(seen$task, "What first?")
     # The adapter sees a privacy-sanitized copy: long gate questions are
@@ -23,5 +24,5 @@ test_that("NextAI hands the navigator result to the AI adapter", {
 })
 
 test_that("NextAI requires an SCE", {
-    expect_error(NextAI(1), "SingleCellExperiment")
+    expect_error(sclet.ai::NextAI(1), "SingleCellExperiment")
 })

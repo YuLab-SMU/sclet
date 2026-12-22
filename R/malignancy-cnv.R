@@ -436,10 +436,10 @@ RunCNVInference <- function(object,
     # `analyses[["malignant_cnv"]]` is a MAP keyed by run id, mirroring
     # `metadata$malignant_cnv[[name]]`, so two runs do not overwrite each other
     # and the reader can address one by name.
-    existing <- sclet_get_analysis(object, "malignant_cnv")
+    existing <- sclet_cache_get(object, "malignant_cnv")
     if (is.null(existing)) existing <- list()
     existing[[name]] <- result
-    object <- sclet_set_analysis(object, "malignant_cnv", existing)
+    object <- sclet_cache_put(object, "malignant_cnv", existing)
     md <- S4Vectors::metadata(object)
     md$malignant_cnv <- if (is.null(md$malignant_cnv)) list() else md$malignant_cnv
     md$malignant_cnv[[name]] <- result
@@ -686,10 +686,10 @@ sclet_cnv_record_unavailable <- function(object, name, readiness) {
     # `analyses[["malignant_cnv"]]` is a MAP keyed by run id, mirroring
     # `metadata$malignant_cnv[[name]]`, so two runs do not overwrite each other
     # and the reader can address one by name.
-    existing <- sclet_get_analysis(object, "malignant_cnv")
+    existing <- sclet_cache_get(object, "malignant_cnv")
     if (is.null(existing)) existing <- list()
     existing[[name]] <- result
-    object <- sclet_set_analysis(object, "malignant_cnv", existing)
+    object <- sclet_cache_put(object, "malignant_cnv", existing)
     md <- S4Vectors::metadata(object)
     md$malignant_cnv <- if (is.null(md$malignant_cnv)) list() else md$malignant_cnv
     md$malignant_cnv[[name]] <- result

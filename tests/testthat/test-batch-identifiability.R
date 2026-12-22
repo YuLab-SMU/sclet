@@ -2,7 +2,7 @@
 #
 # On Kang IFNB every stim cell came from one 10x library and almost every
 # control from another; "first correct the batch" would have taken the treatment
-# with it (2026-12-05). RunIntegration() now refuses that, with the numbers.
+# with it (2026-12-05). sclet::RunIntegration() now refuses that, with the numbers.
 
 batch_objects <- function(confounded = TRUE) {
     cd <- data.frame(
@@ -11,13 +11,13 @@ batch_objects <- function(confounded = TRUE) {
         stringsAsFactors = FALSE)
     sce <- scuttle::mockSCE(ncells = 80, ngenes = 40)
     SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(cd)
-    NormalizeData(sce)
+    sclet::NormalizeData(sce)
 }
 
 test_that("a batch that is collinear with the condition is refused", {
-    expect_error(RunIntegration(batch_objects(TRUE), method = "Harmony", batch = "batch"),
+    expect_error(sclet::RunIntegration(batch_objects(TRUE), method = "Harmony", batch = "batch"),
         class = "sclet_batch_confounded")
-    err <- tryCatch(RunIntegration(batch_objects(TRUE), method = "Harmony",
+    err <- tryCatch(sclet::RunIntegration(batch_objects(TRUE), method = "Harmony",
         batch = "batch"), error = function(e) conditionMessage(e))
     expect_match(err, "`batch` is confounded with condition")
     expect_match(err, "0% of them are in `batch` = b2")
@@ -26,13 +26,13 @@ test_that("a batch that is collinear with the condition is refused", {
 
 test_that("a separable batch is integrated without complaint", {
     skip_if_not_installed("harmony")
-    out <- RunIntegration(batch_objects(FALSE), method = "Harmony", batch = "batch")
+    out <- sclet::RunIntegration(batch_objects(FALSE), method = "Harmony", batch = "batch")
     expect_true("HARMONY" %in% SingleCellExperiment::reducedDimNames(out))
 })
 
 test_that("an explicit override records the correction instead of refusing", {
     skip_if_not_installed("harmony")
-    out <- RunIntegration(batch_objects(TRUE), method = "Harmony", batch = "batch",
+    out <- sclet::RunIntegration(batch_objects(TRUE), method = "Harmony", batch = "batch",
         allow_confounded_batch = TRUE)
     expect_true("HARMONY" %in% SingleCellExperiment::reducedDimNames(out))
 })
@@ -45,7 +45,7 @@ test_that("the guard names every confounded column, once", {
         stringsAsFactors = FALSE)
     sce <- scuttle::mockSCE(ncells = 80, ngenes = 40)
     SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(cd)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     conf <- sclet:::sclet_batch_confounders(sce, "batch")
     expect_true("condition" %in% conf$column)
     # `subject` varies inside both batches, so it is not a confounder.

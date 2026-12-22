@@ -49,11 +49,11 @@ test_that("ClassifyMalignantEpithelium separates the gene signature from the RNG
 test_that("ClassifyMalignantEpithelium is reproducible under a fixed rng_seed", {
     skip_if_not_installed("scuttle")
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 200)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 50)
-    sce <- RunPCA(sce, n_pcs = 5)
-    sce <- FindNeighbors(sce, dims = 1:5)
-    sce <- FindClusters(sce, resolution = 0.5)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 50)
+    sce <- sclet::RunPCA(sce, n_pcs = 5)
+    sce <- sclet::FindNeighbors(sce, dims = 1:5)
+    sce <- sclet::FindClusters(sce, resolution = 0.5)
     cd <- SummarizedExperiment::colData(sce)
     cd$sample <- rep(paste0("s", 1:6), length.out = ncol(sce))
     SummarizedExperiment::colData(sce) <- cd

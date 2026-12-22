@@ -1,7 +1,7 @@
-# The "Continue" stage: one RunAIAnalysis() round must hand the next one both
+# The "Continue" stage: one sclet.ai::RunAIAnalysis() round must hand the next one both
 # halves of a previous round (AGENTS.md, "A previous round is TWO records").
 #
-# Before 2026-11-28 RunAIAnalysis() recorded `ai_plan_*` and the execution but
+# Before 2026-11-28 sclet.ai::RunAIAnalysis() recorded `ai_plan_*` and the execution but
 # never an `ai_report*` record, so on round 2 the progression judge found no
 # report and said "first_round: no previous round", and the previous round's
 # warnings never reached the planner. A round whose report was blocked could be
@@ -11,6 +11,7 @@
 # No model is called: `options(sclet.ai.call = )` returns responses with the
 # REAL schema keys (`answer`, `proposed_actions`, `warnings`).
 
+testthat::skip_if_not_installed("sclet.ai")
 continue_sce <- function() {
     set.seed(42)
     scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -35,12 +36,12 @@ test_that("round 2 compares itself with round 1's two records, not 'first_round'
     old <- options(sclet.ai.call = continue_planner(seen))
     on.exit(options(old), add = TRUE)
 
-    r1 <- RunAIAnalysis(continue_sce(), goal = "normalise the data", confirm = "yes")
+    r1 <- sclet.ai::RunAIAnalysis(continue_sce(), goal = "normalise the data", confirm = "yes")
     expect_identical(r1$status, "completed")
     expect_identical(r1$report$round_progression$progression_class, "first_round")
     # the round's report is a ledger record of the shape the judge reads
     expect_match(r1$report$report_id, "^ai_report_")
-    rec <- sclet:::sclet_get_state(r1$object)$analyses[[r1$report$report_id]]
+    rec <- sclet:::sclet_get_state(r1$object)$cache[[r1$report$report_id]]
     expect_identical(rec$type, "ai_report")
     expect_identical(rec$params$execution_id, r1$execution$execution_id)
     expect_identical(rec$params$round_status, "completed")
@@ -48,7 +49,7 @@ test_that("round 2 compares itself with round 1's two records, not 'first_round'
     expect_true(is.list(rec$artifacts$warnings))
     expect_true("cited_user_decisions" %in% names(rec$summary))
 
-    r2 <- RunAIAnalysis(r1$object, goal = "normalise the data", confirm = "yes")
+    r2 <- sclet.ai::RunAIAnalysis(r1$object, goal = "normalise the data", confirm = "yes")
     p <- r2$report$round_progression
     expect_false(identical(p$progression_class, "first_round"))
     expect_true(p$progression_class %in%
@@ -75,15 +76,15 @@ test_that("round 1's report warnings reach round 2's planner and its judge", {
     old <- options(sclet.ai.call = continue_planner(seen, warnings = list(sentinel)))
     on.exit(options(old), add = TRUE)
 
-    r1 <- RunAIAnalysis(continue_sce(), goal = "normalise the data", confirm = "yes")
-    rec <- sclet:::sclet_get_state(r1$object)$analyses[[r1$report$report_id]]
+    r1 <- sclet.ai::RunAIAnalysis(continue_sce(), goal = "normalise the data", confirm = "yes")
+    rec <- sclet:::sclet_get_state(r1$object)$cache[[r1$report$report_id]]
     # recorded where the judge reads it: artifacts$warnings, a list of strings
     expect_true(sentinel %in% unlist(rec$artifacts$warnings))
     round1_input <- paste(deparse(seen$contexts[[1L]]), collapse = " ")
     expect_false(grepl("SENTINEL_W1", round1_input, fixed = TRUE))
 
     old2 <- options(sclet.ai.call = continue_planner(seen))
-    r2 <- RunAIAnalysis(r1$object, goal = "normalise the data", confirm = "yes")
+    r2 <- sclet.ai::RunAIAnalysis(r1$object, goal = "normalise the data", confirm = "yes")
     options(old2)
     ctx2 <- seen$contexts[[length(seen$contexts)]]
     prev <- ctx2$analysis_story$previous_round
@@ -117,10 +118,10 @@ test_that("interpretation warnings and limitations go into the round's report", 
         )
     })
     on.exit(options(old), add = TRUE)
-    r1 <- RunAIAnalysis(continue_sce(), goal = "normalise the data",
+    r1 <- sclet.ai::RunAIAnalysis(continue_sce(), goal = "normalise the data",
         confirm = "yes", interpret = TRUE)
     expect_null(r1$report$interpretation_error)
-    rec <- sclet:::sclet_get_state(r1$object)$analyses[[r1$report$report_id]]
+    rec <- sclet:::sclet_get_state(r1$object)$cache[[r1$report$report_id]]
     w <- unlist(rec$artifacts$warnings)
     expect_true("SENTINEL_INTERP size factors are unstable" %in% w)
     expect_true("limitation: SENTINEL_LIM only 20 cells" %in% w)
@@ -129,7 +130,7 @@ test_that("interpretation warnings and limitations go into the round's report", 
 test_that("the previous-round block is bounded and passes the strict sanitizer", {
     many <- sprintf("warning %02d %s", 1:11, strrep("x", 200))
     sce <- continue_sce()
-    sce <- RecordAIResult(sce, new_sclet_ai_result(
+    sce <- sclet.ai::RecordAIResult(sce, new_sclet_ai_result(
         task = "report", answer = "driver round",
         warnings = as.list(many),
         metadata = list(provider = "driver", round_status = "completed")
@@ -152,8 +153,8 @@ test_that("the previous-round block is bounded and passes the strict sanitizer",
 test_that("a blocked round refuses the next round unless force = TRUE", {
     sce <- continue_sce()
     registry <- AIExecutionRegistry(list(
-        normalize_data = AIDefaultExecutionRegistry(sce, include = "preprocess")[["normalize_data"]],
-        fail_step = AIAction(
+        normalize_data = sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess")[["normalize_data"]],
+        fail_step = sclet.ai::AIAction(
             name = "fail_step",
             handler = function(object, params) stop("deliberate failure"),
             returns = "sce",
@@ -169,16 +170,16 @@ test_that("a blocked round refuses the next round unless force = TRUE", {
     })
     on.exit(options(old), add = TRUE)
 
-    r1 <- RunAIAnalysis(sce, goal = "try it", registry = registry, confirm = "yes")
+    r1 <- sclet.ai::RunAIAnalysis(sce, goal = "try it", registry = registry, confirm = "yes")
     expect_false(is.null(r1$report$continue_blocked))
-    rec <- sclet:::sclet_get_state(r1$object)$analyses[[r1$report$report_id]]
+    rec <- sclet:::sclet_get_state(r1$object)$cache[[r1$report$report_id]]
     expect_identical(rec$params$continue_blocked, r1$report$continue_blocked)
     expect_true(any(grepl("execution did not complete cleanly",
         unlist(rec$artifacts$warnings), fixed = TRUE)))
 
     n_before <- calls
     expect_error(
-        RunAIAnalysis(r1$object, goal = "try again", registry = registry, confirm = "yes"),
+        sclet.ai::RunAIAnalysis(r1$object, goal = "try again", registry = registry, confirm = "yes"),
         class = "sclet_ai_continue_blocked"
     )
     # refused before any model call
@@ -189,13 +190,13 @@ test_that("a blocked round refuses the next round unless force = TRUE", {
         list(answer = "normalise",
             proposed_actions = list(list(id = "s1", action = "normalize_data", params = list())))
     })
-    r2 <- RunAIAnalysis(r1$object, goal = "try again", registry = registry,
+    r2 <- sclet.ai::RunAIAnalysis(r1$object, goal = "try again", registry = registry,
         confirm = "yes", force = TRUE)
     expect_identical(r2$status, "completed")
     expect_identical(r2$report$forced_over_blocked, r1$report$report_id)
     expect_null(r2$report$continue_blocked)
     # a clean round unblocks the object again
-    r3 <- RunAIAnalysis(r2$object, goal = "again", registry = registry, confirm = "yes")
+    r3 <- sclet.ai::RunAIAnalysis(r2$object, goal = "again", registry = registry, confirm = "yes")
     expect_identical(r3$status, "completed")
 })
 
@@ -210,29 +211,29 @@ test_that("design confirmations reach the planning context", {
     seen <- new.env()
     old <- options(sclet.ai.call = continue_planner(seen))
     on.exit(options(old), add = TRUE)
-    AIPlanAnalysis(sce, goal = "normalise the data",
-        registry = AIDefaultExecutionRegistry(sce, include = "preprocess"))
+    sclet.ai::AIPlanAnalysis(sce, goal = "normalise the data",
+        registry = sclet.ai::AIDefaultExecutionRegistry(sce, include = "preprocess"))
     sent <- seen$contexts[[1L]]$analysis_story$design_confirmations
     expect_length(sent, 1L)
     expect_identical(sent[[1L]]$design$condition, "Treatment")
 })
 
-test_that("RenderAIReport() without an id still renders the analysis, not the round record", {
+test_that("sclet.ai::RenderAIReport() without an id still renders the analysis, not the round record", {
     # The round record exists now, and it is the newest ai_* record after a round.
     # The default must keep showing the plan/interpretation narrative; the round
     # record stays reachable by naming its id.
     seen <- new.env()
     old <- options(sclet.ai.call = continue_planner(seen))
     on.exit(options(old), add = TRUE)
-    r1 <- RunAIAnalysis(continue_sce(), goal = "normalise the data", confirm = "yes")
+    r1 <- sclet.ai::RunAIAnalysis(continue_sce(), goal = "normalise the data", confirm = "yes")
     led <- GetAnalysisLedger(r1$object, detail = "full")
     round_id <- r1$report$report_id
     expect_true(round_id %in% names(led$analyses))
-    picked <- sclet:::sclet_ai_report_record(led)
+    picked <- sclet.ai:::sclet_ai_report_record(led)
     expect_false(identical(as.character(picked$type), "ai_report"))
-    named <- sclet:::sclet_ai_report_record(led, id = round_id)
+    named <- sclet.ai:::sclet_ai_report_record(led, id = round_id)
     expect_identical(as.character(named$type), "ai_report")
     # With ONLY a round record present, it is the fallback.
     only <- list(analyses = led$analyses[round_id])
-    expect_identical(as.character(sclet:::sclet_ai_report_record(only)$type), "ai_report")
+    expect_identical(as.character(sclet.ai:::sclet_ai_report_record(only)$type), "ai_report")
 })

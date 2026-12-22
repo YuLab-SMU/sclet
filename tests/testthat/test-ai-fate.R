@@ -13,6 +13,8 @@
 
 ## Minimal object: counts + spliced + unspliced, used for the "no velocity
 ## record" readiness / prerequisite cases.
+testthat::skip_if_not_installed("sclet.ai")
+testthat::skip_if_not_installed("sclet.backends")
 sclet_ai_test_fate_object <- function(n_cells = 24L, n_genes = 20L) {
     set.seed(20251014L)
     genes <- paste0("gene_", seq_len(n_genes))
@@ -39,7 +41,7 @@ sclet_ai_test_fate_ready_object <- function(n_cells = 24L, velocity_id = "vel_fi
         dimnames = list(colnames(sce), paste0("PC", seq_len(5L)))
     )
     sce$cluster <- factor(paste0("cluster_", seq_len(n_clusters))[seq_len(n_cells) %% n_clusters + 1L])
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
 
     artifacts <- list(
         analysis_key = velocity_id,
@@ -89,7 +91,7 @@ sclet_ai_test_fate_plan <- function(sce, registry, params) {
         task = "Estimate cell fate probabilities",
         actions = list(list(id = "fate1", action = "run_fate_analysis", params = params))
     )
-    ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
+    sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
 }
 
 ## Guard: the Python CellRank bridge must never actually run. If the mock is
@@ -103,7 +105,7 @@ test_that("check_fate_readiness reports not_ready when no velocity record exists
     sce <- sclet_ai_test_fate_object()
     SingleCellExperiment::reducedDim(sce, "PCA") <- matrix(stats::rnorm(ncol(sce) * 5L), ncol(sce), 5L)
     sce$cluster <- factor(rep(c("a", "b"), length.out = ncol(sce)))
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
     result <- check_fate_readiness(sce)
     expect_equal(result$status, "not_ready")
     expect_false(isTRUE(result$checks$velocity_record_available))
@@ -122,8 +124,8 @@ test_that("run_fate_analysis prerequisites reject a missing velocity record", {
     sce <- sclet_ai_test_fate_object()
     SingleCellExperiment::reducedDim(sce, "PCA") <- matrix(stats::rnorm(ncol(sce) * 5L), ncol(sce), 5L)
     sce$cluster <- factor(rep(c("a", "b"), length.out = ncol(sce)))
-    ActiveIdent(sce) <- "cluster"
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
+    sclet::ActiveIdent(sce) <- "cluster"
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
     err <- tryCatch(
         sclet_ai_test_fate_plan(sce, registry, list(name = "fate_missing_velocity")),
         error = function(e) e
@@ -146,7 +148,7 @@ test_that("run_fate_analysis executes end to end on a mocked CellRank backend", 
         sclet_ai_test_fate_backend_mock(n_cells)(backend, python, mtx_dir)
     }
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
     validation <- sclet_ai_test_fate_plan(sce, registry, list(name = "fate_e2e"))
     expect_true(validation$valid)
 
@@ -222,7 +224,7 @@ test_that("fate evidence is bounded, anonymous and carries no per-cell vector", 
     sce <- sclet_ai_test_fate_ready_object()
     n_cells <- ncol(sce)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
     validation <- sclet_ai_test_fate_plan(sce, registry, list(name = "fate_bounded"))
     expect_true(validation$valid)
 
@@ -287,7 +289,7 @@ test_that("a sanitized record id still yields a verifiable fate evidence node", 
     odd_name <- "fate.run 01"
     expected_id <- "ev:fate_fate_run_01"
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
     validation <- sclet_ai_test_fate_plan(sce, registry, list(name = odd_name))
     expect_true(validation$valid)
 
@@ -332,7 +334,7 @@ test_that("check_fate_readiness never suggests or ranks a terminal state", {
 ## -- Scenario 7: silent no-result path must fail -----------------------------
 test_that("run_fate_analysis refuses success without a CellRank result", {
     sce <- sclet_ai_test_fate_ready_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
     validation <- sclet_ai_test_fate_plan(sce, registry, list(name = "fate_no_result"))
     expect_true(validation$valid)
 
@@ -350,7 +352,7 @@ test_that("run_fate_analysis refuses success without a CellRank result", {
 ## -- Scenario 8: evidence registration failure must be surfaced ---------------
 test_that("run_fate_analysis surfaces fate evidence registration failure", {
     sce <- sclet_ai_test_fate_ready_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
     validation <- sclet_ai_test_fate_plan(sce, registry, list(name = "fate_no_evidence"))
     expect_true(validation$valid)
     n_cells <- ncol(sce)
@@ -392,9 +394,9 @@ test_that("run_fate_analysis survives RunAIAnalysis end to end with bounded evid
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
     result <- with_mocked_bindings(
-        RunAIAnalysis(sce, goal = "Estimate terminal states with CellRank.",
+        sclet.ai::RunAIAnalysis(sce, goal = "Estimate terminal states with CellRank.",
             confirm = "yes", registry = registry),
         sclet_run_cellrank_backend = sclet_ai_test_fate_backend_mock(n_cells),
         sclet_run_cellrank_python = sclet_ai_test_fate_no_python,

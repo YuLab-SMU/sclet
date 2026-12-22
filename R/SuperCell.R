@@ -101,7 +101,7 @@ RunSuperCell <- function(object, assay = "logcounts", layer = NULL, nHVG = 2000,
   if (!is.null(source$layer) && source$layer %in% Layers(sce)) {
       sce <- sclet_set_active_layer(sce, source$layer)
   }
-  sce <- sclet_set_analysis(
+  sce <- sclet_cache_put(
       sce,
       "supercell",
       list(

@@ -3,12 +3,13 @@
 ## ?`sclet-ai-entry-points`). These tests pin what a caller can observe:
 ##   * the six question-style functions are read-only and differ in task,
 ##     ledger target and tools (the comparison table);
-##   * AuditAnalysisChain() is a once-per-session deprecated forwarder;
-##   * AIInvestigate() grounds its answer in the readiness checks the QUESTION
+##   * sclet.ai::AuditAnalysisChain() is a once-per-session deprecated forwarder;
+##   * sclet.ai::AIInvestigate() grounds its answer in the readiness checks the QUESTION
 ##     calls for, and says which ones in `metadata$diagnostics_run`.
 ## Every model call is mocked through `options(sclet.ai.call=)` with REAL schema
 ## keys (`answer`, `findings`, `recommendations`, `proposed_actions`).
 
+testthat::skip_if_not_installed("sclet.ai")
 entry_fixture <- function() scuttle::mockSCE(ncells = 40, ngenes = 60)
 
 mock_answer <- function(task, context, ...) {
@@ -31,7 +32,7 @@ entry_fixture_with_records <- function() {
     }
     for (p in list(c("qc", "qc1"), c("clean", "c1"), c("workflow", "w1"),
                    c("marker", "m1"))) {
-        sce <- sclet:::sclet_set_analysis(sce, p[[2L]], mk(p[[1L]], p[[2L]]))
+        sce <- sclet:::sclet_cache_put(sce, p[[2L]], mk(p[[1L]], p[[2L]]))
     }
     sce
 }
@@ -52,12 +53,12 @@ test_that("the six question-style entry points differ in task, ledger target and
     })
     on.exit(options(old), add = TRUE)
 
-    AskAI(sce, "what has been done?")
-    AIStatus(sce)
-    AIReviewQC(sce)
-    AIRecommendNextStep(sce)
-    AIExplainAnalysis(sce)
-    AIInvestigate(sce, "what is missing for annotation?")
+    sclet.ai::AskAI(sce, "what has been done?")
+    sclet.ai::AIStatus(sce)
+    sclet.ai::AIReviewQC(sce)
+    sclet.ai::AIRecommendNextStep(sce)
+    sclet.ai::AIExplainAnalysis(sce)
+    sclet.ai::AIInvestigate(sce, "what is missing for annotation?")
 
     tasks <- vapply(seen, `[[`, character(1L), "task")
     expect_identical(
@@ -90,7 +91,7 @@ test_that("AIExplainAnalysis narrows the ledger by type, AskAI cannot", {
         mock_answer(task, context)
     })
     on.exit(options(old), add = TRUE)
-    AIExplainAnalysis(sce, type = "marker")
+    sclet.ai::AIExplainAnalysis(sce, type = "marker")
     expect_identical(analyses, "m1")
 })
 
@@ -106,13 +107,13 @@ test_that("no question-style entry point writes to the ledger", {
     testthat::with_mocked_bindings(
         {
             results <- list(
-                AskAI(sce, "q"),
-                AIStatus(sce),
-                AIReviewQC(sce),
-                AIRecommendNextStep(sce),
-                AIExplainAnalysis(sce),
-                AIInvestigate(sce, "what about batch?"),
-                AIAuditAnalysisChain(sce2, features = rownames(sce2)[1:2],
+                sclet.ai::AskAI(sce, "q"),
+                sclet.ai::AIStatus(sce),
+                sclet.ai::AIReviewQC(sce),
+                sclet.ai::AIRecommendNextStep(sce),
+                sclet.ai::AIExplainAnalysis(sce),
+                sclet.ai::AIInvestigate(sce, "what about batch?"),
+                sclet.ai::AIAuditAnalysisChain(sce2, features = rownames(sce2)[1:2],
                                      integrated_layer = "corrected")
             )
             for (r in results) {
@@ -120,18 +121,20 @@ test_that("no question-style entry point writes to the ledger", {
                 expect_false(inherits(r, "SingleCellExperiment"))
             }
         },
-        # a record is only ever written through these two doors
-        sclet_set_analysis = function(...) stop("ledger written by a read-only entry point"),
-        RecordAIResult = function(...) stop("RecordAIResult called by a read-only entry point"),
-        .package = "sclet"
+        # a record is only ever written through these two doors. They live in
+        # different packages now (the cache in sclet, the result recorder in
+        # sclet.ai), and `with_mocked_bindings()` binds within ONE namespace, so
+        # the assertion is split instead of fudged.
+        sclet_cache_put = function(...) stop("ledger written by a read-only entry point"),
+        .package = "sclet.ai"
     )
     expect_identical(GetAnalysisLedger(sce, detail = "full")$fingerprint, before)
 })
 
-## ---- AuditAnalysisChain(): deprecated forwarder ------------------------------
+## ---- sclet.ai::AuditAnalysisChain(): deprecated forwarder ------------------------------
 
 reset_audit_notice <- function() {
-    assign("warned", FALSE, envir = sclet:::.sclet_audit_chain_state)
+    assign("warned", FALSE, envir = sclet.ai:::.sclet_audit_chain_state)
 }
 
 audit_fixture <- function() {
@@ -150,7 +153,7 @@ test_that("AuditAnalysisChain forwards to AIAuditAnalysisChain and keeps its str
     })
     on.exit(options(old), add = TRUE)
 
-    out <- suppressWarnings(AuditAnalysisChain(
+    out <- suppressWarnings(sclet.ai::AuditAnalysisChain(
         sce, features = rownames(sce)[1:3], raw_layer = "counts", integrated_layer = "corrected"
     ))
     expect_identical(out, "the audit text")
@@ -167,7 +170,7 @@ test_that("AuditAnalysisChain returns an empty string when the adapter returns n
     reset_audit_notice()
     old <- options(sclet.ai.call = function(task, context, ...) list())
     on.exit(options(old), add = TRUE)
-    out <- suppressWarnings(AuditAnalysisChain(
+    out <- suppressWarnings(sclet.ai::AuditAnalysisChain(
         sce, features = rownames(sce)[1:2], integrated_layer = "corrected"
     ))
     expect_identical(out, "")
@@ -178,7 +181,7 @@ test_that("AuditAnalysisChain is deprecated once per session, naming its replace
     reset_audit_notice()
     old <- options(sclet.ai.call = function(task, context, ...) list(answer = "a"))
     on.exit(options(old), add = TRUE)
-    call_it <- function() AuditAnalysisChain(
+    call_it <- function() sclet.ai::AuditAnalysisChain(
         sce, features = rownames(sce)[1:2], integrated_layer = "corrected"
     )
     expect_warning(call_it(), "AIAuditAnalysisChain")
@@ -189,12 +192,12 @@ test_that("AuditAnalysisChain keeps the argument errors of AIAuditAnalysisChain"
     sce <- audit_fixture()
     reset_audit_notice()
     expect_error(
-        suppressWarnings(AuditAnalysisChain(sce, features = "no_such_gene", integrated_layer = "corrected")),
+        suppressWarnings(sclet.ai::AuditAnalysisChain(sce, features = "no_such_gene", integrated_layer = "corrected")),
         "None of the specified features"
     )
 })
 
-## ---- AIInvestigate(): question-driven diagnostics ----------------------------
+## ---- sclet.ai::AIInvestigate(): question-driven diagnostics ----------------------------
 
 # Run AIInvestigate with a capturing mock; every `check_*_readiness` that was
 # CALLED is recorded, whatever the result does with it.
@@ -220,11 +223,11 @@ investigate_capture <- function(sce, question, mocks = list(), ...) {
         w
     })
     names(wrapped) <- names(mocks)
-    call <- quote(suppressWarnings(AIInvestigate(sce, question, ...)))
+    call <- quote(suppressWarnings(sclet.ai::AIInvestigate(sce, question, ...)))
     captured$result <- if (length(wrapped)) {
         do.call(
             testthat::with_mocked_bindings,
-            c(list(call), wrapped, list(.package = "sclet"))
+            c(list(call), wrapped, list(.package = "sclet.ai"))
         )
     } else {
         eval(call)
@@ -372,7 +375,7 @@ test_that("the keyword map routes each domain to its readiness check", {
     expect_identical(route("Is this small population just doublets?"), "rare_cell_readiness")
     expect_identical(route("Which donors drive the batch effect?"), "integration_readiness")
     # every exported check is reachable from some question: the map is complete
-    expect_setequal(names(sclet:::sclet_ai_investigate_check_map()), checks)
+    expect_setequal(names(sclet.ai:::sclet_ai_investigate_check_map()), checks)
 })
 
 test_that("a check that cannot be evaluated is reported, not fatal", {

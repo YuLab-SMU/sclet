@@ -1,6 +1,7 @@
 # A failed version probe must not be cached as successful provenance for the
 # rest of the session (2026-12-10).
 
+testthat::skip_if_not_installed("sclet.backends")
 test_that("a failed Python probe is reported and not cached", {
     key <- "sclet_scenic_env"
     cache <- sclet:::.sclet_env_provenance_cache

@@ -98,8 +98,8 @@ test_that("RunBasicWorkflow names reordered steps and clamped PCs", {
 })
 
 test_that("RunBasicWorkflow scales only the variable features, and PCA uses them", {
-    ## Scaling every gene made `ScaleData()` record all rows as "scaled", so
-    ## `RunPCA()`'s scaled-layer default (use the rows that were scaled) could
+    ## Scaling every gene made `sclet::ScaleData()` record all rows as "scaled", so
+    ## `sclet::RunPCA()`'s scaled-layer default (use the rows that were scaled) could
     ## not narrow the matrix: the PCA ran over all genes, most of them
     ## zero-variance, and the first UMAP came out as a hollow ring (pbmc3k,
     ## 2700 cells: 10 clusters on a ring, versus 8 well-separated clusters when
@@ -139,5 +139,5 @@ test_that("RunBasicWorkflow scales only the variable features, and PCA uses them
     expect_true(all(is.finite(variances)))
 
     ## and the clustering is not collapsed into a single group
-    expect_gte(length(unique(as.character(Idents(out)))), 2L)
+    expect_gte(length(unique(as.character(sclet::Idents(out)))), 2L)
 })

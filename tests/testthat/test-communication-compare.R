@@ -29,7 +29,7 @@ test_that("the comparison tests pairs at the donor level, not with the engine's 
         dimnames = list(paste0("g", seq_len(30)), paste0("c", seq_len(nrow(cd)))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(cd)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
 
     local_mocked_bindings(
         RunCellPhoneDB = function(sce, group, name, ...) {
@@ -38,7 +38,7 @@ test_that("the comparison tests pairs at the donor level, not with the engine's 
                 method = "CellPhoneDB", inputs = list(group = group),
                 artifacts = list(analysis_key = "cellphonedb"),
                 params = list(), summary = list(n_groups = 2))
-            sclet_set_analysis(sce, "cellphonedb",
+            sclet_cache_put(sce, "cellphonedb",
                 list(id = name, method = "CellPhoneDB", interactions = pairs))
         }, .package = "sclet")
 
@@ -73,7 +73,7 @@ test_that("a pair carried by fewer than three donors is not tested", {
         dimnames = list(paste0("g", seq_len(30)), paste0("c", seq_len(nrow(cd)))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(cd)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     local_mocked_bindings(
         RunCellPhoneDB = function(sce, group, name, ...) {
             pairs <- fake_engine(sce, group, "condition", "donor", 1L)
@@ -81,7 +81,7 @@ test_that("a pair carried by fewer than three donors is not tested", {
                 method = "CellPhoneDB", inputs = list(group = group),
                 artifacts = list(analysis_key = "cellphonedb"),
                 params = list(), summary = list(n_groups = 2))
-            sclet_set_analysis(sce, "cellphonedb",
+            sclet_cache_put(sce, "cellphonedb",
                 list(id = name, method = "CellPhoneDB", interactions = pairs))
         }, .package = "sclet")
     out <- CompareCommunication(sce, cell_type_col = "cell_type",
@@ -96,13 +96,13 @@ test_that("two runs of one engine keep two result sets", {
     # replaced the first (found while writing CompareCommunication, 2026-12-06).
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 20)
     SummarizedExperiment::colData(sce)$cell_type <- rep(c("T", "B"), 20)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     make <- function(sce, name, pairs) {
         sce <- sclet_set_analysis_state(sce, type = "communication", id = name,
             method = "CellPhoneDB", inputs = list(group = "cell_type"),
             artifacts = list(analysis_key = "cellphonedb"),
             params = list(), summary = list(n_groups = 2))
-        sclet_set_analysis(sce, sclet_analysis_key("cellphonedb", name),
+        sclet_cache_put(sce, sclet_analysis_key("cellphonedb", name),
             list(id = name, method = "CellPhoneDB", interactions = pairs))
     }
     a <- data.frame(source_group = "T", target_group = "B", ligand = "g1",
@@ -111,11 +111,11 @@ test_that("two runs of one engine keep two result sets", {
         receptor = "g4", stringsAsFactors = FALSE)
     sce <- make(sce, "run_a", a)
     sce <- make(sce, "run_b", b)
-    first <- sclet_get_analysis(sce, sclet_analysis_key("cellphonedb", "run_a"))
-    second <- sclet_get_analysis(sce, sclet_analysis_key("cellphonedb", "run_b"))
+    first <- sclet_cache_get(sce, sclet_analysis_key("cellphonedb", "run_a"))
+    second <- sclet_cache_get(sce, sclet_analysis_key("cellphonedb", "run_b"))
     expect_identical(first$interactions$ligand, "g1")
     expect_identical(second$interactions$ligand, "g3")
     # The bare key still resolves to the newest run, for older readers.
-    newest <- sclet_get_analysis(sce, "cellphonedb", engine = "cellphonedb")
+    newest <- sclet_cache_get(sce, "cellphonedb", engine = "cellphonedb")
     expect_identical(newest$id, "run_b")
 })

@@ -27,8 +27,8 @@ sl_run <- function() {
     sce <- scuttle::mockSCE(ncells = 600, ngenes = 300)
     sce$sample <- paste0("s", rep(1:8, length.out = 600))
     sce$condition <- ifelse(sce$sample %in% paste0("s", 1:4), "a", "b")
-    sce <- suppressWarnings(suppressMessages(NormalizeData(sce)))
-    sce <- suppressWarnings(suppressMessages(RunPCA(sce, n_pcs = 10)))
+    sce <- suppressWarnings(suppressMessages(sclet::NormalizeData(sce)))
+    sce <- suppressWarnings(suppressMessages(sclet::RunPCA(sce, n_pcs = 10)))
     res <- suppressWarnings(suppressMessages(RunMilo(
         sce, sample_col = "sample", condition_col = "condition",
         contrasts = "b - a", k2 = 20, d2 = 10, d1 = 10, d3 = 10
@@ -41,13 +41,13 @@ sl_run <- function() {
 # records are left, which is all a current object is guaranteed to carry.
 sl_without_legacy <- function(sce) {
     md <- S4Vectors::metadata(sce)
-    md$sclet$analyses <- NULL
+    md$sclet$cache <- NULL
     S4Vectors::metadata(sce) <- md
     sce
 }
 
 sl_has_legacy <- function(sce, key) {
-    !is.null(sclet:::sclet_get_analysis(sce, key))
+    !is.null(sclet:::sclet_cache_get(sce, key))
 }
 
 sl_quiet <- function(expr) suppressWarnings(suppressMessages(expr))
@@ -115,7 +115,7 @@ test_that("the four sample-level functions do not write the legacy analyses slot
     expect_false(sl_has_legacy(a, "sample_trajectory_association"))
     # ...and the getters do not read a legacy slot either: a decoy planted
     # there cannot leak into the record.
-    decoy <- sclet:::sclet_set_analysis(a, "sample_trajectory",
+    decoy <- sclet:::sclet_cache_put(a, "sample_trajectory",
         list(id = "decoy", embedding_id = "decoy_embedding"))
     expect_null(get_sample_trajectory(decoy)$embedding_id)
     expect_identical(get_sample_trajectory(decoy)$id, "sample_trajectory")

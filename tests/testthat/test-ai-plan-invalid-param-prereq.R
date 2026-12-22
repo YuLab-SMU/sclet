@@ -1,7 +1,7 @@
 # A prerequisite verdict must not be derived from parameters the schema
 # already rejected.
 #
-# Regression: ValidateAIPlan() used to run the per-action prerequisite probe
+# Regression: sclet.ai::ValidateAIPlan() used to run the per-action prerequisite probe
 # even for a step whose params had just failed input_schema validation. The
 # probe therefore received a value the action never expects, which produced a
 # second, misleading error alongside the one actionable schema error:
@@ -17,12 +17,13 @@
 # The same class of defect had a second source: a malformed value reference.
 # The plan syntax is ${step_id.output.field}, but a model writing
 # ${step_4.reduction} (no `output` segment) was handled inconsistently --
-# sclet_ai_collect_plan_references() accepted the token, so the step was
-# charged with an undeclared dependency, while sclet_ai_project_plan_value()
+# sclet.ai:::sclet_ai_collect_plan_references() accepted the token, so the step was
+# charged with an undeclared dependency, while sclet.ai:::sclet_ai_project_plan_value()
 # silently passed the raw template through, so the action's own prerequisite
 # reported "reduction is not available: ${step_4.reduction}". The syntax
 # mistake itself was never named.
 
+testthat::skip_if_not_installed("sclet.ai")
 prereq_test_sce <- function() {
     SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1:12, nrow = 4))
@@ -30,7 +31,7 @@ prereq_test_sce <- function() {
 }
 
 test_that("a step with invalid params does not get a derived prerequisite error", {
-    action <- AIAction(
+    action <- sclet.ai::AIAction(
         name = "needs_int",
         handler = function(object, params) object,
         prerequisites = function(object, params, planned = NULL) {
@@ -47,7 +48,7 @@ test_that("a step with invalid params does not get a derived prerequisite error"
         actions = list(list(id = "step_1", action = "needs_int", params = list(n = "5x")))
     )
 
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         plan,
         object = prereq_test_sce(),
         registry = registry,
@@ -63,7 +64,7 @@ test_that("a step with invalid params does not get a derived prerequisite error"
 })
 
 test_that("the skip is reported rather than silent", {
-    action <- AIAction(
+    action <- sclet.ai::AIAction(
         name = "needs_int",
         handler = function(object, params) object,
         prerequisites = function(object, params, planned = NULL) TRUE,
@@ -77,7 +78,7 @@ test_that("the skip is reported rather than silent", {
         actions = list(list(id = "step_1", action = "needs_int", params = list(n = "5x")))
     )
 
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         plan,
         object = prereq_test_sce(),
         registry = registry,
@@ -88,7 +89,7 @@ test_that("the skip is reported rather than silent", {
 })
 
 test_that("probing an invalid-param step emits no conditions of its own", {
-    action <- AIAction(
+    action <- sclet.ai::AIAction(
         name = "needs_int",
         handler = function(object, params) object,
         prerequisites = function(object, params, planned = NULL) {
@@ -107,12 +108,12 @@ test_that("probing an invalid-param step emits no conditions of its own", {
 
     # The old probe leaked "NAs introduced by coercion" out of the validator.
     expect_no_warning(
-        ValidateAIPlan(plan, object = prereq_test_sce(), registry = registry, strict = FALSE)
+        sclet.ai::ValidateAIPlan(plan, object = prereq_test_sce(), registry = registry, strict = FALSE)
     )
 })
 
 test_that("a valid-param step still runs its prerequisite (skip is not blanket)", {
-    action <- AIAction(
+    action <- sclet.ai::AIAction(
         name = "needs_int",
         handler = function(object, params) object,
         prerequisites = function(object, params, planned = NULL) "distinctive_prereq_verdict",
@@ -126,7 +127,7 @@ test_that("a valid-param step still runs its prerequisite (skip is not blanket)"
         actions = list(list(id = "step_1", action = "needs_int", params = list(n = 5L)))
     )
 
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         plan,
         object = prereq_test_sce(),
         registry = registry,
@@ -138,7 +139,7 @@ test_that("a valid-param step still runs its prerequisite (skip is not blanket)"
 })
 
 test_that("skipping the probe cannot flip an invalid plan to valid", {
-    action <- AIAction(
+    action <- sclet.ai::AIAction(
         name = "needs_int",
         handler = function(object, params) object,
         prerequisites = function(object, params, planned = NULL) TRUE,
@@ -152,7 +153,7 @@ test_that("skipping the probe cannot flip an invalid plan to valid", {
         actions = list(list(id = "step_1", action = "needs_int", params = list(n = "5x")))
     )
 
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         plan,
         object = prereq_test_sce(),
         registry = registry,
@@ -166,7 +167,7 @@ test_that("skipping the probe cannot flip an invalid plan to valid", {
 })
 
 test_that("a skipped step still propagates its declared output to later steps", {
-    producer <- AIAction(
+    producer <- sclet.ai::AIAction(
         name = "producer",
         handler = function(object, params) object,
         prerequisites = function(object, params, planned = NULL) TRUE,
@@ -176,7 +177,7 @@ test_that("a skipped step still propagates its declared output to later steps", 
         input_schema = list(n = "integer"),
         output_schema = list(active_reduction = "PCA", required_reductions = "PCA")
     )
-    consumer <- AIAction(
+    consumer <- sclet.ai::AIAction(
         name = "consumer",
         handler = function(object, params) object,
         prerequisites = function(object, params, planned = NULL) {
@@ -194,7 +195,7 @@ test_that("a skipped step still propagates its declared output to later steps", 
         )
     )
 
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         plan,
         object = prereq_test_sce(),
         registry = registry,
@@ -209,31 +210,31 @@ test_that("a skipped step still propagates its declared output to later steps", 
 
 test_that("malformed value references are detected, correct ones are not", {
     expect_identical(
-        sclet:::sclet_ai_malformed_plan_references("${step_4.reduction}"),
+        sclet.ai:::sclet_ai_malformed_plan_references("${step_4.reduction}"),
         "${step_4.reduction}"
     )
     expect_identical(
-        sclet:::sclet_ai_malformed_plan_references("${step_4.output.reduction}"),
+        sclet.ai:::sclet_ai_malformed_plan_references("${step_4.output.reduction}"),
         character()
     )
     # A bare ${a.b} has no field segment at all.
     expect_identical(
-        sclet:::sclet_ai_malformed_plan_references("${step_4.output}"),
+        sclet.ai:::sclet_ai_malformed_plan_references("${step_4.output}"),
         "${step_4.output}"
     )
     # ...and it recurses into nested parameter lists.
     expect_identical(
-        sclet:::sclet_ai_malformed_plan_references(
+        sclet.ai:::sclet_ai_malformed_plan_references(
             list(a = 1L, b = list(c = "${step_1.reduction}"))
         ),
         "${step_1.reduction}"
     )
-    expect_identical(sclet:::sclet_ai_malformed_plan_references(30L), character())
-    expect_identical(sclet:::sclet_ai_malformed_plan_references("plain"), character())
+    expect_identical(sclet.ai:::sclet_ai_malformed_plan_references(30L), character())
+    expect_identical(sclet.ai:::sclet_ai_malformed_plan_references("plain"), character())
 })
 
 reference_test_actions <- function() {
-    producer <- AIAction(
+    producer <- sclet.ai::AIAction(
         name = "producer",
         handler = function(object, params) object,
         prerequisites = function(object, params, planned = NULL) TRUE,
@@ -242,7 +243,7 @@ reference_test_actions <- function() {
         requires_confirmation = TRUE,
         output_schema = list(reduction = "PCA", required_reductions = "PCA")
     )
-    consumer <- AIAction(
+    consumer <- sclet.ai::AIAction(
         name = "consumer",
         handler = function(object, params) object,
         prerequisites = function(object, params, planned = NULL) {
@@ -270,7 +271,7 @@ reference_test_plan <- function(ref) {
 }
 
 test_that("a malformed reference is named, not passed through to the action", {
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         reference_test_plan("${step_1.reduction}"),
         object = prereq_test_sce(),
         registry = reference_test_actions(),
@@ -286,7 +287,7 @@ test_that("a malformed reference is named, not passed through to the action", {
 })
 
 test_that("a well-formed reference still resolves (control)", {
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         reference_test_plan("${step_1.output.reduction}"),
         object = prereq_test_sce(),
         registry = reference_test_actions(),
@@ -299,29 +300,29 @@ test_that("a well-formed reference still resolves (control)", {
 
 test_that("the malformed-reference error suggests the corrected spelling", {
     expect_identical(
-        sclet:::sclet_ai_suggest_reference_fix("${step_4.reduction}"),
+        sclet.ai:::sclet_ai_suggest_reference_fix("${step_4.reduction}"),
         "${step_4.output.reduction}"
     )
     expect_identical(
-        sclet:::sclet_ai_suggest_reference_fix("${step_4}"),
+        sclet.ai:::sclet_ai_suggest_reference_fix("${step_4}"),
         "${step_4.output.<field>}"
     )
     # Already namespaced but missing a field: keep `output`, flag the field.
     expect_identical(
-        sclet:::sclet_ai_suggest_reference_fix("${step_4.output}"),
+        sclet.ai:::sclet_ai_suggest_reference_fix("${step_4.output}"),
         "${step_4.output.<field>}"
     )
     # A deeper path is preserved.
     expect_identical(
-        sclet:::sclet_ai_suggest_reference_fix("${step_4.summary.n"),
+        sclet.ai:::sclet_ai_suggest_reference_fix("${step_4.summary.n"),
         "${step_4.output.summary.n}"
     )
 })
 
 test_that("the reported suggestion is copy-pasteable back into the plan", {
     bad <- "${step_1.reduction}"
-    fixed <- sclet:::sclet_ai_suggest_reference_fix(bad)
-    validation <- ValidateAIPlan(
+    fixed <- sclet.ai:::sclet_ai_suggest_reference_fix(bad)
+    validation <- sclet.ai::ValidateAIPlan(
         reference_test_plan(fixed),
         object = prereq_test_sce(),
         registry = reference_test_actions(),
@@ -337,7 +338,7 @@ test_that("an absent parameter still gets its prerequisite diagnostic", {
     # about a *missing* required parameter: run_trajectory's
     # start_cluster_missing, and the clarification question derived from it,
     # depend on the probe still running.
-    action <- AIAction(
+    action <- sclet.ai::AIAction(
         name = "needs_start",
         handler = function(object, params) object,
         prerequisites = function(object, params, planned = NULL) {
@@ -363,7 +364,7 @@ test_that("an absent parameter still gets its prerequisite diagnostic", {
             task = "analysis_plan",
             actions = list(list(id = "step_1", action = "needs_start", params = params))
         )
-        validation <- ValidateAIPlan(
+        validation <- sclet.ai::ValidateAIPlan(
             plan,
             object = prereq_test_sce(),
             registry = registry,
@@ -375,7 +376,7 @@ test_that("an absent parameter still gets its prerequisite diagnostic", {
 })
 
 test_that("an enumeration violation still probes (only type errors skip)", {
-    action <- AIAction(
+    action <- sclet.ai::AIAction(
         name = "enumerated",
         handler = function(object, params) object,
         prerequisites = function(object, params, planned = NULL) "enum_probe_ran",
@@ -388,7 +389,7 @@ test_that("an enumeration violation still probes (only type errors skip)", {
         task = "analysis_plan",
         actions = list(list(id = "step_1", action = "enumerated", params = list(method = "banana")))
     )
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         plan,
         object = prereq_test_sce(),
         registry = registry,
@@ -399,31 +400,31 @@ test_that("an enumeration violation still probes (only type errors skip)", {
 })
 
 test_that("param type validity has one definition shared by both callers", {
-    expect_true(sclet:::sclet_ai_param_type_valid(30, "integer"))
-    expect_true(sclet:::sclet_ai_param_type_valid(30L, "integer"))
-    expect_false(sclet:::sclet_ai_param_type_valid("30", "integer"))
-    expect_false(sclet:::sclet_ai_param_type_valid(30.5, "integer"))
-    expect_true(sclet:::sclet_ai_param_type_valid("x", "character"))
-    expect_true(sclet:::sclet_ai_param_type_valid(TRUE, "logical"))
+    expect_true(sclet.ai:::sclet_ai_param_type_valid(30, "integer"))
+    expect_true(sclet.ai:::sclet_ai_param_type_valid(30L, "integer"))
+    expect_false(sclet.ai:::sclet_ai_param_type_valid("30", "integer"))
+    expect_false(sclet.ai:::sclet_ai_param_type_valid(30.5, "integer"))
+    expect_true(sclet.ai:::sclet_ai_param_type_valid("x", "character"))
+    expect_true(sclet.ai:::sclet_ai_param_type_valid(TRUE, "logical"))
 
     # Only present, wrongly-typed parameters are named.
     schema <- list(a = "integer", b = list(type = "character", required = TRUE), c = c("x", "y"))
     expect_identical(
-        sclet:::sclet_ai_action_param_type_problems(list(a = "no", b = "yes"), schema),
+        sclet.ai:::sclet_ai_action_param_type_problems(list(a = "no", b = "yes"), schema),
         "a"
     )
     expect_identical(
-        sclet:::sclet_ai_action_param_type_problems(list(b = "yes"), schema),
+        sclet.ai:::sclet_ai_action_param_type_problems(list(b = "yes"), schema),
         character()
     )
     expect_identical(
-        sclet:::sclet_ai_action_param_type_problems(list(c = "z"), schema),
+        sclet.ai:::sclet_ai_action_param_type_problems(list(c = "z"), schema),
         character()
     )
 })
 
 test_that("a type error names the value that was actually received", {
-    action <- AIAction(
+    action <- sclet.ai::AIAction(
         name = "needs_int",
         handler = function(object, params) object,
         prerequisites = function(object, params, planned = NULL) TRUE,
@@ -436,7 +437,7 @@ test_that("a type error names the value that was actually received", {
         task = "analysis_plan",
         actions = list(list(id = "step_1", action = "needs_int", params = list(n = "30", k = 5L)))
     )
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         plan,
         object = prereq_test_sce(),
         registry = registry,
@@ -453,7 +454,7 @@ test_that("a type error names the value that was actually received", {
 })
 
 test_that("an enumeration error names the value that was actually received", {
-    action <- AIAction(
+    action <- sclet.ai::AIAction(
         name = "enumerated",
         handler = function(object, params) object,
         prerequisites = function(object, params, planned = NULL) TRUE,
@@ -466,7 +467,7 @@ test_that("an enumeration error names the value that was actually received", {
         task = "analysis_plan",
         actions = list(list(id = "step_1", action = "enumerated", params = list(method = "logreg")))
     )
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         plan,
         object = prereq_test_sce(),
         registry = registry,
@@ -478,7 +479,7 @@ test_that("an enumeration error names the value that was actually received", {
 })
 
 test_that("parameter value descriptions are bounded and type-aware", {
-    describe <- sclet:::sclet_ai_describe_param_value
+    describe <- sclet.ai:::sclet_ai_describe_param_value
     expect_identical(describe("30"), "the text \"30\"")
     expect_identical(describe(30L), "the number 30")
     expect_identical(describe(30.5), "the number 30.5")
@@ -494,7 +495,7 @@ test_that("parameter value descriptions are bounded and type-aware", {
 
 reference_registry <- function() {
     AIExecutionRegistry(list(
-        AIAction(
+        sclet.ai::AIAction(
             name = "producer",
             handler = function(object, params) object,
             prerequisites = function(object, params, planned = NULL) TRUE,
@@ -503,7 +504,7 @@ reference_registry <- function() {
             requires_confirmation = TRUE,
             output_schema = list(reduction = "PCA", assay = "logcounts", required_reductions = "PCA")
         ),
-        AIAction(
+        sclet.ai::AIAction(
             name = "consumer",
             handler = function(object, params) object,
             prerequisites = function(object, params, planned = NULL) TRUE,
@@ -519,7 +520,7 @@ test_that("references are collected per reference, not as one flat vector", {
     # same number of segments. Walking it with a fixed stride read a field
     # name as a step id ("references unknown step(s): y") or read an empty
     # first segment and reported "references unknown step(s): " with no name.
-    refs <- sclet:::sclet_ai_collect_plan_references(list(
+    refs <- sclet.ai:::sclet_ai_collect_plan_references(list(
         a = "${step_2.output.reduction}",
         b = "${step_3}",
         c = "${step_4.output.assay}"
@@ -546,7 +547,7 @@ test_that("mixed reference shapes produce no bogus unknown-step error", {
             )
         )
     )
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         plan,
         object = prereq_test_sce(),
         registry = reference_registry(),
@@ -564,7 +565,7 @@ test_that("a malformed reference yields exactly one error, not two", {
             list(id = "step_2", action = "consumer", params = list(a = "${step_1.x}"))
         )
     )
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         plan,
         object = prereq_test_sce(),
         registry = reference_registry(),
@@ -577,7 +578,7 @@ test_that("a malformed reference yields exactly one error, not two", {
 })
 
 test_that("the well-formedness grammar has one definition", {
-    well_formed <- sclet:::sclet_ai_reference_is_well_formed
+    well_formed <- sclet.ai:::sclet_ai_reference_is_well_formed
     expect_true(well_formed(c("step_1", "output", "x")))
     expect_true(well_formed(c("step_1", "output", "a", "b")))
     expect_false(well_formed(c("step_1", "x")))
@@ -588,7 +589,7 @@ test_that("the well-formedness grammar has one definition", {
     templates <- c("${step_1.output.reduction}", "${step_1.output}", "${step_1.x}", "${.output.x}")
     expected_malformed <- c(FALSE, TRUE, TRUE, TRUE)
     for (i in seq_along(templates)) {
-        got <- length(sclet:::sclet_ai_malformed_plan_references(templates[[i]])) > 0L
+        got <- length(sclet.ai:::sclet_ai_malformed_plan_references(templates[[i]])) > 0L
         expect_identical(got, expected_malformed[[i]], info = templates[[i]])
     }
 })
@@ -601,7 +602,7 @@ test_that("an undeclared dependency error says how to fix it", {
             list(id = "step_2", action = "consumer", params = list(a = "${step_1.output.reduction}"))
         )
     )
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         plan,
         object = prereq_test_sce(),
         registry = reference_registry(),
@@ -618,7 +619,7 @@ test_that("a placeholder action name is told to drop the step instead", {
             list(id = "step_2", action = "none", params = list())
         )
     )
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         plan,
         object = prereq_test_sce(),
         registry = reference_registry(),
@@ -647,7 +648,7 @@ test_that("a reference execution cannot resolve is rejected at validation", {
             )
         )
     )
-    validation <- ValidateAIPlan(
+    validation <- sclet.ai::ValidateAIPlan(
         plan,
         object = prereq_test_sce(),
         registry = reference_registry(),
@@ -665,8 +666,8 @@ test_that("the referenceable field set matches what execution really exposes", {
     registry <- reference_registry()
     for (action in c("producer", "consumer")) {
         descriptor <- registry[[action]]
-        exposed <- names(sclet:::sclet_ai_execution_summary(sce, descriptor))
-        allowed <- sclet:::sclet_ai_referenceable_output_fields(descriptor)
+        exposed <- names(sclet.ai:::sclet_ai_execution_summary(sce, descriptor))
+        allowed <- sclet.ai:::sclet_ai_referenceable_output_fields(descriptor)
         # Everything the summary carries must be referenceable...
         expect_true(all(exposed %in% allowed), info = action)
         # ...and every declared field (excluding note) must be in both.
@@ -678,20 +679,20 @@ test_that("the referenceable field set matches what execution really exposes", {
 })
 
 test_that("a reference into a value-returning step is rejected at validation", {
-    # `sclet_ai_referenceable_output_fields()` listed the SingleCellExperiment
+    # `sclet.ai:::sclet_ai_referenceable_output_fields()` listed the SingleCellExperiment
     # field names for every action, including `returns = "value"` ones whose
     # execution summary carries no such fields. A reference to
     # ${step_1.output.n_cells} on a check_qc step therefore validated and then
     # failed at execution -- the same defect as the required_hvg case, one
     # descriptor field further along.
     sce <- prereq_test_sce()
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     expect_identical(
-        sclet:::sclet_ai_referenceable_output_fields(registry[["check_qc"]]),
+        sclet.ai:::sclet_ai_referenceable_output_fields(registry[["check_qc"]]),
         character()
     )
     # An SCE-returning action is unaffected.
-    expect_true("n_cells" %in% sclet:::sclet_ai_referenceable_output_fields(registry[["normalize_data"]]))
+    expect_true("n_cells" %in% sclet.ai:::sclet_ai_referenceable_output_fields(registry[["normalize_data"]]))
 
     plan <- sclet:::new_sclet_ai_plan(
         task = "analysis_plan",
@@ -704,7 +705,7 @@ test_that("a reference into a value-returning step is rejected at validation", {
             )
         )
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     expect_false(validation$valid)
     expect_true(any(grepl("value_reference_unresolvable", validation$errors)))
 })

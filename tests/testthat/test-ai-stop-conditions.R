@@ -5,16 +5,17 @@
 # first implementation of the evaluation silently never fired, for two separate
 # reasons, and both are pinned here:
 #   * `normalize_stop_conditions()` makes `check = "exists"` the DEFAULT, and
-#     `sclet_ai_compare_criterion()` has no `exists` case -- sending it there
+#     `sclet.ai:::sclet_ai_compare_criterion()` has no `exists` case -- sending it there
 #     returned "unknown check type" forever;
 #   * the reason message referenced `observed` unconditionally, and that
 #     variable only exists on the non-"exists" branch, so the exists path
 #     raised "object not found" inside its own paste0.
 
+testthat::skip_if_not_installed("sclet.ai")
 pin_run <- function(object, plan) {
-    registry <- AIDefaultExecutionRegistry(object, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(object, include = "all")
     validation <- tryCatch(
-        ValidateAIPlan(plan, object = object, registry = registry,
+        sclet.ai::ValidateAIPlan(plan, object = object, registry = registry,
             strict = TRUE),
         error = function(e) e)
     if (inherits(validation, "error")) {
@@ -115,8 +116,8 @@ test_that("stop conditions do not fire during a dry run", {
         stop_conditions = list(list(
             id = "stop", source = "action_output", step_id = "s1",
             check = "exists")))
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry,
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry,
         strict = TRUE)
     execution <- ExecuteAIPlan(sce, plan, registry, validation = validation,
         dry_run = TRUE, record = FALSE)
@@ -196,7 +197,7 @@ test_that("the report's step table explains why the round ended early", {
             step_id = "s1", check = "exists", field = "reduction")))
     out <- pin_run(sce, plan)
     ledger <- GetAnalysisLedger(out$execution$object, detail = "full")
-    rows <- sclet:::sclet_ai_report_steps(ledger)
+    rows <- sclet.ai:::sclet_ai_report_steps(ledger)
     text <- paste(rows, collapse = "\n")
     # The stop step renders as "completed" -- which it was -- so without this
     # note the table just ends one row early and says nothing about why.

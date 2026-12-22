@@ -90,7 +90,7 @@ RunVelocity <- function(sce, mode = c("deterministic", "stochastic", "dynamical"
         coldata_fields = velocity_coldata,
         timestamp = Sys.time()
     )
-    sce <- sclet_set_analysis(sce, "velocity", velocity_analysis)
+    sce <- sclet_cache_put(sce, "velocity", velocity_analysis)
     sce <- sclet_set_state_record(
         object = sce,
         type = "velocity",

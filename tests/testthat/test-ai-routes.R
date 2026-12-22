@@ -1,3 +1,4 @@
+testthat::skip_if_not_installed("sclet.ai")
 test_that("RunIntegrationRoutes returns clarification_required when design is missing", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1:80, nrow = 20, ncol = 4))
@@ -60,9 +61,9 @@ test_that("RunIntegrationRoutes confirm=always with raw baseline registers metri
     colnames(sce) <- paste0("c", seq_len(4))
     SummarizedExperiment::colData(sce)$sample_id <- rep(c("group_1", "group_2"), each = 2)
     SummarizedExperiment::colData(sce)$condition <- rep(c("group_1", "group_2"), each = 2)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 10)
-    sce <- RunPCA(sce, n_pcs = 2)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 10)
+    sce <- sclet::RunPCA(sce, n_pcs = 2)
 
     r <- RunIntegrationRoutes(sce, design = list(batch = "sample_id", condition = "condition"),
         routes = "raw", confirm = "always")
@@ -88,9 +89,9 @@ test_that("RunIntegrationRoutes with mocked fastMNN preserves original counts", 
     rownames(sce) <- paste0("g", seq_len(20))
     colnames(sce) <- paste0("c", seq_len(4))
     SummarizedExperiment::colData(sce)$sample_id <- rep(c("group_1", "group_2"), each = 2)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 10)
-    sce <- RunPCA(sce, n_pcs = 2)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 10)
+    sce <- sclet::RunPCA(sce, n_pcs = 2)
     original_counts <- SummarizedExperiment::assay(sce, "counts")
 
     fake_integration <- function(object, ...) {
@@ -106,7 +107,7 @@ test_that("RunIntegrationRoutes with mocked fastMNN preserves original counts", 
     r <- testthat::with_mocked_bindings({
         RunIntegrationRoutes(sce, design = list(batch = "sample_id"),
             routes = c("raw", "fastMNN"), confirm = "always")
-    }, .package = "sclet", RunIntegration = fake_integration)
+    }, .package = "sclet.ai", RunIntegration = fake_integration)
 
     expect_equal(r$status, "completed")
     expect_true(r$execution$performed)
@@ -124,9 +125,9 @@ test_that("RunIntegrationRoutes metrics have at least name/value/direction or no
     rownames(sce) <- paste0("g", seq_len(20))
     colnames(sce) <- paste0("c", seq_len(4))
     SummarizedExperiment::colData(sce)$sample_id <- rep(c("group_1", "group_2"), each = 2)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 10)
-    sce <- RunPCA(sce, n_pcs = 2)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 10)
+    sce <- sclet::RunPCA(sce, n_pcs = 2)
     r <- RunIntegrationRoutes(sce, design = list(batch = "sample_id"),
         routes = "raw", confirm = "always")
     rec <- sclet_get_state_record(r$object, "integration", "raw")
@@ -163,8 +164,8 @@ test_that("no automatic best route is produced by metrics conflict fixture", {
                 list(name = "biological_preservation", value = 0.85, direction = "higher_is_better")
             )
         ), active = FALSE)
-    sce <- sclet_set_analysis(sce, "route_A", list(id = "route_A", type = "integration", status = "completed"))
-    sce <- sclet_set_analysis(sce, "route_B", list(id = "route_B", type = "integration", status = "completed"))
+    sce <- sclet_cache_put(sce, "route_A", list(id = "route_A", type = "integration", status = "completed"))
+    sce <- sclet_cache_put(sce, "route_B", list(id = "route_B", type = "integration", status = "completed"))
     r <- RunIntegrationRoutes(sce, design = list(batch = "sample_id"),
         routes = c("raw"), confirm = "never")
     # The fixture just ensures the conflict routes exist; CompareAIAnalyses handles tradeoff detection in T3.

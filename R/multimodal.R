@@ -49,7 +49,7 @@ register_multimodal_adt <- function(sce, name = "ADT") {
     adt <- SingleCellExperiment::altExp(sce, "ADT")
     adt_dims <- dim(adt)
 
-    sce <- sclet_set_analysis(sce, "multimodal_adt", list(
+    sce <- sclet_cache_put(sce, "multimodal_adt", list(
         id = name,
         modality = "ADT",
         n_features = adt_dims[1],
@@ -112,7 +112,7 @@ register_multimodal_atac <- function(sce, name = "ATAC") {
     atac <- SingleCellExperiment::altExp(sce, "ATAC")
     atac_dims <- dim(atac)
 
-    sce <- sclet_set_analysis(sce, "multimodal_atac", list(
+    sce <- sclet_cache_put(sce, "multimodal_atac", list(
         id = name,
         modality = "ATAC",
         n_features = atac_dims[1],
@@ -171,7 +171,7 @@ register_multimodal_atac <- function(sce, name = "ATAC") {
 #'                                   dimnames = list(paste0("ADT", 1:3), colnames(sce)))))
 #' SingleCellExperiment::altExp(sce, "ADT") <- adt
 #' sce <- RunMultimodalWorkflow(sce)
-#' names(S4Vectors::metadata(sce)$sclet$analyses$multimodal_workflow$artifacts)
+#' names(S4Vectors::metadata(sce)$sclet$cache$multimodal_workflow$artifacts)
 RunMultimodalWorkflow <- function(sce, register_adt = TRUE,
     register_atac = TRUE, name = "multimodal") {
 
@@ -209,7 +209,7 @@ RunMultimodalWorkflow <- function(sce, register_adt = TRUE,
         ),
         created_at = Sys.time()
     )
-    sce <- sclet_set_analysis(sce, "multimodal_workflow", workflow_analysis)
+    sce <- sclet_cache_put(sce, "multimodal_workflow", workflow_analysis)
     sce <- sclet_log_command(
         sce,
         "RunMultimodalWorkflow",

@@ -31,9 +31,9 @@ RunCellRank <- function(sce, reduction = "PCA", cluster_key = ActiveIdent(sce),
                         velocity_id = NULL, backend = c("basilisk", "reticulate"),
                         python = NULL, name = "cellrank", ...) {
     backend <- match.arg(backend)
-    if (identical(backend, "basilisk") && !requireNamespace("basilisk", quietly = TRUE)) {
+    if (identical(backend, "basilisk") && !requireNamespace("sclet.backends", quietly = TRUE)) {
         cli::cli_abort(
-            "Please install {.pkg basilisk} to run CellRank with {.val backend = 'basilisk'}.",
+            "Please install {.pkg sclet.backends} to run CellRank with {.val backend = 'basilisk'}.",
             class = "sclet_package_missing"
         )
     }
@@ -147,7 +147,7 @@ RunCellRank <- function(sce, reduction = "PCA", cluster_key = ActiveIdent(sce),
         timestamp = Sys.time()
     )
     sce <- sclet_record_env_provenance(sce, "sclet_cellrank_env")
-    sce <- sclet_set_analysis(sce, sclet_analysis_key("cellrank", name), cellrank_analysis)
+    sce <- sclet_cache_put(sce, sclet_analysis_key("cellrank", name), cellrank_analysis)
     sce <- sclet_set_state_record(
         object = sce,
         type = "trajectory",
@@ -307,7 +307,7 @@ sclet_build_cellrank_velocity_input <- function(sce, source_object, velocity_ass
 sclet_run_cellrank_backend <- function(backend, python, mtx_dir) {
     if (identical(backend, "basilisk")) {
         return(sclet_basilisk_run(
-            sclet_cellrank_env,
+            "sclet_cellrank_env",
             sclet_run_cellrank_python,
             mtx_dir = mtx_dir
         ))

@@ -1,3 +1,4 @@
+testthat::skip_if_not_installed("sclet.backends")
 test_that("RunInSilicoPerturbation validates inputs before calling basilisk", {
     counts <- matrix(rpois(20, 5), nrow = 4)
     rownames(counts) <- paste0("gene", 1:4)
@@ -77,14 +78,18 @@ test_that("get_perturbation falls back to legacy celloracle analysis", {
     colnames(counts) <- paste0("cell", 1:3)
     sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = counts))
 
-    S4Vectors::metadata(sce)$sclet$analyses$celloracle <- list(
+    S4Vectors::metadata(sce)$sclet$cache$celloracle <- list(
         method = "CellOracle",
         target_gene = "geneA",
         shift_reduction = "co_shift_geneA"
     )
 
+    # A cache entry is not a record any more; upgrade_state() moves it across
+    # (2026-12 redesign, stage 6). The flat value becomes the record's artifacts.
+    expect_null(get_perturbation(sce))
+    sce <- upgrade_state(sce, verbose = FALSE)
     rec <- get_perturbation(sce)
     expect_equal(rec$method, "CellOracle")
-    expect_equal(rec$target_gene, "geneA")
+    expect_equal(rec$artifacts$target_gene, "geneA")
     expect_true(has_perturbation(sce))
 })

@@ -58,8 +58,8 @@ test_that("RunKNNPredict survives old-BiocNeighbors dense fallback (#25)", {
     rownames(query_counts) <- paste0("Gene", 1:20)
     colnames(query_counts) <- paste0("QueryCell", 1:50)
     query <- SingleCellExperiment(assays = list(counts = query_counts))
-    query <- NormalizeData(query)
-    query <- FindVariableFeatures(query, n_features = 10)
+    query <- sclet::NormalizeData(query)
+    query <- sclet::FindVariableFeatures(query, n_features = 10)
     # mirror the reported issue exactly: sparse genes x cells layers
     SummarizedExperiment::assay(query, "logcounts") <- Matrix::Matrix(
         as.matrix(SummarizedExperiment::assay(query, "logcounts")),

@@ -42,9 +42,9 @@ RunSCENIC <- function(sce, tfs_path, motif_annotations_path, database_paths,
                       assay_use = "counts", num_workers = 1L, seed = 123L,
                       name = "scenic", output_dir = NULL,
                       save_intermediate = FALSE, resume = FALSE) {
-    if (!requireNamespace("basilisk", quietly = TRUE)) {
+    if (!requireNamespace("sclet.backends", quietly = TRUE)) {
         cli::cli_abort(
-            "Please install {.pkg basilisk} to run pySCENIC.",
+            "Please install {.pkg sclet.backends} to run pySCENIC.",
             class = "sclet_package_missing"
         )
     }
@@ -101,7 +101,7 @@ RunSCENIC <- function(sce, tfs_path, motif_annotations_path, database_paths,
     message("(First run will take several minutes to set up the Python environment)")
     
     auc_matrix <- sclet_basilisk_run(
-        sclet_scenic_env,
+        "sclet_scenic_env",
         function(expr, genes, cells, tfs_f, motif_f, db_paths, n_workers, s,
                  out_dir, save_mid, resume) {
         # Import Python modules. `convert = FALSE` keeps pandas/DataFrame objects
@@ -272,7 +272,7 @@ RunSCENIC <- function(sce, tfs_path, motif_annotations_path, database_paths,
     # Which pySCENIC, in which environment: the record names the method, this
     # names the interpreter and its package versions.
     sce <- sclet_record_env_provenance(sce, "sclet_scenic_env")
-    sce <- sclet_set_analysis(sce, sclet_analysis_key("scenic", name), scenic_analysis)
+    sce <- sclet_cache_put(sce, sclet_analysis_key("scenic", name), scenic_analysis)
     sce <- sclet_set_state_record(
         object = sce,
         type = "scenic",

@@ -95,9 +95,9 @@ sclet_ai_diag_rare_fixture <- function() {
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("c", seq_len(40L))))
     counts[1:5, 1:6] <- counts[1:5, 1:6] + 60
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sclet::RunPCA(sce, n_pcs = 10L)
 }
 
 sclet_ai_diag_marker_credited <- function(summary) {
@@ -109,9 +109,9 @@ test_that("an all-cluster marker run credits populations individually, not objec
     # regression: a FindAllMarkers run stores no per-cluster labels in its state
     # record, so it used to credit every population on the object at once
     sce <- sclet_ai_diag_rare_fixture()
-    sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
-    sce <- FindClusters(sce, resolution = 1.2)
-    sce <- RunDEtest(sce, name = "all_markers")
+    sce <- sclet::FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
+    sce <- sclet::FindClusters(sce, resolution = 1.2)
+    sce <- sclet::RunDEtest(sce, name = "all_markers")
 
     rare <- RunRareCellDetection(sce, name = "rareX", k = 5, dims = 1:3, rare_threshold = 1000)
     summary <- sclet:::summarize_small_cluster_evidence(rare, cluster = "rare_cluster", size_threshold = 1000)
@@ -137,8 +137,8 @@ test_that("marker credit needs significant up genes attributable to the populati
     skip_if_not_installed("BiocNeighbors")
     sce <- sclet_ai_diag_rare_fixture()
     sce <- RunRareCellDetection(sce, name = "rareB", k = 5, dims = 1:3, rare_threshold = 1000)
-    ActiveIdent(sce) <- "rare_cluster"
-    sce <- RunDEtest(sce, name = "rare_markers")
+    sclet::ActiveIdent(sce) <- "rare_cluster"
+    sce <- sclet::RunDEtest(sce, name = "rare_markers")
 
     # The fixture injects one real signal (genes 1-5 elevated in cells 1-6),
     # so the CORRECTED seeding rule finds real groups, not per-cell noise

@@ -1,6 +1,6 @@
 Package: sclet
 Title: A State-Aware Single-Cell and Spatial Transcriptomics Toolkit for SingleCellExperiment
-Version: 1.3.0.001
+Version: 1.3.0.002
 Authors@R: c(
     person(given = "Guangchuang", family = "Yu", email = "guangchuangyu@gmail.com", role  = c("aut", "cre"), comment = c(ORCID = "0000-0002-6485-8781")),
     person(given = "Kaijia", family = "Huang", email = "2947569391@qq.com", role  = "ctb"),
@@ -39,7 +39,6 @@ Depends:
     R (>= 4.4.0)
 Imports:
     aplot,
-    basilisk,
     bluster,
     cli,
     DelayedMatrixStats,
@@ -66,6 +65,8 @@ Imports:
     utils,
     yulab.utils
 Suggests:
+    sclet.ai,
+    sclet.backends,
     aisdk.mcp (>= 0.1.4),
     callr,
     pkgload,
@@ -165,59 +166,29 @@ Collate:
     'SuperCell.R'
     'aaa-pkg-probe.R'
     'ai-adapter.R'
-    'ai-agent-kit.R'
     'ai-claims.R'
     'ai-communication.R'
-    'ai-comparison.R'
     'ai-context.R'
     'ai-data-support.R'
     'ai-design-confirmation.R'
     'ai-diagnostics.R'
     'ai-enrichment.R'
-    'ai-entry-points.R'
     'ai-evidence.R'
-    'ai-execution.R'
     'ai-fate-drivers.R'
     'ai-fate.R'
-    'ai-functions.R'
-    'ai-instruction.R'
+    'ai-hooks.R'
     'ai-integration-routes.R'
     'ai-interpretation-gaps.R'
-    'ai-investigate.R'
     'ai-multimodal.R'
     'ai-param-aliases.R'
-    'ai-payload.R'
-    'ai-plan-io.R'
-    'ai-planning.R'
     'ai-privacy.R'
-    'ai-profile.R'
-    'ai-registry-annotation.R'
-    'ai-registry-cluster-design.R'
-    'ai-registry-dimred-graph.R'
-    'ai-registry-enrichment-communication-milo.R'
-    'ai-registry-integration.R'
-    'ai-registry-mainlines.R'
-    'ai-registry-malignant.R'
-    'ai-registry-preprocess.R'
-    'ai-registry-rare-cell.R'
-    'ai-registry-read.R'
-    'ai-registry-sample-level.R'
-    'ai-registry-spatial-actions.R'
-    'ai-registry-spatial-multimodal.R'
-    'ai-registry-trajectory-velocity-fate.R'
-    'ai-report.R'
     'ai-result.R'
-    'ai-round.R'
-    'ai-skills.R'
+    'ai-shared.R'
     'ai-spatial.R'
-    'ai-tools.R'
-    'ai-trace-graph.R'
-    'ai-trajectory-root-comparison.R'
-    'ai-trajectory-velocity-crosscheck.R'
     'analysis-accessors.R'
     'annotation.R'
+    'backends.R'
     'basic-workflow.R'
-    'basilisk.R'
     'batch.R'
     'cci.R'
     'celloracle.R'
@@ -225,7 +196,7 @@ Collate:
     'clustering.R'
     'communication-compare.R'
     'composition-check.R'
-    'copilot.R'
+    'conditions.R'
     'state.R'
     'data_cleaning.R'
     'deprecation.R'
@@ -239,6 +210,7 @@ Collate:
     'install-backends.R'
     'integration.R'
     'interactive.R'
+    'internals.R'
     'interop.R'
     'io.R'
     'layers.R'
@@ -247,9 +219,7 @@ Collate:
     'malignancy.R'
     'markers.R'
     'matrix-utils.R'
-    'mcp-server.R'
     'multimodal.R'
-    'next-ai.R'
     'next-steps.R'
     'normalization-check.R'
     'pathways.R'
@@ -266,8 +236,11 @@ Collate:
     'progress.R'
     'pseudo_heatmap.R'
     'pseudobulk.R'
+    'record-access.R'
+    'record.R'
     'reexport.R'
     'refit_milo.R'
+    'registry.R'
     'regvelo.R'
     'result.R'
     'runMilo.R'
@@ -283,6 +256,7 @@ Collate:
     'status.R'
     'subset.R'
     'trajectory.R'
+    'upgrade.R'
     'utils-cci.R'
     'velocity.R'
     'visualization.R'

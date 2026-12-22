@@ -19,6 +19,7 @@
 # then cluster on the integrated embedding. It cost one wasted billed run
 # (record 29 of results/realdata_kang_ifnb_bench.jsonl) to see it.
 
+testthat::skip_if_not_installed("sclet.ai")
 integration_reference_fixture <- function(seed = 1L) {
     set.seed(seed)
     n <- 60L
@@ -33,7 +34,7 @@ integration_reference_fixture <- function(seed = 1L) {
     cd$batch <- rep(c("b1", "b2"), length.out = n)
     cd$condition <- rep(c("ctrl", "stim"), each = n / 2)
     # Donors span both batches: a donor in a single batch is confounded with
-    # it, and RunIntegration() refuses that now (2026-12-05).
+    # it, and sclet::RunIntegration() refuses that now (2026-12-05).
     cd$donor <- rep(paste0("d", 1:6), each = n / 6)
     SummarizedExperiment::colData(sce) <- cd
     sce
@@ -63,15 +64,15 @@ integration_reference_plan <- function(method = "Harmony") {
 
 test_that("a plan can reference the reduction run_integration registers", {
     sce <- integration_reference_fixture()
-    sce <- NormalizeData(sce)
-    sce <- RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
     sce <- ConfirmAIDesignSemantics(sce,
         design = list(batch = "batch", condition = "condition",
             subject = "donor"))
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
 
     plan <- integration_reference_plan("Harmony")
-    validation <- ValidateAIPlan(plan, registry = reg, object = sce)
+    validation <- sclet.ai::ValidateAIPlan(plan, registry = reg, object = sce)
 
     # Validation accepts it. That is the whole defect: before the fix this same
     # plan was refused with "reduction is not available:
@@ -82,17 +83,17 @@ test_that("a plan can reference the reduction run_integration registers", {
 test_that("the declared name matches what each method really registers", {
     # The mapping is the contract the projection relies on, so it is pinned
     # against the methods the action offers rather than restated.
-    expect_identical(sclet:::sclet_ai_integration_reduction("fastMNN"), "corrected")
-    expect_identical(sclet:::sclet_ai_integration_reduction("Harmony"), "HARMONY")
-    expect_identical(sclet:::sclet_ai_integration_reduction("scVI"), "scVI")
+    expect_identical(sclet.ai:::sclet_ai_integration_reduction("fastMNN"), "corrected")
+    expect_identical(sclet.ai:::sclet_ai_integration_reduction("Harmony"), "HARMONY")
+    expect_identical(sclet.ai:::sclet_ai_integration_reduction("scVI"), "scVI")
     # Harmony is the method that can actually run here; confirm the name on the
     # object rather than trusting the switch above.
     skip_if_not_installed("harmony")
     sce <- integration_reference_fixture()
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 40L)
-    sce <- RunPCA(sce, n_pcs = 10L)
-    integrated <- RunIntegration(sce, method = "Harmony", batch = "batch",
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 40L)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
+    integrated <- sclet::RunIntegration(sce, method = "Harmony", batch = "batch",
         name = "harmony")
     expect_true("HARMONY" %in%
         SingleCellExperiment::reducedDimNames(integrated))
@@ -102,11 +103,11 @@ test_that("a static reduction declaration is left alone", {
     # run_pca declares `reduction = "PCA"`; the integration special case must
     # not touch plans that never integrate.
     sce <- integration_reference_fixture()
-    sce <- NormalizeData(sce)
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    sce <- sclet::NormalizeData(sce)
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- new_sclet_ai_plan(task = "pca_only", actions = list(
         list(id = "p1", action = "run_pca", params = list(ncomponents = 10L))))
-    validation <- ValidateAIPlan(plan, registry = reg, object = sce)
+    validation <- sclet.ai::ValidateAIPlan(plan, registry = reg, object = sce)
     expect_true(isTRUE(validation$valid))
     expect_identical(
         as.character(reg$run_integration$output_schema$reduction %||% NA_character_),

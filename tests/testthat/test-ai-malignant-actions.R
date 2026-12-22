@@ -4,6 +4,7 @@
 ## but no action reached them. These tests pin the two actions, their
 ## prerequisites (exogenous reference, two-line call) and the goal mapping.
 
+testthat::skip_if_not_installed("sclet.ai")
 malignant_test_object <- function() {
     set.seed(1)
     counts <- matrix(stats::rnbinom(50L * 20L, mu = 5, size = 2),
@@ -17,11 +18,11 @@ malignant_test_object <- function() {
 
 test_that("the malignant group is registered and mapped from goals", {
     sce <- malignant_test_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = "malignant")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "malignant")
     expect_true(all(c("run_cnv_inference", "call_malignant_cells") %in% names(registry)))
-    expect_false("run_cnv_inference" %in% names(AIDefaultExecutionRegistry(sce, include = "read")))
+    expect_false("run_cnv_inference" %in% names(sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")))
 
-    coverage <- sclet:::sclet_ai_goal_coverage
+    coverage <- sclet.ai:::sclet_ai_goal_coverage
     plan <- sclet:::new_sclet_ai_plan(task = "t",
         actions = list(list(id = "s1", action = "call_malignant_cells", params = list())))
     result <- coverage(plan, goal = "Identify malignant cells in this tumour sample.")
@@ -33,7 +34,7 @@ test_that("the malignant group is registered and mapped from goals", {
 
 test_that("run_cnv_inference refuses a missing or endogenous reference", {
     sce <- malignant_test_object()
-    action <- AIDefaultExecutionRegistry(sce, include = "malignant")$run_cnv_inference
+    action <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "malignant")$run_cnv_inference
     ## inferCNV is optional: without it the action says so instead of failing
     ## later inside CreateInfercnvObject.
     missing_pkg <- action$prerequisites(sce, list(reference_col = "reference"))
@@ -52,7 +53,7 @@ test_that("run_cnv_inference refuses a missing or endogenous reference", {
 
 test_that("call_malignant_cells requires a CNV record and a signature line", {
     sce <- malignant_test_object()
-    action <- AIDefaultExecutionRegistry(sce, include = "malignant")$call_malignant_cells
+    action <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "malignant")$call_malignant_cells
 
     ## No CNV record anywhere: refused, and the reason names the two-line rule.
     none <- action$prerequisites(sce, list(signature_score = "malignant_score"))
@@ -78,7 +79,7 @@ test_that("call_malignant_cells requires a CNV record and a signature line", {
 
 test_that("a two-step malignant plan validates on an unconfirmed object", {
     sce <- malignant_test_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "malignant"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "malignant"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "malignant",
         actions = list(
@@ -89,7 +90,7 @@ test_that("a two-step malignant plan validates on an unconfirmed object", {
                 params = list(cnv_id = "cnv", signature_score = "malignant_score",
                     name = "malignant_call"))
         ))
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     ## If inferCNV is absent the first step is unavailable for that reason and
     ## the call step must still not complain about a missing CNV record.
     expect_false(any(grepl("cnv_record_missing", validation$errors)))
@@ -102,7 +103,7 @@ test_that("run_cnv_inference refuses a transformed assay at validation", {
     sce <- malignant_test_object()
     SummarizedExperiment::assay(sce, "logcounts") <-
         log1p(as.matrix(SummarizedExperiment::assay(sce, "counts")))
-    action <- AIDefaultExecutionRegistry(sce, include = "malignant")$run_cnv_inference
+    action <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "malignant")$run_cnv_inference
     problem <- action$prerequisites(sce, list(reference_col = "reference",
         assay = "logcounts"))
     if (requireNamespace("infercnv", quietly = TRUE)) {
@@ -121,9 +122,9 @@ test_that("a plan may reference the CNV step's output id", {
     ## for the reference, then refused the step with "no CNV run
     ## 'cnv_record_id'". A reference must stay a reference until execution.
     sce <- malignant_test_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "malignant"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "malignant"))
 
-    projected <- sclet:::sclet_ai_project_plan_value(
+    projected <- sclet.ai:::sclet_ai_project_plan_value(
         "${cnv1.output.cnv_id}",
         list(cnv1 = registry$run_cnv_inference$output_schema))
     expect_identical(projected, "${cnv1.output.cnv_id}")
@@ -139,7 +140,7 @@ test_that("a plan may reference the CNV step's output id", {
                     signature_score = "malignant_score",
                     name = "malignant_call"))
         ))
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     expect_false(any(grepl("cnv_record_missing", validation$errors)))
     ## The reference must be tied to a step: with no CNV step in the plan the
     ## call is still refused, and the message says so.
@@ -150,7 +151,7 @@ test_that("a plan may reference the CNV step's output id", {
                 params = list(cnv_id = "${cnv1.output.cnv_id}",
                     signature_score = "malignant_score"))
         ))
-    orphan_validation <- ValidateAIPlan(orphan, object = sce,
+    orphan_validation <- sclet.ai::ValidateAIPlan(orphan, object = sce,
         registry = registry, strict = FALSE)
     expect_true(any(grepl("cnv_record_missing", orphan_validation$errors)))
 })

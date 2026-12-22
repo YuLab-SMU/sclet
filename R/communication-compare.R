@@ -89,15 +89,15 @@ CompareCommunication <- function(object, cell_type_col, condition_col, donor_col
             id = tags[[i]], active = FALSE)
         # The interaction table lives in the analysis store, under one key per
         # engine; keep one per run so the two do not overwrite each other.
-        stored <- sclet_get_analysis(sub,
+        stored <- sclet_cache_get(sub,
             if (method == "CellPhoneDB") "cellphonedb" else "cellchat", engine = if (method == "CellPhoneDB") "cellphonedb" else "cellchat")
         if (!is.null(stored)) {
-            object <- sclet_set_analysis(object, analysis_keys[[i]], stored)
+            object <- sclet_cache_put(object, analysis_keys[[i]], stored)
         }
     }
 
     tables <- lapply(analysis_keys, function(k) {
-        stored <- sclet_get_analysis(object, k)
+        stored <- sclet_cache_get(object, k)
         if (is.null(stored)) NULL else stored$interactions
     })
     if (is.null(tables[[1L]]) || is.null(tables[[2L]])) {

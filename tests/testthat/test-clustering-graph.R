@@ -4,15 +4,16 @@
 # weights are bounded in [0, 1], so resolution means the same thing at any k and
 # lands on Seurat's scale. The default is Jaccard and the type is recorded.
 
+testthat::skip_if_not_installed("sclet.ai")
 graph_sce <- function() {
     sce <- scuttle::mockSCE(ncells = 80, ngenes = 200)
     sce <- scuttle::logNormCounts(sce)
-    RunPCA(sce, n_pcs = 10)
+    sclet::RunPCA(sce, n_pcs = 10)
 }
 
 test_that("the default graph is Jaccard, and its weights are bounded", {
     sce <- graph_sce()
-    out <- FindNeighbors(sce, dims = 1:5, k = 10)
+    out <- sclet::FindNeighbors(sce, dims = 1:5, k = 10)
     graph <- sclet:::get_graph(out, "knn_graph", "object")
     weights <- igraph::E(graph)$weight
     expect_true(igraph::is_weighted(graph))
@@ -24,7 +25,7 @@ test_that("the default graph is Jaccard, and its weights are bounded", {
 
 test_that("rank weights are still available and are recorded as such", {
     sce <- graph_sce()
-    out <- FindNeighbors(sce, dims = 1:5, k = 10, snn_type = "rank")
+    out <- sclet::FindNeighbors(sce, dims = 1:5, k = 10, snn_type = "rank")
     weights <- igraph::E(sclet:::get_graph(out, "knn_graph", "object"))$weight
     # Rank weights run to k - 0.5, which is exactly why they were the problem.
     expect_gt(max(weights), 1)
@@ -34,11 +35,11 @@ test_that("rank weights are still available and are recorded as such", {
 
 test_that("an unknown snn_type is refused", {
     sce <- graph_sce()
-    expect_error(FindNeighbors(sce, dims = 1:5, snn_type = "cosine"), "arg")
+    expect_error(sclet::FindNeighbors(sce, dims = 1:5, snn_type = "cosine"), "arg")
 })
 
 test_that("the graph type reaches the plan schema", {
     sce <- graph_sce()
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     expect_true("snn_type" %in% names(registry[["find_neighbors"]]$input_schema))
 })

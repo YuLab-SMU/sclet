@@ -30,5 +30,5 @@ sclet_env_provenance("sclet_scenic_env")
 }
 }
 \seealso{
-\code{\link[=sclet_env_check]{sclet_env_check()}}, \code{\link[=ServeMCP]{ServeMCP()}}
+\code{\link[=sclet_env_check]{sclet_env_check()}}, \code{ServeMCP()}
 }

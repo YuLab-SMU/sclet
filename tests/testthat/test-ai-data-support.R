@@ -16,6 +16,7 @@
 #      input to choosing the next round, so a suggestion to redo finished
 #      work would be actively harmful.
 
+testthat::skip_if_not_installed("sclet.ai")
 m12b_sce <- function(n_cells = 8L, with_samples = FALSE) {
     assays <- list(counts = matrix(1L, nrow = 6L, ncol = n_cells))
     coldata <- S4Vectors::DataFrame(row.names = paste0("cell", seq_len(n_cells)))
@@ -65,7 +66,7 @@ test_that("every gate a blocked action reports is a name data_support declares",
     expect_identical(declared, unique(declared))
 
     sce <- m12b_sce(with_samples = TRUE)
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
 
     # velocity on a counts-only object: whatever the engine refuses with must
     # be a gate name data_support can also emit

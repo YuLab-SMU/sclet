@@ -8,6 +8,7 @@
 ## Seven recorders shared the shape; the fix is one shared function, pinned
 ## here, plus a routing assertion per recorder below.
 
+testthat::skip_if_not_installed("sclet.ai")
 rerun_test_object <- function(n = 300L, g = 50L) {
     set.seed(1)
     counts <- matrix(stats::rpois(n * g, 3), g, n,
@@ -104,7 +105,7 @@ evidence_rerun_cases <- function() {
                     method = "velociraptor::scvelo", params = list(mode = "deterministic"),
                     summary = list(n_cells = ncol(sce)), active = TRUE)
             },
-            record = function(o) sclet:::sclet_ai_record_velocity_evidence(o, name = "vel"),
+            record = function(o) sclet.ai:::sclet_ai_record_velocity_evidence(o, name = "vel"),
             change = function(o) set_col(o, "velocity_pseudotime",
                 seq(0, 9, length.out = ncol(o)))
         ),
@@ -118,7 +119,7 @@ evidence_rerun_cases <- function() {
                 sclet:::sclet_set_analysis_state(sce, type = "trajectory", id = "traj",
                     method = "slingshot", summary = list(n_lineages = 1L), active = TRUE)
             },
-            record = function(o) sclet:::sclet_ai_record_trajectory_evidence(o, name = "traj",
+            record = function(o) sclet.ai:::sclet_ai_record_trajectory_evidence(o, name = "traj",
                 group = "cluster", start_cluster = "A", reduction = "UMAP"),
             change = function(o) set_col(o, "slingPseudotime_1", seq(0, 9, length.out = ncol(o)))
         ),
@@ -170,7 +171,7 @@ store_cnv <- function(sce, burden) {
         n_reference_cells = 10L, n_genes = 100L,
         burden = data.frame(cell = colnames(sce), burden = burden),
         params = list(hmm = FALSE, cutoff = 0.1))
-    sce <- sclet:::sclet_set_analysis(sce, "malignant_cnv", list(cnv = record))
+    sce <- sclet:::sclet_cache_put(sce, "malignant_cnv", list(cnv = record))
     ## RunCNVInference() also writes a `cnv` state record; the evidence source
     ## is resolved against it, so the fixture must carry it too.
     sclet:::sclet_set_analysis_state(sce, type = "cnv", id = "cnv",
@@ -282,16 +283,16 @@ test_that("re-running marker detection with other thresholds does not leave a st
         dimnames = list(paste0("g", seq_len(g)), paste0("c", seq_len(n))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     sce$cluster <- factor(rep(c("a", "b"), each = 60))
-    ActiveIdent(sce) <- "cluster"
-    sce <- NormalizeData(sce)
-    sce <- RunPCA(sce, n_pcs = 10)
+    sclet::ActiveIdent(sce) <- "cluster"
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::RunPCA(sce, n_pcs = 10)
 
     run_round <- function(object, task, params) {
-        registry <- AIDefaultExecutionRegistry(object, include = "all")
+        registry <- sclet.ai::AIDefaultExecutionRegistry(object, include = "all")
         plan <- sclet:::new_sclet_ai_plan(task = task,
             context_fingerprint = GetAnalysisLedger(object)$fingerprint,
             actions = list(list(id = "d1", action = "run_de_test", params = params)))
-        validation <- ValidateAIPlan(plan, object = object, registry = registry,
+        validation <- sclet.ai::ValidateAIPlan(plan, object = object, registry = registry,
             strict = FALSE)
         expect_true(isTRUE(validation$valid))
         ExecuteAIPlan(object, plan, registry, validation = validation, dry_run = FALSE,
@@ -334,7 +335,7 @@ test_that("the clarification transcript reports the recording outcome, not the i
         ResolveAIClarifications(sce, clarification, ask = function(q) "CellChat",
             record = TRUE),
         sclet_ai_record_clarification_response = function(...) stop("recorder exploded"),
-        .package = "sclet"
+        .package = "sclet.ai"
     )
     expect_false(isTRUE(broken$transcript[[1L]]$recorded))
     expect_true(grepl("recorder exploded", broken$transcript[[1L]]$record_error,
@@ -361,9 +362,9 @@ test_that("a success criterion blames the ledger read, not the analysis, when th
         success_criteria = criterion)
 
     failed_read <- with_mocked_bindings(
-        sclet:::sclet_ai_assess_success_criteria(plan, list(), sce, character()),
+        sclet.ai:::sclet_ai_assess_success_criteria(plan, list(), sce, character()),
         sclet_ai_evidence_get_all = function(...) stop("ledger unreadable"),
-        .package = "sclet"
+        .package = "sclet.ai"
     )
     expect_equal(failed_read[[1L]]$status, "not_available")
     expect_true(grepl("could not read the evidence ledger", failed_read[[1L]]$reason,
@@ -371,6 +372,6 @@ test_that("a success criterion blames the ledger read, not the analysis, when th
     expect_false(grepl("no evidence node found", failed_read[[1L]]$reason, fixed = TRUE))
 
     ## The genuinely-absent case keeps its own wording.
-    absent <- sclet:::sclet_ai_assess_success_criteria(plan, list(), sce, character())
+    absent <- sclet.ai:::sclet_ai_assess_success_criteria(plan, list(), sce, character())
     expect_true(grepl("no evidence node found", absent[[1L]]$reason, fixed = TRUE))
 })

@@ -1,20 +1,21 @@
 ## Execution-time gates (plan R0.2, R1.4, R2.4, R3.4; probes 6 and 8 of the
 ## 2026-11-27 review).
 ##
-## ValidateAIPlan() ran every prerequisite once, crediting promises ("an earlier
+## sclet.ai::ValidateAIPlan() ran every prerequisite once, crediting promises ("an earlier
 ## step will confirm the design"), and ExecuteAIPlan() never asked again. These
 ## tests pin what the engine does with the live object, the shared design gate,
 ## the token / validation contract, and the registry fingerprint. Every case
 ## runs the real functions on a real fixture; the assertions read the object
 ## and the result, not the wording of a message.
 
+testthat::skip_if_not_installed("sclet.ai")
 gate_fixture <- function() {
     set.seed(3)
     sce <- scuttle::mockSCE(ncells = 200)
     sce$donor <- rep(paste0("d", 1:8), length.out = ncol(sce))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce)
-    RunPCA(sce)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce)
+    sclet::RunPCA(sce)
 }
 
 gate_plan <- function(sce, id, actions) {
@@ -29,9 +30,9 @@ gate_plan <- function(sce, id, actions) {
 ## deferred promise that nobody kept": validation passes, and only the engine's
 ## live re-check can stop the step.
 lenient_integration_registry <- function(sce, ran) {
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     real <- reg[["run_integration"]]
-    reg[["run_integration"]] <- AIAction(
+    reg[["run_integration"]] <- sclet.ai::AIAction(
         name = "run_integration",
         description = real$description,
         input_schema = real$input_schema,
@@ -55,16 +56,16 @@ lenient_integration_registry <- function(sce, ran) {
 
 test_that("probe6: confirming another role on another column does not clear the integration gate", {
     sce <- gate_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     p1 <- gate_plan(sce, "p6_wrong_pair", list(
         list(id = "s1", action = "confirm_design",
             params = list(condition = "Cell_Cycle")),
         list(id = "s2", action = "run_integration",
             params = list(batch = "Treatment", method = "fastMNN"))))
-    v1 <- ValidateAIPlan(p1, object = sce, registry = reg)
+    v1 <- sclet.ai::ValidateAIPlan(p1, object = sce, registry = reg)
     expect_false(v1$valid)
     expect_null(v1$confirmation_token)
-    expect_error(ValidateAIPlan(p1, object = sce, registry = reg, strict = TRUE),
+    expect_error(sclet.ai::ValidateAIPlan(p1, object = sce, registry = reg, strict = TRUE),
         class = "sclet_ai_invalid_plan")
 
     ## Same column, wrong role: condition = "Treatment" is not batch = "Treatment".
@@ -73,7 +74,7 @@ test_that("probe6: confirming another role on another column does not clear the 
             params = list(condition = "Treatment")),
         list(id = "s2", action = "run_integration",
             params = list(batch = "Treatment", method = "fastMNN"))))
-    expect_false(ValidateAIPlan(p2, object = sce, registry = reg)$valid)
+    expect_false(sclet.ai::ValidateAIPlan(p2, object = sce, registry = reg)$valid)
 
     ## Same role, wrong column.
     p3 <- gate_plan(sce, "p6_wrong_column", list(
@@ -81,7 +82,7 @@ test_that("probe6: confirming another role on another column does not clear the 
             params = list(batch = "Cell_Cycle")),
         list(id = "s2", action = "run_integration",
             params = list(batch = "Treatment", method = "fastMNN"))))
-    expect_false(ValidateAIPlan(p3, object = sce, registry = reg)$valid)
+    expect_false(sclet.ai::ValidateAIPlan(p3, object = sce, registry = reg)$valid)
 })
 
 test_that("sclet_ai_design_confirmed matches role and column, from the object or the plan", {
@@ -119,14 +120,14 @@ test_that("run_milo's gate uses the same pairs: sample AND condition must both b
     skip_if_not_installed("edgeR")
     set.seed(1)
     sce <- scuttle::mockSCE(ncells = 120, ngenes = 400)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     cd <- SummarizedExperiment::colData(sce)
     cd$donor <- rep(paste0("d", 1:3), each = 40)
     cd$condition <- rep(c("ctrl", "ctrl", "stim"), each = 40)
     SummarizedExperiment::colData(sce) <- cd
     ## At least run_milo's default d (30), or the PCA-width gate answers first.
-    sce <- RunPCA(sce, n_pcs = 30)
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    sce <- sclet::RunPCA(sce, n_pcs = 30)
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     milo_plan <- function(id, design_params) {
         gate_plan(sce, id, list(
             list(id = "s1", action = "confirm_design", params = design_params),
@@ -135,18 +136,18 @@ test_that("run_milo's gate uses the same pairs: sample AND condition must both b
                     contrasts = "stim - ctrl", name = id),
                 depends_on = "s1")))
     }
-    expect_true(ValidateAIPlan(milo_plan("milo_ok",
+    expect_true(sclet.ai::ValidateAIPlan(milo_plan("milo_ok",
         list(specimen = "donor", condition = "condition")),
         object = sce, registry = reg)$valid)
     ## Only one of the two roles.
-    expect_false(ValidateAIPlan(milo_plan("milo_half",
+    expect_false(sclet.ai::ValidateAIPlan(milo_plan("milo_half",
         list(condition = "condition")), object = sce, registry = reg)$valid)
     ## Both roles, but the sampling unit was declared on another column.
-    expect_false(ValidateAIPlan(milo_plan("milo_wrong_col",
+    expect_false(sclet.ai::ValidateAIPlan(milo_plan("milo_wrong_col",
         list(specimen = "condition", condition = "condition")),
         object = sce, registry = reg)$valid)
     ## A batch declaration is not a sample declaration.
-    expect_false(ValidateAIPlan(milo_plan("milo_wrong_role",
+    expect_false(sclet.ai::ValidateAIPlan(milo_plan("milo_wrong_role",
         list(batch = "donor", condition = "condition")),
         object = sce, registry = reg)$valid)
 })
@@ -164,7 +165,7 @@ test_that("probe6: a promise nobody kept is refused at the step and the step nev
         list(id = "s2", action = "run_integration",
             params = list(batch = "Treatment", method = "fastMNN"))))
     ## The lenient gate credits the promise, so validation passes ...
-    v <- ValidateAIPlan(plan, object = sce, registry = reg)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg)
     expect_true(v$valid)
     ## ... and only the engine's live re-check stops the step.
     x <- ExecuteAIPlan(sce, plan, reg, validation = v, dry_run = FALSE,
@@ -190,7 +191,7 @@ test_that("a step is gated even when it is the first step and the promise is abs
     plan <- gate_plan(sce, "p6_first", list(
         list(id = "s1", action = "run_integration",
             params = list(batch = "Treatment", method = "fastMNN"))))
-    v <- ValidateAIPlan(plan, object = sce, registry = reg)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg)
     ## planned is non-NULL during validation, so the lenient gate passes it.
     expect_true(v$valid)
     x <- ExecuteAIPlan(sce, plan, reg, validation = v, dry_run = FALSE,
@@ -209,7 +210,7 @@ test_that("dry run does not execute steps and keeps using validation-time promis
             params = list(batch = "Treatment")),
         list(id = "s2", action = "run_integration",
             params = list(batch = "Treatment", method = "fastMNN"))))
-    v <- ValidateAIPlan(plan, object = sce, registry = reg)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg)
     dry <- ExecuteAIPlan(sce, plan, reg, validation = v)
     expect_equal(dry$status, "dry_run")
     expect_equal(vapply(dry$results, `[[`, "", "status"), c("planned", "planned"))
@@ -221,13 +222,13 @@ test_that("dry run does not execute steps and keeps using validation-time promis
 test_that("a legitimate confirm_design -> run_integration chain validates and runs to completion", {
     skip_if_not_installed("batchelor")
     sce <- gate_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- gate_plan(sce, "chain_ok", list(
         list(id = "s1", action = "confirm_design",
             params = list(batch = "Treatment")),
         list(id = "s2", action = "run_integration",
             params = list(batch = "Treatment", method = "fastMNN"))))
-    v <- ValidateAIPlan(plan, object = sce, registry = reg, strict = TRUE)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = TRUE)
     expect_true(v$valid)
     x <- suppressWarnings(suppressMessages(
         ExecuteAIPlan(sce, plan, reg, validation = v, dry_run = FALSE,
@@ -242,13 +243,13 @@ test_that("a legitimate confirm_design -> run_integration chain validates and ru
 test_that("chains whose prerequisite an earlier step satisfies still run (pca -> neighbors)", {
     set.seed(3)
     sce <- scuttle::mockSCE(ncells = 120)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce)
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce)
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- gate_plan(sce, "chain_pca", list(
         list(id = "s1", action = "run_pca", params = list(ncomponents = 10)),
         list(id = "s2", action = "find_neighbors", params = list(dims = 1:5))))
-    v <- ValidateAIPlan(plan, object = sce, registry = reg, strict = TRUE)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = TRUE)
     x <- suppressWarnings(suppressMessages(
         ExecuteAIPlan(sce, plan, reg, validation = v, dry_run = FALSE,
             confirmation = v$confirmation_token)))
@@ -261,14 +262,14 @@ test_that("chains whose prerequisite an earlier step satisfies still run (pca ->
 
 test_that("probe8: validating with object = NULL yields no token and refuses to execute", {
     sce <- gate_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     ## A plan that real validation refuses (batch never confirmed) ...
     plan <- gate_plan(sce, "p8", list(
         list(id = "s1", action = "run_integration",
             params = list(batch = "Treatment", method = "fastMNN"))))
-    expect_false(ValidateAIPlan(plan, object = sce, registry = reg)$valid)
+    expect_false(sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg)$valid)
     ## ... validates when nothing looks at an object, but is marked as a review.
-    v <- ValidateAIPlan(plan, object = NULL, registry = reg)
+    v <- sclet.ai::ValidateAIPlan(plan, object = NULL, registry = reg)
     expect_false(v$object_bound)
     expect_null(v$confirmation_token)
     for (token in list(NULL, "sclet-confirm-guess")) {
@@ -285,15 +286,15 @@ test_that("a read-only plan validated with object = NULL is not executable eithe
     ## No token is needed for a read-only plan, so only the object binding stands
     ## between an unlooked-at plan and an object it was never checked against.
     sce <- gate_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- gate_plan(sce, "p8_read_only", list(
         list(id = "s1", action = "check_qc", params = list())))
-    v <- ValidateAIPlan(plan, object = NULL, registry = reg)
+    v <- sclet.ai::ValidateAIPlan(plan, object = NULL, registry = reg)
     expect_false(v$requires_confirmation)
     expect_error(ExecuteAIPlan(sce, plan, reg, validation = v, dry_run = FALSE),
         class = "sclet_ai_validation_not_object_bound")
     ## The same plan validated against the object runs.
-    v2 <- ValidateAIPlan(plan, object = sce, registry = reg)
+    v2 <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg)
     expect_true(v2$object_bound)
     expect_equal(ExecuteAIPlan(sce, plan, reg, validation = v2, dry_run = FALSE)$status,
         "completed")
@@ -301,10 +302,10 @@ test_that("a read-only plan validated with object = NULL is not executable eithe
 
 test_that("a hand-built validation is not object-bound", {
     sce <- gate_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- gate_plan(sce, "hand_built", list(
         list(id = "s1", action = "check_qc", params = list())))
-    v <- ValidateAIPlan(plan, object = sce, registry = reg)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg)
     v$object_bound <- NULL
     expect_error(ExecuteAIPlan(sce, plan, reg, validation = v, dry_run = FALSE),
         class = "sclet_ai_validation_not_object_bound")
@@ -314,10 +315,10 @@ test_that("a hand-built validation is not object-bound", {
 
 test_that("a confirmation token without its validation raises a dedicated error", {
     sce <- gate_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- gate_plan(sce, "p_trap", list(
         list(id = "s1", action = "normalize_data", params = list())))
-    v <- ValidateAIPlan(plan, object = sce, registry = reg, strict = TRUE)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = TRUE)
     expect_false(is.null(v$confirmation_token))
     for (dry in c(TRUE, FALSE)) {
         x <- tryCatch(
@@ -344,21 +345,21 @@ test_that("a confirmation token without its validation raises a dedicated error"
 
 test_that("the registry fingerprint is identical across two loads of the same registry", {
     sce <- gate_fixture()
-    a <- sclet:::sclet_ai_registry_fingerprint(AIDefaultExecutionRegistry(sce, include = "all"))
-    b <- sclet:::sclet_ai_registry_fingerprint(AIDefaultExecutionRegistry(sce, include = "all"))
+    a <- sclet.ai:::sclet_ai_registry_fingerprint(sclet.ai::AIDefaultExecutionRegistry(sce, include = "all"))
+    b <- sclet.ai:::sclet_ai_registry_fingerprint(sclet.ai::AIDefaultExecutionRegistry(sce, include = "all"))
     expect_identical(a, b)
     ## A prerequisite parsed with and without srcrefs digests identically.
     code <- "function(object, params, planned = NULL) {\n  # a comment\n  TRUE\n}"
     with_src <- eval(parse(text = code, keep.source = TRUE))
     without_src <- eval(parse(text = code, keep.source = FALSE))
-    expect_identical(sclet:::sclet_ai_function_digest_text(with_src),
-        sclet:::sclet_ai_function_digest_text(without_src))
+    expect_identical(sclet.ai:::sclet_ai_function_digest_text(with_src),
+        sclet.ai:::sclet_ai_function_digest_text(without_src))
 })
 
 test_that("the registry fingerprint moves with prerequisites, output_schema and allowed_state_types", {
     sce <- gate_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
-    base <- sclet:::sclet_ai_registry_fingerprint(reg)
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
+    base <- sclet.ai:::sclet_ai_registry_fingerprint(reg)
     real <- reg[["run_integration"]]
     variant <- function(...) {
         args <- list(
@@ -370,7 +371,7 @@ test_that("the registry fingerprint moves with prerequisites, output_schema and 
         args[names(list(...))] <- list(...)
         out <- reg
         out[["run_integration"]] <- do.call(AIAction, args)
-        sclet:::sclet_ai_registry_fingerprint(out)
+        sclet.ai:::sclet_ai_registry_fingerprint(out)
     }
     ## Rebuilding the action unchanged is the control.
     expect_identical(variant(), base)
@@ -392,13 +393,13 @@ test_that("the registry fingerprint moves with prerequisites, output_schema and 
 
 test_that("an execution against a registry with a weakened gate is refused as stale", {
     sce <- gate_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- gate_plan(sce, "p_weak", list(
         list(id = "s1", action = "normalize_data", params = list())))
-    v <- ValidateAIPlan(plan, object = sce, registry = reg, strict = TRUE)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = TRUE)
     real <- reg[["normalize_data"]]
     weak <- reg
-    weak[["normalize_data"]] <- AIAction(
+    weak[["normalize_data"]] <- sclet.ai::AIAction(
         name = "normalize_data", description = real$description,
         input_schema = real$input_schema, handler = real$handler,
         output_schema = real$output_schema,
@@ -412,10 +413,10 @@ test_that("an execution against a registry with a weakened gate is refused as st
 
 test_that("a validation with no registry fingerprint is refused, not waved through", {
     sce <- gate_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- gate_plan(sce, "p_no_fp", list(
         list(id = "s1", action = "normalize_data", params = list())))
-    v <- ValidateAIPlan(plan, object = sce, registry = reg, strict = TRUE)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = TRUE)
     stripped <- v
     stripped$registry_fingerprint <- NULL
     for (dry in c(TRUE, FALSE)) {
@@ -435,7 +436,7 @@ test_that("a validation with no registry fingerprint is refused, not waved throu
 
 test_that("confirm_design promises exactly the record id it really writes", {
     sce <- gate_fixture()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     cases <- list(
         list(batch = "Treatment"),
         list(condition = "Cell_Cycle"),
@@ -448,10 +449,10 @@ test_that("confirm_design promises exactly the record id it really writes", {
     )
     for (i in seq_along(cases)) {
         params <- cases[[i]]
-        promised <- sclet:::sclet_ai_planned_state_records(reg$confirm_design, params)
+        promised <- sclet.ai:::sclet_ai_planned_state_records(reg$confirm_design, params)
         plan <- gate_plan(sce, paste0("p_id_", i), list(
             list(id = "s1", action = "confirm_design", params = params)))
-        v <- ValidateAIPlan(plan, object = sce, registry = reg, strict = TRUE)
+        v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = TRUE)
         x <- ExecuteAIPlan(sce, plan, reg, validation = v, dry_run = FALSE,
             confirmation = v$confirmation_token)
         expect_equal(x$status, "completed")
@@ -464,5 +465,5 @@ test_that("confirm_design promises exactly the record id it really writes", {
             names(sclet:::sclet_ai_design_roles_from_params(params)))
     }
     ## No role named, nothing promised (not the old `design;=`).
-    expect_length(sclet:::sclet_ai_planned_state_records(reg$confirm_design, list()), 0L)
+    expect_length(sclet.ai:::sclet_ai_planned_state_records(reg$confirm_design, list()), 0L)
 })

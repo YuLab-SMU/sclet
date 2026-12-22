@@ -1,7 +1,8 @@
 # Tests for execution summary and referenceable output fields agreement
-# These tests verify that sclet_ai_execution_summary() and
-# sclet_ai_referenceable_output_fields() agree by construction.
+# These tests verify that sclet.ai:::sclet_ai_execution_summary() and
+# sclet.ai:::sclet_ai_referenceable_output_fields() agree by construction.
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("the three reproduction criteria grade met after the fix", {
     skip_if_not_installed("scuttle")
     skip_if_not_installed("scran")
@@ -13,7 +14,7 @@ test_that("the three reproduction criteria grade met after the fix", {
     colnames(counts) <- paste0("cell", seq_len(ncol(counts)))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "preprocess", "dimred", "graph", "cluster", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "preprocess", "dimred", "graph", "cluster", "annotation"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "reproduction_plan",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -54,7 +55,7 @@ test_that("the three reproduction criteria grade met after the fix", {
         )
     )
 
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid, paste(v$errors, collapse = "; "))
 
     exec <- ExecuteAIPlan(
@@ -79,14 +80,14 @@ test_that("find_neighbors summary carries all declared keys", {
 
     set.seed(1)
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 120)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30, method = "scran")
-    sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 10)
-    sce <- FindNeighbors(sce, dims = 1:5)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30, method = "scran")
+    sce <- sclet::RunPCA(sce, subset_row = sclet::VariableFeatures(sce), ncomponents = 10)
+    sce <- sclet::FindNeighbors(sce, dims = 1:5)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = "graph")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "graph")
     descriptor <- registry$find_neighbors
-    summary <- sclet:::sclet_ai_execution_summary(sce, descriptor)
+    summary <- sclet.ai:::sclet_ai_execution_summary(sce, descriptor)
 
     declared_keys <- names(descriptor$output_schema)
     declared_keys <- setdiff(declared_keys, "note")
@@ -102,15 +103,15 @@ test_that("run_de_test summary carries declared required_states", {
 
     set.seed(2)
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 120)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30, method = "scran")
-    sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 10)
-    sce <- FindNeighbors(sce, dims = 1:5)
-    sce <- FindClusters(sce)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30, method = "scran")
+    sce <- sclet::RunPCA(sce, subset_row = sclet::VariableFeatures(sce), ncomponents = 10)
+    sce <- sclet::FindNeighbors(sce, dims = 1:5)
+    sce <- sclet::FindClusters(sce)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     descriptor <- registry$run_de_test
-    summary <- sclet:::sclet_ai_execution_summary(sce, descriptor)
+    summary <- sclet.ai:::sclet_ai_execution_summary(sce, descriptor)
 
     expect_true("required_states" %in% names(summary))
 })
@@ -119,11 +120,11 @@ test_that("note is absent from every registered action's summary", {
     skip_if_not_installed("scuttle")
 
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
 
     for (action_name in names(registry)) {
         descriptor <- registry[[action_name]]
-        summary <- sclet:::sclet_ai_execution_summary(sce, descriptor)
+        summary <- sclet.ai:::sclet_ai_execution_summary(sce, descriptor)
         expect_false("note" %in% names(summary), info = paste("note found in", action_name, "summary"))
     }
 })
@@ -135,18 +136,18 @@ test_that("observed values beat declared values in summary", {
 
     set.seed(3)
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 120)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30, method = "scran")
-    sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 10)
-    sce <- FindNeighbors(sce, dims = 1:5)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30, method = "scran")
+    sce <- sclet::RunPCA(sce, subset_row = sclet::VariableFeatures(sce), ncomponents = 10)
+    sce <- sclet::FindNeighbors(sce, dims = 1:5)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = "graph")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "graph")
     descriptor <- registry$find_neighbors
 
     descriptor_modified <- descriptor
     descriptor_modified$output_schema$active_graph <- "different_graph_name"
 
-    summary <- sclet:::sclet_ai_execution_summary(sce, descriptor_modified)
+    summary <- sclet.ai:::sclet_ai_execution_summary(sce, descriptor_modified)
 
     expect_equal(summary$active_graph, "knn_graph")
     expect_false(identical(summary$active_graph, "different_graph_name"))
@@ -159,15 +160,15 @@ test_that("privacy sanitizer handles broadened summary keys without new redactio
 
     set.seed(5)
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 120)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30, method = "scran")
-    sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 10)
-    sce <- FindNeighbors(sce, dims = 1:5)
-    sce <- FindClusters(sce)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30, method = "scran")
+    sce <- sclet::RunPCA(sce, subset_row = sclet::VariableFeatures(sce), ncomponents = 10)
+    sce <- sclet::FindNeighbors(sce, dims = 1:5)
+    sce <- sclet::FindClusters(sce)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "preprocess", "dimred", "graph", "cluster"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "preprocess", "dimred", "graph", "cluster"))
     descriptor <- registry$find_clusters
-    summary <- sclet:::sclet_ai_execution_summary(sce, descriptor)
+    summary <- sclet.ai:::sclet_ai_execution_summary(sce, descriptor)
 
     context <- list(
         state = list(
@@ -191,18 +192,18 @@ test_that("referenceable fields and summary keys agree for all registered action
 
     set.seed(4)
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 120)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30, method = "scran")
-    sce <- RunPCA(sce, subset_row = VariableFeatures(sce), ncomponents = 10)
-    sce <- FindNeighbors(sce, dims = 1:5)
-    sce <- FindClusters(sce)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30, method = "scran")
+    sce <- sclet::RunPCA(sce, subset_row = sclet::VariableFeatures(sce), ncomponents = 10)
+    sce <- sclet::FindNeighbors(sce, dims = 1:5)
+    sce <- sclet::FindClusters(sce)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
 
     for (action_name in names(registry)) {
         descriptor <- registry[[action_name]]
-        referenceable <- sclet:::sclet_ai_referenceable_output_fields(descriptor)
-        summary <- sclet:::sclet_ai_execution_summary(sce, descriptor)
+        referenceable <- sclet.ai:::sclet_ai_referenceable_output_fields(descriptor)
+        summary <- sclet.ai:::sclet_ai_execution_summary(sce, descriptor)
 
         if (!identical(descriptor$returns, "sce")) {
             expect_identical(referenceable, character(), info = action_name)
@@ -228,11 +229,11 @@ test_that("referenceable fields and summary keys agree for all registered action
 
     # This object has been clustered and has a graph, so both observed pointers
     # must genuinely be present -- not merely advertised.
-    prepared <- sclet:::sclet_ai_execution_summary(sce, registry[["find_clusters"]])
+    prepared <- sclet.ai:::sclet_ai_execution_summary(sce, registry[["find_clusters"]])
     expect_true(all(c("active_ident", "active_graph") %in% names(prepared)))
     # ...and they must be observations, not the contract's declarations.
     expect_equal(prepared$active_ident, sclet:::sclet_get_active_ident(sce))
-    expect_equal(prepared$active_graph, DefaultGraph(sce))
+    expect_equal(prepared$active_graph, sclet::DefaultGraph(sce))
 })
 
 test_that("nested contract values are flattened to their names", {
@@ -246,8 +247,8 @@ test_that("nested contract values are flattened to their names", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(rpois(20, 5), nrow = 5, ncol = 4))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
-    summary <- sclet:::sclet_ai_execution_summary(sce, registry[["find_clusters"]])
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
+    summary <- sclet.ai:::sclet_ai_execution_summary(sce, registry[["find_clusters"]])
 
     expect_true("required_states" %in% names(summary))
     expect_false(is.list(summary$required_states))
@@ -255,7 +256,7 @@ test_that("nested contract values are flattened to their names", {
 
     # The declared `note` prose must never be carried, for any action.
     for (action_name in names(registry)) {
-        s <- sclet:::sclet_ai_execution_summary(sce, registry[[action_name]])
+        s <- sclet.ai:::sclet_ai_execution_summary(sce, registry[[action_name]])
         if (!is.list(s)) next
         expect_false("note" %in% names(s), info = action_name)
     }
@@ -265,14 +266,14 @@ test_that("the exposable-contract-keys definition drives both functions", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(rpois(20, 5), nrow = 5, ncol = 4))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     for (action_name in names(registry)) {
         descriptor <- registry[[action_name]]
-        keys <- sclet:::sclet_ai_exposable_contract_keys(descriptor)
+        keys <- sclet.ai:::sclet_ai_exposable_contract_keys(descriptor)
         expect_false("note" %in% keys, info = action_name)
         if (!identical(descriptor$returns, "sce")) next
         # Every exposable key is advertised by the validator...
-        expect_true(all(keys %in% sclet:::sclet_ai_referenceable_output_fields(descriptor)),
+        expect_true(all(keys %in% sclet.ai:::sclet_ai_referenceable_output_fields(descriptor)),
             info = action_name)
     }
 })

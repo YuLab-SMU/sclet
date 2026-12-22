@@ -1,3 +1,4 @@
+testthat::skip_if_not_installed("sclet.ai")
 test_that("ai_instruction points to a real shipped document", {
     out <- capture.output(path <- ai_instruction())
     expect_true(any(grepl("Read .*AGENT-ONBOARDING.md", out)))

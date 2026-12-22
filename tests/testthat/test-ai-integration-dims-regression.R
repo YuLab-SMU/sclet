@@ -1,10 +1,11 @@
 # Regression: run_integration must execute without an inert `dims` argument.
-# RunIntegration() chooses dimensions internally; accepting `dims` in the AI
+# sclet::RunIntegration() chooses dimensions internally; accepting `dims` in the AI
 # schema silently discarded user intent, so the parameter is now rejected at
 # plan validation rather than accepted and ignored.
 
 # Minimal two-batch object: raw counts, a real batch column, no design
 # confirmation (the benchmark fixture covers the confirmation prerequisite).
+testthat::skip_if_not_installed("sclet.ai")
 integration_regression_object <- function(seed = 1L) {
     set.seed(seed)
     g <- 60L
@@ -36,10 +37,10 @@ test_that("run_integration executes end to end and registers its reduction", {
     sce <- integration_regression_object()
     # the action's hard prerequisite: a confirmed batch design
     sce <- ConfirmAIDesignSemantics(sce, design = list(batch = "batch"))
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- new_sclet_ai_plan(task = "reg", actions = two_batch_pipeline(list(
         method = "fastMNN", batch = "batch")))
-    v <- ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
     expect_true(v$valid, info = paste(v$errors, collapse = "; "))
 
     ex <- ExecuteAIPlan(sce, plan, reg, validation = v, dry_run = FALSE,
@@ -55,16 +56,16 @@ test_that("run_integration executes end to end and registers its reduction", {
 test_that("a plan cannot silently request unsupported integration dims", {
     sce <- integration_regression_object()
     sce <- ConfirmAIDesignSemantics(sce, design = list(batch = "batch"))
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- new_sclet_ai_plan(task = "reg_dims", actions = two_batch_pipeline(list(
         method = "fastMNN", batch = "batch", dims = as.integer(1:20))))
-    v <- ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
     expect_false(v$valid)
     expect_true(any(grepl("unknown parameter.*dims", v$errors)))
 })
 
 test_that("integration dimensions are not advertised as a supported AI parameter", {
-    reg <- AIDefaultExecutionRegistry(
+    reg <- sclet.ai::AIDefaultExecutionRegistry(
         SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, 3L, 3L))),
         include = "all"
     )
@@ -84,18 +85,18 @@ test_that("integration dimensions are not advertised as a supported AI parameter
 # The three tests below pin all three layers.
 
 test_that("allowed_reductions propagates into the planned view", {
-    planned <- sclet:::sclet_ai_plan_capabilities(
+    planned <- sclet.ai:::sclet_ai_plan_capabilities(
         SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, 3L, 3L))))
-    reg_env <- environment(sclet:::sclet_ai_apply_planned_output)
+    reg_env <- environment(sclet.ai:::sclet_ai_apply_planned_output)
     descriptor <- list(
         name = "run_integration",
         output_schema = list(allowed_reductions = c("corrected", "HARMONY")))
-    after <- sclet:::sclet_ai_apply_planned_output(planned, descriptor, list())
+    after <- sclet.ai:::sclet_ai_apply_planned_output(planned, descriptor, list())
     expect_true("corrected" %in% after$reductions)
     expect_true("HARMONY" %in% after$reductions)
     # required_reductions still works alongside
     d2 <- list(name = "run_pca", output_schema = list(required_reductions = "PCA"))
-    expect_true("PCA" %in% sclet:::sclet_ai_apply_planned_output(after, d2, list())$reductions)
+    expect_true("PCA" %in% sclet.ai:::sclet_ai_apply_planned_output(after, d2, list())$reductions)
 })
 
 test_that("find_neighbors tolerates a dims bound it cannot know at planning time", {
@@ -103,7 +104,7 @@ test_that("find_neighbors tolerates a dims bound it cannot know at planning time
     # `planned$reduction_dims` AND from the object. Prerequisites must return
     # TRUE (deferred), not raise.
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, 6L, 6L)))
-    prereq <- AIDefaultExecutionRegistry(sce, include = "all")$find_neighbors$prerequisites
+    prereq <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")$find_neighbors$prerequisites
     planned <- list(reductions = c("PCA", "HARMONY"), reduction_dims = list(PCA = 30L),
         active_reduction = "PCA", assays = "logcounts")
     out <- tryCatch(
@@ -129,7 +130,7 @@ test_that("a plan referencing the planned integration reduction validates and ex
     # `invalid subscript` crash. Both layers must hold now.
     sce <- integration_regression_object()
     sce <- ConfirmAIDesignSemantics(sce, design = list(batch = "batch"))
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- new_sclet_ai_plan(task = "deferred", actions = list(
         list(id = "s1", action = "normalize_data", params = list(), depends_on = character()),
         list(id = "s2", action = "find_variable_features",
@@ -139,7 +140,7 @@ test_that("a plan referencing the planned integration reduction validates and ex
         list(id = "s4", action = "find_neighbors",
             params = list(reduction = "corrected", dims = as.integer(1:5), k = 10L),
             depends_on = "s3")))
-    v <- ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
     expect_true(v$valid, info = paste(v$errors, collapse = "; "))
     ex <- ExecuteAIPlan(sce, plan, reg, validation = v, dry_run = FALSE,
         confirmation = v$confirmation_token, record = FALSE)
@@ -157,7 +158,7 @@ test_that("a projected multi-valued reduction reference gives a message, not a c
     # back into an actionable "prerequisites not met" message the repair loop
     # can act on (the shape sclet_ai_selector_problem set for features).
     sce <- integration_regression_object()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- new_sclet_ai_plan(task = "vec", actions = two_batch_pipeline(list(
         method = "fastMNN", batch = "batch")))
     # simulate what projection hands to prerequisites AFTER resolving
@@ -188,7 +189,7 @@ test_that("a projected multi-valued reduction reference gives a message, not a c
         list(id = "s3", action = "find_neighbors",
             params = list(reduction = "${s2b.output.allowed_reductions}",
                 dims = as.integer(1:5), k = 10L), depends_on = "s2b")))
-    v <- ValidateAIPlan(plan2, object = ConfirmAIDesignSemantics(
+    v <- sclet.ai::ValidateAIPlan(plan2, object = ConfirmAIDesignSemantics(
         sce, design = list(batch = "batch")), registry = reg, strict = FALSE)
     expect_false(v$valid)
     msg <- paste(v$errors, collapse = " | ")

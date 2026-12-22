@@ -1,5 +1,5 @@
 ## F6 (backlog 2026-11-28): the privacy scanner could not see the object. Both
-## `sclet_ai_tool()` and `sclet_ai_call()` passed `object = NULL`, so a payload
+## `sclet.ai:::sclet_ai_tool()` and `sclet_ai_call()` passed `object = NULL`, so a payload
 ## was judged by key names and value shapes only, never by what a string IS. A
 ## cluster or annotation label planted in a field that happens to pass the
 ## allowlist (a record's free-text-ish summary field) went out verbatim.
@@ -11,12 +11,13 @@
 ## appear nowhere else on the object and do not collide with mockSCE()'s design
 ## levels (treat1/treat2, positive/negative, G0/G1/S/G2M).
 
+testthat::skip_if_not_installed("sclet.ai")
 rl_sce <- function(seed = 11L) {
     set.seed(seed)
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 120)
     clusters <- sample(rep(c("CLUS_ALPHA", "CLUS_BETA", "CLUS_GAMMA", "CLUS_DELTA"), 15L))
     sce$cluster <- clusters
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
     sce$cell_type <- ifelse(clusters %in% c("CLUS_ALPHA", "CLUS_BETA"),
         "T_CELL_SECRET", "B_CELL_SECRET")
     ## A recorded annotation whose summary carries label text in fields the
@@ -132,32 +133,32 @@ test_that("an identity label as a leaf string under values / findings is redacte
 
 test_that("tool results are screened with the object the registry was built from", {
     sce <- rl_sce()
-    tools <- sclet:::sclet_ai_tool_registry(sce)
+    tools <- sclet.ai:::sclet_ai_tool_registry(sce)
     expect_s4_class(attr(tools, "sclet_object"), "SingleCellExperiment")
     sentinels <- c("T_CELL_SECRET", "B_CELL_SECRET", "CLUS_ALPHA", "CLUS_BETA")
     for (tool in names(tools)) {
         args <- if (tool == "get_ledger") list(detail = "full") else list()
-        result <- tryCatch(sclet:::sclet_ai_call_tools(tools, tool, args), error = function(e) NULL)
+        result <- tryCatch(sclet.ai:::sclet_ai_call_tools(tools, tool, args), error = function(e) NULL)
         txt <- rl_text(result)
         for (s in sentinels) expect_false(grepl(s, txt, fixed = TRUE), info = paste(tool, s))
     }
-    ledger <- sclet:::sclet_ai_call_tools(tools, "get_ledger", list(detail = "full"))
+    ledger <- sclet.ai:::sclet_ai_call_tools(tools, "get_ledger", list(detail = "full"))
     expect_identical(ledger$state_records$clustering$fx$summary$n, 3L)
     expect_identical(ledger$state_records$clustering$fx$summary$dominant_arm, "treat1")
 
     ## The record fetched by its own tool is screened too.
-    record <- sclet:::sclet_ai_call_tools(tools, "get_analysis_record", list(type = "clustering"))
+    record <- sclet.ai:::sclet_ai_call_tools(tools, "get_analysis_record", list(type = "clustering"))
     expect_false(grepl("T_CELL_SECRET", rl_text(record), fixed = TRUE))
 
     ## A bare tool (no registry, no object) behaves as before.
-    bare <- sclet:::sclet_ai_tool("echo", "d",
+    bare <- sclet.ai:::sclet_ai_tool("echo", "d",
         function() list(summary = list(top_population = "T_CELL_SECRET")))
     expect_identical(bare$handler()$summary$top_population, "T_CELL_SECRET")
 
     ## The documented escape hatch still returns the raw record.
     old <- options(sclet.ai.enforce_privacy = FALSE)
     on.exit(options(old), add = TRUE)
-    raw <- sclet:::sclet_ai_call_tools(tools, "get_ledger", list(detail = "full"))
+    raw <- sclet.ai:::sclet_ai_call_tools(tools, "get_ledger", list(detail = "full"))
     expect_true(grepl("T_CELL_SECRET", rl_text(raw), fixed = TRUE))
 })
 
@@ -180,13 +181,13 @@ test_that("sclet_ai_call screens the context with an explicit or registry-derive
     expect_false(grepl("T_CELL_SECRET|CLUS_ALPHA", rl_text(seen)))
 
     ## Object taken from the registry, which is how every AI* entry point calls it.
-    sclet:::sclet_ai_call(task = "t", context = ctx, tools = sclet:::sclet_ai_tool_registry(sce))
+    sclet:::sclet_ai_call(task = "t", context = ctx, tools = sclet.ai:::sclet_ai_tool_registry(sce))
     expect_false(grepl("T_CELL_SECRET|CLUS_ALPHA", rl_text(seen)))
 })
 
 test_that("GetAIAgentPayload hands the object to the scanner", {
     sce <- rl_sce()
-    out <- GetAIAgentPayload(sce, what = "ledger", detail = "full")
+    out <- sclet.ai::GetAIAgentPayload(sce, what = "ledger", detail = "full")
     expect_false(grepl("T_CELL_SECRET|CLUS_ALPHA|CLUS_GAMMA", rl_text(out$payload)))
     expect_true(any(grepl("result_label", out$policy$warnings, fixed = TRUE)))
     expect_identical(out$payload$state_records$clustering$fx$summary$dominant_arm, "treat1")
@@ -195,7 +196,7 @@ test_that("GetAIAgentPayload hands the object to the scanner", {
 test_that("a user-confirmed design column that is the active identity stays visible", {
     sce <- rl_sce()
     sce$arm <- ifelse(sce$cluster %in% c("CLUS_ALPHA", "CLUS_BETA"), "ARM_CTRL", "ARM_STIM")
-    ActiveIdent(sce) <- "arm"
+    sclet::ActiveIdent(sce) <- "arm"
     sce <- ConfirmAIDesignSemantics(sce, design = list(condition = "arm"))
     labels <- sclet:::sclet_ai_result_labels(sce)
     expect_false(any(c("ARM_CTRL", "ARM_STIM") %in% labels))
@@ -207,6 +208,7 @@ test_that("an object that cannot be read does not break sanitization", {
     sce <- rl_sce()
     ctx <- GetAnalysisLedger(sce)
     testthat::local_mocked_bindings(
+        # measured: sclet_ai_result_labels is defined and called only in core
         sclet_ai_result_labels = function(object, ...) stop("boom"),
         .package = "sclet"
     )

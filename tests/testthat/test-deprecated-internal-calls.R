@@ -7,8 +7,8 @@
 test_that("RunTrajectoryWorkflow passes n_pcs to RunDiffusionMap", {
     set.seed(1)
     sce <- scuttle::mockSCE(ncells = 30, ngenes = 40)
-    sce <- NormalizeData(sce)
-    sce <- RunPCA(sce, n_pcs = 3)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::RunPCA(sce, n_pcs = 3)
     SummarizedExperiment::colData(sce)$group <- rep(c("a", "b"), 15)
     seen <- NULL
     expect_error(

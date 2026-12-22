@@ -7,10 +7,17 @@ sclet_ae_ns <- function(name) getFromNamespace(name, "sclet")
 
 sclet_ae_sce <- function() scuttle::mockSCE(ncells = 20, ngenes = 50)
 
-test_that("get_annotation / get_mapping do not invent a SingleR record for a typo'd id", {
+test_that("get_annotation / get_mapping read records, and upgrade_state() makes them", {
     s <- sclet_ae_sce()
     s$SingleR_labels <- rep(c("a", "b"), 10)
-    # no id: the colData-derived record stands in, as before
+    # A colData column is not a record any more: readers used to manufacture one
+    # on every read, which made has_annotation() true for an object that never
+    # ran an annotation step (2026-12 redesign, stage 6).
+    expect_null(get_annotation(s))
+    expect_null(get_mapping(s))
+    expect_false(has_annotation(s))
+
+    s <- upgrade_state(s, verbose = FALSE)
     expect_equal(get_annotation(s)$id, "singler")
     expect_equal(get_annotation(s)$summary$n_labels, 2L)
     expect_equal(get_mapping(s)$id, "singler")

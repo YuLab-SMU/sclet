@@ -1,9 +1,10 @@
 # Agents need self-describing tool contracts (2026-12-11).
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("newcomer entry points are available through MCP", {
-    session <- sclet:::sclet_mcp_new_session(
+    session <- sclet.ai:::sclet_mcp_new_session(
         list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
-    tools <- sclet:::sclet_mcp_tools(session)
+    tools <- sclet.ai:::sclet_mcp_tools(session)
     get <- function(n) Filter(function(x) identical(x$name, n), tools)[[1L]]
 
     nav <- get("next_steps")$run(list(name = "sce"))
@@ -25,10 +26,10 @@ test_that("newcomer entry points are available through MCP", {
 })
 
 test_that("list_actions emits parameter types and allowed values", {
-    session <- sclet:::sclet_mcp_new_session(
+    session <- sclet.ai:::sclet_mcp_new_session(
         list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
     tool <- Filter(function(x) identical(x$name, "list_actions"),
-        sclet:::sclet_mcp_tools(session))[[1L]]
+        sclet.ai:::sclet_mcp_tools(session))[[1L]]
     text <- tool$run(list(name = "sce"))
     expect_match(text, "- run_de_test\\(", fixed = FALSE)
     expect_match(text, "one of summary/full")
@@ -36,10 +37,10 @@ test_that("list_actions emits parameter types and allowed values", {
 })
 
 test_that("list_actions groups actions in newcomer order", {
-    session <- sclet:::sclet_mcp_new_session(
+    session <- sclet.ai:::sclet_mcp_new_session(
         list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
     tool <- Filter(function(x) identical(x$name, "list_actions"),
-        sclet:::sclet_mcp_tools(session))[[1L]]
+        sclet.ai:::sclet_mcp_tools(session))[[1L]]
     text <- tool$run(list(name = "sce"))
     expect_match(text, "\\[inspect and check\\]")
     expect_match(text, "\\[core workflow \\(usually in this order\\)\\]")
@@ -48,10 +49,10 @@ test_that("list_actions groups actions in newcomer order", {
 })
 
 test_that("run_action refusals name the next MCP call", {
-    session <- sclet:::sclet_mcp_new_session(
+    session <- sclet.ai:::sclet_mcp_new_session(
         list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
     tool <- Filter(function(x) identical(x$name, "run_action"),
-        sclet:::sclet_mcp_tools(session))[[1L]]
+        sclet.ai:::sclet_mcp_tools(session))[[1L]]
     out <- tool$run(list(name = "sce", action = "not_a_registered_action"))
     expect_match(out, "refused:")
     expect_match(out, "MCP fix:")
@@ -59,23 +60,23 @@ test_that("run_action refusals name the next MCP call", {
 })
 
 test_that("run_action returns a machine-readable result payload", {
-    session <- sclet:::sclet_mcp_new_session(
+    session <- sclet.ai:::sclet_mcp_new_session(
         list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
     tool <- Filter(function(x) identical(x$name, "run_action"),
-        sclet:::sclet_mcp_tools(session))[[1L]]
+        sclet.ai:::sclet_mcp_tools(session))[[1L]]
     out <- tool$run(list(name = "sce", action = "inspect_status"))
     expect_match(out, "results_json:")
     expect_match(out, "inspect_status")
 })
 
 test_that("an MCP report can be paired by the resume door", {
-    session <- sclet:::sclet_mcp_new_session(
+    session <- sclet.ai:::sclet_mcp_new_session(
         list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
     tool <- Filter(function(x) identical(x$name, "report"),
-        sclet:::sclet_mcp_tools(session))[[1L]]
+        sclet.ai:::sclet_mcp_tools(session))[[1L]]
     tool$run(list(name = "sce", answer = "A short human answer."))
     sce <- get("sce", envir = session$env)
-    prev <- GetAIAgentPayload(sce, what = "previous_round")$payload$previous_round
+    prev <- sclet.ai::GetAIAgentPayload(sce, what = "previous_round")$payload$previous_round
     expect_identical(prev$status, "completed")
     expect_false(is.na(prev$execution_id))
 })
@@ -83,9 +84,9 @@ test_that("an MCP report can be paired by the resume door", {
 test_that("a clustering gate points at find_clusters, not normalize_data", {
     sce <- RunBasicWorkflow(scuttle::mockSCE(ncells = 20, ngenes = 30),
         n_features = 20L, n_pcs = 3L, verbose = FALSE)
-    session <- sclet:::sclet_mcp_new_session(list(sce = sce))
+    session <- sclet.ai:::sclet_mcp_new_session(list(sce = sce))
     tool <- Filter(function(x) identical(x$name, "run_action"),
-        sclet:::sclet_mcp_tools(session))[[1L]]
+        sclet.ai:::sclet_mcp_tools(session))[[1L]]
     out <- tool$run(list(name = "sce", action = "run_de_test", dry_run = TRUE))
     expect_match(out, "identity_levels_insufficient")
     expect_match(out, "run find_clusters")
@@ -93,20 +94,20 @@ test_that("a clustering gate points at find_clusters, not normalize_data", {
 })
 
 test_that("run_action can preview without changing the object", {
-    session <- sclet:::sclet_mcp_new_session(
+    session <- sclet.ai:::sclet_mcp_new_session(
         list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
     tool <- Filter(function(x) identical(x$name, "run_action"),
-        sclet:::sclet_mcp_tools(session))[[1L]]
+        sclet.ai:::sclet_mcp_tools(session))[[1L]]
     out <- tool$run(list(name = "sce", action = "inspect_status", dry_run = TRUE))
     expect_match(out, "dry run; nothing changed")
-    expect_identical(sclet:::sclet_mcp_sce_names(session), "sce")
+    expect_identical(sclet.ai:::sclet_mcp_sce_names(session), "sce")
 })
 
 test_that("explain_object gives a newcomer-readable summary", {
-    session <- sclet:::sclet_mcp_new_session(
+    session <- sclet.ai:::sclet_mcp_new_session(
         list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
     tool <- Filter(function(x) identical(x$name, "explain_object"),
-        sclet:::sclet_mcp_tools(session))[[1L]]
+        sclet.ai:::sclet_mcp_tools(session))[[1L]]
     out <- tool$run(list(name = "sce"))
     expect_match(out, "genes x")
     expect_match(out, "Expression matrices")
@@ -116,8 +117,8 @@ test_that("explain_object gives a newcomer-readable summary", {
 test_that("structured inspect and check tools exist", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
     colData(sce)$donor <- factor(rep(c("d1", "d2"), 10))
-    session <- sclet:::sclet_mcp_new_session(list(sce = sce))
-    tools <- sclet:::sclet_mcp_tools(session)
+    session <- sclet.ai:::sclet_mcp_new_session(list(sce = sce))
+    tools <- sclet.ai:::sclet_mcp_tools(session)
     get <- function(n) Filter(function(x) identical(x$name, n), tools)[[1L]]
     inspect <- get("inspect_object_data")$run(list(name = "sce"))
     expect_match(inspect, "d1")
@@ -133,9 +134,9 @@ test_that("list_evidence exposes real citation ids and node metadata", {
     ev <- list(id = "ev:demo", values = list(n = 1), kind = "deterministic_summary",
         claim_level = "observed", label = "demo")
     sce <- sclet:::sclet_ai_record_evidence_for_run(sce, ev, source = "x")
-    session <- sclet:::sclet_mcp_new_session(list(sce = sce))
+    session <- sclet.ai:::sclet_mcp_new_session(list(sce = sce))
     tool <- Filter(function(x) identical(x$name, "list_evidence"),
-        sclet:::sclet_mcp_tools(session))[[1L]]
+        sclet.ai:::sclet_mcp_tools(session))[[1L]]
     out <- tool$run(list(name = "sce"))
     expect_match(out, "ev:demo")
     expect_match(out, "evidence_json:")
@@ -144,10 +145,10 @@ test_that("list_evidence exposes real citation ids and node metadata", {
 })
 
 test_that("the report tool names the claim vocabulary and evidence rule", {
-    session <- sclet:::sclet_mcp_new_session(
+    session <- sclet.ai:::sclet_mcp_new_session(
         list(sce = scuttle::mockSCE(ncells = 20, ngenes = 30)))
     tool <- Filter(function(x) identical(x$name, "report"),
-        sclet:::sclet_mcp_tools(session))[[1L]]
+        sclet.ai:::sclet_mcp_tools(session))[[1L]]
     expect_match(tool$description, "claim_level is one of")
     expect_match(tool$description, "evidence_refs must be ids")
 })

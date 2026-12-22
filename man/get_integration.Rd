@@ -23,6 +23,7 @@ Access integration state records
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 record <- list(id = "batchcorrect", type = "batch", method = "BatchRemover",
     artifacts = list(layer = "corrected"))
-S4Vectors::metadata(sce)$sclet <- list(analyses = list(batch = record))
+S4Vectors::metadata(sce)$sclet <- list(cache = list(batch = record))
+sce <- upgrade_state(sce, verbose = FALSE)
 get_integration(sce)$artifacts$layer
 }

@@ -1,17 +1,18 @@
 # Tests for identity group code exposure and resolution
 # Spec: .dev/spec-ai-ident-groups.md
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("sclet_ai_ident_group_codes returns sorted deterministic mapping", {
     sce <- scuttle::mockSCE()
     sce$cluster <- sample(c("treat1", "treat2"), ncol(sce), replace = TRUE)
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
 
     mapping <- sclet_ai_ident_group_codes(sce)
     expect_equal(mapping$codes, c("group_1", "group_2"))
     expect_equal(sort(mapping$labels), c("treat1", "treat2"))
     expect_equal(sum(mapping$sizes), ncol(sce))
 
-    tbl <- table(Idents(sce))
+    tbl <- table(sclet::Idents(sce))
     expect_equal(mapping$sizes[mapping$labels == "treat1"], as.integer(tbl["treat1"]))
     expect_equal(mapping$sizes[mapping$labels == "treat2"], as.integer(tbl["treat2"]))
 
@@ -43,7 +44,7 @@ test_that("context exposes codes and counts but no real labels", {
     # not on a leaked cluster label. This test is about the clustering, so its
     # fixtures must not collide with a design column.
     sce$cluster <- sample(c("cladeA", "cladeB"), ncol(sce), replace = TRUE)
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
 
     ctx <- sclet_ai_context(sce, target = "planning", detail = "full")
     codes_list <- ctx$capabilities$identity_levels$codes
@@ -67,7 +68,7 @@ test_that("contrast_levels never re-exposes the clustering column under real lab
     sce <- scuttle::mockSCE()
     set.seed(42)
     sce$cluster <- sample(c("cladeA", "cladeB"), ncol(sce), replace = TRUE)
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
 
     ctx <- sclet_ai_context(sce, target = "planning", detail = "full")
     columns <- vapply(ctx$capabilities$contrast_levels$columns,
@@ -89,7 +90,7 @@ test_that("sanitized context preserves identity_levels and remains label-free", 
     # design column's levels, or the "label-free" assertion fails on a design
     # value that is supposed to be present.
     sce$cluster <- sample(c("cladeA", "cladeB"), ncol(sce), replace = TRUE)
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
 
     ctx <- sclet_ai_context(sce, target = "planning", detail = "full")
     sanitized <- sclet_ai_sanitize_context(sce, ctx, privacy = "standard")
@@ -118,7 +119,7 @@ test_that("small levels are omitted not redacted", {
     set.seed(123)
     labels <- c(rep("large", 191L), rep("small", 9L))
     sce$cluster <- labels
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
 
     ctx <- sclet_ai_context(sce, target = "planning", detail = "full")
     levels <- ctx$capabilities$identity_levels
@@ -135,7 +136,7 @@ test_that("resolver maps codes and passes through other values", {
     sce <- scuttle::mockSCE()
     set.seed(42)
     sce$cluster <- sample(c("treat1", "treat2"), ncol(sce), replace = TRUE)
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
 
     mapping <- sclet_ai_ident_group_codes(sce)
     label1 <- mapping$labels[1L]
@@ -159,9 +160,9 @@ test_that("plan using code passes validation", {
     sce <- scuttle::mockSCE()
     set.seed(42)
     sce$cluster <- sample(c("treat1", "treat2"), ncol(sce), replace = TRUE)
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
 
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
 
     plan_code <- new_sclet_ai_plan(
         task = "test",
@@ -170,7 +171,7 @@ test_that("plan using code passes validation", {
         ),
         requires_confirmation = TRUE
     )
-    val_code <- ValidateAIPlan(plan_code, object = sce, registry = registry)
+    val_code <- sclet.ai::ValidateAIPlan(plan_code, object = sce, registry = registry)
     expect_true(val_code$valid)
 
     mapping <- sclet_ai_ident_group_codes(sce)
@@ -182,13 +183,13 @@ test_that("plan using code passes validation", {
         ),
         requires_confirmation = TRUE
     )
-    val_real <- ValidateAIPlan(plan_real, object = sce, registry = registry)
+    val_real <- sclet.ai::ValidateAIPlan(plan_real, object = sce, registry = registry)
     expect_true(val_real$valid)
 })
 
 test_that("execution resolves code to real label", {
     # Fixture note: scuttle::mockSCE() with hand-sampled two-level labels makes
-    # RunDEtest() fail with "duplicate 'row.names' are not allowed" on this
+    # sclet::RunDEtest() fail with "duplicate 'row.names' are not allowed" on this
     # sclet version. That reproduces with a plain REAL label and no code
     # mapping involved at all, so it is a pre-existing DE-path issue unrelated
     # to this feature (recorded as a finding in sclet-benchmark-ai's
@@ -199,18 +200,18 @@ test_that("execution resolves code to real label", {
     counts <- matrix(rpois(50L * 60L, lambda = 5L), nrow = 50L, ncol = 60L,
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("c", seq_len(60L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    sce <- RunPCA(sce, n_pcs = 10L)
-    sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
     # A fixed seed for the fixture, and one whose partition has no singleton
     # cluster: Louvain is seeded now (FindClusters default seed = 1), and the
     # default partition of THIS random fixture contains a one-cell cluster, which
     # the marker test correctly refuses. The product default is unchanged; the
     # fixture picks a partition the DE prerequisite accepts.
-    sce <- FindClusters(sce, resolution = 1.2, seed = 42L)
+    sce <- sclet::FindClusters(sce, resolution = 1.2, seed = 42L)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
 
     plan <- new_sclet_ai_plan(
         task = "test",
@@ -220,7 +221,7 @@ test_that("execution resolves code to real label", {
         requires_confirmation = TRUE
     )
 
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(validation$valid)
 
     # NOTE: no tryCatch(skip) around this. An earlier version wrapped the call
@@ -246,7 +247,7 @@ test_that("execution resolves code to real label", {
         any(grepl(paste0("ev:detest_", label1), names(evidence), fixed = TRUE)),
         info = paste0(
             "handler must resolve group_1 to the real label (", label1,
-            ") before calling RunDEtest(); evidence ids were: ",
+            ") before calling sclet::RunDEtest(); evidence ids were: ",
             paste(names(evidence), collapse = ", ")
         )
     )
@@ -257,9 +258,9 @@ test_that("out-of-range code produces normal error", {
     sce <- scuttle::mockSCE()
     set.seed(42)
     sce$cluster <- sample(c("treat1", "treat2"), ncol(sce), replace = TRUE)
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
 
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
 
     plan <- new_sclet_ai_plan(
         task = "test",
@@ -268,7 +269,7 @@ test_that("out-of-range code produces normal error", {
         ),
         requires_confirmation = TRUE
     )
-    val <- ValidateAIPlan(plan, object = sce, registry = registry)
+    val <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(val$valid)
     expect_true(any(grepl("unknown group labels", val$errors, ignore.case = TRUE)))
     expect_true(any(grepl(": ident_unknown: ", val$errors, fixed = TRUE)))
@@ -281,11 +282,11 @@ test_that("start_cluster resolves in run_trajectory", {
     SummarizedExperiment::assay(sce, "logcounts") <- SummarizedExperiment::assay(sce, "counts")
     set.seed(42)
     sce$cluster <- sample(c("treat1", "treat2"), ncol(sce), replace = TRUE)
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
     sce <- runPCA(sce)
     sce <- runUMAP(sce)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
 
     plan <- new_sclet_ai_plan(
         task = "test",
@@ -298,7 +299,7 @@ test_that("start_cluster resolves in run_trajectory", {
         ),
         requires_confirmation = TRUE
     )
-    val <- ValidateAIPlan(plan, object = sce, registry = registry)
+    val <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(val$valid)
 })
 

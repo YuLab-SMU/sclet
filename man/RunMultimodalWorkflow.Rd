@@ -37,5 +37,5 @@ adt <- SingleCellExperiment::SingleCellExperiment(
                                   dimnames = list(paste0("ADT", 1:3), colnames(sce)))))
 SingleCellExperiment::altExp(sce, "ADT") <- adt
 sce <- RunMultimodalWorkflow(sce)
-names(S4Vectors::metadata(sce)$sclet$analyses$multimodal_workflow$artifacts)
+names(S4Vectors::metadata(sce)$sclet$cache$multimodal_workflow$artifacts)
 }

@@ -1,8 +1,8 @@
-## `RunAIAnalysis()` must plan against the registry it will execute against.
+## `sclet.ai::RunAIAnalysis()` must plan against the registry it will execute against.
 ##
-## It builds that registry from `include`, passes it to `ValidateAIPlan()` and
-## to `ExecuteAIPlan()` -- and used to omit it from the `AIPlanAnalysis()` call
-## in between. `AIPlanAnalysis()` then defaulted to `include = "all"` (39
+## It builds that registry from `include`, passes it to `sclet.ai::ValidateAIPlan()` and
+## to `ExecuteAIPlan()` -- and used to omit it from the `sclet.ai::AIPlanAnalysis()` call
+## in between. `sclet.ai::AIPlanAnalysis()` then defaulted to `include = "all"` (39
 ## actions), the planner legitimately proposed an action from a group outside
 ## `include`, and validation against the narrower registry refused it.
 ##
@@ -18,6 +18,7 @@
 
 # `run_de_test` lives in the annotation group; this asserts the premise both
 # tests below depend on, and fails loudly if the groups are ever reorganised.
+testthat::skip_if_not_installed("sclet.ai")
 test_that("run_de_test is in the annotation group, which the default include now carries", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 4, ncol = 3))
@@ -25,9 +26,9 @@ test_that("run_de_test is in the annotation group, which the default include now
     spine <- c("read", "preprocess", "dimred", "graph", "cluster")
     # The premise: marker finding is NOT part of the clustering spine...
     expect_false("run_de_test" %in%
-        names(AIDefaultExecutionRegistry(sce, include = spine)))
+        names(sclet.ai::AIDefaultExecutionRegistry(sce, include = spine)))
     expect_true("run_de_test" %in%
-        names(AIDefaultExecutionRegistry(sce, include = "annotation")))
+        names(sclet.ai::AIDefaultExecutionRegistry(sce, include = "annotation")))
     # ...so the default must name the annotation group, or the documented
     # example goal cannot be planned (measured 2026-11-27: 1 of 12 real
     # scletAI("cluster the cells and find markers") runs completed; every
@@ -35,7 +36,7 @@ test_that("run_de_test is in the annotation group, which the default include now
     default_include <- eval(formals(RunAIAnalysis)$include)
     expect_true("annotation" %in% default_include)
     expect_true("run_de_test" %in%
-        names(AIDefaultExecutionRegistry(sce, include = default_include)))
+        names(sclet.ai::AIDefaultExecutionRegistry(sce, include = default_include)))
 })
 
 test_that("the default catalog validates the plan the documented example needs", {
@@ -44,7 +45,7 @@ test_that("the default catalog validates the plan the documented example needs",
     # must validate against what scletAI() offers by default.
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 60)
     default_include <- eval(formals(RunAIAnalysis)$include)
-    registry <- AIDefaultExecutionRegistry(sce, include = default_include)
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = default_include)
     plan <- list(plan_id = "doc_example", task = "cluster the cells and find markers",
         actions = list(
             list(id = "s1", action = "normalize_data"),
@@ -62,13 +63,13 @@ test_that("the default catalog validates the plan the documented example needs",
                 depends_on = "s5"),
             list(id = "s7", action = "run_de_test", params = list(name = "markers"),
                 depends_on = "s6")))
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry,
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry,
         strict = FALSE)
     expect_true(isTRUE(validation$valid), info = paste(unlist(validation$errors), collapse = "; "))
     # And the same plan against only the spine is refused, naming the group to add.
-    narrow <- AIDefaultExecutionRegistry(sce,
+    narrow <- sclet.ai::AIDefaultExecutionRegistry(sce,
         include = c("read", "preprocess", "dimred", "graph", "cluster"))
-    refused <- ValidateAIPlan(plan, object = sce, registry = narrow, strict = FALSE)
+    refused <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = narrow, strict = FALSE)
     expect_false(isTRUE(refused$valid))
     expect_match(paste(unlist(refused$errors), collapse = " "),
         "'annotation' registry group", fixed = TRUE)
@@ -86,14 +87,17 @@ test_that("the planning prompt does not advertise an action the planner was not 
         sclet_ai_call = function(..., system_prompt = NULL) {
             seen <<- c(seen, as.character(system_prompt))
             real_call(..., system_prompt = system_prompt)
-        }
+        },
+        # `.package` is required: without it testthat looks for a pkgload-loaded
+        # package and errors "No packages loaded with pkgload" under R CMD check.
+        .package = "sclet"
     )
     old <- options(sclet.ai.call = function(task, context, ...) {
         list(answer = "ok", proposed_actions = list())
     })
     on.exit(options(old), add = TRUE)
-    AIPlanAnalysis(sce, goal = "find markers",
-        registry = AIDefaultExecutionRegistry(sce,
+    sclet.ai::AIPlanAnalysis(sce, goal = "find markers",
+        registry = sclet.ai::AIDefaultExecutionRegistry(sce,
             include = c("read", "preprocess", "dimred", "graph", "cluster")))
     text <- paste(seen, collapse = " ")
     # Non-vacuous: the captured text IS the planning prompt.
@@ -115,7 +119,7 @@ test_that("a plan naming an included action validates and runs", {
             dimnames = list(paste0("g", 1:30), NULL)))
     )
     SummarizedExperiment::colData(sce)$batch <- rep(c("a", "b"), each = 10)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
 
     # The planner proposes an action from the annotation group. With
     # `include` naming that group, planning and execution see the same
@@ -132,7 +136,7 @@ test_that("a plan naming an included action validates and runs", {
     })
     on.exit(options(old), add = TRUE)
 
-    result <- RunAIAnalysis(
+    result <- sclet.ai::RunAIAnalysis(
         sce,
         goal = "check QC",
         include = c("read", "preprocess", "dimred", "graph", "cluster", "annotation"),
@@ -142,7 +146,7 @@ test_that("a plan naming an included action validates and runs", {
     expect_false(identical(result$status, "invalid_plan"))
     # The registry the planner saw and the registry that executed are one object.
     expect_identical(result$registry, {
-        AIDefaultExecutionRegistry(
+        sclet.ai::AIDefaultExecutionRegistry(
             sce,
             include = c("read", "preprocess", "dimred", "graph", "cluster", "annotation")
         )
@@ -164,7 +168,7 @@ test_that("planning sees only the groups it will execute against", {
     })
     on.exit(options(old), add = TRUE)
 
-    RunAIAnalysis(
+    sclet.ai::RunAIAnalysis(
         sce,
         goal = "check QC",
         include = c("read", "preprocess", "dimred", "graph", "cluster"),

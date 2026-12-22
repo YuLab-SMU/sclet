@@ -19,6 +19,7 @@
 
 ## Bare object: counts only, no spatial and no multimodal record at all. Used
 ## for every "not_ready" / "no_*_record" branch.
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_test_sm_bare_object <- function(n_cells = 12L, n_genes = 10L) {
     set.seed(20251016L)
     counts <- matrix(rpois(n_genes * n_cells, lambda = 6L),
@@ -275,7 +276,7 @@ sclet_ai_test_sm_plan <- function(sce, registry, action, params = list()) {
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "sm1", action = action, params = as.list(params)))
     )
-    ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
 }
 
 ## The six actions under test, grouped the way the registry groups them.
@@ -603,7 +604,7 @@ test_that("no spatial or multimodal function recommends an analysis or a modalit
 ## -- Block 9: the six actions are registered and read-only -------------------
 test_that("the six spatial and multimodal actions are registered as read-only", {
     sce <- sclet_ai_test_sm_spatial_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "spatial", "multimodal"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "spatial", "multimodal"))
 
     for (action_name in sclet_ai_test_sm_all_actions()) {
         expect_true(action_name %in% names(registry),
@@ -621,13 +622,13 @@ test_that("the six spatial and multimodal actions are registered as read-only", 
     }
 
     ## The default registry must not carry them: they are not part of `read`.
-    default_registry <- AIDefaultExecutionRegistry(sce)
+    default_registry <- sclet.ai::AIDefaultExecutionRegistry(sce)
     expect_equal(intersect(sclet_ai_test_sm_all_actions(), names(default_registry)),
         character(0))
 
     ## include = "read" plus the spatial group yields exactly the three spatial
     ## actions and none of the multimodal ones.
-    spatial_registry <- AIDefaultExecutionRegistry(sce, include = c("read", "spatial"))
+    spatial_registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "spatial"))
     expect_true(all(sclet_ai_test_sm_spatial_actions() %in% names(spatial_registry)))
     expect_equal(intersect(sclet_ai_test_sm_multimodal_actions(), names(spatial_registry)),
         character(0))
@@ -636,7 +637,7 @@ test_that("the six spatial and multimodal actions are registered as read-only", 
 ## -- Block 10: typed prerequisites on a bare object --------------------------
 test_that("all six actions fail typed prerequisites on a bare object instead of erroring", {
     sce <- sclet_ai_test_sm_bare_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "spatial", "multimodal"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "spatial", "multimodal"))
 
     reasons <- c(
         check_spatial_readiness = "no_spatial_record",

@@ -22,9 +22,9 @@ test_that("a strong induction separates the two scales, and the default is asked
     counts[paste0("g", 1:8), cd$condition == "stim"] <- 3000
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(cd)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     run <- function(norm) {
-        out <- suppressWarnings(RunDEtest(sce, group = "condition",
+        out <- suppressWarnings(sclet::RunDEtest(sce, group = "condition",
             ident.1 = "stim", ident.2 = "ctrl", covariates = "donor",
             normalization = norm, name = paste0("n_", norm)))
         res <- get_detest(out, detest_id = paste0("n_", norm))$artifacts$result
@@ -51,10 +51,10 @@ test_that("a forced cell-level test on paired data is recorded as a hypothesis",
         cd$condition == "stim"] + 60
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(cd)
-    sce <- NormalizeData(sce)
-    expect_warning(cell <- RunDEtest(sce, group = "condition", ident.1 = "stim",
+    sce <- sclet::NormalizeData(sce)
+    expect_warning(cell <- sclet::RunDEtest(sce, group = "condition", ident.1 = "stim",
         ident.2 = "ctrl", unit = "cell", name = "cell"), "Cells are not replicates")
-    paired <- RunDEtest(cell, group = "condition", ident.1 = "stim",
+    paired <- sclet::RunDEtest(cell, group = "condition", ident.1 = "stim",
         ident.2 = "ctrl", covariates = "donor", name = "paired")
     cell_rec <- get_detest(cell, detest_id = "cell")$params
     paired_rec <- get_detest(paired, detest_id = "paired")$params
@@ -83,9 +83,9 @@ test_that("the default statistic matches a hand-written TMM + voom pipeline", {
         counts[paste0("g", 1:20), cd$condition == "stim"] + 600
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     SummarizedExperiment::colData(sce) <- S4Vectors::DataFrame(cd)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
 
-    ours <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+    ours <- sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
         covariates = "donor", name = "ours")
     res <- get_detest(ours, detest_id = "ours")$artifacts$result
 

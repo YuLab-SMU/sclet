@@ -26,7 +26,7 @@ test_that("RunPhenotypeAssociation reports the incompatibility as a classed erro
         dimnames = list(paste0("g", seq_len(g)), paste0("S", seq_len(n))))
     counts <- matrix(rpois(g * 60L, 2), g, 60L,
         dimnames = list(rownames(bulk), paste0("c", seq_len(60L))))
-    sce <- NormalizeData(
+    sce <- sclet::NormalizeData(
         SingleCellExperiment::SingleCellExperiment(list(counts = counts)))
     err <- tryCatch(
         suppressMessages(suppressWarnings(RunPhenotypeAssociation(sce, bulk,

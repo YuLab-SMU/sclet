@@ -1,4 +1,4 @@
-# The promise table in sclet_ai_planned_state_records() must cover every
+# The promise table in sclet.ai:::sclet_ai_planned_state_records() must cover every
 # action that registers a state record, or a register-then-check plan is
 # refused at validation time (the multimodal registration gate measured that
 # exact failure on 2026-10-24, and adding the action without extending the
@@ -8,13 +8,14 @@
 # entries like run_fate_analysis recording trajectory/cellfate cannot be
 # derived), this pins the INVARIANT: every action whose handler calls
 # `sclet_set_state_record()` or `sclet_set_analysis_state()` with a particular
-# type has an entry in `sclet_ai_planned_state_records()` covering that type.
+# type has an entry in `sclet.ai:::sclet_ai_planned_state_records()` covering that type.
 # Adding an action and forgetting the table now fails this test instead of the
 # next milestone.
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("every state-recording action appears in the planned projection", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
 
     # Which types each action UNDER PROMISES to write, by reading its handler
     # body for set_state_record / set_analysis_state / RecordAIEvidence calls.
@@ -39,7 +40,7 @@ test_that("every state-recording action appears in the planned projection", {
     # multimodal gate fail -- they must not grow silently.
     for (action_name in names(registry)) {
         descriptor <- registry[[action_name]]
-        planned <- sclet:::sclet_ai_planned_state_records(descriptor,
+        planned <- sclet.ai:::sclet_ai_planned_state_records(descriptor,
             params = list(name = action_name))
         promise_types <- names(planned)
         handler_types <- handler_records(action_name)

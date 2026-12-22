@@ -6,6 +6,7 @@
 ## (`status`, `results[[i]]$id/action/status`, `execution_id`, ...); a mock with
 ## invented keys would be ignored by the reader and assert the bug.
 
+testthat::skip_if_not_installed("sclet.ai")
 vx_exec <- function(status, step_status, ids = paste0("s", seq_along(step_status))) {
     list(
         status = status,
@@ -16,7 +17,7 @@ vx_exec <- function(status, step_status, ids = paste0("s", seq_along(step_status
 }
 
 test_that("sclet_ai_execution_problem grades each way an execution can be unclean", {
-    problem <- sclet:::sclet_ai_execution_problem
+    problem <- sclet.ai:::sclet_ai_execution_problem
     expect_null(problem(vx_exec("completed", c("completed", "completed"))))
 
     p <- problem(vx_exec("completed_with_errors", c("completed", "failed")))
@@ -35,7 +36,7 @@ test_that("sclet_ai_execution_problem grades each way an execution can be unclea
     expect_match(problem(list(results = list())), "missing", fixed = TRUE)
 })
 
-## One-step plan through RunAIAnalysis(), with the ExecuteAIPlan() boundary
+## One-step plan through sclet.ai::RunAIAnalysis(), with the ExecuteAIPlan() boundary
 ## mocked: the dry run returns the preview, the real run returns `real`.
 vx_run <- function(real, verify_before_continue = TRUE) {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
@@ -44,9 +45,9 @@ vx_run <- function(real, verify_before_continue = TRUE) {
             proposed_actions = list(list(id = "s1", action = "inspect_status", params = list())))
     })
     on.exit(options(old), add = TRUE)
-    real_execute <- sclet::ExecuteAIPlan
+    real_execute <- sclet.ai::ExecuteAIPlan
     testthat::with_mocked_bindings(
-        RunAIAnalysis(sce, goal = "Help me understand the current object.",
+        sclet.ai::RunAIAnalysis(sce, goal = "Help me understand the current object.",
             confirm = "yes", verify_before_continue = verify_before_continue),
         ExecuteAIPlan = function(object, plan, registry, validation = NULL,
                                  dry_run = TRUE, ...) {
@@ -58,7 +59,7 @@ vx_run <- function(real, verify_before_continue = TRUE) {
             real$plan <- plan
             structure(real, class = c("sclet_ai_execution", "list"))
         },
-        .package = "sclet")
+        .package = "sclet.ai")
 }
 
 test_that("a failed execution cannot yield verification_passed = TRUE", {
@@ -106,7 +107,7 @@ test_that("verify_before_continue = FALSE does not hide the failed verdict", {
 test_that("a real step failure (handler errors) blocks the round end to end", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
     registry <- AIExecutionRegistry(list(
-        boom = AIAction(name = "boom", returns = "value",
+        boom = sclet.ai::AIAction(name = "boom", returns = "value",
             handler = function(object, params) stop("handler exploded"))
     ))
     old <- options(sclet.ai.call = function(task, context, ...) {
@@ -114,7 +115,7 @@ test_that("a real step failure (handler errors) blocks the round end to end", {
             proposed_actions = list(list(id = "s1", action = "boom", params = list())))
     })
     on.exit(options(old), add = TRUE)
-    out <- RunAIAnalysis(sce, goal = "Run the boom action", registry = registry,
+    out <- sclet.ai::RunAIAnalysis(sce, goal = "Run the boom action", registry = registry,
         confirm = "yes")
     expect_false(identical(out$status, "completed"))
     expect_false(out$report$verification_passed)

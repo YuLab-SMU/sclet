@@ -258,8 +258,8 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
             outputs = list(integration = name, reduction = "HARMONY")
         )
     } else if (method == "scVI") {
-        if (!requireNamespace("basilisk", quietly = TRUE)) {
-            stop("Package 'basilisk' is required for scVI.")
+        if (!requireNamespace("sclet.backends", quietly = TRUE)) {
+            stop("Package 'sclet.backends' is required for scVI.")
         }
         if (!requireNamespace("zellkonverter", quietly = TRUE)) {
             stop("Package 'zellkonverter' is required for scVI.")
@@ -308,7 +308,7 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
         # an explicit "cuda" with nothing available is an error, not a silent
         # fall back to the CPU.
         requested <- sclet_ai_device(device)
-        env <- sclet_scvi_env
+        env <- "sclet_scvi_env"
         accelerator <- "cpu"
         if (identical(requested, "cuda")) {
             gpu_env <- sclet_gpu_env_for("sclet_scvi_env")
@@ -324,7 +324,7 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
                 )
             }
             env_name <- gpu_env
-            env <- get(gpu_env, envir = asNamespace("sclet"))
+            env <- gpu_env
             accelerator <- "gpu"
         }
         if (!exists("env_name", inherits = FALSE)) {

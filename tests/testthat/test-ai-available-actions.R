@@ -8,6 +8,7 @@
 # .dev/spec-ai-ident-groups.md section 2.2). These tests pin the working shape
 # and the classifier guard so a future refactor cannot silently re-break it.
 
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_test_aa_object <- function() {
     SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1L, nrow = 3L, ncol = 2L))
@@ -15,7 +16,7 @@ sclet_ai_test_aa_object <- function() {
 }
 
 sclet_ai_test_aa_context <- function(sce = sclet_ai_test_aa_object()) {
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     sclet_ai_context(sce, target = "planning", detail = "full", registry = registry)
 }
 
@@ -25,7 +26,7 @@ test_that("available_actions lists every planner-visible action with its schemas
     # an external matrix, a database path) and are deliberately absent here
     # while remaining validatable and executable for the driver path.
     ctx <- sclet_ai_test_aa_context()
-    registry <- AIDefaultExecutionRegistry(sclet_ai_test_aa_object(), include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sclet_ai_test_aa_object(), include = "all")
     # The expected exclusion list is written out, not derived from the same
     # `planner_visible` predicate the code under test uses: a predicate that
     # hid everything, or nothing, would otherwise agree with itself.

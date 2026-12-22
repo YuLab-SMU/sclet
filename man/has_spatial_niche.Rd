@@ -18,6 +18,7 @@ Check whether spatial niche results are available
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 record <- list(id = "spatial_niche", type = "spatial", method = "SVP")
-S4Vectors::metadata(sce)$sclet <- list(analyses = list(spatial_niche = record))
+S4Vectors::metadata(sce)$sclet <- list(cache = list(spatial_niche = record))
+sce <- upgrade_state(sce, verbose = FALSE)
 has_spatial_niche(sce)
 }

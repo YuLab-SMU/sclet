@@ -2,6 +2,7 @@
 # assemble itself: the previous round (which is TWO records) and the list of
 # actions this object can run.
 
+testthat::skip_if_not_installed("sclet.ai")
 payload_object <- function() {
     set.seed(7)
     scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -9,7 +10,7 @@ payload_object <- function() {
 
 test_that("previous_round says so on the first round", {
     sce <- payload_object()
-    out <- GetAIAgentPayload(sce, what = "previous_round")
+    out <- sclet.ai::GetAIAgentPayload(sce, what = "previous_round")
     expect_identical(out$what, "previous_round")
     expect_null(out$payload$previous_round)
     expect_identical(out$payload$status, "first_round")
@@ -24,9 +25,9 @@ test_that("previous_round hands over the round's status, warnings and ids", {
             warnings = list("the counts look ambient-heavy"))
     })
     on.exit(options(old), add = TRUE)
-    r1 <- RunAIAnalysis(payload_object(), goal = "normalise the data", confirm = "yes")
+    r1 <- sclet.ai::RunAIAnalysis(payload_object(), goal = "normalise the data", confirm = "yes")
     expect_identical(r1$status, "completed")
-    out <- GetAIAgentPayload(r1$object, what = "previous_round")
+    out <- sclet.ai::GetAIAgentPayload(r1$object, what = "previous_round")
     prev <- out$payload$previous_round
     expect_false(is.null(prev))
     # The engine pairs the two records; none of this is for the agent to find.
@@ -38,7 +39,7 @@ test_that("previous_round hands over the round's status, warnings and ids", {
 
 test_that("registry lists what this object can run, with parameter names", {
     sce <- payload_object()
-    out <- GetAIAgentPayload(sce, what = "registry")
+    out <- sclet.ai::GetAIAgentPayload(sce, what = "registry")
     payload <- out$payload
     expect_identical(payload$n_actions, length(payload$actions))
     names_all <- vapply(payload$actions, function(a) a$action, "")
@@ -54,7 +55,7 @@ test_that("registry lists what this object can run, with parameter names", {
 test_that("registry payload contains no result labels of the object", {
     sce <- payload_object()
     sce$cluster <- rep(c("SECRET_LABEL_A", "SECRET_LABEL_B"), length.out = ncol(sce))
-    ActiveIdent(sce) <- "cluster"
-    out <- GetAIAgentPayload(sce, what = "registry")
+    sclet::ActiveIdent(sce) <- "cluster"
+    out <- sclet.ai::GetAIAgentPayload(sce, what = "registry")
     expect_false(grepl("SECRET_LABEL", paste(unlist(out$payload), collapse = " ")))
 })

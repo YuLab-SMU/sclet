@@ -4,21 +4,21 @@ test_that("Idents requires an explicit active identity source", {
   colnames(sce) <- paste0("Cell", 1:10)
   
   # Default NULL
-  expect_null(Idents(sce))
+  expect_null(sclet::Idents(sce))
   
   # Set via colLabels
   colLabels(sce) <- factor(rep(c("A", "B"), each=5))
-  ids <- Idents(sce)
+  ids <- sclet::Idents(sce)
   expect_equal(as.character(ids), rep(c("A", "B"), each=5))
   expect_equal(names(ids), colnames(sce))
   
   # Non-default colData labels no longer become active identities implicitly
   colLabels(sce) <- NULL
   colData(sce)$manual_label <- factor(rep(c("X", "Y"), each=5))
-  expect_null(Idents(sce))
+  expect_null(sclet::Idents(sce))
 
-  ActiveIdent(sce) <- "manual_label"
-  ids <- Idents(sce)
+  sclet::ActiveIdent(sce) <- "manual_label"
+  ids <- sclet::Idents(sce)
   expect_equal(as.character(ids), rep(c("X", "Y"), each=5))
 })
 
@@ -38,9 +38,9 @@ test_that("FindVariableFeatures legacy seurat method redirects to scran", {
   skip_if_not_installed("scran")
 
   sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
-  sce <- NormalizeData(sce)
+  sce <- sclet::NormalizeData(sce)
   expect_warning(
-    sce <- FindVariableFeatures(sce, n_features = 10, method = "seurat"),
+    sce <- sclet::FindVariableFeatures(sce, n_features = 10, method = "seurat"),
     "deprecated"
   )
   expect_equal(sclet::get_hvg(sce, "method"), "scran")
@@ -61,8 +61,8 @@ test_that("legacy seurat HVG metadata no longer becomes the default path", {
   )
 
   expect_error(
-    VariableFeatures(sce),
+    sclet::VariableFeatures(sce),
     "No Bioconductor-native HVG statistics found"
   )
-  expect_length(VariableFeatures(sce, method = "seurat"), 10)
+  expect_length(sclet::VariableFeatures(sce, method = "seurat"), 10)
 })

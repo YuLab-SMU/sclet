@@ -19,6 +19,7 @@ Check whether perturbation priority results are available
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 record <- list(id = "augur", type = "priority", method = "Augur",
     AUC = data.frame(cell_type = c("alpha", "beta"), auc = c(0.7, 0.4)))
-S4Vectors::metadata(sce)$sclet <- list(analyses = list(augur = record))
+S4Vectors::metadata(sce)$sclet <- list(cache = list(augur = record))
+sce <- upgrade_state(sce, verbose = FALSE)
 has_perturbation_priority(sce)
 }

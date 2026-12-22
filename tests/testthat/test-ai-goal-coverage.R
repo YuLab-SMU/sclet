@@ -6,6 +6,7 @@
 ## report said so. These tests pin the deterministic detection, the single
 ## feedback round that tries to repair it, and the report field.
 
+testthat::skip_if_not_installed("sclet.ai")
 goal_coverage_plan <- function(goal, actions) {
     sclet:::new_sclet_ai_plan(
         task = "goal coverage test",
@@ -15,7 +16,7 @@ goal_coverage_plan <- function(goal, actions) {
 }
 
 test_that("coverage names the actions a goal asks for and what is missing", {
-    coverage <- sclet:::sclet_ai_goal_coverage
+    coverage <- sclet.ai:::sclet_ai_goal_coverage
     plan <- goal_coverage_plan(
         "Annotate the cell types and find marker genes for each cluster.",
         list(list(id = "s1", action = "run_annotation",
@@ -90,8 +91,8 @@ test_that("a goal gap triggers one feedback round and a complete valid plan repl
     })
     on.exit(options(old), add = TRUE)
 
-    plan <- AIPlanAnalysis(sce, goal = "Annotate the cell types in this dataset.",
-        model = "mock", registry = AIDefaultExecutionRegistry(sce, include = "all"))
+    plan <- sclet.ai::AIPlanAnalysis(sce, goal = "Annotate the cell types in this dataset.",
+        model = "mock", registry = sclet.ai::AIDefaultExecutionRegistry(sce, include = "all"))
     expect_equal(calls, 2L)
     expect_true("run_annotation" %in% vapply(plan$actions, function(a) a$action, character(1)))
     expect_equal(plan$metadata$goal_repair_rounds_used, 1L)
@@ -121,8 +122,8 @@ test_that("an invalid or no-better candidate is not accepted over the executable
     })
     on.exit(options(old), add = TRUE)
 
-    plan <- AIPlanAnalysis(sce, goal = "Annotate the cell types in this dataset.",
-        model = "mock", registry = AIDefaultExecutionRegistry(sce, include = "all"))
+    plan <- sclet.ai::AIPlanAnalysis(sce, goal = "Annotate the cell types in this dataset.",
+        model = "mock", registry = sclet.ai::AIDefaultExecutionRegistry(sce, include = "all"))
     expect_equal(calls, 2L)
     expect_equal(length(plan$actions), 1L)
     expect_true(isTRUE(plan$validation$valid))
@@ -142,7 +143,7 @@ test_that("RunAIAnalysis surfaces the goal gap in its report", {
     })
     on.exit(options(old), add = TRUE)
 
-    result <- RunAIAnalysis(sce, goal = "Annotate the cell types in this dataset.",
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "Annotate the cell types in this dataset.",
         model = "mock", confirm = TRUE, include = "all",
         max_repair_rounds = 0L)
     expect_equal(result$status, "completed")
@@ -163,7 +164,7 @@ test_that("a condition contrast the action set cannot express is refused, not fa
 
     find_all <- sclet:::new_sclet_ai_plan(task = "contrast",
         actions = list(list(id = "s1", action = "run_de_test", params = list(name = "m"))))
-    contrast <- sclet:::sclet_ai_goal_contrast_check(
+    contrast <- sclet.ai:::sclet_ai_goal_contrast_check(
         "Compare stimulated versus control cells", find_all, sce)
     expect_true(contrast$blocked)
     expect_true(grepl("FindAllMarkers", contrast$reason, fixed = TRUE))
@@ -175,7 +176,7 @@ test_that("a condition contrast the action set cannot express is refused, not fa
     two_groups <- sclet:::new_sclet_ai_plan(task = "contrast",
         actions = list(list(id = "s1", action = "run_de_test",
             params = list(ident.1 = "c1", ident.2 = "c2", name = "m"))))
-    expect_false(sclet:::sclet_ai_goal_contrast_check(
+    expect_false(sclet.ai:::sclet_ai_goal_contrast_check(
         "Compare stimulated versus control cells", two_groups, sce)$blocked)
 
     ## design-aware DE (run_de_test group + idents + covariates, 2026-10-18)
@@ -184,17 +185,17 @@ test_that("a condition contrast the action set cannot express is refused, not fa
         actions = list(list(id = "s1", action = "run_de_test",
             params = list(group = "condition", ident.1 = "stim",
                 ident.2 = "ctrl", covariates = "donor", name = "m"))))
-    expect_false(sclet:::sclet_ai_goal_contrast_check(
+    expect_false(sclet.ai:::sclet_ai_goal_contrast_check(
         "Compare stimulated versus control cells within donors",
         design_aware, sce)$blocked)
 
     ## A goal that does not ask for a group comparison is never blocked.
-    expect_false(sclet:::sclet_ai_goal_contrast_check(
+    expect_false(sclet.ai:::sclet_ai_goal_contrast_check(
         "Find marker genes for each cluster", find_all, sce)$blocked)
     ## No condition-like column means there is no contrast to misinterpret.
     plain <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 5L, ncol = 4L)))
-    expect_false(sclet:::sclet_ai_goal_contrast_check(
+    expect_false(sclet.ai:::sclet_ai_goal_contrast_check(
         "Compare stimulated versus control cells", find_all, plain)$blocked)
 })
 
@@ -222,7 +223,7 @@ test_that("RunAIAnalysis returns unsupported_goal without executing the plan", {
     })
     on.exit(options(old), add = TRUE)
 
-    result <- RunAIAnalysis(sce, goal = "Compare stimulated versus control cells.",
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "Compare stimulated versus control cells.",
         model = "mock", confirm = TRUE, include = "all", interpret = FALSE,
         record = FALSE)
     expect_equal(result$status, "unsupported_goal")

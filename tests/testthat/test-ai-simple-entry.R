@@ -5,6 +5,7 @@
 # model -> an error naming the ways to supply one; otherwise the call is
 # `RunAIAnalysis()` unchanged.
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("scletAI checks its own arguments before any provider work", {
     # `aisdk` is installed on this machine and cannot be unloaded from a loaded
     # session, so the missing-dependency branch is not reproducible here. What
@@ -31,14 +32,23 @@ test_that("a missing aisdk raises the classed dependency error, and an installed
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 5L, ncol = 4L))
     )
+    # Two namespaces, because the two calls resolve the probe differently --
+    # measured: `sclet_ai_require()` resolves it in sclet, `scletAI()` (whose
+    # bridge-bound copy is its own binding) resolves it in sclet.ai. One
+    # `with_mocked_bindings()` cannot cover both, and nesting does not help:
+    # sclet.ai's binding is created at load, before the inner mock exists.
     with_mocked_bindings(
-        sclet_ai_aisdk_installed = function() FALSE,
         {
-            err <- tryCatch(sclet_ai_require(), error = function(e) e)
+            err <- tryCatch(sclet:::sclet_ai_require(), error = function(e) e)
             expect_s3_class(err, "sclet_ai_missing_dependency")
             expect_s3_class(err, "sclet_ai_error")
             expect_match(conditionMessage(err), "aisdk", fixed = TRUE)
-
+        },
+        sclet_ai_aisdk_installed = function() FALSE,
+        .package = "sclet"
+    )
+    with_mocked_bindings(
+        {
             # scletAI() has its own copy of the guard, with the install command.
             err <- tryCatch(scletAI(sce, "cluster the cells"), error = function(e) e)
             expect_s3_class(err, "sclet_ai_missing_dependency")
@@ -49,12 +59,13 @@ test_that("a missing aisdk raises the classed dependency error, and an installed
             expect_error(scletAI("not an sce", "cluster"),
                 "`object` must be a SingleCellExperiment", fixed = TRUE)
         },
-        .package = "sclet"
+        sclet_ai_aisdk_installed = function() FALSE,
+        .package = "sclet.ai"
     )
     # Control: with the probe answering "present" the same call succeeds.
     with_mocked_bindings(
+        expect_true(isTRUE(sclet:::sclet_ai_require())),
         sclet_ai_aisdk_installed = function() TRUE,
-        expect_true(isTRUE(sclet_ai_require())),
         .package = "sclet"
     )
 })
@@ -100,7 +111,7 @@ test_that("scletAI is RunAIAnalysis with the reliability switches hidden", {
             expect_identical(captured$dots$include, "read")
         },
         RunAIAnalysis = fake_run,
-        .package = "sclet"
+        .package = "sclet.ai"
     )
 })
 

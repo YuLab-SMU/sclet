@@ -7,12 +7,13 @@
 # the prompt); the CONTENT of the skills is documentation, not code, and is
 # exercised against a real provider by the benchmark repo, not here.
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("skills are discoverable and parse with name, description and body", {
-    skills <- AISkills()
+    skills <- sclet.ai::AISkills()
     expect_true(length(skills) >= 3L)
     expect_true("sclet-analysis" %in% skills)
     for (s in skills) {
-        parsed <- ReadAISkill(s)
+        parsed <- sclet.ai::ReadAISkill(s)
         expect_equal(parsed$name, s)
         # a description that failed to parse is the failure that made the
         # first version of the parser useless: descriptions are the
@@ -27,32 +28,32 @@ test_that("skills are discoverable and parse with name, description and body", {
 })
 
 test_that("sclet_ai_skill_context selects by topic and formats", {
-    all_bodies <- sclet_ai_skill_context()
+    all_bodies <- sclet.ai:::sclet_ai_skill_context()
     expect_true(nchar(all_bodies) > 15000L)
     expect_true(grepl("## Skill: sclet-analysis", all_bodies, fixed = TRUE))
 
-    index <- sclet_ai_skill_context(format = "index")
+    index <- sclet.ai:::sclet_ai_skill_context(format = "index")
     expect_false(grepl("## Skill:", index, fixed = TRUE))
     expect_true(grepl("sclet-provenance", index, fixed = TRUE))
 
     # selection narrows: a claim-only topic must not carry the full
     # analysis body
-    only_claims <- sclet_ai_skill_context(c("claim"))
+    only_claims <- sclet.ai:::sclet_ai_skill_context(c("claim"))
     expect_true(nchar(only_claims) < nchar(all_bodies))
     expect_false(grepl("## Skill: sclet-analysis", only_claims, fixed = TRUE))
 
-    expect_equal(sclet_ai_skill_context(c("zzz_no_match")), "")
+    expect_equal(sclet.ai:::sclet_ai_skill_context(c("zzz_no_match")), "")
 })
 
 test_that("goal-to-topic mapping over-includes rather than misses", {
     # over-inclusion is the safe direction: a skill that was not needed
     # costs characters, a missed one costs a repair round
     expect_true("analysis guidelines" %in%
-        sclet_ai_goal_skill_topics("Cluster the cells"))
+        sclet.ai:::sclet_ai_goal_skill_topics("Cluster the cells"))
     expect_true("claim" %in%
-        sclet_ai_goal_skill_topics("Find markers for each cluster"))
+        sclet.ai:::sclet_ai_goal_skill_topics("Find markers for each cluster"))
     expect_true("provenance" %in%
-        sclet_ai_goal_skill_topics("compare the two analyses and report reproducible parameters"))
+        sclet.ai:::sclet_ai_goal_skill_topics("compare the two analyses and report reproducible parameters"))
 })
 
 test_that("the planning prompt carries the injected skill block", {
@@ -76,7 +77,7 @@ test_that("the planning prompt carries the injected skill block", {
     }
     testthat::with_mocked_bindings(
         {
-            plan <- AIPlanAnalysis(sce, goal = "Cluster the cells", model = "mock")
+            plan <- sclet.ai::AIPlanAnalysis(sce, goal = "Cluster the cells", model = "mock")
             expect_true(!is.null(captured$system_prompt))
             expect_true(grepl("Single-cell analysis guidelines",
                 captured$system_prompt, fixed = TRUE))
@@ -86,7 +87,7 @@ test_that("the planning prompt carries the injected skill block", {
             captured$system_prompt <- NULL
             old_opts <- options(sclet.ai.use_skills = FALSE)
             on.exit(options(old_opts), add = TRUE)
-            invisible(AIPlanAnalysis(sce, goal = "Cluster the cells",
+            invisible(sclet.ai::AIPlanAnalysis(sce, goal = "Cluster the cells",
                 model = "mock"))
             expect_false(grepl("Single-cell analysis guidelines",
                 captured$system_prompt %||% "", fixed = TRUE))
@@ -106,7 +107,7 @@ test_that("the planning prompt carries the injected skill block", {
 # is what M12-d claims to deliver.
 
 test_that("sclet-analysis carries the four plan-quality dimensions", {
-    body <- ReadAISkill("sclet-analysis")$body
+    body <- sclet.ai::ReadAISkill("sclet-analysis")$body
     expect_true(grepl("four testable dimensions", body, fixed = TRUE))
     for (dimension in c(
         "**Goal coverage.**",
@@ -125,7 +126,7 @@ test_that("sclet-analysis carries the four plan-quality dimensions", {
 })
 
 test_that("sclet-provenance carries how to read data_support", {
-    body <- ReadAISkill("sclet-provenance")$body
+    body <- sclet.ai::ReadAISkill("sclet-provenance")$body
     expect_true(grepl("analysis_story$data_support", body, fixed = TRUE))
     for (field in c("`shapes`", "`supports`", "`blocked`",
         "`unconfirmed_semantics`", "`unexplored`")) {
@@ -137,7 +138,7 @@ test_that("sclet-provenance carries how to read data_support", {
 })
 
 test_that("sclet-driver states the repairs for the measured failure shapes", {
-    body <- ReadAISkill("sclet-driver")$body
+    body <- sclet.ai::ReadAISkill("sclet-driver")$body
     # shape 1: an empty plan (1 of 9 Kang trials)
     expect_true(grepl("plan_empty", body, fixed = TRUE))
     expect_true(grepl("never the way to record", body, fixed = TRUE))
@@ -159,17 +160,17 @@ test_that("data_support guidance is selected for planning goals, not only report
     # the regression this prevents: the provenance skill was selected by
     # report/comparison words, so a plain planning goal never received the
     # section that tells the model what the data can support next
-    topics <- sclet_ai_goal_skill_topics("what else can this data support")
+    topics <- sclet.ai:::sclet_ai_goal_skill_topics("what else can this data support")
     expect_true("provenance" %in% topics)
-    topics <- sclet_ai_goal_skill_topics("plan the next round")
+    topics <- sclet.ai:::sclet_ai_goal_skill_topics("plan the next round")
     expect_true("provenance" %in% topics)
     # and the always-on analysis skill keeps the four dimensions available
     expect_true("analysis guidelines" %in%
-        sclet_ai_goal_skill_topics("cluster the cells"))
+        sclet.ai:::sclet_ai_goal_skill_topics("cluster the cells"))
 })
 
 test_that("sclet-driver states that a round ends with a rendered report", {
-    body <- ReadAISkill("sclet-driver")$body
+    body <- sclet.ai::ReadAISkill("sclet-driver")$body
     expect_true(grepl("End every round by rendering the report", body, fixed = TRUE))
     expect_true(grepl("A round that is not", body, fixed = TRUE))
     expect_true(grepl("RenderAIReport", body, fixed = TRUE))
@@ -179,7 +180,7 @@ test_that("sclet-driver states that a round ends with a rendered report", {
 })
 
 test_that("sclet-analysis states where contrast levels come from", {
-    body <- ReadAISkill("sclet-analysis")$body
+    body <- sclet.ai::ReadAISkill("sclet-analysis")$body
     expect_true(grepl("contrast_levels", body, fixed = TRUE))
     expect_true(grepl("with `group = <column>`", body, fixed = TRUE))
     expect_true(grepl("identity_levels$codes", body, fixed = TRUE))
@@ -215,7 +216,7 @@ test_that("the planning prompt requires each unexplored entry to be planned or d
     }
     testthat::with_mocked_bindings(
         {
-            invisible(AIPlanAnalysis(sce, goal = "cluster the cells", model = "mock"))
+            invisible(sclet.ai::AIPlanAnalysis(sce, goal = "cluster the cells", model = "mock"))
             prompt <- captured$system_prompt %||% ""
             expect_true(grepl("unexplored", prompt, fixed = TRUE))
             # the response requirement, not a "you may find this useful"
@@ -232,7 +233,7 @@ test_that("the planning prompt requires each unexplored entry to be planned or d
 })
 
 test_that("the tool-loop prompt carries the same requirement", {
-    line <- sclet:::sclet_ai_unexplored_prompt_line()
+    line <- sclet.ai:::sclet_ai_unexplored_prompt_line()
     expect_true(grepl("EACH entry must be either PLANNED", line, fixed = TRUE))
     expect_true(grepl("treated as an oversight", line, fixed = TRUE))
     # declining is legitimate: the requirement must not read as "always plan it"
@@ -245,15 +246,15 @@ test_that("the tool-loop prompt carries the same requirement", {
 # neither). This replaces two exact-count pins (`54L`), which broke on every
 # new action but never noticed an undocumented one.
 test_that("every planner-visible action is named in a skill or in the goal map", {
-    registry <- AIDefaultExecutionRegistry(scuttle::mockSCE(), include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(scuttle::mockSCE(), include = "all")
     expect_true(length(registry) > 0L)
     visible <- names(registry)[vapply(registry, function(descriptor) {
         !identical(descriptor$planner_visible, FALSE)
     }, logical(1L))]
     expect_true(length(visible) > 0L)
 
-    skill_text <- paste(vapply(AISkills(), function(skill) {
-        ReadAISkill(skill)$body
+    skill_text <- paste(vapply(sclet.ai::AISkills(), function(skill) {
+        sclet.ai::ReadAISkill(skill)$body
     }, character(1L)), collapse = "\n")
     ## Exact name, not a prefix: `run_velocity` must not be satisfied by a
     ## mention of `run_velocity_x`, and `run_cci` not by `run_cci_v2`.
@@ -261,7 +262,7 @@ test_that("every planner-visible action is named in a skill or in the goal map",
         grepl(paste0("(?<![A-Za-z0-9_])", action, "(?![A-Za-z0-9_])"), skill_text,
             perl = TRUE)
     }
-    goal_map_actions <- names(sclet:::sclet_ai_goal_action_map())
+    goal_map_actions <- names(sclet.ai:::sclet_ai_goal_action_map())
 
     ## Controls: the matcher accepts a real mention and refuses a near-miss, so
     ## an empty skill text cannot make the guard pass or fail by accident.

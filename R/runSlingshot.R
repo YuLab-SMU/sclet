@@ -85,7 +85,7 @@ RunSlingshot <- function(
   
   colData(sce)$slingPseudotime <- as.data.frame(slingshot::slingPseudotime(ssds))
   colData(sce)$slingBranchID <- slingshot::slingBranchID(ssds)
-  sce <- sclet_set_analysis(
+  sce <- sclet_cache_put(
     sce,
     "trajectory",
     list(

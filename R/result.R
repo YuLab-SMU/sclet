@@ -78,7 +78,7 @@ sclet_result_list_probe <- function(object) {
     out[["evidence"]] <- length(ev) > 0L
     ## multimodal lives on the altExp, not a plain getter
     out[["multimodal"]] <- tryCatch({
-        !is.null(SummarizedExperiment::altExp(object, "ADT", withDimnames = FALSE))
+        !is.null(SingleCellExperiment::altExp(object, "ADT", withDimnames = FALSE))
     }, error = function(e) FALSE)
     out
 }

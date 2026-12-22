@@ -57,9 +57,9 @@ RunRegVelo <- function(
     ...
 ) {
     backend <- match.arg(backend)
-    if (identical(backend, "basilisk") && !requireNamespace("basilisk", quietly = TRUE)) {
+    if (identical(backend, "basilisk") && !requireNamespace("sclet.backends", quietly = TRUE)) {
         cli::cli_abort(
-            "Please install {.pkg basilisk} to run RegVelo with {.val backend = 'basilisk'}.",
+            "Please install {.pkg sclet.backends} to run RegVelo with {.val backend = 'basilisk'}.",
             class = "sclet_package_missing"
         )
     }
@@ -225,7 +225,7 @@ RunRegVelo <- function(
         created_at = Sys.time()
     )
     sce <- sclet_record_env_provenance(sce, "sclet_regvelo_env")
-    sce <- sclet_set_analysis(sce, sclet_analysis_key("velocity", name), regvelo_analysis)
+    sce <- sclet_cache_put(sce, sclet_analysis_key("velocity", name), regvelo_analysis)
     sce <- sclet_set_state_record(
         object = sce,
         type = "velocity",
@@ -353,7 +353,7 @@ sclet_run_regvelo_backend <- function(
 ) {
     if (identical(backend, "basilisk")) {
         return(sclet_basilisk_run(
-            sclet_regvelo_env,
+            "sclet_regvelo_env",
             sclet_run_regvelo_python,
             workdir = workdir,
             max_epochs = max_epochs,

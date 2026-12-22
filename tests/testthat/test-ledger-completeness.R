@@ -4,9 +4,10 @@
 # without: package versions, the PCA seed, the DE test's own settings, the
 # plan's rationale, and whether a file a step said it wrote exists.
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("the object records which package, R and backends produced it", {
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 120)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     runtime <- sclet_get_state(sce)$runtime
     expect_false(is.null(runtime))
     expect_identical(runtime$sclet, as.character(utils::packageVersion("sclet")))
@@ -22,17 +23,17 @@ test_that("the object records which package, R and backends produced it", {
 })
 
 test_that("the runtime block is written once, not on every call", {
-    sce <- NormalizeData(scuttle::mockSCE(ncells = 40, ngenes = 80))
+    sce <- sclet::NormalizeData(scuttle::mockSCE(ncells = 40, ngenes = 80))
     first <- sclet_get_state(sce)$runtime
-    again <- sclet_get_state(FindVariableFeatures(sce, n_features = 20L))$runtime
+    again <- sclet_get_state(sclet::FindVariableFeatures(sce, n_features = 20L))$runtime
     expect_identical(first$recorded_at, again$recorded_at)
 })
 
 test_that("RunPCA records the seed it used and is reproducible", {
     sce <- scuttle::mockSCE(ncells = 80, ngenes = 150)
-    sce <- NormalizeData(sce)
-    one <- RunPCA(sce, n_pcs = 5, seed = 7)
-    two <- RunPCA(sce, n_pcs = 5, seed = 7)
+    sce <- sclet::NormalizeData(sce)
+    one <- sclet::RunPCA(sce, n_pcs = 5, seed = 7)
+    two <- sclet::RunPCA(sce, n_pcs = 5, seed = 7)
     expect_equal(sclet_get_state_record(one, "reduction", "pca")$params$seed, 7)
     expect_equal(SingleCellExperiment::reducedDim(one, "PCA"),
         SingleCellExperiment::reducedDim(two, "PCA"), tolerance = 0)
@@ -40,9 +41,9 @@ test_that("RunPCA records the seed it used and is reproducible", {
 
 test_that("the DE record carries everything that shapes the table", {
     sce <- scuttle::mockSCE(ncells = 100, ngenes = 200)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     SingleCellExperiment::colLabels(sce) <- factor(rep(c("a", "b"), length.out = ncol(sce)))
-    out <- RunDEtest(sce, name = "markers", min.pct = 0.25, logfc.threshold = 0.5,
+    out <- sclet::RunDEtest(sce, name = "markers", min.pct = 0.25, logfc.threshold = 0.5,
         return.thresh = 0.2)
     params <- sclet_get_state_record(out, "detest", "markers")$params
     expect_identical(params$min.pct, 0.25)
@@ -55,28 +56,28 @@ test_that("the DE record carries everything that shapes the table", {
 
 test_that("the evidence node's p threshold is the DE run's, not a constant", {
     sce <- scuttle::mockSCE(ncells = 100, ngenes = 200)
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     SingleCellExperiment::colLabels(sce) <- factor(rep(c("a", "b"), length.out = ncol(sce)))
     # return.thresh 0.2 is not the old hard-coded 0.05: the node has to say 0.2.
-    out <- RunDEtest(sce, name = "markers", return.thresh = 0.2)
+    out <- sclet::RunDEtest(sce, name = "markers", return.thresh = 0.2)
     rec <- sclet_get_state_record(out, "detest", "markers")
     expect_identical(as.numeric(rec$params$return.thresh), 0.2)
 })
 
 test_that("an execution record keeps the plan's rationale", {
     sce <- scuttle::mockSCE(ncells = 80, ngenes = 150)
-    sce <- NormalizeData(sce)
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    sce <- sclet::NormalizeData(sce)
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- new_sclet_ai_plan(
         task = "rationale_test",
         rationale = "the user wants a reduction to look at",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "s1", action = "run_pca", params = list(ncomponents = 5L),
             description = "reduce to five components for a plot")))
-    v <- ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
     ex <- ExecuteAIPlan(sce, plan, registry, validation = v, dry_run = FALSE,
         confirmation = v$confirmation_token)
-    rec <- sclet_get_state(ex$object)$analyses[[ex$execution_id]]
+    rec <- sclet_get_state(ex$object)$cache[[ex$execution_id]]
     expect_identical(rec$inputs$rationale, "the user wants a reduction to look at")
     expect_identical(unname(rec$inputs$step_rationale[["s1"]]),
         "reduce to five components for a plot")
@@ -87,7 +88,7 @@ test_that("a file a step said it wrote is checked, and a missing one is reported
     skip_if_not_installed("aisdk.mcp", minimum_version = "0.1.4")
     set.seed(1)
     sce <- scuttle::mockSCE(ncells = 60, ngenes = 120)
-    server <- sclet_mcp_server(list(sce = sce))
+    server <- sclet.ai::sclet_mcp_server(list(sce = sce))
     call <- function(tool, args) {
         resp <- server$process_message(jsonlite::toJSON(list(jsonrpc = "2.0", id = 1,
             method = "tools/call", params = list(name = tool, arguments = args)),
@@ -125,8 +126,8 @@ test_that("a contrast that is collinear with a design column is reported", {
     SummarizedExperiment::colData(sce)$library <- rep(c("L1", "L2"), each = 40)
     SummarizedExperiment::colData(sce)$donor <- rep(rep(c("d1", "d2"), each = 20), 2)
     SummarizedExperiment::colData(sce)$irrelevant <- rep(c("x", "y"), 40)
-    sce <- NormalizeData(sce)
-    sce <- RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::RunDEtest(sce, group = "condition", ident.1 = "stim", ident.2 = "ctrl",
         covariates = "donor", name = "paired")
     checks <- CheckAnalysis(sce)
     row <- checks[checks$check == "contrast_without_confounding", ]
@@ -142,7 +143,7 @@ test_that("a threshold is not mistaken for a declared output file", {
     # logfc.threshold = 0.25 ends in ".25" and was collected as a declared file
     # named "0.25" (found on a real QC run, 2026-12-05).
     dir <- withr::local_tempdir()
-    out <- sclet:::sclet_mcp_declared_outputs(
+    out <- sclet.ai:::sclet_mcp_declared_outputs(
         list(logfc.threshold = 0.25, min.pct = 0.1, export = "markers.csv"), dir = dir)
     expect_named(out, "markers.csv")
     expect_false("0.25" %in% names(out))

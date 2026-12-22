@@ -91,7 +91,7 @@ ref <- colnames(sce)[1:5]
 SummarizedExperiment::colData(sce)$cnv_burden <- ifelse(colnames(sce) \%in\% ref, 0, 0.2)
 SummarizedExperiment::colData(sce)$cnv_is_reference <- colnames(sce) \%in\% ref
 # a completed CNV run, as RunCNVInference() would record it
-S4Vectors::metadata(sce)$sclet$analyses$malignant_cnv$cnv <- list(status = "completed")
+S4Vectors::metadata(sce)$sclet$cache$malignant_cnv$cnv <- list(status = "completed")
 sce <- CallMalignantCells(sce, signature = rownames(sce)[1:10])
 table(SummarizedExperiment::colData(sce)$malignant_call_state)
 }

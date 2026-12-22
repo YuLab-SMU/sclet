@@ -15,6 +15,7 @@
 # titled so, because a future reader must not mistake the new floor for a
 # regression of the old raise.
 
+testthat::skip_if_not_installed("sclet.ai")
 authorship_fixture <- function(seed = 1L) {
     set.seed(seed)
     g <- 40L
@@ -206,8 +207,8 @@ test_that("the recorded finding carries the attached reference, its level and it
     sce <- add_evidence(authorship_fixture(), "ev:only")
     result <- new_sclet_ai_result(task = "qc_review", answer = "a",
         findings = list(named_finding("ev:only")))
-    recorded <- RecordAIResult(sce, result, id = "rec1")
-    finding <- sclet:::sclet_get_state(recorded)$analyses[["rec1"]]$artifacts$findings[[1L]]
+    recorded <- sclet.ai::RecordAIResult(sce, result, id = "rec1")
+    finding <- sclet:::sclet_get_state(recorded)$cache[["rec1"]]$artifacts$findings[[1L]]
     expect_identical(finding$claim_level, "associated")
     expect_identical(finding$requested_claim_level, "hypothesis")
     expect_identical(as.character(finding$evidence_refs), "ev:only")
@@ -219,7 +220,7 @@ test_that("an over-claimed causal result is still refused", {
     sce <- add_evidence(authorship_fixture(), "ev:only")
     result <- new_sclet_ai_result(task = "qc_review", answer = "a",
         findings = list(authorship_finding(claim_level = "causal", evidence_refs = "ev:only")))
-    expect_error(RecordAIResult(sce, result, id = "r"), "over-claimed")
+    expect_error(sclet.ai::RecordAIResult(sce, result, id = "r"), "over-claimed")
 })
 
 test_that("attachment never lifts a finding above the node's own level", {

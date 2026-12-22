@@ -43,7 +43,8 @@ record <- list(id = "fate", type = "trajectory", method = "CellRank",
 workflow <- list(id = "trajectory_workflow", artifacts = list(fate = "fate"))
 state <- list(states = list(active = list(trajectory = "fate"),
     records = list(trajectory = list(fate = record))),
-    analyses = list(trajectory_workflow = workflow))
+    cache = list(trajectory_workflow = workflow))
+sce <- upgrade_state(sce, verbose = FALSE)
 S4Vectors::metadata(sce)$sclet <- state
 plot_trajectory_overview(sce, panels = "terminal_states")
 }

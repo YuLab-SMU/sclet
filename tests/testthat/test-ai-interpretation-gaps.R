@@ -9,7 +9,7 @@
 ## is the shape of what sclet registers, never a biological claim.
 ##
 ## C2 covers the silent hazard that degrades the whole DE -> enrichment chain:
-## a one-population object makes RunDEtest() return an empty marker table
+## a one-population object makes sclet::RunDEtest() return an empty marker table
 ## without erroring, and that emptiness only shows up later as an enrichment run
 ## that recorded nothing.
 
@@ -17,6 +17,7 @@
 ## Fixtures
 ## ---------------------------------------------------------------------------
 
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_test_gap_object <- function(n_cells = 90L, n_genes = 40L, groups = 2L) {
     counts <- matrix(rpois(n_genes * n_cells, lambda = 5L),
         nrow = n_genes, ncol = n_cells,
@@ -28,7 +29,7 @@ sclet_ai_test_gap_object <- function(n_cells = 90L, n_genes = 40L, groups = 2L) 
         rep("cluster_1", n_cells)
     }
     sce$cluster <- factor(labels)
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
     sce
 }
 
@@ -62,13 +63,13 @@ sclet_ai_test_gap_all_text <- function(x) {
 ## -- C1: the doublet evidence node, real classifier ------------------------
 test_that("run_doublet_detection now registers bounded evidence for its call", {
     object <- sclet_ai_test_gap_object()
-    registry <- AIDefaultExecutionRegistry(object, include = c("read", "rare_cell"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(object, include = c("read", "rare_cell"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "doublets",
         context_fingerprint = GetAnalysisLedger(object)$fingerprint,
         actions = list(list(id = "dbl1", action = "run_doublet_detection", params = list()))
     )
-    validation <- ValidateAIPlan(plan, object = object, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = object, registry = registry, strict = FALSE)
     expect_true(validation$valid)
 
     executed <- ExecuteAIPlan(object, validation$plan, registry, validation = validation,
@@ -233,7 +234,7 @@ test_that("DE readiness blocks an unresolvable grouping and tiny groups", {
         dimnames = list(paste0("gene_", seq_len(40L)), paste0("cell_", seq_len(21L))))
     tiny <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
     tiny$cluster <- factor(c("cluster_1", rep("cluster_2", 20L)))
-    ActiveIdent(tiny) <- "cluster"
+    sclet::ActiveIdent(tiny) <- "cluster"
     small <- check_de_readiness(tiny)
     expect_equal(small$status, "not_ready")
     expect_equal(small$checks$smallest_group_n, 1L)
@@ -324,13 +325,13 @@ sclet_ai_test_milo_store <- function(object, name = "milo", da = sclet_ai_test_m
 }
 
 sclet_ai_test_milo_plan <- function(object, params) {
-    registry <- AIDefaultExecutionRegistry(object, include = c("read", "milo"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(object, include = c("read", "milo"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "milo",
         context_fingerprint = GetAnalysisLedger(object)$fingerprint,
         actions = list(list(id = "m1", action = "run_milo", params = as.list(params)))
     )
-    list(registry = registry, validation = ValidateAIPlan(plan, object = object,
+    list(registry = registry, validation = sclet.ai::ValidateAIPlan(plan, object = object,
         registry = registry, strict = FALSE))
 }
 

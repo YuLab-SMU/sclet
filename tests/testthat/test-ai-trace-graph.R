@@ -4,6 +4,7 @@
 # That is the whole point of the change: a trace that only exists in the return
 # value dies with the R session, and the next round cannot see it.
 
+testthat::skip_if_not_installed("sclet.ai")
 tg_sce <- function() {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(stats::rpois(60, 5), nrow = 10L, ncol = 6L))
@@ -14,7 +15,7 @@ tg_sce <- function() {
 
 # One action that writes one named record of `type`.
 tg_writer <- function(name, record_id, type = "preprocess", summary = list(n = 1)) {
-    AIAction(
+    sclet.ai::AIAction(
         name = name,
         handler = function(object, params) {
             sclet:::sclet_set_analysis_state(
@@ -44,7 +45,7 @@ tg_plan <- function(sce, actions) {
 
 tg_run <- function(sce, actions, registry) {
     plan <- tg_plan(sce, actions)
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     if (!isTRUE(validation$valid)) {
         stop("fixture plan is invalid: ", paste(unlist(validation$errors), collapse = "; "))
     }
@@ -80,7 +81,7 @@ test_that("the plan's topology survives execution", {
         list(id = "s5", action = "e", depends_on = c("s3", "s4"))
     ), registry)
 
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
     expect_equal(graph$meta$n_rounds, 1L)
     expect_equal(graph$meta$legacy_rounds, 0L)
 
@@ -98,13 +99,13 @@ test_that("the plan's topology survives execution", {
     )
     expect_true(all(tg_edges(graph, "step_of")$to == round_id))
 
-    expect_setequal(graph_consumers(graph, step("s2"))$ids, c(step("s3"), step("s4")))
-    expect_true(graph_consumers(graph, step("s2"))$complete)
-    expect_setequal(graph_producers(graph, "record:preprocess::rec_b")$ids, step("s2"))
+    expect_setequal(sclet.ai::graph_consumers(graph, step("s2"))$ids, c(step("s3"), step("s4")))
+    expect_true(sclet.ai::graph_consumers(graph, step("s2"))$complete)
+    expect_setequal(sclet.ai::graph_producers(graph, "record:preprocess::rec_b")$ids, step("s2"))
 })
 
 test_that("a step that writes two records owns both, and only it", {
-    two <- AIAction(
+    two <- sclet.ai::AIAction(
         name = "two",
         handler = function(object, params) {
             object <- sclet:::sclet_set_analysis_state(object, type = "preprocess",
@@ -121,7 +122,7 @@ test_that("a step that writes two records owns both, and only it", {
         list(id = "s2", action = "two", depends_on = "s1")
     ), registry)
 
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
     produced <- tg_edges(graph, "produced")
     two_step <- paste0("step:", run$executed$execution_id, ":s2")
     expect_setequal(
@@ -130,12 +131,12 @@ test_that("a step that writes two records owns both, and only it", {
     )
     expect_equal(sum(produced$to == "record:preprocess::rec_two_1"), 1L)
     expect_equal(sum(produced$to == "record:preprocess::rec_two_2"), 1L)
-    expect_setequal(graph_producers(graph, "record:preprocess::rec_one")$ids,
+    expect_setequal(sclet.ai::graph_producers(graph, "record:preprocess::rec_one")$ids,
         paste0("step:", run$executed$execution_id, ":s1"))
 })
 
 test_that("a re-run of the same record id is refreshed, not produced", {
-    rewrite <- AIAction(
+    rewrite <- sclet.ai::AIAction(
         name = "rewrite",
         handler = function(object, params) {
             Sys.sleep(0.02) # created_at must advance for "refreshed" to be visible
@@ -152,7 +153,7 @@ test_that("a re-run of the same record id is refreshed, not produced", {
         list(id = "s2", action = "rewrite", params = list(round = 2L), depends_on = "s1")
     ), registry)
 
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
     produced <- tg_edges(graph, "produced")
     refreshed <- tg_edges(graph, "refreshed")
     expect_equal(nrow(produced[produced$to == "record:preprocess::rec_same", , drop = FALSE]), 1L)
@@ -185,14 +186,14 @@ test_that("a legacy round keeps its nodes and evidence edges, and says it is inc
         summary = list(status = "completed", n_actions = 1L, n_completed = 1L, n_failed = 0L),
         created_at = Sys.time()
     )
-    sce <- sclet:::sclet_set_analysis(sce, "ai_execution_legacy", legacy)
+    sce <- sclet:::sclet_cache_put(sce, "ai_execution_legacy", legacy)
     sce <- sclet:::sclet_set_analysis_state(sce, type = "ai_evidence", id = "ev_legacy",
         method = "sclet_ai_evidence", active = FALSE,
         inputs = list(source = "rec_legacy", parents = character()),
         summary = list(id = "ev_legacy", kind = "test", source = "rec_legacy",
             parents = character(), claim_level = "measured", status = "completed"))
 
-    graph <- AnalysisGraph(sce)
+    graph <- sclet.ai::AnalysisGraph(sce)
     expect_equal(graph$meta$legacy_rounds, 1L)
     expect_equal(graph$meta$n_rounds, 1L)
     round <- graph$nodes[graph$nodes$id == "round:ai_execution_legacy", , drop = FALSE]
@@ -206,13 +207,13 @@ test_that("a legacy round keeps its nodes and evidence edges, and says it is inc
     expect_identical(source_of$from, "evidence:ev_legacy")
     expect_identical(source_of$to, "record:preprocess::rec_legacy")
 
-    expect_false(graph_producers(graph, "record:preprocess::rec_legacy")$complete)
+    expect_false(sclet.ai::graph_producers(graph, "record:preprocess::rec_legacy")$complete)
 })
 
 test_that("the graph survives saveRDS", {
     registry <- tg_registry(a = tg_writer("a", "rec_a"))
     run <- tg_run(tg_sce(), list(list(id = "s1", action = "a")), registry)
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
     path <- tempfile(fileext = ".rds")
     on.exit(unlink(path), add = TRUE)
     saveRDS(graph, path)
@@ -223,7 +224,7 @@ test_that("the graph survives saveRDS", {
 })
 
 test_that("node and edge tables are a whitelist, not a copy of the records", {
-    leaky <- AIAction(
+    leaky <- sclet.ai::AIAction(
         name = "leaky",
         handler = function(object, params) {
             sclet:::sclet_set_analysis_state(
@@ -244,7 +245,7 @@ test_that("node and edge tables are a whitelist, not a copy of the records", {
     # projection reads the record store, and this pins that it stays that way.
     SummarizedExperiment::colData(sce)$cell_barcode <- rep("AAACCTGAGA", ncol(sce))
     run <- tg_run(sce, list(list(id = "s1", action = "leaky")), registry)
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
 
     expect_identical(
         names(graph$nodes),
@@ -266,7 +267,7 @@ test_that("dry runs and unrecorded executions leave no trace", {
     registry <- tg_registry(a = tg_writer("a", "rec_a"))
     sce <- tg_sce()
     plan <- tg_plan(sce, list(list(id = "s1", action = "a")))
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
 
     dry <- ExecuteAIPlan(sce, plan, registry, validation = validation, dry_run = TRUE)
     expect_true(dry$dry_run)
@@ -274,18 +275,18 @@ test_that("dry runs and unrecorded executions leave no trace", {
         dry_run = FALSE, confirmation = validation$confirmation_token, record = FALSE)
     expect_false(unrecorded$recorded)
 
-    graph <- AnalysisGraph(unrecorded$object)
+    graph <- sclet.ai::AnalysisGraph(unrecorded$object)
     expect_equal(graph$meta$n_rounds, 0L)
     # The action still wrote `rec_a`; what must not exist is a round or a step.
     expect_equal(sum(graph$nodes$kind %in% c("round", "step")), 0L)
     expect_equal(nrow(graph$edges), 0L)
     # No round is "no trace", and a query must not call that complete.
-    expect_false(graph_producers(graph, "record:preprocess::rec_a")$complete)
+    expect_false(sclet.ai::graph_producers(graph, "record:preprocess::rec_a")$complete)
 })
 
 test_that("a value-returning action is a step without record edges", {
     registry <- tg_registry(
-        value_action = AIAction(
+        value_action = sclet.ai::AIAction(
             name = "value_action",
             handler = function(object, params) list(n = ncol(object)),
             returns = "value"
@@ -293,7 +294,7 @@ test_that("a value-returning action is a step without record edges", {
     )
     run <- tg_run(tg_sce(), list(list(id = "s1", action = "value_action")), registry)
 
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
     step <- graph$nodes[graph$nodes$kind == "step", , drop = FALSE]
     expect_equal(nrow(step), 1L)
     expect_equal(step$status, "completed")
@@ -302,7 +303,7 @@ test_that("a value-returning action is a step without record edges", {
 })
 
 test_that("a failed step has no record edges and stops the round", {
-    failing <- AIAction(
+    failing <- sclet.ai::AIAction(
         name = "failing",
         handler = function(object, params) stop("tg fixture failure", call. = FALSE),
         returns = "sce"
@@ -318,11 +319,11 @@ test_that("a failed step has no record edges and stops the round", {
         list(id = "s2", action = "failing", depends_on = "s1"),
         list(id = "s3", action = "c", depends_on = "s2")
     ))
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)
 
-    graph <- AnalysisGraph(executed$object)
+    graph <- sclet.ai::AnalysisGraph(executed$object)
     steps <- graph$nodes[graph$nodes$kind == "step", , drop = FALSE]
     expect_equal(nrow(steps), 2L)
     failed <- steps[steps$label == "failing", , drop = FALSE]
@@ -333,7 +334,7 @@ test_that("a failed step has no record edges and stops the round", {
 })
 
 test_that("a retried step is one node that records its attempts", {
-    flaky <- AIAction(
+    flaky <- sclet.ai::AIAction(
         name = "flaky",
         handler = local({
             seen <- 0L
@@ -351,7 +352,7 @@ test_that("a retried step is one node that records its attempts", {
     registry <- tg_registry(flaky = flaky)
     run <- tg_run(tg_sce(), list(list(id = "s1", action = "flaky", max_retries = 1L)), registry)
 
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
     steps <- graph$nodes[graph$nodes$kind == "step", , drop = FALSE]
     expect_equal(nrow(steps), 1L)
     expect_equal(steps$attempts, 2L)
@@ -359,7 +360,7 @@ test_that("a retried step is one node that records its attempts", {
 })
 
 test_that("record-to-record edges come only from declared inputs", {
-    chained <- AIAction(
+    chained <- sclet.ai::AIAction(
         name = "chained",
         handler = function(object, params) {
             object <- sclet:::sclet_set_analysis_state(object, type = "graph",
@@ -375,7 +376,7 @@ test_that("record-to-record edges come only from declared inputs", {
     registry <- tg_registry(chained = chained)
     run <- tg_run(tg_sce(), list(list(id = "s1", action = "chained")), registry)
 
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
     consumed <- tg_edges(graph, "consumed")
     expect_equal(nrow(consumed), 1L)
     expect_identical(consumed$from, "record:clustering::louvain")
@@ -384,7 +385,7 @@ test_that("record-to-record edges come only from declared inputs", {
 })
 
 test_that("an evidence parent that is a record id is typed as a record", {
-    evidential <- AIAction(
+    evidential <- sclet.ai::AIAction(
         name = "evidential",
         handler = function(object, params) {
             object <- sclet:::sclet_set_analysis_state(object, type = "preprocess",
@@ -401,7 +402,7 @@ test_that("an evidence parent that is a record id is typed as a record", {
     registry <- tg_registry(evidential = evidential)
     run <- tg_run(tg_sce(), list(list(id = "s1", action = "evidential")), registry)
 
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
     derived <- tg_edges(graph, "derived_from")
     expect_equal(nrow(derived), 1L)
     expect_identical(derived$from, "evidence:ev_child")
@@ -411,12 +412,12 @@ test_that("an evidence parent that is a record id is typed as a record", {
     # restate those edges under a vaguer kind.
     expect_equal(nrow(tg_edges(graph, "consumed")), 0L)
     expect_equal(graph$meta$unresolved_edges, 0L)
-    expect_setequal(graph_producers(graph, "record:preprocess::rec_source")$ids,
+    expect_setequal(sclet.ai::graph_producers(graph, "record:preprocess::rec_source")$ids,
         paste0("step:", run$executed$execution_id, ":s1"))
 })
 
 test_that("continue_on_error keeps the planner edge and records the failure", {
-    failing <- AIAction(
+    failing <- sclet.ai::AIAction(
         name = "failing",
         handler = function(object, params) stop("tg continue_on_error", call. = FALSE),
         returns = "sce"
@@ -432,7 +433,7 @@ test_that("continue_on_error keeps the planner edge and records the failure", {
         list(id = "s3", action = "b", depends_on = "s2")
     ), registry)
 
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
     steps <- graph$nodes[graph$nodes$kind == "step", , drop = FALSE]
     expect_equal(nrow(steps), 3L)
     failed <- steps[steps$label == "failing", , drop = FALSE]
@@ -443,7 +444,7 @@ test_that("continue_on_error keeps the planner edge and records the failure", {
 })
 
 test_that("a re-run that writes a NEW id is produced, and a repeated parent is not a duplicate edge", {
-    rewriter <- AIAction(
+    rewriter <- sclet.ai::AIAction(
         name = "rewriter",
         handler = function(object, params) {
             id <- if (identical(params$round, 1L)) "rec_new_1" else "rec_new_2"
@@ -459,14 +460,14 @@ test_that("a re-run that writes a NEW id is produced, and a repeated parent is n
         list(id = "s2", action = "rewriter", params = list(round = 2L), depends_on = "s1")
     ), registry)
 
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
     produced <- tg_edges(graph, "produced")
     expect_setequal(produced$to,
         c("record:preprocess::rec_new_1", "record:preprocess::rec_new_2"))
     expect_equal(nrow(tg_edges(graph, "refreshed")), 0L)
 
     # A repeated parent must not become two identical edges.
-    evidential <- AIAction(
+    evidential <- sclet.ai::AIAction(
         name = "evidential",
         handler = function(object, params) {
             object <- sclet:::sclet_set_analysis_state(object, type = "preprocess",
@@ -483,7 +484,7 @@ test_that("a re-run that writes a NEW id is produced, and a repeated parent is n
     )
     run2 <- tg_run(tg_sce(), list(list(id = "s1", action = "evidential")),
         tg_registry(evidential = evidential))
-    graph2 <- AnalysisGraph(run2$executed$object)
+    graph2 <- sclet.ai::AnalysisGraph(run2$executed$object)
     derived <- tg_edges(graph2, "derived_from")
     expect_equal(nrow(derived), 1L)
 })
@@ -498,7 +499,7 @@ test_that("an evidence node with no source does not break the projection", {
         summary = list(id = "ev_sourceless", kind = "test", source = NULL,
             parents = character(), claim_level = "measured", status = "completed"))
 
-    graph <- expect_silent(AnalysisGraph(sce))
+    graph <- expect_silent(sclet.ai::AnalysisGraph(sce))
     expect_equal(nrow(graph$edges), 0L)
     expect_equal(graph$meta$unresolved_edges, 0L)
     expect_true("evidence:ev_sourceless" %in% graph$nodes$id)
@@ -517,28 +518,28 @@ test_that("a round with no recorded steps is not called complete", {
         summary = list(status = "failed", n_actions = 0L, n_completed = 0L, n_failed = 0L),
         created_at = Sys.time()
     )
-    sce <- sclet:::sclet_set_analysis(sce, "ai_execution_empty", empty)
-    graph <- AnalysisGraph(sce)
+    sce <- sclet:::sclet_cache_put(sce, "ai_execution_empty", empty)
+    graph <- sclet.ai::AnalysisGraph(sce)
     round <- graph$nodes[graph$nodes$id == "round:ai_execution_empty", , drop = FALSE]
     expect_equal(nrow(round), 1L)
     expect_false(isTRUE(round$complete))
     expect_equal(graph$meta$legacy_rounds, 1L)
     # No rounds at all is also "no trace", not "complete".
-    expect_false(graph_neighbors(graph, "round:ai_execution_empty")$complete)
+    expect_false(sclet.ai::graph_neighbors(graph, "round:ai_execution_empty")$complete)
 })
 
 test_that("record stamps degrade to unknown instead of aborting the round", {
-    expect_true(is.na(sclet:::sclet_ai_record_stamp(NULL)))
-    expect_true(is.na(sclet:::sclet_ai_record_stamp("not a time at all")))
-    expect_true(is.na(sclet:::sclet_ai_record_stamp(NA_character_)))
-    expect_equal(sclet:::sclet_ai_record_stamp(1717171717), 1717171717)
-    iso <- sclet:::sclet_ai_record_stamp("2026-10-22T22:46:00")
+    expect_true(is.na(sclet.ai:::sclet_ai_record_stamp(NULL)))
+    expect_true(is.na(sclet.ai:::sclet_ai_record_stamp("not a time at all")))
+    expect_true(is.na(sclet.ai:::sclet_ai_record_stamp(NA_character_)))
+    expect_equal(sclet.ai:::sclet_ai_record_stamp(1717171717), 1717171717)
+    iso <- sclet.ai:::sclet_ai_record_stamp("2026-10-22T22:46:00")
     expect_equal(iso, as.numeric(as.POSIXct("2026-10-22 22:46:00")))
     expect_true(is.finite(iso))
 })
 
 test_that("a consumed edge comes from the declared field, including detest_id", {
-    chained <- AIAction(
+    chained <- sclet.ai::AIAction(
         name = "chained",
         handler = function(object, params) {
             object <- sclet:::sclet_set_analysis_state(object, type = "detest",
@@ -553,7 +554,7 @@ test_that("a consumed edge comes from the declared field, including detest_id", 
     )
     run <- tg_run(tg_sce(), list(list(id = "s1", action = "chained")),
         tg_registry(chained = chained))
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
     consumed <- tg_edges(graph, "consumed")
     expect_equal(nrow(consumed), 1L)
     expect_identical(consumed$from, "record:enrichment::enr")
@@ -565,17 +566,17 @@ test_that("an unrecorded execution leaves no ai_execution record at all", {
     registry <- tg_registry(a = tg_writer("a", "rec_a"))
     sce <- tg_sce()
     plan <- tg_plan(sce, list(list(id = "s1", action = "a")))
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token, record = FALSE)
-    analyses <- sclet:::sclet_get_state(executed$object)$analyses
+    analyses <- sclet:::sclet_get_state(executed$object)$cache
     expect_false(any(vapply(analyses, function(rec) {
         identical(as.character(rec$type %||% ""), "ai_execution")
     }, logical(1L))))
 })
 
 test_that("a typed _id field resolves to its own record type", {
-    chained <- AIAction(
+    chained <- sclet.ai::AIAction(
         name = "chained",
         handler = function(object, params) {
             object <- sclet:::sclet_set_analysis_state(object, type = "graph",
@@ -592,7 +593,7 @@ test_that("a typed _id field resolves to its own record type", {
     )
     run <- tg_run(tg_sce(), list(list(id = "s1", action = "chained")),
         tg_registry(chained = chained))
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
     consumed <- tg_edges(graph, "consumed")
     expect_equal(nrow(consumed), 1L)
     expect_identical(consumed$to, "record:detest::markers")
@@ -600,7 +601,7 @@ test_that("a typed _id field resolves to its own record type", {
 })
 
 test_that("provenance bookkeeping is not mistaken for a record reference", {
-    noisy <- AIAction(
+    noisy <- sclet.ai::AIAction(
         name = "noisy",
         handler = function(object, params) {
             object <- sclet:::sclet_set_analysis_state(object, type = "preprocess",
@@ -616,7 +617,7 @@ test_that("provenance bookkeeping is not mistaken for a record reference", {
     )
     run <- tg_run(tg_sce(), list(list(id = "s1", action = "noisy")),
         tg_registry(noisy = noisy))
-    graph <- AnalysisGraph(run$executed$object)
+    graph <- sclet.ai::AnalysisGraph(run$executed$object)
     consumed <- tg_edges(graph, "consumed")
     expect_equal(nrow(consumed), 0L)
 })
@@ -633,7 +634,7 @@ test_that("unresolvable and multiple evidence references are counted, not droppe
         summary = list(id = "ev_dangling", kind = "test",
             source = c("rec_a", "rec_b"), parents = "does_not_exist",
             claim_level = "measured", status = "completed"))
-    graph <- AnalysisGraph(sce)
+    graph <- sclet.ai::AnalysisGraph(sce)
     source_of <- tg_edges(graph, "source_of")
     # Both sources resolve, so both are drawn; the missing parent is counted.
     expect_setequal(source_of$to, c("record:preprocess::rec_a", "record:preprocess::rec_b"))
@@ -652,8 +653,8 @@ test_that("a malformed step store degrades to incomplete, not to an error", {
         summary = list(status = "completed"),
         created_at = Sys.time()
     )
-    sce <- sclet:::sclet_set_analysis(sce, "ai_execution_malformed", malformed)
-    graph <- expect_silent(AnalysisGraph(sce))
+    sce <- sclet:::sclet_cache_put(sce, "ai_execution_malformed", malformed)
+    graph <- expect_silent(sclet.ai::AnalysisGraph(sce))
     round <- graph$nodes[graph$nodes$id == "round:ai_execution_malformed", , drop = FALSE]
     expect_equal(nrow(round), 1L)
     expect_false(isTRUE(round$complete))
@@ -672,8 +673,8 @@ test_that("malformed step elements are skipped, not fatal, and the round is inco
         artifacts = list(results = list()), summary = list(status = "completed"),
         created_at = Sys.time()
     )
-    sce <- sclet:::sclet_set_analysis(sce, "ai_execution_mixed", mixed)
-    graph <- expect_silent(AnalysisGraph(sce))
+    sce <- sclet:::sclet_cache_put(sce, "ai_execution_mixed", mixed)
+    graph <- expect_silent(sclet.ai::AnalysisGraph(sce))
     steps <- graph$nodes[graph$nodes$kind == "step", , drop = FALSE]
     expect_equal(nrow(steps), 1L)
     round <- graph$nodes[graph$nodes$id == "round:ai_execution_mixed", , drop = FALSE]
@@ -699,16 +700,16 @@ test_that("evidence sources and parents are accounted for order-independently", 
     }
 
     # "ghost" first must not hide the resolvable source.
-    g1 <- AnalysisGraph(build(ev(parents = character(), source = c("ghost", "rec_b"))))
+    g1 <- sclet.ai::AnalysisGraph(build(ev(parents = character(), source = c("ghost", "rec_b"))))
     expect_identical(tg_edges(g1, "source_of")$to, "record:preprocess::rec_b")
     expect_equal(g1$meta$unresolved_edges, 1L)
 
     # A repeated, unresolvable parent counts once.
-    g2 <- AnalysisGraph(build(ev(parents = c("ghost", "ghost"))))
+    g2 <- sclet.ai::AnalysisGraph(build(ev(parents = c("ghost", "ghost"))))
     expect_equal(g2$meta$unresolved_edges, 1L)
 
     # A list of parents is still read (not silently dropped).
-    g3 <- AnalysisGraph(build(ev(parents = list("rec_a"))))
+    g3 <- sclet.ai::AnalysisGraph(build(ev(parents = list("rec_a"))))
     expect_identical(tg_edges(g3, "derived_from")$to, "record:preprocess::rec_a")
     expect_equal(g3$meta$unresolved_edges, 0L)
 })
@@ -724,8 +725,8 @@ test_that("a step with an empty id is not silently counted as recorded", {
         artifacts = list(results = list()), summary = list(status = "completed"),
         created_at = Sys.time()
     )
-    sce <- sclet:::sclet_set_analysis(sce, "ai_execution_noid", bad)
-    graph <- AnalysisGraph(sce)
+    sce <- sclet:::sclet_cache_put(sce, "ai_execution_noid", bad)
+    graph <- sclet.ai::AnalysisGraph(sce)
     expect_equal(sum(graph$nodes$kind == "step"), 0L)
     round <- graph$nodes[graph$nodes$id == "round:ai_execution_noid", , drop = FALSE]
     expect_false(isTRUE(round$complete))

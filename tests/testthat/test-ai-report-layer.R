@@ -9,30 +9,31 @@
 ##      `top_up_ranks` was 1:10 by construction, `top_up_fractions` was ten
 ##      NAs, two opaque integer codes had no consumer -- plus an `n_significant`
 ##      that restated the table's own pre-filter (12,559 of 12,572).
-##   3. `RunDEtest()` did not record its own cutoffs, so `get_detest()` alone
+##   3. `sclet::RunDEtest()` did not record its own cutoffs, so `get_detest()` alone
 ##      could not say what produced the table.
 ##
-## And `RenderAIReport()` renders a recorded result from the ledger and
+## And `sclet.ai::RenderAIReport()` renders a recorded result from the ledger and
 ## re-checks it: unresolved citations and claim-level drift are printed, not
 ## smoothed over.
 
+testthat::skip_if_not_installed("sclet.ai")
 render_report_object <- function(n_cells = 40L) {
     set.seed(3L)
     counts <- matrix(stats::rpois(20L * n_cells, lambda = 5L), nrow = 20L,
         ncol = n_cells, dimnames = list(paste0("gene_", seq_len(20L)),
             paste0("c", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 10L)
-    sce <- RunPCA(sce, n_pcs = 5L)
-    sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
-    sce <- FindClusters(sce, resolution = 0.8, seed = 1L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 10L)
+    sce <- sclet::RunPCA(sce, n_pcs = 5L)
+    sce <- sclet::FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
+    sce <- sclet::FindClusters(sce, resolution = 0.8, seed = 1L)
     ## Two identity groups are planted so the marker test has something to
     ## compare: a 20-gene random matrix can collapse to one cluster, and the
     ## point of these tests is the RECORD, not the clustering.
     SingleCellExperiment::colLabels(sce) <- factor(rep(c("g1", "g2"),
         length.out = ncol(sce)))
-    ActiveIdent(sce) <- "colLabels"
+    sclet::ActiveIdent(sce) <- "colLabels"
     sce
 }
 
@@ -49,7 +50,7 @@ render_report_evidence <- function(sce) {
 test_that("multiple executions are not reported as a conflict", {
     sce <- render_report_object()
     for (round in c("r1", "r2")) {
-        sce <- sclet_set_analysis(sce, paste0("ai_execution_", round), list(
+        sce <- sclet_cache_put(sce, paste0("ai_execution_", round), list(
             id = paste0("ai_execution_", round), type = "ai_execution",
             method = "ExecuteAIPlan", summary = list(status = "completed")))
     }
@@ -73,14 +74,14 @@ test_that("multiple executions are not reported as a conflict", {
 ## -- 2: the marker evidence says only what it measured ---------------------
 test_that("marker evidence carries no unmeasured or restated fields", {
     sce <- render_report_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "markers",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "m1", action = "run_de_test",
             params = list(name = "markers", min.pct = 0.2, logfc.threshold = 0.3)))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)
     node <- sclet:::sclet_ai_evidence_get_all(executed$object)[["ev:findallmarkers"]]
@@ -105,7 +106,7 @@ test_that("marker evidence carries no unmeasured or restated fields", {
 ## -- 3: the detest record carries its own cutoffs --------------------------
 test_that("a detest record records the cutoffs that produced it", {
     sce <- render_report_object()
-    sce <- RunDEtest(sce, name = "with_cutoffs", min.pct = 0.25, logfc.threshold = 0.4)
+    sce <- sclet::RunDEtest(sce, name = "with_cutoffs", min.pct = 0.25, logfc.threshold = 0.4)
     record <- get_detest(sce, "with_cutoffs")
     expect_equal(record$params$min.pct, 0.25)
     expect_equal(record$params$logfc.threshold, 0.4)
@@ -114,7 +115,7 @@ test_that("a detest record records the cutoffs that produced it", {
     ## must still say what those defaults were.
     ids <- levels(SingleCellExperiment::colLabels(sce))
     if (length(ids) >= 2L) {
-        sce <- RunDEtest(sce, ident.1 = ids[[1L]], ident.2 = ids[[2L]],
+        sce <- sclet::RunDEtest(sce, ident.1 = ids[[1L]], ident.2 = ids[[2L]],
             name = "pairwise")
         pair <- get_detest(sce, "pairwise")
         expect_equal(pair$params$min.pct, 0.01)
@@ -137,9 +138,9 @@ test_that("RenderAIReport renders a recorded result and passes its own checks", 
         warnings = list("a caveat the reader needs"),
         recommendations = list("do the next thing")
     )
-    sce <- RecordAIResult(sce, result, id = "ai_report_render_test")
+    sce <- sclet.ai::RecordAIResult(sce, result, id = "ai_report_render_test")
 
-    text <- RenderAIReport(sce)
+    text <- sclet.ai::RenderAIReport(sce)
     expect_type(text, "character")
     expect_match(text, "ai_report_render_test", fixed = TRUE)
     expect_match(text, "markers were tested", fixed = TRUE)
@@ -153,11 +154,11 @@ test_that("RenderAIReport renders a recorded result and passes its own checks", 
 
     path <- tempfile(fileext = ".md")
     on.exit(unlink(path), add = TRUE)
-    written <- RenderAIReport(sce, id = "ai_report_render_test", path = path)
+    written <- sclet.ai::RenderAIReport(sce, id = "ai_report_render_test", path = path)
     expect_true(file.exists(path))
     expect_equal(readLines(path, warn = FALSE), strsplit(written, "\n", fixed = TRUE)[[1L]])
 
-    expect_error(RenderAIReport(sce, id = "does_not_exist"), "no recorded AI result")
+    expect_error(sclet.ai::RenderAIReport(sce, id = "does_not_exist"), "no recorded AI result")
 })
 
 test_that("RenderAIReport reports a claim level that no longer re-derives", {
@@ -171,35 +172,35 @@ test_that("RenderAIReport reports a claim level that no longer re-derives", {
             evidence_refs = list("ev:render_test")
         ))
     )
-    recorded <- RecordAIResult(sce, result, id = "ai_report_drift")
+    recorded <- sclet.ai::RecordAIResult(sce, result, id = "ai_report_drift")
     ## Tamper with the RECORDED finding, not the evidence: the report must
     ## notice that the stored level is no longer what the engine derives.
     ledger <- GetAnalysisLedger(recorded, detail = "full", include_artifacts = TRUE)
     expect_true("ai_report_drift" %in% names(ledger$analyses))
-    record <- sclet:::sclet_get_analysis(recorded, "ai_report_drift")
+    record <- sclet:::sclet_cache_get(recorded, "ai_report_drift")
     record$artifacts$findings[[1L]]$claim_level <- "consistent_with"
-    tampered <- sclet_set_analysis(recorded, "ai_report_drift", record)
+    tampered <- sclet_cache_put(recorded, "ai_report_drift", record)
 
-    text <- RenderAIReport(tampered, id = "ai_report_drift")
+    text <- sclet.ai::RenderAIReport(tampered, id = "ai_report_drift")
     expect_match(text, "Claim levels re-derived: FAIL", fixed = TRUE)
     expect_match(text, "problems found", fixed = TRUE)
 })
 
 test_that("RenderAIReport lists executed steps, so a read-only step is traceable", {
     sce <- render_report_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     plan <- sclet:::new_sclet_ai_plan(
         task = "qc_step",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "q1", action = "check_qc"))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)
     result <- sclet:::new_sclet_ai_result(task = "after_qc", answer = "ok")
-    executed$object <- RecordAIResult(executed$object, result, id = "ai_report_after_qc")
+    executed$object <- sclet.ai::RecordAIResult(executed$object, result, id = "ai_report_after_qc")
 
-    text <- RenderAIReport(executed$object, id = "ai_report_after_qc")
+    text <- sclet.ai::RenderAIReport(executed$object, id = "ai_report_after_qc")
     expect_match(text, "## Executed steps", fixed = TRUE)
     expect_match(text, "check_qc", fixed = TRUE)
     expect_match(text, "q1", fixed = TRUE)
@@ -223,18 +224,18 @@ test_that("enrichment from a derived detest record keeps its parent chain", {
     groups <- rep(c("g1", "g2"), each = n_cells / 2L)
     counts[seq_len(5L), groups == "g1"] <- counts[seq_len(5L), groups == "g1"] * 30
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
+    sce <- sclet::NormalizeData(sce)
     SingleCellExperiment::colLabels(sce) <- factor(groups)
-    ActiveIdent(sce) <- "colLabels"
+    sclet::ActiveIdent(sce) <- "colLabels"
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "markers",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "m1", action = "run_de_test",
             params = list(name = "markers_by_cluster")))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)
     sce <- executed$object
@@ -287,9 +288,9 @@ test_that("the report renders the recorded analyses, not just the findings", {
         active = FALSE
     )
     result <- sclet:::new_sclet_ai_result(task = "recorded analyses", answer = "x")
-    sce <- RecordAIResult(sce, result, id = "ai_report_analyses")
+    sce <- sclet.ai::RecordAIResult(sce, result, id = "ai_report_analyses")
 
-    text <- RenderAIReport(sce, id = "ai_report_analyses")
+    text <- sclet.ai::RenderAIReport(sce, id = "ai_report_analyses")
     expect_match(text, "## Recorded analyses", fixed = TRUE)
     ## The detest record's own cutoffs and size are printed.
     expect_match(text, "### detest `markers_by_cluster`", fixed = TRUE)
@@ -315,8 +316,8 @@ test_that("the report prints the limitations each finding states", {
             uncertainty = list("no replicate")
         ))
     )
-    sce <- RecordAIResult(sce, result, id = "ai_report_limits")
-    text <- RenderAIReport(sce, id = "ai_report_limits")
+    sce <- sclet.ai::RecordAIResult(sce, result, id = "ai_report_limits")
+    text <- sclet.ai::RenderAIReport(sce, id = "ai_report_limits")
     expect_match(text, "## Limitations stated in the findings", fixed = TRUE)
     expect_match(text, "not a cell-type call", fixed = TRUE)
     expect_match(text, "no replicate", fixed = TRUE)
@@ -325,8 +326,8 @@ test_that("the report prints the limitations each finding states", {
 test_that("the report title does not repeat the record id", {
     sce <- render_report_object()
     result <- sclet:::new_sclet_ai_result(task = "ai_report_titled")
-    sce <- RecordAIResult(sce, result, id = "ai_report_titled")
-    text <- RenderAIReport(sce, id = "ai_report_titled")
+    sce <- sclet.ai::RecordAIResult(sce, result, id = "ai_report_titled")
+    text <- sclet.ai::RenderAIReport(sce, id = "ai_report_titled")
     first <- strsplit(text, "\n", fixed = TRUE)[[1L]][[1L]]
     expect_equal(first, "# ai_report_titled")
 })
@@ -366,27 +367,27 @@ test_that("run_velocity refuses a velocity object without counts", {
     SummarizedExperiment::colData(sce)$cluster <- factor(rep(c("a", "b"), each = 3L))
     SingleCellExperiment::reducedDim(sce, "UMAP") <- matrix(stats::rnorm(6L * 5L),
         nrow = 6L)
-    ActiveIdent(sce) <- "cluster"
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    sclet::ActiveIdent(sce) <- "cluster"
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- sclet:::new_sclet_ai_plan(
         task = "velocity gate",
         actions = list(list(id = "v1", action = "run_velocity",
             params = list(mode = "deterministic", use.dimred = "UMAP")))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     expect_false(isTRUE(validation$valid))
     expect_true(any(grepl("counts_assay_missing", validation$errors)))
 
     ## Supplying counts clears the gate (the missing-reduction/package checks
     ## are separate and are not what this test is about).
     SummarizedExperiment::assay(sce, "counts") <- matrix(1L, 10L, 6L)
-    cleared <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    cleared <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     expect_false(any(grepl("counts_assay_missing", cleared$errors)))
 })
 
 ## -- 9: an unresolvable citation is flagged, not silently downgraded ------
 ## The audit moved a finding with an unknown evidence id to `hypothesis` and
-## only mentioned the cause inside ceiling_reasons, while RecordAIResult()
+## only mentioned the cause inside ceiling_reasons, while sclet.ai::RecordAIResult()
 ## refuses the same input outright. A caller that audits without recording saw
 ## a quiet correction where the writer would have raised an error.
 test_that("the audit flags an unresolvable evidence reference", {
@@ -407,7 +408,7 @@ test_that("the audit flags an unresolvable evidence reference", {
         paste(entry$ceiling_reasons, collapse = " "), fixed = TRUE))
     ## The recording path still refuses, which is the behaviour the flag makes
     ## visible to an audit-only caller.
-    expect_error(RecordAIResult(sce, result, id = "ai_report_unresolved"),
+    expect_error(sclet.ai::RecordAIResult(sce, result, id = "ai_report_unresolved"),
         "unresolvable evidence")
 })
 
@@ -423,13 +424,13 @@ test_that("run_enrichment refuses KEGG with SYMBOL keyType", {
         artifacts = list(result = data.frame(gene = "gene_1")),
         params = list(), summary = list(n_markers = 1L), active = TRUE
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "enrichment"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "enrichment"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "kegg symbol",
         actions = list(list(id = "e1", action = "run_enrichment",
             params = list(detest_id = "markers", db = "KEGG", keyType = "SYMBOL")))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
     expect_false(isTRUE(validation$valid))
     expect_true(any(grepl("key_type_incompatible", validation$errors)))
 
@@ -440,6 +441,6 @@ test_that("run_enrichment refuses KEGG with SYMBOL keyType", {
         actions = list(list(id = "e1", action = "run_enrichment",
             params = list(detest_id = "markers", db = "KEGG", keyType = "ENTREZID")))
     )
-    cleared <- ValidateAIPlan(entrez, object = sce, registry = registry, strict = FALSE)
+    cleared <- sclet.ai::ValidateAIPlan(entrez, object = sce, registry = registry, strict = FALSE)
     expect_false(any(grepl("key_type_incompatible", cleared$errors)))
 })

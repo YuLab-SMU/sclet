@@ -31,6 +31,7 @@
 ## (Until 2026-11-28 this fixture put the table under artifacts$lineage_drivers,
 ## which is where summarize_fate_drivers' gate looked and where RunCellRank never
 ## wrote it -- so the gate passed here and refused every real record.)
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_test_drivers_object <- function(n_cells = 30L, n_drivers_per_lineage = 20L,
                                         n_lineages = 2L, with_drivers = TRUE) {
     set.seed(20251015L)
@@ -46,7 +47,7 @@ sclet_ai_test_drivers_object <- function(n_cells = 30L, n_drivers_per_lineage = 
         dimnames = list(cells, paste0("PC", seq_len(5L)))
     )
     sce$cluster <- factor(paste0("cluster_", seq_len(3L))[seq_len(n_cells) %% 3L + 1L])
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
 
     lineage_labels <- c("L1", "L2")[seq_len(n_lineages)]
     fate_cols <- paste0("cellrank_fate_", c("A", "B")[seq_len(n_lineages)])
@@ -207,7 +208,7 @@ sclet_ai_test_drivers_plan <- function(sce, registry, action, params) {
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "drv1", action = action, params = as.list(params)))
     )
-    ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
 }
 
 ## -- Scenario 1: readiness ---------------------------------------------------
@@ -434,7 +435,7 @@ test_that("no driver function ranks, suggests or nominates a lineage", {
         expect_equal(unique(offending), character(0))
 
         ## EX2: `recommendation` must exist and be NULL on the comparison,
-        ## mirroring compare_trajectory_roots() -- the refusal is explicit
+        ## mirroring sclet.ai::compare_trajectory_roots() -- the refusal is explicit
         ## rather than merely silent.
         if ("recommendation" %in% field_names) {
             expect_null(result$recommendation)
@@ -462,7 +463,7 @@ test_that("no driver function ranks, suggests or nominates a lineage", {
 ## -- Scenario 7: confirm_fate_terminal_states prerequisites ------------------
 test_that("confirm_fate_terminal_states rejects missing and unknown terminal states", {
     sce <- sclet_ai_test_drivers_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
     expect_true("confirm_fate_terminal_states" %in% names(registry))
 
     ## A missing terminal_state_codes is rejected with a typed reason.
@@ -492,7 +493,7 @@ test_that("confirm_fate_terminal_states rejects missing and unknown terminal sta
     ## Without a CellRank record the action is blocked before any code check,
     ## so the missing-record reason wins over the missing-codes one.
     bare <- sclet_ai_test_drivers_bare_object()
-    bare_registry <- AIDefaultExecutionRegistry(bare, include = c("read", "fate"))
+    bare_registry <- sclet.ai::AIDefaultExecutionRegistry(bare, include = c("read", "fate"))
     no_record <- sclet_ai_test_drivers_plan(
         bare, bare_registry, "confirm_fate_terminal_states",
         list(terminal_state_codes = "cluster_1"))
@@ -503,7 +504,7 @@ test_that("confirm_fate_terminal_states rejects missing and unknown terminal sta
 ## -- Scenario 8: summarize_fate_drivers is a read-only action ----------------
 test_that("summarize_fate_drivers is registered as a read-only action needing no confirmation", {
     sce <- sclet_ai_test_drivers_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
     expect_true("summarize_fate_drivers" %in% names(registry))
 
     action <- registry$summarize_fate_drivers
@@ -539,7 +540,7 @@ test_that("summarize_fate_drivers' gate accepts the record RunCellRank writes (t
     # The shape that matters: table at the top level, NOT under artifacts.
     expect_true(is.data.frame(rec$lineage_drivers))
     expect_null(rec$artifacts$lineage_drivers)
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     gate <- registry[["summarize_fate_drivers"]]$prerequisites(sce,
         list(lineage = "L1"), planned = NULL)
     expect_true(isTRUE(gate), info = paste(gate, collapse = " "))

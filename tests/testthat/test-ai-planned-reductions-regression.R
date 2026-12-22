@@ -8,6 +8,7 @@
 # billed call; run_trajectory's branch is the same pattern, fixed together but
 # NOT end-to-end measured in this wave (monocle3 not installed here).
 
+testthat::skip_if_not_installed("sclet.ai")
 toy_counts <- function(g = 30L, n = 20L, seed = 1L) {
     set.seed(seed)
     m <- matrix(rpois(g * n, 8), nrow = g)
@@ -18,7 +19,7 @@ toy_counts <- function(g = 30L, n = 20L, seed = 1L) {
 
 test_that("run_rare_cell_detection validates after a planned run_pca (not only an existing one)", {
     sce <- toy_counts()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- new_sclet_ai_plan(task = "rare", actions = list(
         list(id = "s1", action = "normalize_data", params = list(),
             depends_on = character()),
@@ -28,14 +29,14 @@ test_that("run_rare_cell_detection validates after a planned run_pca (not only a
             depends_on = "s2"),
         list(id = "s4", action = "run_rare_cell_detection",
             params = list(name = "rareq"), depends_on = "s3")))
-    v <- ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
     expect_true(v$valid, info = paste(v$errors, collapse = "; "))
 })
 
 test_that("run_rare_cell_detection still rejects when NO reduction exists anywhere", {
     # The relaxation must not become a rubber stamp: with no planned PCA and no
     # object reduction the message is still required, or execution dies later.
-    prereq <- AIDefaultExecutionRegistry(toy_counts(), include = "all")$
+    prereq <- sclet.ai::AIDefaultExecutionRegistry(toy_counts(), include = "all")$
         run_rare_cell_detection$prerequisites
     out <- prereq(toy_counts(), list(reduction = "PCA"),
         planned = list(reductions = character()))
@@ -51,7 +52,7 @@ test_that("run_trajectory validates a reduction an upstream step will register",
     cd$cluster <- rep(c("c1", "c2"), length.out = ncol(sce))
     SummarizedExperiment::colData(sce) <- cd
     sce <- sclet:::sclet_set_active_ident(sce, "cluster")
-    prereq <- AIDefaultExecutionRegistry(sce, include = "all")$
+    prereq <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")$
         run_trajectory$prerequisites
     planned <- list(reductions = c("PCA", "UMAP"), assays = "logcounts")
     # the prerequisite demands an explicit group column and a real label; give
@@ -72,7 +73,7 @@ test_that("run_rare_cell_detection executes end to end after run_pca", {
     # itself the honest result (the action records evidence nodes CONDITIONALLY,
     # so zero nodes with zero labels is a pass, not a silent failure).
     sce <- toy_counts()
-    reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- new_sclet_ai_plan(task = "rare_exec", actions = list(
         list(id = "s1", action = "normalize_data", params = list(),
             depends_on = character()),
@@ -83,7 +84,7 @@ test_that("run_rare_cell_detection executes end to end after run_pca", {
         list(id = "s4", action = "run_rare_cell_detection",
             params = list(name = "rareq", dims = as.integer(1:5)),
             depends_on = "s3")))
-    v <- ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = reg, strict = FALSE)
     skip_if_not(isTRUE(v$valid))
     ex <- ExecuteAIPlan(sce, plan, reg, validation = v, dry_run = FALSE,
         confirmation = v$confirmation_token, record = FALSE)

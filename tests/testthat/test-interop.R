@@ -117,7 +117,7 @@ test_that("sclet::as.SCE(sclet::as.Seurat(sce)) round-trips assays, reducedDims,
     expect_identical(as.character(cd$cluster), as.character(sce$cluster))
     expect_identical(SummarizedExperiment::rowData(back)$symbol, SummarizedExperiment::rowData(sce)$symbol)
 
-    expect_identical(ActiveIdent(back), "cluster")
+    expect_identical(sclet::ActiveIdent(back), "cluster")
     expect_identical(S4Vectors::metadata(back)$user_note, "kept")
     log <- CommandLog(back)
     expect_true("InteropFixture" %in% log$command)
@@ -134,12 +134,12 @@ test_that("as.SCE drops sclet state with one warning when cells changed in Seura
     expect_identical(ncol(back), 60L)
     expect_null(S4Vectors::metadata(back)$user_note)
     expect_identical(rownames(back), rownames(sce))
-    expect_identical(ActiveIdent(back), "cluster")
+    expect_identical(sclet::ActiveIdent(back), "cluster")
 
     so2 <- so
     SeuratObject::Idents(so2) <- factor(rep(c("a", "b"), length.out = ncol(so2)))
     back2 <- sclet::as.SCE(so2)
-    expect_identical(ActiveIdent(back2), "ident")
+    expect_identical(sclet::ActiveIdent(back2), "ident")
     expect_identical(as.character(back2$ident), rep(c("a", "b"), length.out = ncol(so2)))
     expect_identical(S4Vectors::metadata(back2)$user_note, "kept")
 })
@@ -155,7 +155,7 @@ test_that("as.SCE on a native Seurat object uses its identities as the active id
     back <- sclet::as.SCE(so)
     expect_identical(dim(back), dim(counts))
     expect_equal(dense(SummarizedExperiment::assay(back, "counts")), counts)
-    expect_identical(ActiveIdent(back), "ident")
+    expect_identical(sclet::ActiveIdent(back), "ident")
     expect_identical(as.character(back$ident), rep(c("x", "y", "z"), 10))
 })
 

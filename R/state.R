@@ -9,7 +9,7 @@ sclet_state_template <- function() {
         ),
         features = list(),
         graphs = list(),
-        analyses = list(),
+        cache = list(),
         commands = list(),
         # What produced this object: the package, R and the backends whose
         # numbers are in the records. Written once, on the first state write,
@@ -510,8 +510,8 @@ sclet_get_commands <- function(object) {
 }
 
 sclet_get_hvg_cols <- function(object) {
-    state <- sclet_get_state(object)
-    cols <- state$features$hvg$rowData_cols
+    record <- sclet_hvg_record(object)
+    cols <- record$artifacts$rowData_cols %||% sclet_get_state(object)$features$hvg$rowData_cols
     if (!is.null(cols)) {
         return(cols)
     }
@@ -531,8 +531,8 @@ sclet_get_hvg_cols <- function(object) {
 }
 
 sclet_get_hvg_method <- function(object) {
-    state <- sclet_get_state(object)
-    method <- state$features$hvg$method
+    record <- sclet_hvg_record(object)
+    method <- record$artifacts$method %||% sclet_get_state(object)$features$hvg$method
     if (!is.null(method)) {
         return(method)
     }
@@ -572,9 +572,19 @@ sclet_resolve_hvg_method <- function(object, method = NULL, allow_legacy = FALSE
     NULL
 }
 
+# The HVG selection is a recorded analysis, not a side pocket of the state.
+# It used to live only in `state$features$hvg`, a top-level key the ledger never
+# looked at -- on PBMC 10k the planner could not see which selection was in
+# force (2026-10-19). It is a `preprocess` record with id "hvg" now; the legacy
+# key is still read so objects written before this change keep answering, and
+# that fallback is the stage-6 deletion target.
+sclet_hvg_record <- function(object) {
+    sclet_get_state_record(object, "preprocess", id = "hvg")
+}
+
 sclet_get_hvg_nfeatures <- function(object) {
-    state <- sclet_get_state(object)
-    nfeatures <- state$features$hvg$n
+    record <- sclet_hvg_record(object)
+    nfeatures <- record$artifacts$n %||% sclet_get_state(object)$features$hvg$n
     if (!is.null(nfeatures)) {
         return(nfeatures)
     }
@@ -584,28 +594,35 @@ sclet_get_hvg_nfeatures <- function(object) {
 
 sclet_set_hvg_state <- function(object, nfeatures = NULL, method = NULL, hvgcols = NULL, selected = NULL) {
     object <- sclet_init_state(object)
-    md <- S4Vectors::metadata(object)
-    state <- sclet_get_state(object)
-    current <- state$features$hvg
-    if (is.null(current)) {
-        current <- list()
-    }
+    record <- sclet_hvg_record(object)
+    artifacts <- record$artifacts %||% list()
+    # A later call may set only one field (a re-run with a new method keeps the
+    # rowData columns); merge rather than replace, which is what the legacy
+    # key did.
     if (!is.null(nfeatures)) {
-        current$n <- nfeatures
+        artifacts$n <- nfeatures
     }
     if (!is.null(method)) {
-        current$method <- method
+        artifacts$method <- method
     }
     if (!is.null(hvgcols)) {
-        current$rowData_cols <- hvgcols
+        artifacts$rowData_cols <- hvgcols
     }
     if (!is.null(selected)) {
-        current$selected <- selected
+        artifacts$selected <- selected
     }
-    state$features$hvg <- current
-    md$sclet <- state
-    S4Vectors::metadata(object) <- md
-    object
+    sclet_set_state_record(
+        object, "preprocess",
+        id = "hvg",
+        active = FALSE,          # preprocessing's active record is a real step, not HVG
+        value = list(
+            method = method %||% record$method %||% "hvg",
+            inputs = list(),
+            artifacts = artifacts,
+            params = list(),
+            summary = list(n = nfeatures %||% artifacts$n)
+        )
+    )
 }
 
 sclet_set_graph <- function(object, graph, name = "knn_graph", params = list(), active = TRUE) {
@@ -678,23 +695,31 @@ sclet_get_active_graph <- function(object) {
     NULL
 }
 
-sclet_set_analysis <- function(object, name, value) {
+sclet_cache_put <- function(object, name, value) {
     object <- sclet_init_state(object)
     object <- sclet_record_runtime(object)
     md <- S4Vectors::metadata(object)
     state <- sclet_get_state(object)
-    # A second run of one engine used to erase the earlier analysis while the
-    # command log still cited the same key (2026-12-10). Keep the old value.
-    previous <- state$analyses[[name]]
+    # The cache keeps exactly one previous value, for the same reason the typed
+    # store does: a re-run is a revision, not an event that must never happen.
+    #
+    # WHAT THE `cache` IS (2026-12 redesign, stage 6): working state that a
+    # multi-step analysis carries between calls -- a map of per-run results, a
+    # workflow summary. It is NOT a result home: no exported accessor may read
+    # it, `GetAnalysisLedger()` does not report it, and nothing may prefer it to
+    # a record. The name used to be `analyses`, and that name is what let
+    # `get_rare_cells()` read a table while `RunRareCellDetection()` wrote a
+    # record. `tests/testthat/test-record-contract.R` empties the cache and
+    # asserts every exported accessor still answers, which is the invariant.
+    previous <- state$cache[[name]]
     if (!is.null(previous) && !identical(previous, value)) {
-        superseded <- state$superseded_analyses
-        if (is.null(superseded)) superseded <- list()
-        superseded[[name]] <- c(superseded[[name]], list(previous))
-        state$superseded_analyses <- superseded
-        warning("Analysis '", name, "' was replaced; the previous version is ",
-            "kept in state$superseded_analyses[[", name, "]].", call. = FALSE)
+        prior <- state$previous_cache
+        if (is.null(prior)) prior <- list()
+        prior[[name]] <- previous
+        state$previous_cache <- prior
+        state$superseded_cache <- NULL
     }
-    state$analyses[[name]] <- value
+    state$cache[[name]] <- value
     md$sclet <- state
     S4Vectors::metadata(object) <- md
     object
@@ -708,20 +733,35 @@ sclet_analysis_key <- function(engine, id) {
     paste0(engine, "::", as.character(id))
 }
 
-sclet_get_analysis <- function(object, name, legacy_key = NULL, engine = NULL) {
+#' Drop every cache entry, keeping the records
+#'
+#' Used by the invariant test that says no exported accessor reads the cache,
+#' and by anyone who wants a smaller object without losing a recorded analysis.
+#'
+#' @keywords internal
+#' @noRd
+sclet_cache_clear <- function(object) {
     state <- sclet_get_state(object)
-    value <- state$analyses[[name]]
+    state$cache <- list()
+    state$previous_cache <- NULL
+    state$superseded_cache <- NULL
+    sclet_set_state(object, state)
+}
+
+sclet_cache_get <- function(object, name, legacy_key = NULL, engine = NULL) {
+    state <- sclet_get_state(object)
+    value <- state$cache[[name]]
     if (!is.null(value)) {
         return(value)
     }
     # Ask for the newest run of an engine: keys are "<engine>::<id>".
     if (!is.null(engine)) {
-        stored <- names(state$analyses)
+        stored <- names(state$cache)
         if (is.character(stored) && length(stored)) {
             prefix <- paste0(engine, "::")
             keys <- stored[startsWith(stored, prefix)]
             if (length(keys)) {
-                return(state$analyses[[keys[[length(keys)]]]])
+                return(state$cache[[keys[[length(keys)]]]])
             }
         }
     }
@@ -767,57 +807,10 @@ sclet_get_legacy_analysis_record <- function(object, type) {
 }
 
 sclet_state_types <- function() {
-    c(
-        "preprocess",
-        "reduction",
-        "graph",
-        "clustering",
-        "annotation",
-        "integration",
-        "trajectory",
-        "aggregation",
-        "milo",
-        "sample_embedding",
-        "sample_embedding_stability",
-        "sample_trajectory",
-        "sample_trajectory_association",
-        "da",
-        "communication",
-        "mapping",
-        "detest",
-        "enrichment",
-        "velocity",
-        "scenic",
-        "geneset_scoring",
-        "spatial",
-        "perturbation",
-        "priority",
-        "rare_cells",
-        "multimodal",
-        # Analyses that used to register under "annotation", where they made
-        # `get_annotation()` -- "what is this object annotated as?" -- return a
-        # CNV burden or a phenotype call. They are their own kinds of analysis,
-        # so they get their own records; "annotation" stays the answer to the
-        # annotation question. Measured 2026-10-22.
-        "cnv",
-        "malignancy",
-        "phenotype",
-        "ai_evidence",
-        "ai_design_confirmation",
-        # The design audit answers "can this contrast be identified, and at
-        # which unit?" -- it is the record every DE analysis should be able to
-        # point back to (2026-12-04).
-        "design_audit",
-        # Does the normalisation choice decide the answer? A record of that
-        # question sits beside the DE record it checks (2026-12-04).
-        "normalization_check",
-        # Expression change or composition change? The record that answers it
-        # sits beside the contrast it attributes (2026-12-05).
-        "composition_check",
-        # Two communication runs are not a between-condition test. This record
-        # holds the donor-level comparison (2026-12-05).
-        "communication_compare"
-    )
+    # The set of record types is the registry's row set, in registry order.
+    # It used to be a literal vector here, which is how the registry and the
+    # validator could disagree (2026-12 redesign).
+    names(sclet_analysis_registry())
 }
 
 sclet_validate_state_type <- function(type) {
@@ -914,35 +907,67 @@ sclet_set_state_record <- function(object, type, value, id = NULL, active = TRUE
         id <- paste0(type, "_", length(type_records) + 1L)
     }
 
-    record <- utils::modifyList(
+    # One gate for every writer: complete the record through the constructor,
+    # so a malformed shape fails here rather than surfacing as a silent NULL in
+    # whichever consumer reads it first (2026-12 redesign, stage 1).
+    record <- sclet_complete_record(utils::modifyList(
         list(
             id = id,
             type = type,
             status = "completed"
         ),
         value
-    )
-    # An overwritten id used to destroy the earlier result while the command
-    # log still pointed at that id: older provenance described newer numbers.
-    # Keep the previous version and say so, unless the value is unchanged.
+    ))
+    # Re-running an analysis under the same id.
+    #
+    # WHAT THIS REPLACED (2026-12 redesign, stage 3): the earlier version of the
+    # record was copied into `states$superseded`, one full copy per re-run, and
+    # every replacement warned. Three consequences, none of them intended:
+    # a session that refit a model twenty times carried twenty copies of the
+    # result (and of every probe table inside it), the object grew without
+    # bound, and the warning made a legitimate "I re-ran it" look like a
+    # mistake. It was introduced to keep the command log honest -- entries cite
+    # an id, and an id pointed at newer numbers after a re-run -- but a copy of
+    # the old result does not fix that: nothing connects the log entry to which
+    # copy it meant.
+    #
+    # The fix is a revision number on the record and one previous version kept,
+    # not an unbounded history. A log entry that cites an id now also has the
+    # revision to cite, and a reader that wants "what did this look like before"
+    # has exactly one honest answer instead of N indistinguishable ones.
+    #
+    # Compared unclassed: a record saved before the class existed must still
+    # count as unchanged, or every object written by an older release starts
+    # reporting a revision on its first re-run.
+    # `revision` is bookkeeping, not content: compare the records without it, or
+    # every re-run of an identical analysis would count as a new revision.
+    comparable <- function(x) {
+        x$revision <- NULL
+        unclass(x)
+    }
     previous <- type_records[[id]]
-    if (!is.null(previous) && !identical(previous, record)) {
+    revision <- 1L
+    if (!is.null(previous) && !identical(comparable(previous), comparable(record))) {
         if (!isTRUE(replace)) {
             stop("state record '", id, "' of type '", type,
                 "' already exists with different values; pass replace = TRUE ",
                 "or use a new id.", call. = FALSE)
         }
-        superseded <- state$states$superseded
-        if (is.null(superseded)) superseded <- list()
-        bucket <- superseded[[type]]
+        revision <- as.integer(previous$revision %||% 1L) + 1L
+        prior <- state$states$previous
+        if (is.null(prior)) prior <- list()
+        bucket <- prior[[type]]
         if (is.null(bucket)) bucket <- list()
-        bucket[[id]] <- c(bucket[[id]], list(previous))
-        superseded[[type]] <- bucket
-        state$states$superseded <- superseded
-        warning("The '", id, "' ", type, " record was replaced by this run. ",
-            "The earlier version is still kept on the object; ",
-            "see GetAnalysisLedger() for the record history.", call. = FALSE)
+        bucket[[id]] <- previous                    # exactly one, never a list
+        prior[[type]] <- bucket
+        state$states$previous <- prior
+    } else if (!is.null(previous)) {
+        revision <- as.integer(previous$revision %||% 1L)
     }
+    # `states$superseded` from an older object is dropped on the next write of
+    # any kind: it is unbounded and nothing reads it any more.
+    state$states$superseded <- NULL
+    record$revision <- revision
     type_records[[id]] <- record
     records[[type]] <- type_records
     state$states$records <- records

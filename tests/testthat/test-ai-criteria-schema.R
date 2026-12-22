@@ -10,6 +10,7 @@
 # plan_success_criteria.jsonl once the goal asked for something rejectable
 # ("report which clusters are supported by marker genes").
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("criterion schema declares all eight fields for both lists", {
     skip_if_not_installed("aisdk")
     schema <- sclet:::sclet_ai_native_result_schema()
@@ -45,7 +46,7 @@ test_that("criterion enums are the validator's own vocabulary", {
         item$properties$check$enum,
         sclet:::sclet_ai_criterion_checks()
     )
-    # The two enums must match what ValidateAIPlan() actually accepts, so a
+    # The two enums must match what sclet.ai::ValidateAIPlan() actually accepts, so a
     # schema-accepted value can never fail validation later.
     expect_setequal(sclet:::sclet_ai_criterion_sources(), c("action_output", "evidence"))
     expect_setequal(sclet_ai_criterion_checks(), c("exists", "equals", "gte", "lte", "in"))
@@ -54,7 +55,7 @@ test_that("criterion enums are the validator's own vocabulary", {
 test_that("every check in the enum survives validation, and nothing else does", {
     # Round-trip a hand-built criterion for each declared check through the
     # real validator. This is what makes the enum a contract rather than a
-    # decoration: the schema may only accept what ValidateAIPlan() accepts.
+    # decoration: the schema may only accept what sclet.ai::ValidateAIPlan() accepts.
     plan_actions <- list(
         list(id = "step_1", action = "inspect_status", params = list())
     )
@@ -74,7 +75,7 @@ test_that("every check in the enum survives validation, and nothing else does", 
             actions = plan_actions,
             success_criteria = list(criterion)
         )
-        v <- ValidateAIPlan(plan, registry = AIDefaultExecutionRegistry(
+        v <- sclet.ai::ValidateAIPlan(plan, registry = sclet.ai::AIDefaultExecutionRegistry(
             SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, 3L, 3L))),
             include = "read"
         ))
@@ -93,7 +94,7 @@ test_that("every check in the enum survives validation, and nothing else does", 
             check = "matches", field = "n_cells", value = 10
         ))
     )
-    v_bad <- ValidateAIPlan(plan, registry = AIDefaultExecutionRegistry(
+    v_bad <- sclet.ai::ValidateAIPlan(plan, registry = sclet.ai::AIDefaultExecutionRegistry(
         SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, 3L, 3L))),
         include = "read"
     ))
@@ -137,9 +138,9 @@ test_that("the criterion instruction reaches the structured-summary prompt", {
     )
     on.exit(options(old), add = TRUE)
 
-    result <- AIPlanAnalysis(
+    result <- sclet.ai::AIPlanAnalysis(
         sce,
-        registry = AIDefaultExecutionRegistry(sce, include = "read"),
+        registry = sclet.ai::AIDefaultExecutionRegistry(sce, include = "read"),
         structured_output = TRUE
     )
     # The instruction told the model when a criterion is worth proposing...
@@ -185,7 +186,7 @@ test_that("the criterion instruction is also carried by the tool-loop prompt", {
     )
     on.exit(options(old), add = TRUE)
 
-    AIPlanAnalysis(sce, registry = AIDefaultExecutionRegistry(sce, include = "read"))
+    sclet.ai::AIPlanAnalysis(sce, registry = sclet.ai::AIDefaultExecutionRegistry(sce, include = "read"))
     expect_true(grepl("success_criterion", captured$system_prompt, fixed = TRUE))
 })
 

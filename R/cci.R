@@ -189,7 +189,7 @@ RunCellChat <- function(sce, group_by = NULL,
         stringsAsFactors = FALSE
     )
 
-    sce <- sclet_set_analysis(
+    sce <- sclet_cache_put(
         sce,
         sclet_analysis_key("cellchat", name),
         list(
@@ -219,8 +219,13 @@ RunCellChat <- function(sce, group_by = NULL,
             layer = source$layer,
             group = group_by
         ),
+        # The result itself belongs in the record: a record that carries only
+        # an engine name leaves the answer in the compatibility table, and the
+        # two then disagree the moment one is rewritten (2026-12 redesign).
         artifacts = list(
-            analysis_key = "cellchat"
+            analysis_key = "cellchat",
+            interactions = cci_interactions,
+            object = if (keep_object) cellchat_obj else NULL
         ),
         params = list(
             species = species,
@@ -313,7 +318,6 @@ sclet_cci_gene_symbols <- function(sce, mat) {
 #' @return A SingleCellExperiment object with updated CCI state.
 #' @importFrom SummarizedExperiment assay
 #' @importFrom SummarizedExperiment assayNames
-#' @importFrom basilisk basiliskStart basiliskRun basiliskStop
 #' @export
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -386,7 +390,7 @@ RunCellPhoneDB <- function(sce, group = NULL,
     message("Running CellPhoneDB via basilisk...")
     message("(First run will take several minutes to set up the Python environment)")
     res_list <- sclet_basilisk_run(
-        sclet_cellphonedb_env,
+        "sclet_cellphonedb_env",
         function(mat, gene_names, cell_meta, threads, iterations, pvalue) {
         if (!requireNamespace("reticulate", quietly = TRUE)) {
             stop("Package 'reticulate' is needed for this function to work. Please install it.")
@@ -541,7 +545,7 @@ else:
     # Which CellPhoneDB, in which environment: the record names the method, this
     # names the interpreter and its package versions.
     sce <- sclet_record_env_provenance(sce, "sclet_cellphonedb_env")
-    sce <- sclet_set_analysis(
+    sce <- sclet_cache_put(
         sce,
         sclet_analysis_key("cellphonedb", name),
         list(
@@ -572,7 +576,8 @@ else:
             group = group
         ),
         artifacts = list(
-            analysis_key = "cellphonedb"
+            analysis_key = "cellphonedb",
+            interactions = cci_interactions
         ),
         params = list(
             species = species,
@@ -770,7 +775,7 @@ RunNicheNet <- function(sce, group = NULL,
     }
 
     # Set state
-    sce <- sclet_set_analysis(
+    sce <- sclet_cache_put(
         sce,
         sclet_analysis_key("nichenet", name),
         list(
@@ -801,7 +806,8 @@ RunNicheNet <- function(sce, group = NULL,
             group = group
         ),
         artifacts = list(
-            analysis_key = "nichenet"
+            analysis_key = "nichenet",
+            interactions = cci_interactions
         ),
         params = list(
             receiver = receiver,

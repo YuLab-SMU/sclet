@@ -1,3 +1,4 @@
+testthat::skip_if_not_installed("sclet.ai")
 test_that("analysis_story is empty on an SCE with zero recorded analyses", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, 2L, 4L))
@@ -19,10 +20,10 @@ test_that("analysis_story timeline is ordered by created_at and n_steps matches"
     counts <- matrix(rpois(50L * 40L, lambda = 5L), nrow = 50L, ncol = 40L,
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("cell_", seq_len(40L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- RunPCA(sce, n_pcs = 5L)
-    sce <- FindNeighbors(sce, dims = seq_len(3L), reduction = "PCA")
-    sce <- FindClusters(sce, resolution = 0.8)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::RunPCA(sce, n_pcs = 5L)
+    sce <- sclet::FindNeighbors(sce, dims = seq_len(3L), reduction = "PCA")
+    sce <- sclet::FindClusters(sce, resolution = 0.8)
     ledger <- GetAnalysisLedger(sce)
     story <- ledger$analysis_story
     expect_true(story$n_steps >= 4L)
@@ -42,18 +43,18 @@ test_that("analysis_story conflicts reports multiple rare_cells records", {
     counts <- matrix(rpois(50L * 60L, lambda = 5L), nrow = 50L, ncol = 60L,
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("cell_", seq_len(60L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    sce <- RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
     SingleCellExperiment::reducedDim(sce, "PCA") <- SingleCellExperiment::reducedDim(sce, "PCA")
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
     plan1 <- sclet:::new_sclet_ai_plan(
         task = "rare_cell_review",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "rare1", action = "run_rare_cell_detection",
             params = list(name = "rare_a", rare_threshold = 1000L, k = 5L, dims = c(1L, 2L, 3L))))
     )
-    val1 <- ValidateAIPlan(plan1, object = sce, registry = registry)
+    val1 <- sclet.ai::ValidateAIPlan(plan1, object = sce, registry = registry)
     result1 <- ExecuteAIPlan(sce, plan1, registry, validation = val1,
         dry_run = FALSE, confirmation = val1$confirmation_token)
     sce <- result1$object
@@ -63,7 +64,7 @@ test_that("analysis_story conflicts reports multiple rare_cells records", {
         actions = list(list(id = "rare2", action = "run_rare_cell_detection",
             params = list(name = "rare_b", rare_threshold = 1000L, k = 5L, dims = c(1L, 2L, 3L))))
     )
-    val2 <- ValidateAIPlan(plan2, object = sce, registry = registry)
+    val2 <- sclet.ai::ValidateAIPlan(plan2, object = sce, registry = registry)
     result2 <- ExecuteAIPlan(sce, plan2, registry, validation = val2,
         dry_run = FALSE, confirmation = val2$confirmation_token)
     sce <- result2$object
@@ -101,7 +102,7 @@ test_that("analysis_story user_decisions captures user_decision evidence nodes",
         list(counts = matrix(1, 2L, 4L)),
         colData = S4Vectors::DataFrame(batch = rep(c("a", "b"), 2L))
     )
-    updated <- sclet:::sclet_ai_record_clarification_response(
+    updated <- sclet.ai:::sclet_ai_record_clarification_response(
         sce,
         question_id = "design_batch",
         answer = "batch",
@@ -145,17 +146,17 @@ test_that("analysis_story evidence_gaps reports missing doublet evidence when ra
     counts <- matrix(rpois(50L * 60L, lambda = 5L), nrow = 50L, ncol = 60L,
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("cell_", seq_len(60L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    sce <- RunPCA(sce, n_pcs = 10L)
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "rare_cell_review",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "rare1", action = "run_rare_cell_detection",
             params = list(name = "rare_test", rare_threshold = 1000L, k = 5L, dims = c(1L, 2L, 3L))))
     )
-    val <- ValidateAIPlan(plan, object = sce, registry = registry)
+    val <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     result <- ExecuteAIPlan(sce, plan, registry, validation = val,
         dry_run = FALSE, confirmation = val$confirmation_token)
     sce <- result$object
@@ -196,8 +197,8 @@ test_that("analysis_story never contains raw expression values", {
     counts <- matrix(rpois(50L * 40L, lambda = 5L), nrow = 50L, ncol = 40L,
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("cell_", seq_len(40L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- RunPCA(sce, n_pcs = 5L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::RunPCA(sce, n_pcs = 5L)
     ledger <- GetAnalysisLedger(sce)
     story <- ledger$analysis_story
     expect_false(story$raw_values_included)
@@ -227,8 +228,8 @@ test_that("GetAnalysisLedger is read-only and does not mutate the object", {
     counts <- matrix(rpois(50L * 40L, lambda = 5L), nrow = 50L, ncol = 40L,
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("cell_", seq_len(40L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- RunPCA(sce, n_pcs = 5L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::RunPCA(sce, n_pcs = 5L)
     sce_before <- sce
     ledger <- GetAnalysisLedger(sce)
     expect_identical(sce, sce_before)

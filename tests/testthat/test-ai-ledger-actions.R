@@ -1,5 +1,6 @@
 # The public ledger door must show the real action catalog (2026-12-11).
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("GetAnalysisLedger exposes available actions", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
     ledger <- GetAnalysisLedger(sce)
@@ -12,7 +13,7 @@ test_that("GetAnalysisLedger exposes available actions", {
 test_that("populating the catalog does not change the object fingerprint", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
     with_registry <- sclet:::sclet_ai_build_context(sce,
-        registry = AIDefaultExecutionRegistry(sce, include = "all"))
+        registry = sclet.ai::AIDefaultExecutionRegistry(sce, include = "all"))
     without <- sclet:::sclet_ai_build_context(sce,
         registry = AIExecutionRegistry(list()))
     expect_identical(with_registry$fingerprint, without$fingerprint)
@@ -39,8 +40,8 @@ test_that("previous_round carries the answer and citations", {
         context = list(fingerprint = GetAnalysisLedger(sce)$fingerprint),
         metadata = list(source = "test", round_status = "completed",
             execution_id = "exec:1")), class = c("sclet_ai_result", "list"))
-    sce <- RecordAIResult(sce, result, id = "ai_report_test")
-    prev <- GetAIAgentPayload(sce, what = "previous_round")$payload$previous_round
+    sce <- sclet.ai::RecordAIResult(sce, result, id = "ai_report_test")
+    prev <- sclet.ai::GetAIAgentPayload(sce, what = "previous_round")$payload$previous_round
     expect_identical(prev$status, "completed")
     expect_match(prev$answer, "previous answer")
     expect_true("ev:x" %in% prev$evidence_refs)
@@ -49,7 +50,7 @@ test_that("previous_round carries the answer and citations", {
 
 test_that("the registry payload carries full action contracts", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
-    p <- GetAIAgentPayload(sce, what = "registry")$payload
+    p <- sclet.ai::GetAIAgentPayload(sce, what = "registry")$payload
     de <- Filter(function(a) identical(a$action, "run_de_test"), p$actions)[[1L]]
     expect_true(is.list(de$input_schema))
     expect_gt(length(de$input_schema), 0L)

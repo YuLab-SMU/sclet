@@ -38,7 +38,7 @@ size.}
 \value{
 Updated SingleCellExperiment with colocalization results in
 the analysis state and a pairwise correlation matrix in
-\code{metadata(sce)$sclet$analyses$colocalization$matrix}.
+\code{metadata(sce)$sclet$cache$colocalization$matrix}.
 }
 \description{
 Detects spatial co-distribution patterns between features using SVP's

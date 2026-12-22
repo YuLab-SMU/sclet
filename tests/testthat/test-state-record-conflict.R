@@ -1,30 +1,75 @@
-# Overwriting a record by id used to destroy the earlier result while the
-# command log still pointed at that id (2026-12-10).
+# Re-running an analysis under the same record id.
+#
+# 2026-12 redesign, stage 3. The old contract copied every replaced record into
+# `states$superseded` and warned, so a session that refit a model twenty times
+# carried twenty full copies of the result. The contract now: the current record
+# carries a `revision`, exactly one previous version is kept, and a re-run is
+# not an event worth warning about. `replace = FALSE` still refuses.
 
-test_that("replacing a state record warns and keeps the earlier version", {
+test_that("re-running an id revises the record and keeps one previous version", {
     sce <- scuttle::mockSCE(ncells = 10, ngenes = 20)
     sce <- sclet:::sclet_set_state_record(sce, "detest",
         list(method = "first"), id = "same_id")
-    expect_warning(
+    expect_identical(sclet:::sclet_get_state(sce)$states$records$detest$same_id$revision, 1L)
+
+    expect_silent(
         sce <- sclet:::sclet_set_state_record(sce, "detest",
-            list(method = "second"), id = "same_id"),
-        "was replaced")
+            list(method = "second"), id = "same_id")
+    )
+
     state <- sclet:::sclet_get_state(sce)
     expect_identical(state$states$records$detest$same_id$method, "second")
-    expect_identical(state$states$superseded$detest$same_id[[1L]]$method, "first")
+    expect_identical(state$states$records$detest$same_id$revision, 2L)
+    expect_identical(state$states$previous$detest$same_id$method, "first")
+    expect_s3_class(state$states$previous$detest$same_id, "ScletRecord")
+})
+
+test_that("the previous-version store does not grow with the number of runs", {
+    sce <- scuttle::mockSCE(ncells = 10, ngenes = 20)
+    for (i in 1:5) {
+        sce <- sclet:::sclet_set_state_record(sce, "detest",
+            list(method = paste0("run", i)), id = "same_id")
+    }
+    state <- sclet:::sclet_get_state(sce)
+    expect_identical(state$states$records$detest$same_id$revision, 5L)
+    # exactly one previous record, never a list of them
+    expect_identical(state$states$previous$detest$same_id$method, "run4")
+    expect_s3_class(state$states$previous$detest$same_id, "ScletRecord")
+})
+
+test_that("an identical re-run is not a revision", {
+    sce <- scuttle::mockSCE(ncells = 10, ngenes = 20)
+    sce <- sclet:::sclet_set_state_record(sce, "detest", list(method = "same"), id = "x")
+    sce <- sclet:::sclet_set_state_record(sce, "detest", list(method = "same"), id = "x")
+    state <- sclet:::sclet_get_state(sce)
+    expect_identical(state$states$records$detest$x$revision, 1L)
+    expect_null(state$states$previous$detest$x)
+})
+
+test_that("replace = FALSE still refuses a different value", {
+    sce <- scuttle::mockSCE(ncells = 10, ngenes = 20)
+    sce <- sclet:::sclet_set_state_record(sce, "detest", list(method = "first"), id = "same_id")
     expect_error(
         sclet:::sclet_set_state_record(sce, "detest",
             list(method = "third"), id = "same_id", replace = FALSE),
         "already exists")
 })
 
-test_that("replacing an analysis warns and keeps the earlier value", {
+test_that("a record written over an older release's copy drops the old history", {
     sce <- scuttle::mockSCE(ncells = 10, ngenes = 20)
-    sce <- sclet:::sclet_set_analysis(sce, "velocity", list(seed = 1))
-    expect_warning(
-        sce <- sclet:::sclet_set_analysis(sce, "velocity", list(seed = 2)),
-        "was replaced")
+    state <- sclet:::sclet_get_state(sclet:::sclet_init_state(sce))
+    state$states$superseded <- list(detest = list(x = list(list(method = "old"))))
+    S4Vectors::metadata(sce)$sclet <- state
+    sce <- sclet:::sclet_set_state_record(sce, "detest", list(method = "new"), id = "x")
+    expect_null(sclet:::sclet_get_state(sce)$states$superseded)
+})
+
+test_that("the flat table keeps one previous value and does not warn", {
+    sce <- scuttle::mockSCE(ncells = 10, ngenes = 20)
+    sce <- sclet:::sclet_cache_put(sce, "velocity", list(seed = 1))
+    expect_silent(sce <- sclet:::sclet_cache_put(sce, "velocity", list(seed = 2)))
     state <- sclet:::sclet_get_state(sce)
-    expect_identical(state$analyses$velocity$seed, 2)
-    expect_identical(state$superseded_analyses$velocity[[1L]]$seed, 1)
+    expect_identical(state$cache$velocity$seed, 2)
+    expect_identical(state$previous_cache$velocity$seed, 1)
+    expect_null(state$superseded_cache)
 })

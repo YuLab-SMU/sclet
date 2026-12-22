@@ -158,7 +158,7 @@ test_that("a competing hypothesis demotes a supported call", {
                               competing = list(alt = alt),
                               competing_demote = 0.05,
                               transcriptomic_cut = 0)
-    rec <- sclet_ph_ns("sclet_get_analysis")(res, "phenotype_call")$phenotype_call
+    rec <- sclet_ph_ns("sclet_cache_get")(res, "phenotype_call")$phenotype_call
     expect_equal(rec$competing$alt$status, "measured")
     expect_true(isTRUE(rec$competing$alt$demote))
     cd <- SummarizedExperiment::colData(res)
@@ -195,7 +195,7 @@ test_that("the demote keeps the pre-demote call instead of overwriting it", {
     ## moved affirmative cells, and the pre-demote column still shows them.
     expect_gt(sum(cd$phenotype_call_call_pre_demote == "supported"), 0L)
     expect_equal(sum(cd$phenotype_call_call %in% c("supported", "probable")), 0L)
-    rec <- sclet_ph_ns("sclet_get_analysis")(res, "phenotype_call")$phenotype_call
+    rec <- sclet_ph_ns("sclet_cache_get")(res, "phenotype_call")$phenotype_call
     expect_gt(rec$n_pre_demote_supported, 0L)
     ## The signature cut is recorded with its source, because a median default
     ## makes "signature positive" a statement about half the pool.
@@ -214,7 +214,7 @@ test_that("a competing hypothesis with no contrast is reported, not scored", {
                               evidence = "indep_yes",
                               competing = list(alt = sprintf("MAL%02d", seq_len(10L))),
                               transcriptomic_cut = 0)
-    rec <- sclet_ph_ns("sclet_get_analysis")(res, "phenotype_call")$phenotype_call
+    rec <- sclet_ph_ns("sclet_cache_get")(res, "phenotype_call")$phenotype_call
     expect_true(is.na(rec$competing$alt$separation))
     expect_false(isTRUE(rec$competing$alt$demote))
 })
@@ -257,13 +257,13 @@ test_that("the signature cutoff source is recorded", {
     sce <- sclet_ph_test_sce()
     res <- suppressWarnings(CallPhenotypeCells(sce, signature = sclet_ph_test_sig(),
                                                evidence = character(0)))
-    rec <- sclet_ph_ns("sclet_get_analysis")(res, "phenotype_call")$phenotype_call
+    rec <- sclet_ph_ns("sclet_cache_get")(res, "phenotype_call")$phenotype_call
     expect_equal(rec$signature_cut$source, "median")
 
     res2 <- suppressWarnings(CallPhenotypeCells(sce, signature = sclet_ph_test_sig(),
                                                 evidence = character(0),
                                                 transcriptomic_cut = 0.5))
-    rec2 <- sclet_ph_ns("sclet_get_analysis")(res2, "phenotype_call")$phenotype_call
+    rec2 <- sclet_ph_ns("sclet_cache_get")(res2, "phenotype_call")$phenotype_call
     expect_equal(rec2$signature_cut$source, "caller")
     expect_equal(rec2$signature_cut$value, 0.5)
 })
@@ -361,7 +361,7 @@ test_that("the competing report states the groups it compared", {
     res <- CallPhenotypeCells(sce, signature = sclet_ph_test_sig(), evidence = "half2",
                               competing = list(alt = sprintf("MAL%02d", seq_len(10L))),
                               transcriptomic_cut = 0)
-    rec <- sclet_ph_ns("sclet_get_analysis")(res, "phenotype_call")$phenotype_call
+    rec <- sclet_ph_ns("sclet_cache_get")(res, "phenotype_call")$phenotype_call
     expect_equal(rec$competing$alt$n_in_scope, 30L)
     expect_equal(rec$competing$alt$n_residual, 30L)
 })

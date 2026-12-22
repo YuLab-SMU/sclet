@@ -246,7 +246,7 @@ RunMilo <- function(
     }
     sclet_progress("Milo testing finished", name, milo_started)
 
-    sce <- sclet_set_analysis(
+    sce <- sclet_cache_put(
         sce,
         "milo",
         list(

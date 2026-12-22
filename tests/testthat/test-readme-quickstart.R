@@ -1,7 +1,7 @@
 ## The README quickstart, step 1-2.
 ##
 ## The quickstart is the first thing a user runs and none of it was covered:
-## `Read10X()`, `PercentageFeatureSet()`, `subset_feature()` and `QCMetrics()`
+## `sclet::Read10X()`, `sclet::PercentageFeatureSet()`, `subset_feature()` and `QCMetrics()`
 ## appeared in zero test files (measured 2026-10-22, 105 of 268 own exports
 ## untested). A break in any of them is a break on the user's first command,
 ## and nothing would have said so.
@@ -37,7 +37,7 @@ test_that("Read10X reads a 10x directory and computes the QC columns", {
     dir <- write_tiny_10x(file.path(tempdir(), "tiny10x"))
     on.exit(unlink(dir, recursive = TRUE), add = TRUE)
 
-    sce <- Read10X(dir)
+    sce <- sclet::Read10X(dir)
 
     expect_s4_class(sce, "SingleCellExperiment")
     expect_equal(ncol(sce), 5L)
@@ -58,7 +58,7 @@ test_that("Read10X refuses a directory that is not a 10x matrix", {
     empty <- file.path(tempdir(), "not_a_10x_dir")
     dir.create(empty, recursive = TRUE, showWarnings = FALSE)
     on.exit(unlink(empty, recursive = TRUE), add = TRUE)
-    expect_error(suppressWarnings(Read10X(empty)))
+    expect_error(suppressWarnings(sclet::Read10X(empty)))
 })
 
 test_that("PercentageFeatureSet reproduces the per-cell mitochondrial fraction", {
@@ -66,7 +66,7 @@ test_that("PercentageFeatureSet reproduces the per-cell mitochondrial fraction",
     sce <- scuttle::mockSCE(ncells = 10, ngenes = 50)
     rownames(sce)[1:5] <- paste0("MT-", c("ND1", "ND2", "CO1", "CO2", "ATP6"))
 
-    sce$percent.mt <- PercentageFeatureSet(sce, "^MT-")
+    sce$percent.mt <- sclet::PercentageFeatureSet(sce, "^MT-")
 
     counts <- SummarizedExperiment::assay(sce, "counts")
     mito <- Matrix::colSums(counts[grepl("^MT-", rownames(sce)), , drop = FALSE])
@@ -79,7 +79,7 @@ test_that("PercentageFeatureSet on an object with no mitochondrial genes is zero
     skip_if_not_installed("scuttle")
     sce <- scuttle::mockSCE(ncells = 10, ngenes = 50)
     rownames(sce) <- paste0("GENE", seq_len(nrow(sce)))
-    expect_true(all(PercentageFeatureSet(sce, "^MT-") == 0))
+    expect_true(all(sclet::PercentageFeatureSet(sce, "^MT-") == 0))
 })
 
 test_that("subset_feature drops genes seen in too few cells, as the README uses it", {
@@ -130,7 +130,7 @@ test_that("the quickstart steps run in order and leave a usable object", {
     sce <- scuttle::mockSCE(ncells = 100, ngenes = 300)
     rownames(sce)[1:5] <- paste0("MT-", c("ND1", "ND2", "CO1", "CO2", "ATP6"))
 
-    sce[["percent.mt"]] <- PercentageFeatureSet(sce, "^MT-")
+    sce[["percent.mt"]] <- sclet::PercentageFeatureSet(sce, "^MT-")
     sce <- subset_feature(sce, mincell = 3, peek = FALSE)
     sce <- RunBasicWorkflow(sce, n_features = 50, n_pcs = 5,
                             cluster_resolution = 0.5, verbose = FALSE)

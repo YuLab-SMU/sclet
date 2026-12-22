@@ -1,10 +1,11 @@
 # Clarification questions are chosen by the refusing gate's NAME, not by a
 # substring of the error. Substring matching turned `logcounts_assay_missing`
-# into the counts-assay question ("read raw data with Read10X()"), which is the
+# into the counts-assay question ("read raw data with sclet::Read10X()"), which is the
 # wrong advice for an object that has counts but was never normalised.
 
+testthat::skip_if_not_installed("sclet.ai")
 test_that("a gate is matched by its exact name, not as a substring of a longer one", {
-    f <- sclet:::sclet_ai_format_clarification
+    f <- sclet.ai:::sclet_ai_format_clarification
     logc <- f("prerequisites not met for action s1: logcounts_assay_missing: logcounts assay is required; run normalize_data first")
     expect_false(identical(logc$questions[[1]]$id, "counts_assay"))
     expect_identical(logc$questions[[1]]$id, "unclassified")
@@ -17,7 +18,7 @@ test_that("a gate is matched by its exact name, not as a substring of a longer o
 })
 
 test_that("the gate parser reads the step form and the bare form", {
-    g <- sclet:::sclet_ai_error_gate
+    g <- sclet.ai:::sclet_ai_error_gate
     expect_identical(g("prerequisites not met for action s1: graph_missing: run find_neighbors first"),
         "graph_missing")
     expect_identical(g("design_semantics_not_confirmed: confirm the batch role"),
@@ -26,18 +27,18 @@ test_that("the gate parser reads the step form and the bare form", {
 })
 
 test_that("an error without a gate prefix still matches whole tokens only", {
-    f <- sclet:::sclet_ai_format_clarification
+    f <- sclet.ai:::sclet_ai_format_clarification
     expect_identical(f("start_cluster_missing")$questions[[1]]$id, "trajectory_root")
     expect_identical(f("something about my_reduction_missing_flag")$questions[[1]]$id, "unclassified")
 })
 
 test_that("the blocked action comes from the refused step when the plan is given", {
     sce <- scuttle::mockSCE(ncells = 40, ngenes = 60)
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- list(plan_id = "x", task = "x",
         actions = list(list(id = "u1", action = "run_umap")))
-    v <- ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
-    out <- sclet:::sclet_ai_format_clarification(v$errors, plan = plan)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    out <- sclet.ai:::sclet_ai_format_clarification(v$errors, plan = plan)
     q <- out$questions[[1]]
     expect_identical(q$id, "reduction")
     # Without the plan the catalog default named run_trajectory, which is not

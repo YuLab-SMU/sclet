@@ -27,7 +27,7 @@
 #' @param refresh Ignore the session cache.
 #' @return A list with `env`, `path`, `python`, `packages` (a named character
 #'   vector) and `available`.
-#' @seealso [sclet_env_check()], [ServeMCP()]
+#' @seealso [sclet_env_check()], `ServeMCP()`
 #' @export
 #' @examples
 #' \dontrun{

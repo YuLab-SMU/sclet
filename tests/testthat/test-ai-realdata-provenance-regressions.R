@@ -7,7 +7,7 @@
 ##   1. The marker evidence node recorded hardcoded thresholds (0.05 / 0.1)
 ##      instead of the ones the run used, so a plan asking logfc.threshold =
 ##      0.25 produced a node describing a different analysis.
-##   2. `FindNeighbors()` (via `set_dimred()`) and `RunUMAP()` left their
+##   2. `sclet::FindNeighbors()` (via `set_dimred()`) and `sclet::RunUMAP()` left their
 ##      scratch `.dimred` reduction on the object forever: reducedDimNames()
 ##      after a plain pipeline was c("PCA", ".dimred"), the stray entry a
 ##      11,769 x 30 duplicate of the PCA subset.
@@ -20,17 +20,18 @@
 
 ## A clustered object with real counts and a logcounts assay: enough for an
 ## all-cluster marker test, a graph rebuild and a UMAP.
+testthat::skip_if_not_installed("sclet.ai")
 regression_clustered_object <- function(n_cells = 60L) {
     set.seed(11L)
     counts <- matrix(stats::rpois(50L * n_cells, lambda = 5L),
         nrow = 50L, ncol = n_cells,
         dimnames = list(paste0("gene_", seq_len(50L)), paste0("c", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    sce <- RunPCA(sce, n_pcs = 10L)
-    sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
-    sce <- FindClusters(sce, resolution = 1.2)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
+    sce <- sclet::FindClusters(sce, resolution = 1.2)
     sce
 }
 
@@ -43,7 +44,7 @@ regression_plan <- function(object, actions, task = "regression") {
 }
 
 regression_execute <- function(object, plan, registry) {
-    validation <- ValidateAIPlan(plan, object = object, registry = registry, strict = TRUE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = object, registry = registry, strict = TRUE)
     expect_true(validation$valid)
     ExecuteAIPlan(object, plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)
@@ -52,7 +53,7 @@ regression_execute <- function(object, plan, registry) {
 ## -- 1: marker evidence records the thresholds the run was given ------------
 test_that("marker evidence records the run's own thresholds, not constants", {
     sce <- regression_clustered_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- regression_plan(sce, list(list(
         id = "m1", action = "run_de_test",
         params = list(name = "tuned_markers", min.pct = 0.2, logfc.threshold = 0.5)
@@ -93,7 +94,7 @@ test_that("FindNeighbors and RunUMAP leave no .dimred on the object", {
     expect_equal(igraph::ecount(graph), igraph::ecount(manual))
     expect_equal(igraph::vcount(graph), igraph::vcount(manual))
 
-    umap <- RunUMAP(sce, dims = seq_len(5L), reduction = "PCA")
+    umap <- sclet::RunUMAP(sce, dims = seq_len(5L), reduction = "PCA")
     expect_true("UMAP" %in% SingleCellExperiment::reducedDimNames(umap))
     expect_false(".dimred" %in% SingleCellExperiment::reducedDimNames(umap))
 })
@@ -122,12 +123,12 @@ regression_enrichment_object <- function() {
 
 test_that("run_enrichment refuses to pick db for an AI plan", {
     sce <- regression_enrichment_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "enrichment"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "enrichment"))
 
     missing_db <- regression_plan(sce, list(list(
         id = "en1", action = "run_enrichment", params = list(detest_id = "de_ai")
     )))
-    validation <- ValidateAIPlan(missing_db, object = sce, registry = registry, strict = FALSE)
+    validation <- sclet.ai::ValidateAIPlan(missing_db, object = sce, registry = registry, strict = FALSE)
     expect_false(isTRUE(validation$valid))
     expect_true(any(grepl("db_missing", validation$errors, fixed = TRUE)))
 
@@ -135,7 +136,7 @@ test_that("run_enrichment refuses to pick db for an AI plan", {
         id = "en2", action = "run_enrichment",
         params = list(detest_id = "de_ai", db = "MSigDB")
     )))
-    bad_validation <- ValidateAIPlan(bad_db, object = sce, registry = registry, strict = FALSE)
+    bad_validation <- sclet.ai::ValidateAIPlan(bad_db, object = sce, registry = registry, strict = FALSE)
     expect_false(isTRUE(bad_validation$valid))
     expect_true(any(grepl("db_invalid", bad_validation$errors, fixed = TRUE)))
 
@@ -144,7 +145,7 @@ test_that("run_enrichment refuses to pick db for an AI plan", {
         id = "en3", action = "run_enrichment",
         params = list(detest_id = "de_ai", db = "GO")
     )))
-    good_validation <- ValidateAIPlan(good_db, object = sce, registry = registry, strict = FALSE)
+    good_validation <- sclet.ai::ValidateAIPlan(good_db, object = sce, registry = registry, strict = FALSE)
     expect_true(good_validation$valid)
 })
 
@@ -164,7 +165,7 @@ test_that("the ledger exposes the HVG selection the object carries", {
 
 test_that("the execution record keeps per-step parameters and timing", {
     sce <- regression_clustered_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- regression_plan(sce, list(
         list(id = "n1", action = "find_neighbors",
             params = list(dims = 1:10, reduction = "PCA")),
@@ -204,17 +205,17 @@ test_that("the execution record keeps per-step parameters and timing", {
 ## to re-run this plan and get the same clusters").
 test_that("find_clusters reproduces its labels and records the seed", {
     sce <- regression_clustered_object()
-    first <- SingleCellExperiment::colLabels(FindClusters(sce, resolution = 0.8))
-    second <- SingleCellExperiment::colLabels(FindClusters(sce, resolution = 0.8))
+    first <- SingleCellExperiment::colLabels(sclet::FindClusters(sce, resolution = 0.8))
+    second <- SingleCellExperiment::colLabels(sclet::FindClusters(sce, resolution = 0.8))
     expect_equal(as.character(first), as.character(second))
 
-    tuned <- FindClusters(sce, resolution = 0.8, seed = 3L)
+    tuned <- sclet::FindClusters(sce, resolution = 0.8, seed = 3L)
     record <- sclet:::sclet_get_state_record(tuned, "clustering", "louvain_clusters")
     expect_equal(record$params$seed, 3L)
     expect_equal(record$params$resolution, 0.8)
 
     ## And the seed travels through a plan's parameters into that record.
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     plan <- regression_plan(sce, list(list(id = "c1", action = "find_clusters",
         params = list(resolution = 0.4, seed = 9L))))
     executed <- regression_execute(sce, plan, registry)
@@ -229,7 +230,7 @@ test_that("clustering does not move the caller's random stream", {
     set.seed(7L)
     before <- stats::runif(3L)
     set.seed(7L)
-    invisible(FindClusters(sce, resolution = 0.8))
+    invisible(sclet::FindClusters(sce, resolution = 0.8))
     after <- stats::runif(3L)
     expect_equal(before, after)
 })

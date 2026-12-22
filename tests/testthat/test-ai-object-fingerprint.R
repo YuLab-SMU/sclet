@@ -5,6 +5,7 @@
 ## same-state object B. Pins are value-level: they compare real fingerprints of
 ## real objects.
 
+testthat::skip_if_not_installed("sclet.ai")
 fp_sce <- function(ncells = 40L, ngenes = 30L, seed = 3L) {
     set.seed(seed)
     scuttle::mockSCE(ncells = ncells, ngenes = ngenes)
@@ -161,13 +162,13 @@ test_that("a delayed or disk-backed matrix is not materialised and says so", {
 
 test_that("the fingerprint is still view-invariant and still moves when a record is written", {
     sce <- fp_sce()
-    sce <- RecordAIResult(sce,
+    sce <- sclet.ai::RecordAIResult(sce,
         sclet:::new_sclet_ai_result(task = "fp_data", answer = "recorded"), id = "ai_fp_data")
     plain <- fp(sce)
     expect_identical(plain, fp(sce, include_artifacts = TRUE))
     expect_identical(plain, fp(sce, include_data = TRUE))
     expect_identical(plain, fp(sce, include_artifacts = TRUE, include_data = TRUE))
-    ## `detail` is a different matter: ValidateAIPlan() accepts either the summary
+    ## `detail` is a different matter: sclet.ai::ValidateAIPlan() accepts either the summary
     ## or the full-detail fingerprint, so each only has to be stable on its own.
     expect_identical(fp(sce, detail = "full"), fp(sce, detail = "full", include_artifacts = TRUE))
 
@@ -184,20 +185,20 @@ test_that("END TO END: a plan validated on object A is refused on a same-state o
     B <- fp_shuffled_counts(A)
     ## Same ledger state by every measure the old fingerprint looked at.
     expect_identical(names(GetAnalysisLedger(A)$analyses), names(GetAnalysisLedger(B)$analyses))
-    registry <- AIDefaultExecutionRegistry(A, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(A, include = "read")
     plan <- sclet:::new_sclet_ai_plan(
         task = "object_bound",
         context_fingerprint = fp(A),
         actions = list(list(id = "status", action = "inspect_status", params = list()))
     )
 
-    validation_a <- ValidateAIPlan(plan, object = A, registry = registry)
+    validation_a <- sclet.ai::ValidateAIPlan(plan, object = A, registry = registry)
     expect_true(validation_a$valid)
     expect_true(validation_a$object_bound)
     expect_identical(validation_a$context_fingerprint, fp(A))
 
     ## ... and on B the same plan does not validate.
-    validation_b <- ValidateAIPlan(plan, object = B, registry = registry)
+    validation_b <- sclet.ai::ValidateAIPlan(plan, object = B, registry = registry)
     expect_false(validation_b$valid)
     expect_true(any(grepl("does not match the current object",
         unlist(validation_b$errors), fixed = TRUE)))
@@ -216,12 +217,12 @@ test_that("END TO END: a plan validated on object A is refused on a same-state o
 
 test_that("validations minted with the old 8-hex fingerprint are refused as stale", {
     sce <- fp_sce()
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     plan <- sclet:::new_sclet_ai_plan(
         task = "legacy_fp",
         context_fingerprint = "sclet-ai-0e527294",
         actions = list(list(id = "status", action = "inspect_status", params = list()))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(v$valid)
 })

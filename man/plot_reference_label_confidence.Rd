@@ -50,6 +50,7 @@ score when available.
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 colData(sce)$SingleR_labels <- rep(c("T_cell", "B_cell"), length.out = ncol(sce))
 colData(sce)$singler_score <- seq_len(ncol(sce))
+sce <- upgrade_state(sce, verbose = FALSE)
 p <- plot_reference_label_confidence(sce, labels_col = "SingleR_labels",
     score_col = "singler_score")
 nrow(p$data)

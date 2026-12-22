@@ -1,10 +1,11 @@
 ## End-to-end velocity readiness, action, and evidence coverage (P5)
 ##
 ## Proves that check_velocity_readiness(), run_velocity, and
-## sclet_ai_record_velocity_evidence() satisfy the P5 slice contract:
+## sclet.ai:::sclet_ai_record_velocity_evidence() satisfy the P5 slice contract:
 ## readiness diagnostics, action adapter with prerequisites, bounded
 ## aggregate evidence, interpretation wiring, and privacy regression guard.
 
+testthat::skip_if_not_installed("sclet.ai")
 sclet_ai_test_velocity_object <- function(n_cells = 40L) {
     set.seed(42L)
     n_genes <- 30L
@@ -21,9 +22,9 @@ sclet_ai_test_velocity_object <- function(n_cells = 40L) {
 
 sclet_ai_test_velocity_ready_object <- function(n_cells = 40L) {
     sce <- sclet_ai_test_velocity_object(n_cells)
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 20L)
-    sce <- RunPCA(sce, n_pcs = 5L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 20L)
+    sce <- sclet::RunPCA(sce, n_pcs = 5L)
     sce
 }
 
@@ -33,7 +34,7 @@ sclet_ai_test_velocity_plan <- function(sce, registry, params) {
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "vel1", action = "run_velocity", params = params))
     )
-    ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
 }
 
 ## -- Scenario 1: readiness on object missing spliced/unspliced --
@@ -77,8 +78,8 @@ test_that("run_velocity prerequisites reject a plan missing spliced/unspliced as
     counts <- matrix(rpois(30L * 20L, lambda = 5L), nrow = 30L, ncol = 20L,
         dimnames = list(paste0("g", seq_len(30L)), paste0("c", seq_len(20L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- RunPCA(sce, n_pcs = 5L)
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    sce <- sclet::RunPCA(sce, n_pcs = 5L)
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
     validation <- sclet_ai_test_velocity_plan(sce, registry, list(name = "vel_missing"))
     expect_false(validation$valid)
     expect_true(any(grepl("spliced_unspliced_missing", validation$errors)))
@@ -87,7 +88,7 @@ test_that("run_velocity prerequisites reject a plan missing spliced/unspliced as
 ## -- Scenario 5: prerequisites reject missing reduction via ValidateAIPlan --
 test_that("run_velocity prerequisites reject a plan with no available reduction", {
     sce <- sclet_ai_test_velocity_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
     validation <- sclet_ai_test_velocity_plan(sce, registry, list(name = "vel_no_red"))
     expect_false(validation$valid)
     expect_true(any(grepl("reduction_missing", validation$errors)))
@@ -98,7 +99,7 @@ test_that("run_velocity survives ExecuteAIPlan directly on a real ready fixture"
     skip_if_not_installed("velociraptor")
     sce <- sclet_ai_test_velocity_ready_object()
     n_cells <- ncol(sce)
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
     validation <- sclet_ai_test_velocity_plan(sce, registry, list(name = "vel_direct"))
     expect_true(validation$valid)
     executed <- ExecuteAIPlan(sce, validation$plan, registry, validation = validation,
@@ -132,8 +133,8 @@ test_that("run_velocity survives RunAIAnalysis end to end with bounded evidence"
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
-    result <- suppressWarnings(RunAIAnalysis(sce, goal = "Estimate RNA velocity.",
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    result <- suppressWarnings(sclet.ai::RunAIAnalysis(sce, goal = "Estimate RNA velocity.",
         confirm = "yes", registry = registry))
 
     expect_equal(result$status, "completed")
@@ -151,7 +152,7 @@ test_that("a velocity readiness failure surfaces as invalid_plan through RunAIAn
     counts <- matrix(rpois(30L * 20L, lambda = 5L), nrow = 30L, ncol = 20L,
         dimnames = list(paste0("g", seq_len(30L)), paste0("c", seq_len(20L))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- RunPCA(sce, n_pcs = 5L)
+    sce <- sclet::RunPCA(sce, n_pcs = 5L)
 
     old <- options(sclet.ai.call = function(task, context, ...) {
         list(
@@ -165,15 +166,15 @@ test_that("a velocity readiness failure surfaces as invalid_plan through RunAIAn
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
-    result <- RunAIAnalysis(sce, goal = "Estimate RNA velocity.",
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "Estimate RNA velocity.",
         confirm = "yes", registry = registry)
 
     expect_equal(result$status, "invalid_plan")
     expect_null(result$execution)
 })
 
-## -- Scenario 9: RunAIAnalysis(interpret = TRUE) works for run_velocity --
+## -- Scenario 9: sclet.ai::RunAIAnalysis(interpret = TRUE) works for run_velocity --
 test_that("RunAIAnalysis with interpret = TRUE works for run_velocity and persists interpretation", {
     skip_if_not_installed("velociraptor")
     sce <- sclet_ai_test_velocity_ready_object()
@@ -208,8 +209,8 @@ test_that("RunAIAnalysis with interpret = TRUE works for run_velocity and persis
     })
     on.exit(options(old), add = TRUE)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
-    result <- suppressWarnings(RunAIAnalysis(sce, goal = "Estimate RNA velocity and interpret.",
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    result <- suppressWarnings(sclet.ai::RunAIAnalysis(sce, goal = "Estimate RNA velocity and interpret.",
         confirm = "yes", registry = registry, interpret = TRUE))
 
     expect_equal(result$status, "completed")
@@ -228,7 +229,7 @@ test_that("velocity evidence never contains a raw per-cell vector", {
     skip_if_not_installed("velociraptor")
     sce <- sclet_ai_test_velocity_ready_object()
     n_cells <- ncol(sce)
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
     validation <- sclet_ai_test_velocity_plan(sce, registry, list(name = "vel_bounded"))
     expect_true(validation$valid)
     executed <- ExecuteAIPlan(sce, validation$plan, registry, validation = validation,
@@ -254,7 +255,7 @@ test_that("velocity evidence never contains a raw per-cell vector", {
 test_that("run_velocity validates and executes without any ConfirmAIDesignSemantics call", {
     skip_if_not_installed("velociraptor")
     sce <- sclet_ai_test_velocity_ready_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
 
     plan <- sclet:::new_sclet_ai_plan(
         task = "velocity_estimation",
@@ -262,7 +263,7 @@ test_that("run_velocity validates and executes without any ConfirmAIDesignSemant
         actions = list(list(id = "vel1", action = "run_velocity",
             params = list(name = "vel_no_confirm")))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(validation$valid)
 
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
@@ -283,7 +284,7 @@ test_that("run_velocity validates and executes without any ConfirmAIDesignSemant
 test_that("velocity evidence passes through AIStatus without privacy warnings", {
     skip_if_not_installed("velociraptor")
     sce <- sclet_ai_test_velocity_ready_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "velocity"))
     validation <- sclet_ai_test_velocity_plan(sce, registry, list(name = "vel_priv"))
     expect_true(validation$valid)
     executed <- ExecuteAIPlan(sce, validation$plan, registry, validation = validation,
@@ -309,7 +310,7 @@ test_that("velocity evidence passes through AIStatus without privacy warnings", 
     privacy_messages <- character()
     tryCatch(
         withCallingHandlers(
-            AIStatus(executed$object),
+            sclet.ai::AIStatus(executed$object),
             warning = function(w) {
                 msg <- conditionMessage(w)
                 if (grepl("redact|privacy|Unknown outbound|requires_user_consent",

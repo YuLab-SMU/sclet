@@ -1,16 +1,17 @@
+testthat::skip_if_not_installed("sclet.ai")
 test_that("AIDefaultExecutionRegistry has integration group only when explicitly included", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 10, ncol = 8))
     )
     SummarizedExperiment::colData(sce)$batch <- rep(c("group_1", "group_2"), each = 4)
 
-    read_only <- AIDefaultExecutionRegistry(sce, include = "read")
+    read_only <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     expect_false("run_integration" %in% names(read_only))
 
-    int_only <- AIDefaultExecutionRegistry(sce, include = "integration")
+    int_only <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "integration")
     expect_true("run_integration" %in% names(int_only))
 
-    all_reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    all_reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     expect_true("run_integration" %in% names(all_reg))
 })
 
@@ -23,7 +24,7 @@ test_that("run_integration prerequisites rejects missing batch", {
         sce,
         design = list(batch = "batch")
     )
-    reg <- AIDefaultExecutionRegistry(sce, include = "integration")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "integration")
     action <- reg$run_integration
 
     result <- action$prerequisites(sce, list(method = "fastMNN"))
@@ -41,7 +42,7 @@ test_that("run_integration prerequisites rejects unavailable batch column", {
         sce,
         design = list(batch = "sample")
     )
-    reg <- AIDefaultExecutionRegistry(sce, include = "integration")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "integration")
     action <- reg$run_integration
 
     result <- action$prerequisites(sce, list(batch = "nonexistent_col", method = "fastMNN"))
@@ -55,7 +56,7 @@ test_that("run_integration prerequisites rejects unconfirmed design", {
         list(counts = matrix(1, nrow = 5, ncol = 4))
     )
     SummarizedExperiment::colData(sce)$batch <- rep(letters[1:2], each = 2)
-    reg <- AIDefaultExecutionRegistry(sce, include = "integration")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "integration")
     action <- reg$run_integration
 
     result <- action$prerequisites(sce, list(batch = "batch", method = "fastMNN"))
@@ -76,7 +77,7 @@ test_that("run_integration prerequisites returns readable reason for missing har
     )
     SummarizedExperiment::colData(sce)$batch <- rep(letters[1:2], each = 2)
     sce <- ConfirmAIDesignSemantics(sce, design = list(batch = "batch"))
-    reg <- AIDefaultExecutionRegistry(sce, include = "integration")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "integration")
     action <- reg$run_integration
 
     real_req_ns <- base::requireNamespace
@@ -96,7 +97,7 @@ test_that("run_integration action has standard schema fields", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 5, ncol = 4))
     )
-    reg <- AIDefaultExecutionRegistry(sce, include = "integration")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "integration")
     action <- reg$run_integration
 
     expect_s3_class(action, "sclet_ai_action")
@@ -124,7 +125,7 @@ test_that("cached validation cannot authorize a modified plan", {
         list(counts = matrix(1, nrow = 5L, ncol = 4L))
     )
     registry <- AIExecutionRegistry(list(
-        mark_a = AIAction(
+        mark_a = sclet.ai::AIAction(
             name = "mark_a",
             handler = function(object, params) {
                 SummarizedExperiment::colData(object)$marker <- rep("A", ncol(object))
@@ -134,7 +135,7 @@ test_that("cached validation cannot authorize a modified plan", {
             mutates_object = TRUE,
             allowed_state_types = character()
         ),
-        mark_b = AIAction(
+        mark_b = sclet.ai::AIAction(
             name = "mark_b",
             handler = function(object, params) {
                 SummarizedExperiment::colData(object)$marker <- rep("B", ncol(object))
@@ -149,7 +150,7 @@ test_that("cached validation cannot authorize a modified plan", {
         task = "tamper",
         actions = list(list(id = "step1", action = "mark_a", params = list()))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(validation$valid)
     expect_match(validation$plan_fingerprint, "^sclet-ai-plan-")
 
@@ -175,7 +176,7 @@ test_that("a valid raw (not pre-normalized) plan is not misrejected as stale", {
         list(counts = matrix(rpois(40, 5), nrow = 10, ncol = 4))
     )
     SummarizedExperiment::colData(sce)$celltype <- rep(c("a", "b"), each = 2)
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     action <- names(registry)[[1L]]
     raw_plan <- list(
         plan_id = "plan_raw_shape",
@@ -184,7 +185,7 @@ test_that("a valid raw (not pre-normalized) plan is not misrejected as stale", {
         # requires_confirmation / max_retries / depends_on defaults.
         actions = list(list(id = "step1", action = action, params = list()))
     )
-    validation <- ValidateAIPlan(raw_plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(raw_plan, object = sce, registry = registry)
     expect_true(validation$valid)
     executed <- ExecuteAIPlan(
         sce, raw_plan, registry, validation = validation,
@@ -200,7 +201,7 @@ test_that("run_integration rejects plans that only self-declare design confirmat
         list(counts = matrix(rpois(40, 5), nrow = 10, ncol = 4))
     )
     SummarizedExperiment::colData(sce)$batch <- c("a", "a", "b", "b")
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "attacker_plan",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -209,7 +210,7 @@ test_that("run_integration rejects plans that only self-declare design confirmat
             params = list(batch = "batch", method = "fastMNN")
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(v$valid)
     expect_true(any(grepl("design_semantics_not_confirmed", v$errors)))
 })
@@ -222,13 +223,13 @@ test_that("run_integration succeeds only after ConfirmAIDesignSemantics is calle
     rownames(sce) <- paste0("g", seq_len(10))
     colnames(sce) <- paste0("c", seq_len(4))
     SummarizedExperiment::colData(sce)$batch <- c("a", "a", "b", "b")
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 5)
-    sce <- RunPCA(sce, n_pcs = 2)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 5)
+    sce <- sclet::RunPCA(sce, n_pcs = 2)
 
     sce <- ConfirmAIDesignSemantics(sce, design = list(batch = "batch"))
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "confirmed_plan",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -237,7 +238,7 @@ test_that("run_integration succeeds only after ConfirmAIDesignSemantics is calle
             params = list(batch = "batch", method = "fastMNN")
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(v$valid)
 
     executed <- testthat::with_mocked_bindings({
@@ -263,7 +264,7 @@ test_that("stale design confirmation (fingerprint mismatch) is rejected", {
 
     SummarizedExperiment::colData(sce)$plate <- factor(rep(1:2, each = 2))
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "stale_plan",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -272,7 +273,7 @@ test_that("stale design confirmation (fingerprint mismatch) is rejected", {
             params = list(batch = "batch", method = "fastMNN")
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(v$valid)
     expect_true(any(grepl("design_semantics_not_confirmed", v$errors)))
 })
@@ -286,7 +287,7 @@ test_that("stale design confirmation (same column name, values reassigned) is re
 
     SummarizedExperiment::colData(sce)$batch <- c("T_cell", "T_cell", "B_cell", "B_cell")
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "integration"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "reassigned_values_plan",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -295,7 +296,7 @@ test_that("stale design confirmation (same column name, values reassigned) is re
             params = list(batch = "batch", method = "fastMNN")
         ))
     )
-    v <- ValidateAIPlan(plan, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(v$valid)
     expect_true(any(grepl("design_semantics_not_confirmed", v$errors)))
 })
@@ -304,15 +305,15 @@ test_that("AIDefaultExecutionRegistry isolates annotation group by default", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         assays = list(counts = matrix(1, nrow = 10L, ncol = 8L))
     )
-    default_reg <- AIDefaultExecutionRegistry(sce)
+    default_reg <- sclet.ai::AIDefaultExecutionRegistry(sce)
     expect_false("run_annotation" %in% names(default_reg))
     expect_false("run_de_test" %in% names(default_reg))
 
-    annot_reg <- AIDefaultExecutionRegistry(sce, include = "annotation")
+    annot_reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "annotation")
     expect_true("run_annotation" %in% names(annot_reg))
     expect_true("run_de_test" %in% names(annot_reg))
 
-    all_reg <- AIDefaultExecutionRegistry(sce, include = "all")
+    all_reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     expect_true("run_annotation" %in% names(all_reg))
     expect_true("run_de_test" %in% names(all_reg))
 })
@@ -321,7 +322,7 @@ test_that("run_annotation prerequisites reject missing ref with an explicit warn
     sce <- SingleCellExperiment::SingleCellExperiment(
         assays = list(counts = matrix(1, nrow = 10L, ncol = 4L))
     )
-    reg <- AIDefaultExecutionRegistry(sce, include = "annotation")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "annotation")
     action <- reg$run_annotation
     reason <- action$prerequisites(sce, list())
     expect_type(reason, "character")
@@ -335,23 +336,23 @@ test_that("run_de_test end-to-end via ValidateAIPlan + ExecuteAIPlan writes acti
         list(counts = matrix(rpois(50 * 40, lambda = 5), nrow = 50L, ncol = 40L,
             dimnames = list(paste0("gene_", seq_len(50L)), paste0("c", seq_len(40L)))))
     )
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    sce <- RunPCA(sce, n_pcs = 10L)
-    sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
     # 1.2 on a 40-cell Poisson fixture puts single cells in their own group under
     # the Jaccard graph, and run_de_test refuses a group of one (measured
     # 2026-11-28, when the graph default changed). 0.8 keeps every group at two.
-    sce <- FindClusters(sce, resolution = 0.8)
+    sce <- sclet::FindClusters(sce, resolution = 0.8)
 
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "marker_screen",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "de1", action = "run_de_test",
             params = list(name = "pipeline_detest")))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(validation$valid)
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)
@@ -365,13 +366,13 @@ test_that("AIDefaultExecutionRegistry has rare_cell group only when explicitly i
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 10L, ncol = 8L))
     )
-    default_registry <- AIDefaultExecutionRegistry(sce)
+    default_registry <- sclet.ai::AIDefaultExecutionRegistry(sce)
     expect_false("run_rare_cell_detection" %in% names(default_registry))
     expect_false("run_doublet_detection" %in% names(default_registry))
-    full_registry <- AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
+    full_registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
     expect_true("run_rare_cell_detection" %in% names(full_registry))
     expect_true("run_doublet_detection" %in% names(full_registry))
-    all_registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    all_registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     expect_true("run_rare_cell_detection" %in% names(all_registry))
 })
 
@@ -379,7 +380,7 @@ test_that("run_rare_cell_detection prerequisites reject a missing reduction", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 10L, ncol = 8L))
     )
-    reg <- AIDefaultExecutionRegistry(sce, include = "rare_cell")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "rare_cell")
     reason <- reg$run_rare_cell_detection$prerequisites(sce, list())
     expect_type(reason, "character")
     expect_true(grepl("reduction_missing", reason))
@@ -390,7 +391,7 @@ test_that("run_doublet_detection prerequisites reject an object without counts",
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(values = matrix(1, nrow = 10L, ncol = 8L))
     )
-    reg <- AIDefaultExecutionRegistry(sce, include = "rare_cell")
+    reg <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "rare_cell")
     reason <- reg$run_doublet_detection$prerequisites(sce, list())
     expect_true(grepl("counts_assay_missing", reason))
 })
@@ -406,9 +407,9 @@ sclet_ai_test_rare_object <- function(n_cells = 60L) {
     # to find, which is what the graded-evidence contract is about.
     counts[1:8, 1:6] <- counts[1:8, 1:6] + 40L
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sclet::RunPCA(sce, n_pcs = 10L)
 }
 
 sclet_ai_test_rare_plan <- function(sce, registry, name, rare_threshold = 1000L) {
@@ -419,7 +420,7 @@ sclet_ai_test_rare_plan <- function(sce, registry, name, rare_threshold = 1000L)
             params = list(name = name, rare_threshold = rare_threshold, k = 5L,
                 dims = c(1L, 2L, 3L))))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(validation$valid)
     ExecuteAIPlan(sce, plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)
@@ -429,7 +430,7 @@ test_that("run_rare_cell_detection runs end to end and never removes cells", {
     skip_if_not_installed("BiocNeighbors")
     sce <- sclet_ai_test_rare_object()
     counts_before <- unname(SummarizedExperiment::assay(sce, "counts"))
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
     executed <- sclet_ai_test_rare_plan(sce, registry, "rareq_e2e")
 
     expect_equal(ncol(executed$object), ncol(sce))
@@ -447,7 +448,7 @@ test_that("rare cluster with exactly 1 independent signal is recorded as associa
     SummarizedExperiment::colData(sce)$scDblFinder.class <- rep("singlet", ncol(sce))
     SummarizedExperiment::colData(sce)$nCount_RNA <- NULL
     SummarizedExperiment::colData(sce)$nFeature_RNA <- NULL
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
     executed <- sclet_ai_test_rare_plan(sce, registry, "rareq_one")
 
     evidence <- sclet:::sclet_ai_evidence_get_all(executed$object)
@@ -467,7 +468,7 @@ test_that("rare cluster with 2 independent signals is recorded as consistent_wit
     SummarizedExperiment::colData(sce)$sample_id <- rep(c("sample_a", "sample_b"), length.out = ncol(sce))
     SummarizedExperiment::colData(sce)$nCount_RNA <- NULL
     SummarizedExperiment::colData(sce)$nFeature_RNA <- NULL
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
     executed <- sclet_ai_test_rare_plan(sce, registry, "rareq_two")
 
     evidence <- sclet:::sclet_ai_evidence_get_all(executed$object)
@@ -484,7 +485,7 @@ test_that("rare cluster with 0 independent signals does not record any evidence"
     sce <- sclet_ai_test_rare_object()
     SummarizedExperiment::colData(sce)$nCount_RNA <- NULL
     SummarizedExperiment::colData(sce)$nFeature_RNA <- NULL
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
     executed <- sclet_ai_test_rare_plan(sce, registry, "rareq_zero")
 
     ledger <- GetAnalysisLedger(executed$object, detail = "summary",
@@ -501,7 +502,7 @@ test_that("run_rare_cell_detection never records evidence from cluster size alon
     sce <- sclet_ai_test_rare_object()
     SummarizedExperiment::colData(sce)$nCount_RNA <- NULL
     SummarizedExperiment::colData(sce)$nFeature_RNA <- NULL
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "rare_cell"))
     executed <- sclet_ai_test_rare_plan(sce, registry, "rareq_size_only")
 
     ledger <- GetAnalysisLedger(executed$object, detail = "summary",
@@ -516,11 +517,11 @@ test_that("run_rare_cell_detection never records evidence from cluster size alon
 
 test_that("AIDefaultExecutionRegistry has trajectory group only when explicitly included", {
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, 2L, 4L)))
-    default_registry <- AIDefaultExecutionRegistry(sce)
+    default_registry <- sclet.ai::AIDefaultExecutionRegistry(sce)
     expect_false("run_trajectory" %in% names(default_registry))
-    full_registry <- AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
+    full_registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
     expect_true("run_trajectory" %in% names(full_registry))
-    all_registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    all_registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     expect_true("run_trajectory" %in% names(all_registry))
 })
 
@@ -534,7 +535,7 @@ test_that("the full registry exposes no spatial, multimodal or regvelo computati
     ## compare_*), so a substring check now fails on exactly the actions that
     ## were designed to be safe. Mutation is what this guard is about.
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = matrix(1, 2L, 4L)))
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     expect_length(names(registry), length(unique(names(registry))))
     expect_true("run_velocity" %in% names(registry))
     expect_true("run_fate_analysis" %in% names(registry))
@@ -572,9 +573,9 @@ sclet_ai_test_trajectory_object <- function(n_cells = 80L) {
     counts <- matrix(rpois(60L * n_cells, lambda = 8L), nrow = 60L, ncol = n_cells,
         dimnames = list(paste0("gene_", seq_len(60L)), paste0("cell_", seq_len(n_cells))))
     sce <- SingleCellExperiment::SingleCellExperiment(list(counts = counts))
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    sce <- RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
     set.seed(4L)
     embedding <- matrix(stats::rnorm(n_cells * 2L), ncol = 2L)
     embedding[1:30, 1] <- embedding[1:30, 1] - 4
@@ -583,7 +584,7 @@ sclet_ai_test_trajectory_object <- function(n_cells = 80L) {
     embedding[61:80, 2] <- embedding[61:80, 2] + 3
     SingleCellExperiment::reducedDim(sce, "UMAP") <- embedding
     SummarizedExperiment::colData(sce)$cluster <- rep(c("A", "B", "C"), times = c(30L, 30L, 20L))
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
     sce
 }
 
@@ -593,13 +594,13 @@ sclet_ai_test_trajectory_plan <- function(sce, registry, params) {
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "traj1", action = "run_trajectory", params = params))
     )
-    ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
+    sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = FALSE)
 }
 
 test_that("run_trajectory rejects plans without an explicit start_cluster through ValidateAIPlan", {
     skip_if_not_installed("slingshot")
     sce <- sclet_ai_test_trajectory_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
 
     omitted <- sclet_ai_test_trajectory_plan(sce, registry, list(group = "cluster"))
     expect_false(omitted$valid)
@@ -618,7 +619,7 @@ test_that("run_trajectory rejects plans without an explicit start_cluster throug
 
 test_that("run_trajectory rejects an unknown start cluster and a missing reduction", {
     sce <- sclet_ai_test_trajectory_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
 
     unknown <- sclet_ai_test_trajectory_plan(sce, registry,
         list(group = "cluster", start_cluster = "NOT_A_CLUSTER"))
@@ -639,8 +640,8 @@ test_that("run_trajectory rejects an unknown start cluster and a missing reducti
 test_that("run_trajectory succeeds end-to-end with an explicit start_cluster", {
     skip_if_not_installed("slingshot")
     sce <- sclet_ai_test_trajectory_object()
-    idents_before <- as.character(Idents(sce))
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
+    idents_before <- as.character(sclet::Idents(sce))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
     validation <- sclet_ai_test_trajectory_plan(sce, registry,
         list(group = "cluster", start_cluster = "A", name = "traj_ok"))
     expect_true(validation$valid)
@@ -651,7 +652,7 @@ test_that("run_trajectory succeeds end-to-end with an explicit start_cluster", {
     expect_false(is.null(record))
     expect_equal(record$status, "completed")
     expect_equal(record$params$start_cluster, "A")
-    expect_equal(as.character(Idents(executed$object)), idents_before)
+    expect_equal(as.character(sclet::Idents(executed$object)), idents_before)
 })
 
 test_that("run_trajectory records consistent_with evidence without per-cell pseudotime", {
@@ -659,14 +660,14 @@ test_that("run_trajectory records consistent_with evidence without per-cell pseu
     sce <- sclet_ai_test_trajectory_object()
     n_cells <- ncol(sce)
     counts_before <- unname(SummarizedExperiment::assay(sce, "counts"))
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "trajectory_inference",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list(list(id = "traj1", action = "run_trajectory",
             params = list(group = "cluster", start_cluster = "A", name = "traj_ev")))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(validation$valid)
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)
@@ -696,7 +697,7 @@ test_that("run_trajectory records consistent_with evidence without per-cell pseu
 test_that("run_trajectory is idempotent for identical inputs", {
     skip_if_not_installed("slingshot")
     sce <- sclet_ai_test_trajectory_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "trajectory"))
     run_once <- function(name) {
         plan <- sclet:::new_sclet_ai_plan(
             task = "trajectory_inference",
@@ -704,7 +705,7 @@ test_that("run_trajectory is idempotent for identical inputs", {
             actions = list(list(id = "traj1", action = "run_trajectory",
                 params = list(group = "cluster", start_cluster = "A", name = name)))
         )
-        validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+        validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
         ExecuteAIPlan(sce, plan, registry, validation = validation,
             dry_run = FALSE, confirmation = validation$confirmation_token)$object
     }
@@ -722,11 +723,11 @@ test_that("run_annotation writes consistent_with evidence without per-cell vecto
         list(counts = matrix(rpois(50 * 40, lambda = 5), nrow = 50L, ncol = 40L,
             dimnames = list(paste0("gene_", seq_len(50L)), paste0("c", seq_len(40L)))))
     )
-    sce <- NormalizeData(sce)
-    sce <- FindVariableFeatures(sce, n_features = 30L)
-    sce <- RunPCA(sce, n_pcs = 10L)
-    sce <- FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
-    sce <- FindClusters(sce, resolution = 1.2)
+    sce <- sclet::NormalizeData(sce)
+    sce <- sclet::FindVariableFeatures(sce, n_features = 30L)
+    sce <- sclet::RunPCA(sce, n_pcs = 10L)
+    sce <- sclet::FindNeighbors(sce, dims = seq_len(5L), reduction = "PCA")
+    sce <- sclet::FindClusters(sce, resolution = 1.2)
 
     ng <- 25L
     use_genes <- paste0("gene_", seq_len(ng))
@@ -735,20 +736,20 @@ test_that("run_annotation writes consistent_with evidence without per-cell vecto
         dimnames = list(use_genes, paste0("ref", seq_len(10L))))
     ref_labels <- rep(c("group_A", "group_B"), each = 5L)
     sce_test <- sce[use_genes, , drop = FALSE]
-    before_ident <- ActiveIdent(sce_test)
+    before_ident <- sclet::ActiveIdent(sce_test)
 
-    registry <- AIDefaultExecutionRegistry(sce_test, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce_test, include = c("read", "annotation"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "annotate",
         context_fingerprint = GetAnalysisLedger(sce_test)$fingerprint,
         actions = list(list(id = "a1", action = "run_annotation",
             params = list(ref = ref_mat, labels = ref_labels, name = "pipeline_annot")))
     )
-    validation <- ValidateAIPlan(plan, object = sce_test, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce_test, registry = registry)
     expect_true(validation$valid)
     executed <- ExecuteAIPlan(sce_test, plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)
-    expect_equal(ActiveIdent(executed$object), before_ident)
+    expect_equal(sclet::ActiveIdent(executed$object), before_ident)
 
     evidence <- sclet:::sclet_ai_evidence_get_all(executed$object)
     expect_true(length(evidence) >= 1L)
@@ -788,7 +789,7 @@ annotation_test_object <- function(n_genes = 30L, n_cells = 40L, seed = 1L) {
             nrow = n_genes, ncol = n_cells,
             dimnames = list(paste0("gene_", seq_len(n_genes)), paste0("c", seq_len(n_cells)))))
     )
-    NormalizeData(sce)
+    sclet::NormalizeData(sce)
 }
 
 test_that("RunSingleR resolves a labels string as a reference colData column", {
@@ -799,14 +800,14 @@ test_that("RunSingleR resolves a labels string as a reference colData column", {
     ## one-element label vector and died on
     ## `length(curlabels) == ncol(curref)`, which is how the 2026-10-17
     ## pbmc3k + MonacoImmuneData run failed after the whole chain had run.
-    annotated <- RunSingleR(sce, ref = ref, labels = "label.main")
+    annotated <- sclet::RunSingleR(sce, ref = ref, labels = "label.main")
     labels <- SummarizedExperiment::colData(annotated)[["SingleR_labels"]]
     expect_equal(length(labels), ncol(sce))
     expect_true(all(labels %in% c("group_A", "group_B")))
 
     ## A string that is neither a column nor a one-sample label is refused here
     ## with the available names, instead of surfacing SingleR's assertion.
-    err <- tryCatch(RunSingleR(sce, ref = ref, labels = "not_a_column"),
+    err <- tryCatch(sclet::RunSingleR(sce, ref = ref, labels = "not_a_column"),
         error = function(e) e)
     expect_s3_class(err, "error")
     expect_true(grepl("label.main", conditionMessage(err), fixed = TRUE))
@@ -815,13 +816,13 @@ test_that("RunSingleR resolves a labels string as a reference colData column", {
 test_that("run_annotation executes from a labels string and records its evidence", {
     sce <- annotation_test_object()
     ref <- annotation_test_reference(rownames(sce))
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "annotate",
         actions = list(list(id = "a1", action = "run_annotation",
             params = list(ref = ref, labels = "label.main", name = "annot_str")))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
     expect_true(validation$valid)
     executed <- ExecuteAIPlan(sce, validation$plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)
@@ -843,13 +844,13 @@ test_that("run_annotation executes from a labels string and records its evidence
 test_that("run_annotation refuses to report success without its evidence node", {
     sce <- annotation_test_object()
     ref <- annotation_test_reference(rownames(sce))
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "annotate",
         actions = list(list(id = "a1", action = "run_annotation",
             params = list(ref = ref, labels = "label.main", name = "annot_no_ev")))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
     expect_true(validation$valid)
 
     executed <- with_mocked_bindings(
@@ -892,14 +893,14 @@ test_that("a celldex reference spelling is normalized but a placeholder is not",
 test_that("a namespaced celldex reference executes instead of failing after the chain", {
     sce <- annotation_test_object()
     ref <- annotation_test_reference(rownames(sce))
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "annotate",
         actions = list(list(id = "a1", action = "run_annotation",
             params = list(ref = "<celldex::MonacoImmuneData>", labels = "label.main",
                 name = "annot_namespaced")))
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
     expect_true(validation$valid)
 
     ## The dataset lookup is the only thing mocked; the reference itself is a
@@ -908,7 +909,7 @@ test_that("a namespaced celldex reference executes instead of failing after the 
         ExecuteAIPlan(sce, validation$plan, registry, validation = validation,
             dry_run = FALSE, confirmation = validation$confirmation_token),
         sclet_celldex_dataset = function(name) function() ref,
-        .package = "sclet"
+        .package = "sclet.ai"
     )
     expect_equal(executed$status, "completed")
     expect_true("ev:annotation_annot_namespaced" %in%
@@ -921,14 +922,14 @@ test_that("a placeholder reference is refused as MISSING at validation", {
     ## real-data run (2026-10-18) a placeholder plan was discarded without ever
     ## producing an `annotation_reference` question.
     sce <- annotation_test_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "annotate",
         actions = list(list(id = "a1", action = "run_annotation",
             params = list(ref = "HELD - user-supplied celldex reference required",
                 labels = "label.main")))
     )
-    err <- tryCatch(ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
+    err <- tryCatch(sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
         error = function(e) e)
     expect_s3_class(err, "sclet_ai_invalid_plan")
     expect_true(grepl("reference_missing", conditionMessage(err), fixed = TRUE))
@@ -937,14 +938,14 @@ test_that("a placeholder reference is refused as MISSING at validation", {
 
 test_that("an angle-bracketed user-named reference is a placeholder, not a dataset", {
     sce <- annotation_test_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "annotate",
         actions = list(list(id = "a1", action = "run_annotation",
             params = list(ref = "<user-named celldex dataset>",
                 labels = "<user-named labels column>")))
     )
-    err <- tryCatch(ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
+    err <- tryCatch(sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
         error = function(e) e)
     expect_s3_class(err, "sclet_ai_invalid_plan")
     expect_true(grepl("reference_missing", conditionMessage(err), fixed = TRUE))
@@ -952,14 +953,14 @@ test_that("an angle-bracketed user-named reference is a placeholder, not a datas
 
 test_that("a placeholder labels column is refused as MISSING at validation", {
     sce <- annotation_test_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "annotate",
         actions = list(list(id = "a1", action = "run_annotation",
             params = list(ref = "celldex::MonacoImmuneData",
                 labels = "<user-named labels column>")))
     )
-    err <- tryCatch(ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
+    err <- tryCatch(sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
         error = function(e) e)
     expect_s3_class(err, "sclet_ai_invalid_plan")
     expect_true(grepl("labels_missing", conditionMessage(err), fixed = TRUE))
@@ -978,13 +979,13 @@ test_that("a near-miss celldex name is refused at validation, not in the handler
         "BlueprintENCODEData"
     )
     sce <- annotation_test_object()
-    registry <- AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "annotation"))
     plan <- sclet:::new_sclet_ai_plan(
         task = "annotate",
         actions = list(list(id = "a1", action = "run_annotation",
             params = list(ref = "BlueprintENCODEData", labels = "label.main")))
     )
-    err <- tryCatch(ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
+    err <- tryCatch(sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE),
         error = function(e) e)
     expect_s3_class(err, "sclet_ai_invalid_plan")
     expect_true(grepl("reference_invalid", conditionMessage(err), fixed = TRUE))
@@ -998,13 +999,13 @@ test_that("a zero-action plan is refused at validation and at execution", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 3, ncol = 2))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "read")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "read")
     plan <- new_sclet_ai_plan(
         task = "empty_plan_regression",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
         actions = list()
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_false(validation$valid)
     expect_true(any(grepl("plan_empty", validation$errors)))
 
@@ -1029,7 +1030,7 @@ test_that("run_milo accepts a PCA promised earlier in the same plan", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 3, ncol = 2))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
     chained <- new_sclet_ai_plan(
         task = "milo_chain_regression",
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint,
@@ -1044,7 +1045,7 @@ test_that("run_milo accepts a PCA promised earlier in the same plan", {
                 depends_on = "g4")
         )
     )
-    v_chained <- ValidateAIPlan(chained, object = sce, registry = registry)
+    v_chained <- sclet.ai::ValidateAIPlan(chained, object = sce, registry = registry)
     expect_false(any(grepl("reduction_missing", v_chained$errors)))
     # the plan still fails on its unknown design columns -- that gate is the
     # point -- but the failure must name the columns, not the reduction
@@ -1059,7 +1060,7 @@ test_that("run_milo accepts a PCA promised earlier in the same plan", {
                 params = list(sample_col = "s", condition_col = "c", contrasts = "a - b"))
         )
     )
-    v_bare <- ValidateAIPlan(bare, object = sce, registry = registry)
+    v_bare <- sclet.ai::ValidateAIPlan(bare, object = sce, registry = registry)
     expect_true(any(grepl("reduction_missing", v_bare$errors)))
 })
 
@@ -1067,8 +1068,8 @@ test_that("run_de_test exposes detest_id as a referenceable output field", {
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(1, nrow = 3, ncol = 2))
     )
-    registry <- AIDefaultExecutionRegistry(sce, include = "all")
-    allowed <- sclet:::sclet_ai_referenceable_output_fields(registry[["run_de_test"]])
+    registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = "all")
+    allowed <- sclet.ai:::sclet_ai_referenceable_output_fields(registry[["run_de_test"]])
     expect_true("detest_id" %in% allowed)
 
     # The reference the benchmark measured as unreachable must now validate:
@@ -1089,7 +1090,7 @@ test_that("run_de_test exposes detest_id as a referenceable output field", {
                 depends_on = "g7")
         )
     )
-    v <- ValidateAIPlan(chained, object = sce, registry = registry)
+    v <- sclet.ai::ValidateAIPlan(chained, object = sce, registry = registry)
     expect_false(any(grepl("value_reference_unresolvable", v$errors)))
     expect_false(any(grepl("detest_state_missing", v$errors)))
 })
@@ -1121,7 +1122,7 @@ test_that("an unresolvable citation in the plan narrative does not abort the ana
     })
     on.exit(options(old), add = TRUE)
 
-    result <- RunAIAnalysis(sce, goal = "Normalize the counts in this dataset.",
+    result <- sclet.ai::RunAIAnalysis(sce, goal = "Normalize the counts in this dataset.",
         model = "mock", confirm = TRUE, include = "all", interpret = FALSE,
         record = TRUE)
     expect_equal(result$status, "completed")
@@ -1141,13 +1142,13 @@ test_that("the recorded round keeps the plan's topology", {
     # The failure this pins: the plan is a DAG, but the record used to be a
     # flat array (`depends_on` appeared nowhere in R/ai-execution.R), so a
     # finished round could not answer "which step consumed which earlier
-    # step's output". `AnalysisGraph()` reads these fields; if a refactor
+    # step's output". `sclet.ai::AnalysisGraph()` reads these fields; if a refactor
     # drops them the graph silently degrades to an unconnected trace.
     sce <- SingleCellExperiment::SingleCellExperiment(
         list(counts = matrix(stats::rpois(40, 5), nrow = 10L, ncol = 4L))
     )
     write_record <- function(name, id) {
-        AIAction(
+        sclet.ai::AIAction(
             name = name,
             handler = function(object, params) {
                 sclet:::sclet_set_analysis_state(object, type = "preprocess",
@@ -1169,11 +1170,11 @@ test_that("the recorded round keeps the plan's topology", {
         ),
         context_fingerprint = GetAnalysisLedger(sce)$fingerprint
     )
-    validation <- ValidateAIPlan(plan, object = sce, registry = registry)
+    validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     executed <- ExecuteAIPlan(sce, plan, registry, validation = validation,
         dry_run = FALSE, confirmation = validation$confirmation_token)
 
-    record <- sclet:::sclet_get_analysis(executed$object, executed$execution_id)
+    record <- sclet:::sclet_cache_get(executed$object, executed$execution_id)
     steps <- record$params$steps
     expect_equal(length(steps), 2L)
     expect_identical(steps[[1L]]$depends_on, character())

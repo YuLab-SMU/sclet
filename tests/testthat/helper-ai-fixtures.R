@@ -1,3 +1,8 @@
+# No test may build a Python environment. A mock that misses its call site does
+# not error -- it runs the real backend and sits for an hour. Set here so the
+# whole suite inherits it, not only the AI files.
+Sys.setenv(SCLET_TEST_NO_PYTHON = "1")
+
 ## Shared AI-layer fixtures.
 ##
 ## Loaded by testthat for every test file (and for a single test_file() run),
@@ -34,7 +39,7 @@ sclet_ai_test_cci_object <- function(n_cells = 40L) {
     ## label and a legitimate code are distinguishable in the assertions below.
     sce$cluster <- factor(rep(c("beta cells", "alpha cells"), length.out = n_cells),
         levels = c("beta cells", "alpha cells"))
-    ActiveIdent(sce) <- "cluster"
+    sclet::ActiveIdent(sce) <- "cluster"
     sce
 }
 
@@ -61,7 +66,7 @@ sclet_ai_test_cci_table <- function(method = "CellChat") {
 sclet_ai_test_cci_store <- function(object, id = "cci1", method = "CellChat",
                                    analysis_key = "cellchat", table = sclet_ai_test_cci_table(method),
                                    group = "cluster") {
-    object <- sclet_set_analysis(object, analysis_key, list(
+    object <- sclet_cache_put(object, analysis_key, list(
         id = id,
         method = method,
         object = NULL,
@@ -74,7 +79,7 @@ sclet_ai_test_cci_store <- function(object, id = "cci1", method = "CellChat",
         id = id,
         method = method,
         inputs = list(assay = "counts", layer = NULL, group = group),
-        artifacts = list(analysis_key = analysis_key),
+        artifacts = list(analysis_key = analysis_key, interactions = table),
         params = list(species = "human"),
         summary = list(n_groups = length(unique(table$source_group))),
         active = TRUE
@@ -127,13 +132,13 @@ sclet_ai_test_cci_pin_engines <- function(env = parent.frame()) {
             if (identical(package, "nichenetr")) return(FALSE)
             real_pkg_installed(package)
         },
-        .package = "sclet",
+        .package = "sclet.ai",
         .env = env
     )
 }
 
 sclet_ai_test_cci_registry <- function(object) {
-    AIDefaultExecutionRegistry(object, include = c("read", "communication"))
+    sclet.ai::AIDefaultExecutionRegistry(object, include = c("read", "communication"))
 }
 
 sclet_ai_test_cci_plan <- function(object, registry, params) {
@@ -142,7 +147,7 @@ sclet_ai_test_cci_plan <- function(object, registry, params) {
         context_fingerprint = GetAnalysisLedger(object)$fingerprint,
         actions = list(list(id = "cc1", action = "run_cci", params = as.list(params)))
     )
-    ValidateAIPlan(plan, object = object, registry = registry, strict = FALSE)
+    sclet.ai::ValidateAIPlan(plan, object = object, registry = registry, strict = FALSE)
 }
 
 ## Every character value anywhere in a nested object.
