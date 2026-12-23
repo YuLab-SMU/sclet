@@ -166,8 +166,8 @@ MCP 暴露给 agent 的不只是"能执行什么"，还有**它知道有哪些�
    - 记录模型版本、耗时、它读了几遍技能、第一次犯的错是什么——这些细节就是文章的可信度。
 2. **一个可复现的 demo kit**：`demo/` 下每个场景一个目录，含数据获取脚本（或子集）、agent 用到的提示词、最终计划 JSON、期望产物摘要。
    不要放整包 7.7 GB 的原始数据，只放可下载脚本 + 抽样对象。
-3. **技能交付方式写清楚**：`Rscript -e 'sclet::AISkills()'` 列出，`ReadAISkill("sclet-driver")` 取全文，
-   或直接指向 `system.file("skills", package="sclet")`。给出 Claude Code / Codex / Cursor 三种放技能的路径。
+3. **技能交付方式写清楚**：`Rscript -e 'sclet.ai::AISkills()'` 列出，`sclet.ai::ReadAISkill("sclet-driver")` 取全文，
+   或直接指向 `system.file("skills", package="sclet.ai")`。给出 Claude Code / Codex / Cursor 三种放技能的路径。
 4. **截图与隐私规范**：不出现真实患者/样本路径与文件名；终端截图前先 `options(width=)` 固定宽度；账本截图只截结构不截个体值。
 
 ## 5. 节奏与体量

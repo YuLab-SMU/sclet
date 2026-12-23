@@ -46,6 +46,26 @@ test_that("an identical re-run is not a revision", {
     expect_null(state$states$previous$detest$x)
 })
 
+test_that("created_at and field order do not create a spurious revision", {
+    sce <- scuttle::mockSCE(ncells = 10, ngenes = 20)
+    # The real writer stamps created_at = Sys.time() on every call.
+    sce <- sclet:::sclet_set_analysis_state(sce, "detest", id = "x",
+        method = "wilcox", params = list(seed = 1))
+    first <- sclet:::sclet_get_state_records(sce, "detest")$x
+    expect_true(inherits(first$created_at, "POSIXct"))
+    expect_identical(first$revision, 1L)
+
+    # Same content, different created_at and different field order.
+    sce <- sclet:::sclet_set_state_record(sce, "detest", id = "x",
+        value = list(created_at = first$created_at + 1,
+            summary = list(), params = list(seed = 1), artifacts = list(),
+            inputs = list(), method = "wilcox"))
+    state <- sclet:::sclet_get_state(sce)
+    expect_identical(state$states$records$detest$x$revision, 1L)
+    expect_null(state$states$previous$detest$x)
+    expect_true(inherits(state$states$records$detest$x$created_at, "POSIXct"))
+})
+
 test_that("replace = FALSE still refuses a different value", {
     sce <- scuttle::mockSCE(ncells = 10, ngenes = 20)
     sce <- sclet:::sclet_set_state_record(sce, "detest", list(method = "first"), id = "same_id")

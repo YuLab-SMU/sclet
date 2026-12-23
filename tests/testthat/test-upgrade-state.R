@@ -87,3 +87,61 @@ test_that("a current object is a no-op", {
     sce <- upgrade_state(sce, verbose = FALSE)
     expect_identical(sclet:::sclet_upgrade_count(sce), 0L)
 })
+
+test_that("upgrade_state completes old records so an identical re-run is not a revision", {
+    sce <- old_object()
+    old_rec <- list(
+        id = "old_run", type = "detest", status = "completed",
+        method = "wilcox",
+        artifacts = list(result = data.frame(gene = "gene1"))
+    )
+    md <- S4Vectors::metadata(sce)
+    md$sclet$states$records$detest <- list(old_run = old_rec)
+    S4Vectors::metadata(sce) <- md
+    expect_false(inherits(sclet:::sclet_get_state_records(sce, "detest")$old_run,
+        "ScletRecord"))
+    expect_null(sclet:::sclet_get_state_records(sce, "detest")$old_run$schema)
+
+    sce <- upgrade_state(sce, verbose = FALSE)
+    rec <- sclet:::sclet_get_state_records(sce, "detest")$old_run
+    expect_s3_class(rec, "ScletRecord")
+    expect_false(is.null(rec$schema))
+    expect_identical(rec$revision, 1L)
+
+    sce <- sclet:::sclet_set_state_record(sce, "detest", value = old_rec,
+        id = "old_run")
+    expect_identical(sclet:::sclet_get_state_records(sce, "detest")$old_run$revision,
+        1L)
+    expect_null(sclet:::sclet_get_state(sce)$states$previous$detest)
+})
+
+test_that("upgrade_state salvages obvious legacy omissions and warns on the rest", {
+    sce <- old_object()
+    md <- S4Vectors::metadata(sce)
+    md$sclet$states$records$detest <- list(
+        salvaged = list(method = "wilcox", artifacts = "legacy-result"),
+        broken = "not a list"
+    )
+    S4Vectors::metadata(sce) <- md
+
+    expect_warning(
+        sce <- upgrade_state(sce, verbose = FALSE),
+        "1 record\\(s\\) could not be completed")
+    state <- sclet:::sclet_get_state(sce)
+    expect_null(state[["schema"]])
+    expect_identical(state$states$records$detest$broken, "not a list")
+    salvaged <- state$states$records$detest$salvaged
+    expect_s3_class(salvaged, "ScletRecord")
+    expect_identical(salvaged$type, "detest")
+    expect_identical(salvaged$artifacts$legacy_artifact, "legacy-result")
+    expect_identical(salvaged$status, "completed")
+    expect_identical(salvaged$revision, 1L)
+
+    # Fixing the broken record lets the next upgrade stamp the schema.
+    md <- S4Vectors::metadata(sce)
+    md$sclet$states$records$detest$broken <- list(method = "ok")
+    S4Vectors::metadata(sce) <- md
+    expect_silent(sce <- upgrade_state(sce, verbose = FALSE))
+    expect_identical(sclet:::sclet_get_state(sce)[["schema"]],
+        sclet:::sclet_record_schema())
+})

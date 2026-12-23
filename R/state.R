@@ -941,8 +941,13 @@ sclet_set_state_record <- function(object, type, value, id = NULL, active = TRUE
     # reporting a revision on its first re-run.
     # `revision` is bookkeeping, not content: compare the records without it, or
     # every re-run of an identical analysis would count as a new revision.
+    # `created_at` is likewise a write timestamp stamped by every
+    # `sclet_set_analysis_state()` writer, and the field order of a hand-built
+    # record is not content either: normalise all three before comparing.
     comparable <- function(x) {
         x$revision <- NULL
+        x$created_at <- NULL
+        x <- x[sort(names(x))]
         unclass(x)
     }
     previous <- type_records[[id]]

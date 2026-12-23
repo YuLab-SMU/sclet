@@ -50,8 +50,9 @@ NULL
 #' **L1 — the five first doors.** `Status(sce)` (where am I?), `Next(sce)` /
 #' `Doctor(sce)` (what now?), `Result(sce, what)` (get a stored result),
 #' `Plot(sce)` (see the object), `CheckAnalysis(sce)` (was it recorded well
-#' enough to report?). For an explicit model reading of the navigator, use
-#' `NextAI(sce, question = ...)`. These need no API key and work offline.
+#' enough to report?). These need no API key and work offline. For an explicit
+#' model reading of the navigator, use `sclet.ai::NextAI(sce, question = ...)`;
+#' it goes through `sclet_ai_call()` and requires `aisdk` plus a provider key.
 #'
 #' **L2 — mainline verbs.** `RunBasicWorkflow()`, `RunDEtest()`,
 #' `RunEnrichment()`, `RunIntegration()`, `RunVelocity()`, `RunCellRank()`,
@@ -71,7 +72,8 @@ NULL
 #' **L3 — internals and AI.** Accessors (`get_*`, `has_*`), `GetAnalysisLedger()`,
 #' evidence helpers, claim levels, plan/validation/execution, the advanced MCP
 #' tools and the state contract. See `?sclet-internals` for the concepts and
-#' `?sclet-ai-entry-points` for which AI call fits a question.
+#' `help("sclet-ai-entry-points", package = "sclet.ai")` for which AI call fits
+#' a question.
 #'
 #' Nothing is deprecated by this layering: every exported function and MCP
 #' tool still works exactly as before.
@@ -117,7 +119,7 @@ NULL
 #' @aliases sclet-ai-loop
 #' @details
 #' The one-line setup instruction for a user to give their agent is
-#' `sclet::ai_instruction()`: it prints the path to the shipped onboarding note
+#' `sclet.ai::ai_instruction()`: it prints the path to the shipped onboarding note
 #' that configures skills and MCP. Then use the MCP tools in this order:
 #'
 #' 1. `next_steps` — status, design audit, readiness gates, grouped actions and
@@ -133,10 +135,11 @@ NULL
 #'
 #' The 23 MCP tools are tiered: these five are `[core]`; the rest are
 #' `[advanced]` and remain available. `Next(sce)` is deterministic and offline;
-#' for a model's reading of the navigator use `NextAI(sce, question = ...)`.
+#' for a model's reading of the navigator use `sclet.ai::NextAI(sce, question = ...)`.
 #'
 #' When a step is refused, read the named gate and fix that gate on the object:
 #' do not invent a value, do not execute an unvalidated plan, and start a new
-#' round after the object changes. See `inst/skills/sclet-driver/SKILL.md` for
-#' the full contracts and `?sclet-internals` for evidence/claim concepts.
+#' round after the object changes. See `sclet.ai`'s
+#' `inst/skills/sclet-driver/SKILL.md` for the full contracts and
+#' `?sclet-internals` for evidence/claim concepts.
 NULL

@@ -42,8 +42,19 @@ test_that("sclet_backends() is derived from DESCRIPTION", {
     ## the Remotes entries that belong to Imports are hard dependencies, not
     ## backends, so they must not appear here
     expect_false(any(repo[!repo %in% optional] %in% backends$package))
+    ## The two satellites are optional GitHub packages declared without a
+    ## Remotes entry (Remotes would force them on every install), so they have
+    ## a local spec map instead.
+    satellites <- c(sclet.ai = "YuLab-SMU/sclet.ai",
+        sclet.backends = "YuLab-SMU/sclet.backends")
+    for (pkg in names(satellites)) {
+        row <- backends[backends$package == pkg, ]
+        expect_identical(row$source, "GitHub")
+        expect_identical(row$spec, satellites[[pkg]])
+    }
     ## and everything else comes from a repository
-    expect_true(all(grepl("^CRAN/Bioconductor$", backends$source[!backends$package %in% repo])))
+    from_repo <- !backends$package %in% c(repo, names(satellites))
+    expect_true(all(grepl("^CRAN/Bioconductor$", backends$source[from_repo])))
     expect_true(all(grepl("/", backends$spec[backends$source == "GitHub"], fixed = TRUE)))
 })
 

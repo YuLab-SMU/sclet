@@ -134,7 +134,8 @@ test_that("the internals hatch is complete and callable", {
     helpers <- sclet_internals()
     expect_type(helpers, "list")
     expect_gt(length(helpers), 20L)
-    expect_identical(sort(names(helpers)), sort(names(sclet_internals())))
+    expect_true(all(c("sclet_get_state", "sclet_set_state_record",
+        "sclet_error", "sclet_progress", "%||%") %in% names(helpers)))
     expect_true(all(vapply(helpers, is.function, logical(1L))))
 
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
@@ -158,6 +159,12 @@ test_that("the ledger asks the catalogue hook, not the executor", {
     # action list is empty by design (the catalogue is data the AI layer
     # ships, not something core can invent).
     if (requireNamespace("sclet.ai", quietly = TRUE)) {
+        # `load_all()` leaves the source namespace's hook empty even when an
+        # installed sclet.ai registered into the installed namespace.
+        sclet_ai_catalogue_register(function(object, include = "all") {
+            sclet.ai::AIDefaultExecutionRegistry(object, include = include)
+        })
+        ledger <- GetAnalysisLedger(sce)
         expect_gt(length(ledger$available_actions), 0L)
     } else {
         expect_equal(length(ledger$available_actions), 0L)
@@ -182,4 +189,29 @@ test_that("the ledger asks the catalogue hook, not the executor", {
         })
         expect_gt(length(GetAnalysisLedger(sce)$available_actions), 0L)
     }
+})
+
+test_that("sclet_ai_catalogue_unregister clears only its own function", {
+    original <- sclet_ai_catalogue_hook$fn
+    on.exit(sclet_ai_catalogue_hook$fn <- original, add = TRUE)
+    f <- function(object, include = "all") list(a = 1)
+    g <- function(object, include = "all") list(b = 2)
+    sclet_ai_catalogue_register(f)
+    expect_false(sclet_ai_catalogue_unregister(g))
+    expect_identical(sclet_ai_catalogue_hook$fn, f)
+    expect_true(sclet_ai_catalogue_unregister(f))
+    expect_null(sclet_ai_catalogue_hook$fn)
+})
+
+test_that("a broken catalogue hook degrades to an empty catalogue", {
+    original <- sclet_ai_catalogue_hook$fn
+    on.exit(sclet_ai_catalogue_hook$fn <- original, add = TRUE)
+    sclet_ai_catalogue_register(function(object, include = "all") {
+        stop("broken AI layer")
+    })
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+    catalogue <- sclet_ai_catalogue(sce)
+    expect_length(catalogue, 0L)
+    expect_identical(attr(catalogue, "catalogue_error"), "broken AI layer")
+    expect_false(is.null(GetAnalysisLedger(sce)$dataset))
 })

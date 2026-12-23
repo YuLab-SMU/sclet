@@ -12,8 +12,9 @@ later tiers are simply not shown on the first screen.
 \strong{L1 — the five first doors.} \code{Status(sce)} (where am I?), \code{Next(sce)} /
 \code{Doctor(sce)} (what now?), \code{Result(sce, what)} (get a stored result),
 \code{Plot(sce)} (see the object), \code{CheckAnalysis(sce)} (was it recorded well
-enough to report?). For an explicit model reading of the navigator, use
-\code{NextAI(sce, question = ...)}. These need no API key and work offline.
+enough to report?). These need no API key and work offline. For an explicit
+model reading of the navigator, use \code{sclet.ai::NextAI(sce, question = ...)};
+it goes through \code{sclet_ai_call()} and requires \code{aisdk} plus a provider key.
 
 \strong{L2 — mainline verbs.} \code{RunBasicWorkflow()}, \code{RunDEtest()},
 \code{RunEnrichment()}, \code{RunIntegration()}, \code{RunVelocity()}, \code{RunCellRank()},
@@ -33,7 +34,8 @@ whenever a task needs them.
 \strong{L3 — internals and AI.} Accessors (\verb{get_*}, \verb{has_*}), \code{GetAnalysisLedger()},
 evidence helpers, claim levels, plan/validation/execution, the advanced MCP
 tools and the state contract. See \code{?sclet-internals} for the concepts and
-\code{?sclet-ai-entry-points} for which AI call fits a question.
+\code{help("sclet-ai-entry-points", package = "sclet.ai")} for which AI call fits
+a question.
 
 Nothing is deprecated by this layering: every exported function and MCP
 tool still works exactly as before.

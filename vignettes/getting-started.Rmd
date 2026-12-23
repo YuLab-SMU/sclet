@@ -90,5 +90,5 @@ cannot support.
 ## Where to go next
 
 The [online book](https://yulab-smu.top/sclet) has the full set of mainlines and
-the AI layer; `?sclet-ai-entry-points` is the short triage table for the AI
-calls.
+the AI layer; `help("sclet-ai-entry-points", package = "sclet.ai")` is the short
+triage table for the AI calls.

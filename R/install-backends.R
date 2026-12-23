@@ -55,7 +55,10 @@ sclet_backend_notes <- function() {
 #' The list is derived from `DESCRIPTION` (`Suggests`, `Enhances` and
 #' `Remotes`), so it cannot drift from what the package declares. It is exactly
 #' `Suggests` + `Enhances`, which means the installers themselves (`pak`,
-#' `remotes`, `BiocManager`) appear in it too.
+#' `remotes`, `BiocManager`) appear in it too. The two optional satellite
+#' packages are deliberately NOT in `DESCRIPTION`'s `Remotes` (so installing
+#' `sclet` does not unconditionally install them); their GitHub specs are
+#' declared here instead.
 #'
 #' @return A data frame with one row per optional package and the columns
 #'   `package`, `source` (`"CRAN/Bioconductor"` or `"GitHub"`), `spec` (what
@@ -68,7 +71,9 @@ sclet_backend_notes <- function() {
 sclet_backends <- function() {
     optional <- unique(c(sclet_description_field("Suggests"),
         sclet_description_field("Enhances")))
-    remotes <- sclet_description_field("Remotes")
+    satellites <- c(sclet.ai = "YuLab-SMU/sclet.ai",
+        sclet.backends = "YuLab-SMU/sclet.backends")
+    remotes <- c(sclet_description_field("Remotes"), satellites)
     ## `Remotes` entries are `owner/repo`; the repo name is the package name in
     ## every entry sclet declares. A `@ref` or subdirectory, if one ever
     ## appears, must not be mistaken for the package name.
@@ -140,6 +145,11 @@ sclet_install_backend <- function(package, lib = .libPaths()[[1L]],
     }
 
     if (isTRUE(confirm)) {
+        if (!interactive()) {
+            message("Confirmation requested but the session is non-interactive; ",
+                "pass confirm = FALSE to install '", package, "'.")
+            return(invisible(NULL))
+        }
         choice <- utils::menu(c("Yes", "No"),
             title = sprintf("Install '%s' (%s) into %s?", package, row$source, lib))
         if (!identical(choice, 1L)) {

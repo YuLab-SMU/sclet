@@ -20,7 +20,10 @@ function lists them with the source they come from, and
 The list is derived from \code{DESCRIPTION} (\code{Suggests}, \code{Enhances} and
 \code{Remotes}), so it cannot drift from what the package declares. It is exactly
 \code{Suggests} + \code{Enhances}, which means the installers themselves (\code{pak},
-\code{remotes}, \code{BiocManager}) appear in it too.
+\code{remotes}, \code{BiocManager}) appear in it too. The two optional satellite
+packages are deliberately NOT in \code{DESCRIPTION}'s \code{Remotes} (so installing
+\code{sclet} does not unconditionally install them); their GitHub specs are
+declared here instead.
 }
 \examples{
 backends <- sclet_backends()

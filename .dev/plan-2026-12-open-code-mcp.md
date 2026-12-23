@@ -27,8 +27,8 @@ stay hard.
    (`resolution` scale), which decisions belong to the user. Served as MCP
    resources and through a `read_skill` tool.
 2. **MCP gives tools and a resident R session** (`aisdk.mcp` >= 0.1.4, the
-   same `aisdk::tool()` type sclet already builds). `sclet::ServeMCP()`;
-   clients launch `Rscript -e 'sclet::ServeMCP()'`.
+   same `aisdk::tool()` type sclet already builds). `sclet.ai::ServeMCP()` (when the AI layer was still in `sclet` this was `sclet::ServeMCP()`);
+   clients launch `Rscript -e 'sclet.ai::ServeMCP()'`.
 3. **`run_r(code, rationale, params)` runs any R code and records it**: an
    `ai_code` analysis record with the code, the declared parameters, the object
    diff (cells/genes before and after, colData columns added/removed, assays,

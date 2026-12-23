@@ -2,7 +2,7 @@
 # `obtainEnvironmentPath()` here so sclet's environments resolved to a
 # version-free path; that also removed basilisk's build-on-first-use and needed
 # `unlockBinding()` on a foreign namespace. The path is now passed to basilisk
-# as a plain directory by `sclet_basilisk_run()` (see R/basilisk.R), so nothing
+# as a plain directory by `sclet_basilisk_run()` (see sclet.backends/R/basilisk.R), so nothing
 # in another package is modified.
 
 .onAttach <- function(libname, pkgname) {
@@ -18,7 +18,6 @@
   if (!nzchar(system.file(package = "sclet.ai"))) {
     packageStartupMessage(
       "AI-assisted analysis is available in the optional 'sclet.ai' package: ",
-      "install.packages('sclet.ai', repos = NULL, type = 'source') or ",
       "remotes::install_github('YuLab-SMU/sclet.ai')"
     )
   }

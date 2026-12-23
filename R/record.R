@@ -42,7 +42,8 @@ sclet_record_defaults <- function() {
         inputs = list(),
         artifacts = list(),
         params = list(),
-        summary = list()
+        summary = list(),
+        status = "completed"
     )
 }
 

@@ -7,7 +7,10 @@
 sclet_backend_register(hooks = NULL)
 }
 \arguments{
-\item{hooks}{A named list of functions, or \code{NULL} to clear the registry.}
+\item{hooks}{A named list of functions to register, or \code{NULL} to clear the
+whole registry. A named element whose value is \code{NULL} removes just that
+hook, which lets \code{sclet.backends} unregister only its own hooks in
+\code{.onUnload}; every non-\code{NULL} value must be a function.}
 }
 \value{
 Invisibly, \code{NULL}.

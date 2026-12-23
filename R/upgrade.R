@@ -21,7 +21,7 @@
 #   3. move `state$features$hvg` into a `preprocess`/`hvg` record;
 #   4. collapse `states$superseded` (unbounded, one full copy per re-run) into
 #      the single `states$previous` entry the current writer keeps;
-#   5. stamp the record `schema`.
+#   5. complete every existing record and stamp the record `schema`.
 #
 # It is idempotent: running it twice changes nothing the second time.
 
@@ -374,7 +374,48 @@ upgrade_state <- function(object, verbose = TRUE) {
     object <- sclet_upgrade_hvg_key(object)
 
     state <- sclet_get_state(object)
-    state$schema <- sclet_record_schema()
+    # Records written before the constructor existed are bare lists with no
+    # class, no `schema` and no empty default fields. Complete them in place so
+    # the first re-run after an upgrade compares like with like instead of
+    # filing a spurious revision (sclet_set_state_record() compares unclassed
+    # records, including `schema` and the filled defaults). Salvage the two
+    # obvious omissions of bare legacy records (`type` from the outer list key,
+    # a scalar `artifacts` field). Anything still uncompletable is left as-is
+    # and the schema is NOT stamped, so the object knows it is not current and
+    # a later upgrade can retry once the record is fixed.
+    failed <- character()
+    for (type in names(state$states$records)) {
+        for (id in names(state$states$records[[type]])) {
+            record <- state$states$records[[type]][[id]]
+            if (is.list(record)) {
+                if (is.null(record$type)) {
+                    record$type <- type
+                }
+                if (!is.null(record$artifacts) && !is.list(record$artifacts)) {
+                    record$artifacts <- stats::setNames(list(record$artifacts),
+                        "legacy_artifact")
+                }
+            }
+            completed <- tryCatch(
+                sclet_complete_record(record),
+                error = function(e) NULL
+            )
+            if (!is.null(completed)) {
+                completed$revision <- as.integer(completed$revision %||% 1L)
+                state$states$records[[type]][[id]] <- completed
+            } else {
+                failed <- c(failed, paste0(type, "/", id))
+            }
+        }
+    }
+    if (length(failed)) {
+        warning("upgrade_state(): ", length(failed), " record(s) could not be ",
+            "completed and were left as-is (", paste(failed, collapse = ", "),
+            "); the schema was not stamped so the next upgrade can retry.",
+            call. = FALSE)
+    } else {
+        state$schema <- sclet_record_schema()
+    }
     object <- sclet_set_state(object, state)
 
     after <- sclet_upgrade_count(object)

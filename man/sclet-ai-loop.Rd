@@ -9,7 +9,7 @@ path for an external agent: five tools, one order, and the evidence rule.
 }
 \details{
 The one-line setup instruction for a user to give their agent is
-\code{sclet::ai_instruction()}: it prints the path to the shipped onboarding note
+\code{sclet.ai::ai_instruction()}: it prints the path to the shipped onboarding note
 that configures skills and MCP. Then use the MCP tools in this order:
 \enumerate{
 \item \code{next_steps} — status, design audit, readiness gates, grouped actions and
@@ -26,10 +26,11 @@ from \code{list_evidence} and a claim level supported by that evidence.
 
 The 23 MCP tools are tiered: these five are \verb{[core]}; the rest are
 \verb{[advanced]} and remain available. \code{Next(sce)} is deterministic and offline;
-for a model's reading of the navigator use \code{NextAI(sce, question = ...)}.
+for a model's reading of the navigator use \code{sclet.ai::NextAI(sce, question = ...)}.
 
 When a step is refused, read the named gate and fix that gate on the object:
 do not invent a value, do not execute an unvalidated plan, and start a new
-round after the object changes. See \code{inst/skills/sclet-driver/SKILL.md} for
-the full contracts and \code{?sclet-internals} for evidence/claim concepts.
+round after the object changes. See \code{sclet.ai}'s
+\code{inst/skills/sclet-driver/SKILL.md} for the full contracts and
+\code{?sclet-internals} for evidence/claim concepts.
 }

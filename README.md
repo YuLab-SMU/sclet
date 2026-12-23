@@ -4,7 +4,7 @@
 
 [![License:
 Artistic-2.0](https://img.shields.io/badge/license-Artistic--2.0-blue.svg)](https://cran.r-project.org/web/licenses/Artistic-2.0)
-[![](https://img.shields.io/badge/devel%20version-1.3.0-blue.svg)](https://github.com/YuLab-SMU/sclet)
+[![](https://img.shields.io/badge/devel%20version-1.3.1-blue.svg)](https://github.com/YuLab-SMU/sclet)
 [![](https://img.shields.io/github/languages/code-size/YuLab-SMU/sclet.svg)](https://github.com/YuLab-SMU/sclet)
 [![](https://img.shields.io/github/last-commit/YuLab-SMU/sclet.svg)](https://github.com/YuLab-SMU/sclet/commits/devel)
 [![R-CMD-check](https://github.com/YuLab-SMU/sclet/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/YuLab-SMU/sclet/actions/workflows/R-CMD-check.yaml)
@@ -50,14 +50,14 @@ four optional packages (`DropletUtils`, `presto`, `clusterProfiler`,
 The five verbs below cover the first session. Everything else is one
 step away.
 
-| You want to…                         | Call                                                                                     |
-|--------------------------------------|------------------------------------------------------------------------------------------|
-| run QC → clusters → UMAP in one call | `RunBasicWorkflow()`                                                                     |
-| see what is on the object            | `Status(sce)`                                                                            |
-| ask what to do next                  | `Next(sce)` / `Doctor(sce)`; `NextAI(sce, question = ...)` for an explicit model reading |
-| get a result by task name            | `Result(sce, "de")`, `Result(sce)` lists tasks                                           |
-| draw the obvious plot                | `Plot(sce)`, `Plot(sce, what = "feature", features = ...)`                               |
-| check the recorded work              | `CheckAnalysis(sce)`                                                                     |
+| You want to…                         | Call                                                                                               |
+|--------------------------------------|----------------------------------------------------------------------------------------------------|
+| run QC → clusters → UMAP in one call | `RunBasicWorkflow()`                                                                               |
+| see what is on the object            | `Status(sce)`                                                                                      |
+| ask what to do next                  | `Next(sce)` / `Doctor(sce)`; `sclet.ai::NextAI(sce, question = ...)` for an explicit model reading |
+| get a result by task name            | `Result(sce, "de")`, `Result(sce)` lists tasks                                                     |
+| draw the obvious plot                | `Plot(sce)`, `Plot(sce, what = "feature", features = ...)`                                         |
+| check the recorded work              | `CheckAnalysis(sce)`                                                                               |
 
 ### Choose your path
 
@@ -87,8 +87,8 @@ Two audiences, two short paths, one object:
 
 - **Human** — `Status(sce)` → `Next(sce)` → `Result(sce, ...)` /
   `Plot(sce)` → `Run*()` → `CheckAnalysis(sce)`.
-- **Agent** — tell your agent to run `sclet::ai_instruction()`; its one
-  line points to the shipped setup note for skills and MCP. Then use
+- **Agent** — tell your agent to run `sclet.ai::ai_instruction()`; its
+  one line points to the shipped setup note for skills and MCP. Then use
   `next_steps` → `result_data` / `plot` → `run_action` (or `run_r`) →
   `check_analysis` → `report`. See `?sclet-ai-loop`.
 
@@ -117,7 +117,7 @@ Needs your input (5):
 
   ... and 3 more
 Can wait: 7 optional mainlines (str(x) to list)
-Full detail: str(x)
+More: str(x) or ?sclet-api for the full map.
 ```
 
 Use `Next(sce, max_recommendations = 20)` to print more, or
@@ -297,9 +297,10 @@ CommandLog(sce)                # the same log as a data.frame
 GetAnalysisLedger(sce)         # bounded AI context: fingerprint, dataset, analyses, capabilities, ...
 ```
 
-**Start here:** `?sclet-ai-entry-points` is the triage table for which
-AI call fits your question, and `AnalysisGraph()` reads a finished round
-back as a graph. For a first runnable tour see the [Start
+**Start here:** `help("sclet-ai-entry-points", package = "sclet.ai")` is
+the triage table for which AI call fits your question, and
+`sclet.ai::AnalysisGraph()` reads a finished round back as a graph. For
+a first runnable tour see the [Start
 Here](https://yulab-smu.top/sclet#start-here) chapter, or
 `vignette("getting-started", package = "sclet")` if you installed with
 `build_vignettes = TRUE`; the full set of chapters is in the [online
@@ -307,34 +308,37 @@ book](https://yulab-smu.top/sclet).
 
 ## AI layer
 
-The recorded state is what makes an analysis plan verifiable, and
-`sclet` ships an optional layer on top of it:
+The recorded state is what makes an analysis plan verifiable, and the
+optional `sclet.ai` package builds an AI layer on top of it:
 
-- `scletAI()` — the one call: describe what you want, approve the plan,
-  the analysis runs.
-- `RunAIAnalysis()` — the same engine with its switches exposed.
-- `AskAI()` — a read-only question about the object, nothing executes.
-- `AnalysisGraph()` — read a finished round back as a graph.
-- `AIPlanAnalysis()` — ask a model for a step-wise plan against the
-  object’s state; it does not execute.
-- `RunAIPlan()` — validate and execute a plan you wrote yourself, in one
-  call.
-- `ValidateAIPlan()` — check every step against the outputs that earlier
-  steps declare, not only against the object as it stands.
-- `ExecuteAIPlan()` — run the plan against the execution registry,
-  recording each result as an evidence node.
-- `RenderAIReport()` — render a report from the ledger and re-check it;
-  a claim that the evidence cannot support is reported as such rather
-  than printed as a finding.
-- `check_claim_ceiling()` — ask how strong a claim the recorded evidence
-  permits, without recording anything.
-- `AIStatus()`, `GetAIProfile()`, `AISkills()` — inspect coverage, the
-  object profile the planner sees, and the domain knowledge injected
-  into planning.
+- `sclet.ai::scletAI()` — the one call: describe what you want, approve
+  the plan, the analysis runs.
+- `sclet.ai::RunAIAnalysis()` — the same engine with its switches
+  exposed.
+- `sclet.ai::AskAI()` — a read-only question about the object, nothing
+  executes.
+- `sclet.ai::AnalysisGraph()` — read a finished round back as a graph.
+- `sclet.ai::AIPlanAnalysis()` — ask a model for a step-wise plan
+  against the object’s state; it does not execute.
+- `sclet.ai::RunAIPlan()` — validate and execute a plan you wrote
+  yourself, in one call.
+- `sclet.ai::ValidateAIPlan()` — check every step against the outputs
+  that earlier steps declare, not only against the object as it stands.
+- `sclet.ai::ExecuteAIPlan()` — run the plan against the execution
+  registry, recording each result as an evidence node.
+- `sclet.ai::RenderAIReport()` — render a report from the ledger and
+  re-check it; a claim that the evidence cannot support is reported as
+  such rather than printed as a finding.
+- `check_claim_ceiling()` (in `sclet`) — ask how strong a claim the
+  recorded evidence permits, without recording anything.
+- `sclet.ai::AIStatus()`, `sclet.ai::GetAIProfile()`,
+  `sclet.ai::AISkills()` — inspect coverage, the object profile the
+  planner sees, and the domain knowledge injected into planning.
 
-To use it, install the optional package once and set a provider key:
+To use it, install `sclet.ai` and `aisdk`, then set a provider key:
 
 ``` r
+remotes::install_github("YuLab-SMU/sclet.ai")
 install.packages("aisdk")
 # then in ~/.Renviron (restart R afterwards):
 #   OPENAI_API_KEY=...
@@ -343,21 +347,21 @@ install.packages("aisdk")
 Then describe what you want in one call:
 
 ``` r
-scletAI(sce, "cluster the cells and find markers")
+sclet.ai::scletAI(sce, "cluster the cells and find markers")
 ```
 
-`scletAI()` prints the proposed plan and asks for approval in an
-interactive session.
+`sclet.ai::scletAI()` prints the proposed plan and asks for approval in
+an interactive session.
 
 If you already use an IDE agent, the same engine is available over MCP
 instead. Install `aisdk.mcp` from GitHub (`YuLab-SMU/aisdk.mcp`, version
 \>= 0.1.4), then:
 
 ``` r
-sclet::WriteAISkills(".sclet/skills")
-sclet::WriteAIAgentInstructions(".")
+sclet.ai::WriteAISkills(".sclet/skills")
+sclet.ai::WriteAIAgentInstructions(".")
 # Register this command with your MCP client:
-#   Rscript -e 'sclet::ServeMCP()'
+#   Rscript -e 'sclet.ai::ServeMCP()'
 ```
 
 **What to tell the agent, and what to check.** Give it a goal in your
@@ -373,13 +377,20 @@ and parameters; it does not decide what your experiment means.
 The layer is inert unless used: no model is called during normal
 analysis, and `aisdk` is a `Suggests` dependency, not a `Depends`.
 
+Python-backed analyses use a separate optional package,
+`sclet.backends`, which holds the self-managed Python environments
+(`remotes::install_github("YuLab-SMU/sclet.backends")`). Without it,
+core analyses still work and the Python-backed verbs stop with a
+`sclet_backends_missing` error naming it.
+
 ## Documentation
 
 Start with the short indexes, then go deeper only where needed:
 
 - `?sclet-recipes` — goal → first function → readiness check → result
   accessor.
-- `ai_instruction()` — the one command to give an external agent.
+- `sclet.ai::ai_instruction()` — the one command to give an external
+  agent.
 - `?sclet-ai-loop` — the five-tool agent path and its evidence rule.
 - `?sclet-api` — the tiered function map.
 - `?sclet-internals` — concepts such as state records, ledger and claim

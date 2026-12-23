@@ -189,7 +189,7 @@ AIExecutionRegistry <- function(actions = list()) {
 sclet_ai_resolve_cellrank_record <- function(object, cellrank_id = NULL) {
     records <- sclet_get_state_records(object, "trajectory")
     is_cellrank <- vapply(records, function(record) {
-        identical(as.character(record$status)[[1L]], "completed") &&
+        identical(as.character(record$status %||% "completed")[[1L]], "completed") &&
             (identical(as.character(record$method %||% ""), "CellRank") ||
                 identical(as.character(record$artifacts$analysis_key %||% ""), "cellrank") ||
                 identical(tolower(as.character(record$artifacts$analysis_key %||% "")), "cellrank"))

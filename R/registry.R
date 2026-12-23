@@ -542,6 +542,6 @@ sclet_non_record_accessors <- function() {
         # derive an answer from more than one record
         "get_program", "get_analysis_context",
         # aggregate views over the whole object
-        "GetAnalysisLedger", "GetAnalysisResult", "GetAIAgentPayload", "GetAIProfile"
+        "GetAnalysisLedger", "GetAnalysisResult"
     )
 }

@@ -1,152 +1,120 @@
-# sclet 1.3.0.002
+# sclet 1.3.1
 
-## Changed -- one registry, one record shape, one read path
+## Changed -- the AI layer and Python environments are optional packages
 
-Migration 1 of the 2026-12 redesign. Behaviour is meant to be unchanged except
-where a getter used to answer from a different table than the one its writer
-wrote.
+- **The AI layer moved to `sclet.ai`.** The planner, executor, report, skills,
+  MCP server, copilot and agent kit now live there (`Imports: sclet`).
+  `sclet` keeps the evidence ledger, claim grading, design confirmation and
+  every `check_*_readiness()` gate, so recording, reading and printing analyses
+  works without `sclet.ai`. With it absent,
+  `GetAnalysisLedger()$available_actions` is empty and attaching `sclet` says
+  where the AI entry points live; with it installed the action catalogue is
+  registered and the ledger reports the 41 planner-visible actions of the 54 in
+  `AIDefaultExecutionRegistry()`.
+- **The Python-environment layer moved to `sclet.backends`.** It owns the eight
+  pinned `basilisk` environments, the lazy build logic and the interpreter
+  runner; `sclet` installs without `basilisk`. The eight environment
+  fingerprints are unchanged, so environments already built are reused. With
+  the package missing, the dispatcher stops with a `sclet_backends_missing`
+  error naming the package to install, `RunSCENIC()` (and the `basilisk`
+  backend of `RunCellRank()` / `RunRegVelo()`) raises `sclet_package_missing`,
+  and `RunInSilicoPerturbation()`, `RunSpatialDeconvolution()` and the scVI
+  route in `RunIntegration()` name `sclet.backends` in a plain error.
+- **Installing `sclet` no longer pulls in either satellite.** `sclet.ai` and
+  `sclet.backends` are no longer in `Remotes`, so
+  `remotes::install_github("YuLab-SMU/sclet")` and `pak` install only `sclet`.
+  `sclet_backends()` still lists both with their GitHub source, and
+  `sclet_install_backend()` installs them. The README, `?sclet-api` and
+  `?sclet-ai-loop` use `sclet.ai::` for the AI entry points and give the
+  install commands.
+- **`sclet_internals()`** is the one hatch the companion packages use for the
+  state contract (263 helpers); it is documented as an unstable interface.
 
-- **`R/registry.R` is the single source of truth for record types.** One row per
-  type (label, accessor, extra accessors, predicates, writers, artifacts,
-  status); `sclet_state_types()` is the row names in row order, and the record
-  validator reads the same table. `tests/testthat/test-registry-completeness.R`
-  fails when a record type has no row, when a row names a function the package
-  does not install, and when an exported accessor is declared by no row.
-- **Every record passes one gate.** `sclet_complete_record()` validates the type,
-  fills absent `method`/`inputs`/`artifacts`/`params`/`summary`, requires named
-  artifacts, and attaches class `ScletRecord` — records stay lists, so existing
-  readers and saved objects are unaffected.
-- **Every accessor reads through `sclet_record_get()`.** The four read paths in
-  use before (typed store, flat `analyses` table, legacy `metadata` keys, a
-  record derived from `colData`) now resolve in one place, in one order, with
-  the legacy branches isolated in `sclet_record_fallback()`.
-  `get_annotation()`, `get_mapping()`, `get_integration()`, `get_spatial()`,
-  `get_colocalization()`, `get_spatial_niche()`, `get_perturbation()`,
-  `get_rare_cells()`, `get_perturbation_priority()`, `get_detest()`,
-  `get_enrichment()` and the four communication accessors were converted;
-  `get_rare_cells()` and `get_perturbation_priority()` used to read the flat
-  table while their writers wrote a typed record.
-- **A re-run is a revision, not an event.** Records carry `revision`, exactly one
-  previous version is kept under `states$previous`, and replacing a record no
-  longer warns. `states$superseded` (one full copy per re-run, unbounded) is
-  dropped on the next write; `replace = FALSE` still refuses a different value,
-  and an identical re-run is not a revision.
-- **The HVG selection is an analysis record, not a state pocket.** It lived in
-  `state$features$hvg`, a top-level key that `GetAnalysisLedger()` never read, so
-  a planner could not see which genes were in force. `FindVariableFeatures()` /
-  `CombineVariableFeatures()` now write a `preprocess`/`hvg` record
-  (`artifacts$n`, `$method`, `$rowData_cols`, `$selected`), `get_hvg()` and the
-  AI context read it, and the ledger reports it. The old key is still read for
-  objects written before this change.
-- **The registry says where a result lives.** A row's `native` column names the
-  slot that owns the result (`reducedDims` for `reduction`, `colData` for
-  `clustering`, `assays` for `preprocess`, `state$graphs` for `graph`); `NULL`
-  means the record is the only home it has. A test runs a minimal pipeline and
-  asserts every declared slot is actually populated, so the claim cannot rot
-  into documentation.
+## Changed -- one record store behind every getter
 
-- **`upgrade_state()` replaces the records readers used to invent.**
-  `get_annotation()` and `get_mapping()` built a record out of a
-  `SingleR_labels` colData column on every read, and `get_integration()` built
-  one out of the legacy batch correction; that is why `has_annotation()` was
-  true for an object that never ran an annotation step, and why two getters
-  could disagree about the same object. Readers now return records only.
-  `upgrade_state(sce)` materialises those records once — plus moving an HVG
-  selection out of `state$features` — collapses the unbounded re-run history to
-  one previous version per id, and stamps the record schema. It is exported,
-  idempotent, and a no-op on a current object; run it on an old `.rds` before
-  relying on the typed getters.
-- **Breaking, in the narrow sense:** on an object written by an older release,
-  `has_annotation()` / `has_mapping()` / `has_integration()` are now `FALSE`
-  until `upgrade_state()` has been called, because nothing is derived at read
-  time any more. `RunSingleR()` and the batch-correction writers record
-  themselves, so freshly computed objects are unaffected.
+- **Every record has the same shape.** One validator fills the absent
+  `method`, `inputs`, `artifacts`, `params` and `summary` fields, requires
+  `artifacts` to be a named list, and attaches class `ScletRecord`; records
+  stay lists, so existing readers and saved objects keep working.
+- **Every typed getter reads typed records only.** `get_annotation()`,
+  `get_mapping()`, `get_integration()`, `get_spatial()`, `get_colocalization()`,
+  `get_spatial_niche()`, `get_perturbation()`, `get_rare_cells()`,
+  `get_perturbation_priority()`, `get_detest()`, `get_enrichment()` and the
+  four communication accessors resolve through one record lookup; they no
+  longer read the flat `analyses` table or build a record from `colData`. On an
+  object written by an older release, `has_annotation()`, `has_mapping()` and
+  `has_integration()` are `FALSE` until `upgrade_state()` has been called;
+  freshly computed objects are unaffected.
+- **`upgrade_state()` converts an old object.** It is exported, idempotent and
+  a no-op on a current object. It writes annotation, mapping and integration
+  records where readers used to invent them, moves the HVG selection out of
+  `state$features`, moves every legacy flat `analyses` entry and legacy
+  `metadata` slot to a typed record under `legacy_<type>`, keeps one previous
+  version per record id, and stamps the record schema. Run it once on an old
+  `.rds` before using the typed getters.
+- **A re-run is a revision.** Records carry a `revision`, one previous version
+  is kept under `states$previous`, replacing a record no longer warns, and an
+  identical re-run does not count as a revision. `states$superseded` is gone;
+  `replace = FALSE` still refuses a different value.
+- **The HVG selection is an analysis record.** `FindVariableFeatures()` writes
+  a `preprocess`/`hvg` record (`artifacts$n`, `$method`, `$rowData_cols`,
+  `$selected`) which `get_hvg()` and `GetAnalysisLedger()` report; the old
+  `state$features$hvg` key is still read on old objects.
+- **The flat `analyses` table is now `state$cache`.** The cache is working
+  state between steps and never a result home, and no exported accessor reads
+  it. `BatchRemover()` writes its correction as an `integration` record (id
+  `"batchcorrect"`) that `get_batch()` and `get_integration()` read.
+- **A result stays in the record that computed it.** `RunCellChat()`,
+  `RunCellPhoneDB()` and `RunNicheNet()` store `interactions` (and CellChat's
+  `object`) in the typed record, and `RunSpatialColocalization()` stores the
+  Lee `matrix`, so the writer and the accessor cannot disagree.
+- **One declaration per record type.** Every type's label, accessors,
+  predicates, writers, artifacts, status and the slot that natively holds its
+  result are declared in one table, and the record validator and the list of
+  record types are read from it.
+- **`sclet_get_analysis_by_type()` and `sclet_legacy_analysis()` are removed**,
+  as is `sclet_record_fallback()`; getters have one read path and derive
+  nothing at read time.
 
-- **`make check` is 0 errors / 0 warnings / 0 notes** after stages 0–4 and 6
-  (`sclet 1.3.0.002`, 2026-12-21). Two check-level defects fell out of the
-  migration and are fixed: `R/result.R` called `SummarizedExperiment::altExp()`
-  (it lives in **SingleCellExperiment**), and every `@examples` block that seeded
-  `metadata(sce)$sclet$analyses` was still seeding a key no reader consults —
-  they now seed a typed record or call `upgrade_state()`.
+## Changed -- Result(sce) marks which tasks have a result
 
-- **The AI layer moved to a package of its own, `sclet.ai`.** `sclet` no longer
-  exports the planner, executor, report, skills, MCP server, copilot or agent
-  kit: 35 source files (planner, executor, report, skills, tools, entry points,
-  rounds, plan IO, payload, profile, instruction, investigate, agent kit,
-  comparison, trace graph, the two cross-checks, MCP, copilot, `next-ai`, and
-  the twelve `ai-registry-*.R` catalogues) plus `inst/skills` and `inst/ai` now
-  live in `sclet.ai`, which `Imports: sclet`. **The evidence ledger, claim
-  grading, design confirmation and every `check_*_readiness()` gate stayed**:
-  they are properties of a record, not of the engine that runs a plan.
-- **What a user sees:** with `sclet.ai` absent, everything that records, reads
-  and prints analyses works; `GetAnalysisLedger()$available_actions` is empty
-  (documented degradation) and `.onAttach` says where the AI entry points live.
-  With it attached, the catalogue is registered through
-  `sclet_ai_catalogue_register()` and the ledger reports it again.
-- **The Python-environment layer moved to a package of its own, `sclet.backends`.**
-  `R/basilisk.R` (the eight `BasiliskEnvironment` specs, the lazy build logic and
-  `sclet_basilisk_run()`) now lives in `sclet.backends`, which `Imports: sclet`;
-  the eight environment fingerprints are unchanged, so environments already
-  built are reused. `sclet` keeps the ten callable names as dispatchers into a
-  hook table that `sclet.backends` fills in `.onLoad` (loaded lazily, on the
-  first dispatch — never at startup), so installing `sclet` no longer pulls in
-  `basilisk`. With `sclet.backends` absent the Python-backed functions stop
-  with a `sclet_backends_missing` error naming the package to install.
-- **`sclet_internals()`** is the one hatch a satellite package uses for the state
-  contract (263 helpers, documented as unstable). `sclet.ai` and
-  `sclet.backends` bind them into their namespaces at load, so the moved code
-  runs unchanged.
+- **`Result(sce)` shows recorded and not-run tasks when printed.** The 20-task
+  list is still a plain character vector underneath, so `%in%`, `match.arg`
+  and existing callers are unchanged; only its `print()` differs. Tasks with a
+  result show `✓`, tasks without show `·` and the function that would produce
+  them, and the header reports how many of the 20 have a result. A getter that
+  errors is shown as not run; metadata tasks are read from the ledger or the
+  command log.
 
-- **The flat `analyses` table is now `cache`, and it is not a result home.**
-  `sclet_set_analysis()` / `sclet_get_analysis()` became `sclet_cache_put()` /
-  `sclet_cache_get()`, and `state$analyses` became `state$cache`: the slot holds
-  working state that a multi-step analysis carries between calls (a map of
-  per-run results, a workflow summary), never a result an accessor answers from.
-  The old name is what let `get_rare_cells()` read a table while
-  `RunRareCellDetection()` wrote a record. A new test puts decoys into the cache
-  under the very keys the accessors read and requires every accessor to answer
-  from the record, before and after `sclet_cache_clear()`.
-- **`BatchRemover()` records its correction as a typed `integration` record**
-  (id `"batchcorrect"`) instead of a flat entry; `get_batch()` and
-  `get_integration()` now read that one record, so the batch door is no longer
-  the last exported accessor reading the cache.
+## Fixed
 
-- **One accessor engine.** `sclet_get_analysis_by_type()` — the second read
-  implementation, used by 12 accessors — is deleted, along with
-  `sclet_legacy_analysis()`. Every typed getter now resolves through
-  `sclet_record_get()` and nothing else, so `get_milo()` and `get_cci()` can no
-  longer disagree about where a result lives. `analysis-accessors.R` lost ~340
-  lines net. Legacy `metadata` slots (`slingshot_info`, `milo_results`,
-  `SuperCell`) are migrated to records by `upgrade_state()` under id
-  `legacy_<type>`, and a migrated flat entry now records the engine key it came
-  from, so engine-filtered reads (`get_milo()`) still find it.
-
-- **Nothing is derived at read time any more.** `sclet_record_fallback()` is
-  gone: the accessors that used it (`perturbation`, `spatial`, `rare_cells`,
-  `priority`, and the three communication engines) read typed records only.
-  `upgrade_state()` moves every legacy flat `analyses` entry into a record, so
-  an object written before this change keeps its results — but that call is now
-  required rather than implicit.
-
-- **A writer's result belongs in its record.** `RunCellChat()` /
-  `RunCellPhoneDB()` / `RunNicheNet()` now store `interactions` (and CellChat's
-  `object`) in the typed record, and `RunSpatialColocalization()` stores the Lee
-  `matrix`; before, both kept the result only in the flat compatibility table,
-  so the record and the table could disagree.
-
-# sclet 1.3.0.001
-
-## Changed -- Result(sce) now shows which tasks have results
-
-- **`Result(sce)` marks recorded vs not-run tasks when printed.** The 20-task
-  list is still a plain character vector underneath (`%in%`, `match.arg` and
-  all callers are unchanged); only its `print()` differs. Checked tasks show
-  `✓`, not-run tasks show `·` plus the function that would produce them, and
-  the header reports how many of the 20 have a result. Useful in a console
-  where `Result(sce)` used to look like a menu of results that did not exist.
-- The probe calls each typed getter once under `tryCatch`; metadata tasks
-  (`ledger`, `commands`, `evidence`, `multimodal`) are read from the ledger or
-  command log. A getter error is treated as "not run" for display only.
+- **An old CellRank trajectory record without a `status` field is read as
+  completed**, not as a failed run, when the record is resolved.
+- **`upgrade_state()` reports what it cannot complete.** A record missing its
+  `type` or carrying a scalar `artifacts` is repaired; a record that still
+  cannot be completed warns and leaves the schema unstamped, so a later
+  upgrade can retry.
+- **Identical re-runs no longer record a spurious revision.** The timestamp
+  each writer stamps and the order of list fields are no longer treated as a
+  change in the result.
+- **`sclet_env_check()`'s `python` and `packages` columns no longer come back
+  empty.** The environment record they read is parsed with `jsonlite`, which is
+  now an `Import` rather than a suggested package.
+- **A failed `sclet.backends` load clears only that package's ten hooks**,
+  leaving custom hooks intact; `sclet_backend_register()` validates every entry
+  before applying any, and a broken installation raises
+  `sclet_backends_missing` like an absent one.
+- **An erroring AI catalogue hook no longer breaks `GetAnalysisLedger()`.** It
+  returns an empty action list with the message attached as `catalogue_error`,
+  and `sclet_ai_catalogue_unregister(fn)` clears the hook only when it still
+  holds `fn`.
+- **`sclet_install_backend()` returns cleanly with a message** when
+  `confirm = TRUE` in a non-interactive session.
+- **The attach message gives a working install command.** When `sclet.ai` is
+  absent it points to `remotes::install_github("YuLab-SMU/sclet.ai")` instead
+  of an `install.packages()` call that cannot find the package.
+- **`?sclet-api` lists `sclet.ai::NextAI()` with the model-bound entry points**,
+  which need `aisdk` and a provider key.
 
 # sclet 1.3.0
 

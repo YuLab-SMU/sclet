@@ -9,15 +9,27 @@
 # `requireNamespace()` in a startup hook loads the package.
 sclet_backend_hook <- new.env(parent = emptyenv())
 
-sclet_backend_missing <- function() {
+sclet_backend_missing <- function(parent = NULL) {
     sclet_error(
         "sclet_backends_missing",
         paste0(
             "This function needs the optional package 'sclet.backends'. ",
             "Install it with ",
             "remotes::install_github(\"YuLab-SMU/sclet.backends\")."
-        )
+        ),
+        parent = parent
     )
+}
+
+# These two thin seams exist so the absent/broken-install paths can be tested
+# without mocking base functions (which with_mocked_bindings cannot bind in a
+# package namespace under R CMD check).
+sclet_backend_installed <- function() {
+    nzchar(system.file(package = "sclet.backends"))
+}
+
+sclet_backend_load <- function() {
+    loadNamespace("sclet.backends")
 }
 
 sclet_backend_get <- function(name) {
@@ -25,10 +37,25 @@ sclet_backend_get <- function(name) {
     if (!is.null(fn)) {
         return(fn)
     }
-    if (!nzchar(system.file(package = "sclet.backends"))) {
+    if (!sclet_backend_installed()) {
         sclet_backend_missing()
     }
-    loadNamespace("sclet.backends")
+    # A broken installation (missing dependency, bad namespace) must report the
+    # same actionable `sclet_backends_missing` condition as an absent one.
+    tryCatch(
+        sclet_backend_load(),
+        error = function(e) {
+            # A partial `.onLoad` may already have registered hooks before it
+            # failed; clear only the ten hooks `sclet.backends` owns so a second
+            # call cannot return a stale hook and custom hooks survive.
+            sclet_backend_register(stats::setNames(
+                rep(list(NULL), 10L),
+                c("run", "env_path", "gpu_env_for", "gpu_status", "env_device",
+                  "gpu_scan", "env_check", "env_clean_vars", "env_entry", "env_python")
+            ))
+            sclet_backend_missing(parent = e)
+        }
+    )
     fn <- sclet_backend_hook[[name]]
     if (is.null(fn)) {
         sclet_error(
@@ -48,7 +75,10 @@ sclet_backend_get <- function(name) {
 #' Python-environment implementations to `sclet`. It is an internal
 #' contract between the two packages, not a user-facing extension point.
 #'
-#' @param hooks A named list of functions, or `NULL` to clear the registry.
+#' @param hooks A named list of functions to register, or `NULL` to clear the
+#'   whole registry. A named element whose value is `NULL` removes just that
+#'   hook, which lets `sclet.backends` unregister only its own hooks in
+#'   `.onUnload`; every non-`NULL` value must be a function.
 #' @return Invisibly, `NULL`.
 #' @export
 sclet_backend_register <- function(hooks = NULL) {
@@ -56,11 +86,31 @@ sclet_backend_register <- function(hooks = NULL) {
         rm(list = ls(sclet_backend_hook, all.names = TRUE), envir = sclet_backend_hook)
         return(invisible(NULL))
     }
-    if (!is.list(hooks) || is.null(names(hooks))) {
+    if (!is.list(hooks) || is.null(names(hooks)) ||
+        any(is.na(names(hooks)) | !nzchar(names(hooks)))) {
         stop("`hooks` must be a named list of functions or NULL.", call. = FALSE)
     }
-    for (nm in names(hooks)) {
-        assign(nm, hooks[[nm]], envir = sclet_backend_hook)
+    # Index by position: a duplicated name in `hooks` would make `hooks[[nm]]`
+    # always resolve to the first entry, silently bypassing validation and NULL
+    # deletion of later entries. Validate the whole list first so a bad value
+    # cannot leave earlier hooks registered.
+    nms <- names(hooks)
+    for (i in seq_along(hooks)) {
+        value <- hooks[[i]]
+        if (!is.null(value) && !is.function(value)) {
+            stop("Hook `", nms[[i]], "` must be a function or NULL.", call. = FALSE)
+        }
+    }
+    for (i in seq_along(hooks)) {
+        nm <- nms[[i]]
+        value <- hooks[[i]]
+        if (is.null(value)) {
+            if (exists(nm, envir = sclet_backend_hook, inherits = FALSE)) {
+                rm(list = nm, envir = sclet_backend_hook)
+            }
+        } else {
+            assign(nm, value, envir = sclet_backend_hook)
+        }
     }
     invisible(NULL)
 }
