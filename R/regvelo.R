@@ -21,8 +21,8 @@
 #' @param batch_size Optional training batch size.
 #' @param seed Optional random seed.
 #' @param backend Python execution backend. `"basilisk"` creates the packaged
-#'   CPU environment; `"reticulate"` uses the caller-configured Python, which is
-#'   preferred on GPU clusters.
+#'   CPU environment, `"reticulate"` uses the caller-configured Python (preferred
+#'   on GPU clusters), and `"pywork"` runs a detached file-contract job.
 #' @param python Optional Python executable or conda environment name used when
 #'   `backend = "reticulate"`.
 #' @param ... Additional parameters passed to the RegVelo model constructor.
@@ -52,11 +52,16 @@ RunRegVelo <- function(
     lam2 = 0,
     batch_size = NULL,
     seed = 0L,
-    backend = c("basilisk", "reticulate"),
+    backend = c("basilisk", "reticulate", "pywork"),
     python = NULL,
     ...
 ) {
     backend <- match.arg(backend)
+    if (identical(backend, "pywork") &&
+        !requireNamespace("pywork", quietly = TRUE)) {
+        cli::cli_abort("{.arg backend = 'pywork'} requires the {.pkg pywork} package.",
+                       class = "sclet_package_missing")
+    }
     if (identical(backend, "basilisk") && !requireNamespace("sclet.backends", quietly = TRUE)) {
         cli::cli_abort(
             "Please install {.pkg sclet.backends} to run RegVelo with {.val backend = 'basilisk'}.",
@@ -140,17 +145,31 @@ RunRegVelo <- function(
     }
     prev_state <- sclet_get_state(sce)
 
-    rv_res <- sclet_run_regvelo_backend(
-        backend = backend,
-        python = python,
-        workdir = tmp_dir,
-        max_epochs = as.integer(max_epochs),
-        lam = lam,
-        lam2 = lam2,
-        batch_size = batch_size,
-        seed = if (is.null(seed)) NULL else as.integer(seed),
-        model_params = model_params
-    )
+    if (identical(backend, "pywork")) {
+        rv_res <- sclet_pywork_run_regvelo(
+            spliced = spliced, unspliced = unspliced, prior_W = prior$W,
+            regulators = prior$regulators, features = features,
+            cell_names = colnames(sce), reduction = reduction,
+            emb = if (!is.null(reduction))
+                as.matrix(SingleCellExperiment::reducedDim(sce, reduction))
+              else NULL,
+            max_epochs = as.integer(max_epochs), lam = lam, lam2 = lam2,
+            batch_size = batch_size,
+            seed = if (is.null(seed)) NULL else as.integer(seed),
+            model_params = model_params)
+    } else {
+        rv_res <- sclet_run_regvelo_backend(
+            backend = backend,
+            python = python,
+            workdir = tmp_dir,
+            max_epochs = as.integer(max_epochs),
+            lam = lam,
+            lam2 = lam2,
+            batch_size = batch_size,
+            seed = if (is.null(seed)) NULL else as.integer(seed),
+            model_params = model_params
+        )
+    }
     sce <- sclet_restore_state(sce, prev_state)
 
     velocity_assay <- paste0(name, "_velocity")

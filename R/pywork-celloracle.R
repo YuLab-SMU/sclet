@@ -26,7 +26,7 @@ sclet_pywork_run_celloracle <- function(expr_mat, gene_names, cell_names,
     jobdir <- pywork::pywork_jobdir("celloracle")
 
     hash_file <- function(p) unname(digest::digest(file = p, algo = "sha256"))
-    key <- sclet_pywork_key(expr_mat, "mtx-v1", gene_names, cell_names,
+    key <- sclet_pywork_key(expr_mat, gene_names, cell_names,
                             clusters, emb, target_gene, perturbation_value,
                             reduction, hash_file(base_grn_path))
     sclet_pywork_input(key, "inputs/counts", jobdir, function(dst) {

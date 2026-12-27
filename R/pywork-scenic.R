@@ -32,7 +32,7 @@ sclet_pywork_run_scenic <- function(expr_mat, gene_names, cell_names,
     # Pure Matrix::writeMM avoids anndata version coupling between
     # zellkonverter and the target Python env.
     hash_file <- function(p) unname(digest::digest(file = p, algo = "sha256"))
-    expr_key <- sclet_pywork_key(expr_mat, "mtx-v1", gene_names, cell_names,
+    expr_key <- sclet_pywork_key(expr_mat, gene_names, cell_names,
                                  hash_file(tfs_path),
                                  hash_file(motif_annotations_path),
                                  vapply(database_paths, hash_file, character(1)))

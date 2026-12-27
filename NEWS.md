@@ -1,5 +1,14 @@
 # sclet 1.3.1
 
+## Changed -- CellRank and RegVelo can run on the pywork backend
+
+- `RunCellRank()` / `RunCellFate()` and `RunRegVelo()` gain `backend =
+  "pywork"` (basilisk remains default pending real-data experience).
+  CellRank emits mixed JSON/parquet outputs (terminal states, fate
+  probabilities, lineage drivers); RegVelo emits a parquet velocity matrix
+  plus JSON cell/vector statistics. `inst/env/cellrank.lock` and
+  `inst/env/regvelo.lock` pin the working environments.
+
 ## Changed -- CellOracle can run on the pywork engine
 
 - `RunInSilicoPerturbation()` gains `engine = c("basilisk", "pywork")`

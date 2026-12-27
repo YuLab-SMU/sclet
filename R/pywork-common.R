@@ -24,6 +24,10 @@ sclet_pywork_input <- function(key, rel_path, jobdir, writer) {
     if (!requireNamespace("pywork", quietly = TRUE)) {
         stop("pywork input cache requires the 'pywork' package", call. = FALSE)
     }
+    # Mix the writer's code into the cache key so changing how an input is
+    # written (e.g. mtx orientation) automatically invalidates old entries.
+    writer_sig <- unname(digest::digest(deparse(body(writer)), algo = "sha256"))
+    key <- unname(digest::digest(list(key, writer_sig), algo = "sha256"))
     dst <- file.path(jobdir, rel_path)
     cached <- pywork::pywork_input_path(key)
     if (!is.null(cached)) {

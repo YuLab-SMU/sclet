@@ -10,7 +10,8 @@
 #' @param velocity_id Optional velocity record id. If `NULL`, uses the active
 #'   velocity result.
 #' @param backend Python execution backend. `"basilisk"` creates the packaged
-#'   CellRank environment; `"reticulate"` uses the caller-configured Python.
+#'   CellRank environment, `"reticulate"` uses the caller-configured Python,
+#'   and `"pywork"` runs a detached file-contract job via the pywork package.
 #' @param python Optional Python executable or conda environment name used when
 #'   `backend = "reticulate"`.
 #' @param name trajectory record id. Defaults to `"cellrank"`.
@@ -28,9 +29,15 @@
 #' sce <- RunCellRank(sce, reduction = "PCA", cluster_key = "Treatment")
 #' }
 RunCellRank <- function(sce, reduction = "PCA", cluster_key = ActiveIdent(sce),
-                        velocity_id = NULL, backend = c("basilisk", "reticulate"),
+                        velocity_id = NULL,
+                        backend = c("basilisk", "reticulate", "pywork"),
                         python = NULL, name = "cellrank", ...) {
     backend <- match.arg(backend)
+    if (identical(backend, "pywork") &&
+        !requireNamespace("pywork", quietly = TRUE)) {
+        cli::cli_abort("{.arg backend = 'pywork'} requires the {.pkg pywork} package.",
+                       class = "sclet_package_missing")
+    }
     if (identical(backend, "basilisk") && !requireNamespace("sclet.backends", quietly = TRUE)) {
         cli::cli_abort(
             "Please install {.pkg sclet.backends} to run CellRank with {.val backend = 'basilisk'}.",
@@ -106,11 +113,18 @@ RunCellRank <- function(sce, reduction = "PCA", cluster_key = ActiveIdent(sce),
     }
     prev_state <- sclet_get_state(sce)
 
-    cr_res <- sclet_run_cellrank_backend(
-        backend = backend,
-        python = python,
-        mtx_dir = tmp_dir
-    )
+    if (identical(backend, "pywork")) {
+        cr_res <- sclet_pywork_run_cellrank(
+            velocity = v_mat, spliced = s_mat, unspliced = u_mat,
+            clusters = clusters, emb = emb, reduction = reduction,
+            cell_names = cell_names, gene_names = gene_names)
+    } else {
+        cr_res <- sclet_run_cellrank_backend(
+            backend = backend,
+            python = python,
+            mtx_dir = tmp_dir
+        )
+    }
     sce <- sclet_restore_state(sce, prev_state)
     
     # Store results

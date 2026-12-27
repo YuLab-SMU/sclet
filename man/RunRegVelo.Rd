@@ -17,7 +17,7 @@ RunRegVelo(
   lam2 = 0,
   batch_size = NULL,
   seed = 0L,
-  backend = c("basilisk", "reticulate"),
+  backend = c("basilisk", "reticulate", "pywork"),
   python = NULL,
   ...
 )
@@ -49,8 +49,8 @@ Defaults to \code{DefaultReduction(sce)}.}
 \item{seed}{Optional random seed.}
 
 \item{backend}{Python execution backend. \code{"basilisk"} creates the packaged
-CPU environment; \code{"reticulate"} uses the caller-configured Python, which is
-preferred on GPU clusters.}
+CPU environment, \code{"reticulate"} uses the caller-configured Python (preferred
+on GPU clusters), and \code{"pywork"} runs a detached file-contract job.}
 
 \item{python}{Optional Python executable or conda environment name used when
 \code{backend = "reticulate"}.}

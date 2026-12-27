@@ -9,7 +9,7 @@ RunCellRank(
   reduction = "PCA",
   cluster_key = ActiveIdent(sce),
   velocity_id = NULL,
-  backend = c("basilisk", "reticulate"),
+  backend = c("basilisk", "reticulate", "pywork"),
   python = NULL,
   name = "cellrank",
   ...
@@ -27,7 +27,8 @@ RunCellRank(
 velocity result.}
 
 \item{backend}{Python execution backend. \code{"basilisk"} creates the packaged
-CellRank environment; \code{"reticulate"} uses the caller-configured Python.}
+CellRank environment, \code{"reticulate"} uses the caller-configured Python,
+and \code{"pywork"} runs a detached file-contract job via the pywork package.}
 
 \item{python}{Optional Python executable or conda environment name used when
 \code{backend = "reticulate"}.}
