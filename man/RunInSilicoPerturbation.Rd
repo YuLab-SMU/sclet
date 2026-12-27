@@ -11,7 +11,6 @@ RunInSilicoPerturbation(
   base_grn_path,
   cluster_key = ActiveIdent(sce),
   reduction = "PCA",
-  engine = c("pywork"),
   ...
 )
 }
@@ -28,9 +27,6 @@ RunInSilicoPerturbation(
 
 \item{reduction}{String. Reduction to use for kNN graph. Defaults to "PCA".}
 
-\item{engine}{Execution engine: \code{"pywork"} (the sole engine, detached
-file-contract job via the pywork package).}
-
 \item{...}{Additional arguments.}
 }
 \value{
@@ -43,7 +39,7 @@ This function performs in silico gene perturbation (e.g., virtual knockout) usin
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 \dontrun{
-# needs the reticulate package and the CellOracle Python environment
+# needs a CellOracle Python environment
 sce <- RunInSilicoPerturbation(sce, target_gene = "Gene_0001",
                                base_grn_path = "base_grn.csv")
 }

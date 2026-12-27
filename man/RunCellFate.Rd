@@ -10,8 +10,6 @@ RunCellFate(
   reduction = "PCA",
   cluster_key = ActiveIdent(sce),
   velocity_id = NULL,
-  backend = c("pywork"),
-  python = NULL,
   name = "cellfate",
   ...
 )
@@ -28,11 +26,6 @@ RunCellFate(
 \item{velocity_id}{Optional velocity record id. If \code{NULL}, uses the active
 velocity result.}
 
-\item{backend}{Python execution backend passed to \code{RunCellRank()}.}
-
-\item{python}{Optional Python executable or conda environment name used when
-\code{backend = "reticulate"}.}
-
 \item{name}{trajectory record id. Defaults to \code{"cellfate"}.}
 
 \item{...}{Additional arguments passed to the selected backend.}
@@ -48,7 +41,7 @@ probabilities from RNA velocity results.
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 \dontrun{
-# needs a velocity result and the reticulate package with a CellRank Python environment
+# needs a velocity result and a CellRank Python environment
 sce <- RunCellFate(sce, reduction = "PCA", cluster_key = "Treatment")
 }
 }

@@ -234,8 +234,6 @@ sclet_spatial_resolve_weight_method <- function(sce, weight_method,
 #' @param ref_batch_key Optional string specifying the batch column in `sce_ref`.
 #' @param max_epochs Integer. Number of training epochs. Defaults to 250.
 #' @param name Character. Spatial analysis record id. Defaults to `"spatial_deconv"`.
-#' @param engine Execution engine: `"pywork"` (the sole engine, detached
-#'   file-contract job via the pywork package; requires `pywork` installed).
 #' @param seed integer seed for the python-side `seed_everything`.
 #' @param ... Additional arguments.
 #'
@@ -246,15 +244,14 @@ sclet_spatial_resolve_weight_method <- function(sce, weight_method,
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
-#' # needs the reticulate package and the cell2location Python environment
+#' # needs a cell2location Python environment
 #' ref <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' SummarizedExperiment::colData(ref)$cell_type <- rep(c("A", "B"), each = 10)
 #' sce <- RunSpatialDeconvolution(sce, sce_ref = ref, ref_group_key = "cell_type")
 #' }
 RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
     ref_batch_key = NULL, max_epochs = 250L, name = "spatial_deconv",
-    engine = c("pywork"), seed = 1L, ...) {
-    engine <- match.arg(engine)
+    seed = 1L, ...) {
     if (!requireNamespace("pywork", quietly = TRUE)) {
         stop("engine = \"pywork\" requires the 'pywork' package.", call. = FALSE)
     }
@@ -320,7 +317,7 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
         params = list(
             device = "cpu",
             max_epochs = max_epochs,
-            engine = engine,
+            engine = "pywork",
             seed = seed
         )
     )
@@ -332,7 +329,7 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
             ref_batch_key = ref_batch_key,
             max_epochs = max_epochs,
             name = name,
-            engine = engine
+            engine = "pywork"
         ),
         outputs = list(
             analysis = "spatial_deconv",
@@ -868,7 +865,7 @@ RunSpatialNiche <- function(sce, features = NULL,
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
-#' # needs the reticulate package and the cell2location Python environment
+#' # needs a cell2location Python environment
 #' ref <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' SummarizedExperiment::colData(ref)$cell_type <- rep(c("A", "B"), each = 10)
 #' sce <- RunSpatialWorkflow(sce, sce_ref = ref, ref_group_key = "cell_type")

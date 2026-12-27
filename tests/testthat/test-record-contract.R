@@ -127,7 +127,7 @@ test_that("the cache keeps one previous value and no unbounded history", {
 })
 
 test_that("the internals hatch is complete and callable", {
-    # Satellite packages (sclet.ai, sclet.backends) reach the state contract
+    # The satellite package (sclet.ai) reaches the state contract
     # through exactly one export rather than through `:::` (stage 5). This test
     # is what keeps that hatch honest: a rename in core must fail here, not in
     # the other package's check.

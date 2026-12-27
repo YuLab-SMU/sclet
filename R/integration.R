@@ -73,11 +73,8 @@ sclet_batch_confounders <- function(object, batch) {
 #' otherwise returns a different embedding on each call; the seed is recorded
 #' with the integration state so the route can actually be reproduced.
 #' fastMNN is deterministic and ignores it.
-#' @param engine Execution engine for `method = "scVI"`: `"pywork"` (default,
-#'   the only execution engine (detached file-contract job via the pywork
-#'   package). fastMNN and Harmony are pure R and ignore it.
 #' @param epochs Maximum training epochs for scVI. `NULL` (default) keeps
-#'   scvi-tools' own heuristic, identical on both engines.
+#'   scvi-tools' own heuristic.
 #' @param ... Additional arguments passed to the underlying integration functions.
 #' @return A SingleCellExperiment object with integration results recorded.
 #' @export
@@ -91,12 +88,8 @@ sclet_batch_confounders <- function(object, batch) {
 #' sce <- RunIntegration(sce, method = "Harmony", batch = "batch")
 #' SingleCellExperiment::reducedDimNames(sce)
 #' }
-RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), batch = NULL, features = NULL, layer = NULL, reduction = NULL, name = NULL, seed = 1L, device = NULL, allow_confounded_batch = FALSE, engine = c("pywork"), epochs = NULL, ...) {
+RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), batch = NULL, features = NULL, layer = NULL, reduction = NULL, name = NULL, seed = 1L, device = NULL, allow_confounded_batch = FALSE, epochs = NULL, ...) {
     method <- match.arg(method)
-    engine <- match.arg(engine)
-    if (!identical(method, "scVI")) {
-        engine <- "pywork"  # fastMNN / Harmony are pure R; engine is irrelevant
-    }
     
     if (is.null(batch)) {
         # Batch is a design role, and the AI layer refuses design-gated actions
@@ -289,7 +282,7 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
 
         batch_vec <- as.character(SummarizedExperiment::colData(object)[[batch]])
 
-        message("Running scVI via ", engine, "...")
+        message("Running scVI via pywork...")
 
         # The CPU environment is the default; the GPU one is only used when the
         # caller asks for it and it can actually see a card. Both run the same
@@ -360,7 +353,7 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
                 device = if (identical(accelerator, "gpu")) "cuda" else "cpu",
                 environment = env_name,
                 seed = seed,
-                engine = engine,
+                engine = "pywork",
                 epochs = epochs
             ),
             summary = list(
@@ -392,7 +385,7 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
             object,
             "RunIntegration",
             params = list(method = method, batch = batch, seed = seed,
-                          engine = engine),
+                          engine = "pywork"),
             outputs = list(integration = name, reduction = "scVI")
         )
     }

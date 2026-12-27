@@ -114,7 +114,7 @@ test_that("RunSCENIC stores the AUC altExp and registers a scenic record", {
     expect_equal(rec$summary$n_cells, 5L)
 })
 
-test_that("RunSCENIC supports engine = 'pywork' and records engine", {
+test_that("RunSCENIC runs through pywork and records engine", {
     skip_if_not_installed("SingleCellExperiment")
     counts <- matrix(rpois(100, 5), nrow = 20)
     rownames(counts) <- paste0("gene", 1:20)
@@ -130,7 +130,7 @@ test_that("RunSCENIC supports engine = 'pywork' and records engine", {
         data.frame(reg1 = seq_len(5), row.names = colnames(counts))
     }
     out <- with_mocked_bindings(
-        RunSCENIC(sce, tfs, motifs, db, engine = "pywork", min_genes = 3L),
+        RunSCENIC(sce, tfs, motifs, db, min_genes = 3L),
         sclet_pywork_run_scenic = mock_pywork,
         .package = "sclet")
     expect_equal(captured$min_genes, 3L)

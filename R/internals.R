@@ -2,7 +2,7 @@
 #
 # WHY THIS FILE EXISTS (stage 5 of the 2026-12 redesign)
 #
-# `sclet.ai` and `sclet.backends` are separate packages, and both need to read
+# `sclet.ai` is a separate package, and it needs to read
 # and write the analysis state -- `sclet_get_state()`, `sclet_cache_put()`,
 # `sclet_log_command()`, `sclet_readiness_result()` and about two dozen more.
 # The AI layer alone calls 29 functions that `sclet` does not export.
@@ -23,8 +23,8 @@
 
 #' Internal helpers for sclet's satellite packages
 #'
-#' Returns the state, record and readiness helpers that `sclet.ai` and
-#' `sclet.backends` are built on. Most of what this returns is what a reader of
+#' Returns the state, record and readiness helpers that `sclet.ai` is built on.
+#' Most of what this returns is what a reader of
 #' the object needs: how to read a record, how to write one, how to log a
 #' command, how to build a readiness answer.
 #'
@@ -56,8 +56,7 @@ sclet_internals <- function() {
         # provenance and logging
         "sclet_log_command", "sclet_record_runtime",
         "sclet_get_legacy_analysis_record",
-        # the Python-environment layer (sclet.backends) uses these three and
-        # the null-coalesce operator from the moved basilisk.R
+        # shared error/progress helpers and the null-coalesce operator
         "sclet_error", "sclet_progress", "sclet_progress_start", "%||%",
         # answers a gate or a report needs
         "sclet_readiness_result", "sclet_pkg_installed",

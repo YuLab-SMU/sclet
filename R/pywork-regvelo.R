@@ -3,7 +3,7 @@
 # Contract written by R via pywork::pywork_contract(); Python entry:
 # inst/adapters/regvelo_v2.py:run. Returns the same list shape as
 # the previous backend so the shared RunRegVelo tail is unchanged.
-# Internal: called by RunRegVelo(backend = "pywork").
+# Internal: called by RunRegVelo().
 
 #' Run RegVelo through the pywork job engine (internal)
 #'

@@ -24,8 +24,6 @@
 #'   AUCell is always recomputed from the SCE. Defaults to `FALSE`.
 #' @param min_genes Minimum number of genes in a co-expression module (passed
 #'   to `pyscenic.utils.modules_from_adjacencies` on the pywork engine).
-#' @param engine Execution engine: `"pywork"` (the sole engine, detached
-#'   file-contract job via the pywork package).
 #' 
 #' @return A SingleCellExperiment object with the SCENIC AUC matrix stored in `altExp(sce, "SCENIC_AUC")`
 #'   and the state registered in the analysis-state contract.
@@ -37,7 +35,7 @@
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
-#' # needs the reticulate package and the pySCENIC Python environment
+#' # needs a pySCENIC Python environment
 #' sce <- RunSCENIC(sce, tfs_path = "tfs.txt",
 #'                  motif_annotations_path = "motifs.tbl",
 #'                  database_paths = "ctx.db.feather")
@@ -46,8 +44,7 @@ RunSCENIC <- function(sce, tfs_path, motif_annotations_path, database_paths,
                       assay_use = "counts", num_workers = 1L, seed = 123L,
                       name = "scenic", output_dir = NULL,
                       save_intermediate = FALSE, resume = FALSE,
-                      min_genes = 20L, engine = c("pywork")) {
-    engine <- match.arg(engine)
+                      min_genes = 20L) {
     if (!requireNamespace("pywork", quietly = TRUE)) {
         cli::cli_abort("{.pkg pywork} is required to run pySCENIC.",
                        class = "sclet_package_missing")
@@ -161,7 +158,7 @@ RunSCENIC <- function(sce, tfs_path, motif_annotations_path, database_paths,
                 seed = seed,
                 save_intermediate = isTRUE(save_intermediate),
                 resume = isTRUE(resume),
-                engine = engine
+                engine = "pywork"
             ),
             summary = list(
                 n_regulons = nrow(auc_mat),
@@ -279,7 +276,7 @@ plot_scenic_activity <- function(object, regulon, reduction = NULL, id = NULL,
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
-#' # needs the reticulate package and the pySCENIC Python environment
+#' # needs a pySCENIC Python environment
 #' sce <- RunGRN(sce, tfs_path = "tfs.txt",
 #'               motif_annotations_path = "motifs.tbl",
 #'               database_paths = "ctx.db.feather")

@@ -3,8 +3,7 @@
 # pywork is the sole Python execution engine of sclet. Environment names
 # resolve to interpreters from (in order): an explicit path, a pywork-managed
 # env, an existing sclet env directory under SCLET_ENV_ROOT / the sclet cache,
-# or a fresh venv built from the exact lock shipped in inst/env/. No dependency
-# on sclet.backends or basilisk is required.
+# or a fresh venv built from the exact lock shipped in inst/env/.
 
 #' Resolve a sclet env name to a python interpreter for pywork (internal)
 #' @noRd

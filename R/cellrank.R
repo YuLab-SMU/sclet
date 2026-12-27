@@ -9,10 +9,6 @@
 #' @param cluster_key String specifying the column in `colData` containing cluster labels.
 #' @param velocity_id Optional velocity record id. If `NULL`, uses the active
 #'   velocity result.
-#' @param backend Python execution backend: `"pywork"` (the sole engine,
-#'   detached file-contract job via the pywork package).
-#' @param python Optional Python executable or conda environment name used when
-#'   `backend = "reticulate"`.
 #' @param name trajectory record id. Defaults to `"cellrank"`.
 #' @param ... Additional arguments (currently unused).
 #' 
@@ -24,14 +20,12 @@
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
-#' # needs a velocity result and the reticulate package with a CellRank Python environment
+#' # needs a velocity result and a CellRank Python environment
 #' sce <- RunCellRank(sce, reduction = "PCA", cluster_key = "Treatment")
 #' }
 RunCellRank <- function(sce, reduction = "PCA", cluster_key = ActiveIdent(sce),
                         velocity_id = NULL,
-                        backend = c("pywork"),
-                        python = NULL, name = "cellrank", ...) {
-    backend <- match.arg(backend)
+                        name = "cellrank", ...) {
     if (!requireNamespace("pywork", quietly = TRUE)) {
         cli::cli_abort("{.pkg pywork} is required to run CellRank.",
                        class = "sclet_package_missing")
@@ -80,7 +74,7 @@ RunCellRank <- function(sce, reduction = "PCA", cluster_key = ActiveIdent(sce),
 
     clusters <- as.character(SummarizedExperiment::colData(sce)[[cluster_key]])
 
-    cli::cli_alert_info("Running CellRank via {.val {backend}}...")
+    cli::cli_alert_info("Running CellRank via pywork...")
     prev_state <- sclet_get_state(sce)
     cr_res <- sclet_pywork_run_cellrank(
         velocity = v_mat, spliced = s_mat, unspliced = u_mat,
@@ -136,8 +130,7 @@ RunCellRank <- function(sce, reduction = "PCA", cluster_key = ActiveIdent(sce),
                 velocity_id = recorded_velocity_id,
                 velocity_source = velocity_source,
                 velocity_assay = velocity_assay,
-                backend = backend,
-                python = python
+                backend = "pywork"
             ),
             artifacts = list(
                 analysis_key = name,
@@ -171,8 +164,7 @@ RunCellRank <- function(sce, reduction = "PCA", cluster_key = ActiveIdent(sce),
             reduction = reduction,
             cluster_key = cluster_key,
             velocity_id = velocity_id,
-            backend = backend,
-            python = python,
+            backend = "pywork",
             name = name
         ),
         outputs = list(
@@ -291,9 +283,6 @@ sclet_build_cellrank_velocity_input <- function(sce, source_object, velocity_ass
 #' @param cluster_key String specifying the column in `colData` containing cluster labels.
 #' @param velocity_id Optional velocity record id. If `NULL`, uses the active
 #'   velocity result.
-#' @param backend Python execution backend passed to `RunCellRank()`.
-#' @param python Optional Python executable or conda environment name used when
-#'   `backend = "reticulate"`.
 #' @param name trajectory record id. Defaults to `"cellfate"`.
 #' @param ... Additional arguments passed to the selected backend.
 #'
@@ -302,7 +291,7 @@ sclet_build_cellrank_velocity_input <- function(sce, source_object, velocity_ass
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
-#' # needs a velocity result and the reticulate package with a CellRank Python environment
+#' # needs a velocity result and a CellRank Python environment
 #' sce <- RunCellFate(sce, reduction = "PCA", cluster_key = "Treatment")
 #' }
 RunCellFate <- function(
@@ -311,13 +300,10 @@ RunCellFate <- function(
     reduction = "PCA",
     cluster_key = ActiveIdent(sce),
     velocity_id = NULL,
-    backend = c("pywork"),
-    python = NULL,
     name = "cellfate",
     ...
 ) {
     method <- match.arg(method)
-    backend <- match.arg(backend)
 
     switch(
         method,
@@ -326,8 +312,6 @@ RunCellFate <- function(
             reduction = reduction,
             cluster_key = cluster_key,
             velocity_id = velocity_id,
-            backend = backend,
-            python = python,
             name = name,
             ...
         )

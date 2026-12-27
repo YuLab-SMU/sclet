@@ -6,8 +6,8 @@
 
 #' Run CellOracle in silico perturbation through the pywork job engine (internal)
 #'
-#' Returns the cells x k embedding shift matrix (same shape as the basilisk
-#' path), ready for the shared reducedDim / state tail.
+#' Returns the cells x k embedding shift matrix, ready for the shared
+#' reducedDim / state tail.
 #'
 #' @noRd
 sclet_pywork_run_celloracle <- function(expr_mat, gene_names, cell_names,

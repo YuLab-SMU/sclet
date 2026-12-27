@@ -14,7 +14,6 @@ RunCellPhoneDB(
   threads = 4,
   iterations = 1000,
   pvalue = 0.05,
-  engine = c("pywork"),
   ...
 )
 }
@@ -38,9 +37,6 @@ sclet resolves it from \code{ActiveIdent(sce)}.}
 
 \item{pvalue}{P-value threshold. Defaults to 0.05.}
 
-\item{engine}{Execution engine: \code{"pywork"} (the sole engine, detached
-file-contract job via the pywork package; requires \code{pywork} installed).}
-
 \item{...}{Additional parameters.}
 }
 \value{
@@ -52,7 +48,7 @@ Run CellPhoneDB communication analysis
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 \dontrun{
-# needs the reticulate package and the CellPhoneDB Python environment
+# needs a CellPhoneDB Python environment
 sce <- RunCellPhoneDB(sce, group = "Treatment", iterations = 100)
 }
 }

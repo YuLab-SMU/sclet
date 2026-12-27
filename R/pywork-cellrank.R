@@ -3,7 +3,7 @@
 # Contract written by R via pywork::pywork_contract(); Python entry:
 # inst/adapters/cellrank_v2.py:run. Returns the same list shape as
 # the previous backend so the shared RunCellRank tail is unchanged.
-# Internal: called by RunCellRank(backend = "pywork").
+# Internal: called by RunCellRank().
 
 #' Run CellRank through the pywork job engine (internal)
 #'

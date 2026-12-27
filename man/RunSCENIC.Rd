@@ -16,8 +16,7 @@ RunSCENIC(
   output_dir = NULL,
   save_intermediate = FALSE,
   resume = FALSE,
-  min_genes = 20L,
-  engine = c("pywork")
+  min_genes = 20L
 )
 }
 \arguments{
@@ -51,9 +50,6 @@ AUCell is always recomputed from the SCE. Defaults to \code{FALSE}.}
 
 \item{min_genes}{Minimum number of genes in a co-expression module (passed
 to \code{pyscenic.utils.modules_from_adjacencies} on the pywork engine).}
-
-\item{engine}{Execution engine: \code{"pywork"} (the sole engine, detached
-file-contract job via the pywork package).}
 }
 \value{
 A SingleCellExperiment object with the SCENIC AUC matrix stored in \code{altExp(sce, "SCENIC_AUC")}
@@ -68,7 +64,7 @@ is updated to track the SCENIC results.
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 \dontrun{
-# needs the reticulate package and the pySCENIC Python environment
+# needs a pySCENIC Python environment
 sce <- RunSCENIC(sce, tfs_path = "tfs.txt",
                  motif_annotations_path = "motifs.tbl",
                  database_paths = "ctx.db.feather")

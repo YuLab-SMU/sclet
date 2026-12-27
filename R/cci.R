@@ -314,8 +314,6 @@ sclet_cci_gene_symbols <- function(sce, mat) {
 #' @param threads Number of threads to use. Defaults to 4.
 #' @param iterations Number of iterations for statistical analysis. Defaults to 1000.
 #' @param pvalue P-value threshold. Defaults to 0.05.
-#' @param engine Execution engine: `"pywork"` (the sole engine, detached
-#'   file-contract job via the pywork package; requires `pywork` installed).
 #' @param ... Additional parameters.
 #' @return A SingleCellExperiment object with updated CCI state.
 #' @importFrom SummarizedExperiment assay
@@ -324,7 +322,7 @@ sclet_cci_gene_symbols <- function(sce, mat) {
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
-#' # needs the reticulate package and the CellPhoneDB Python environment
+#' # needs a CellPhoneDB Python environment
 #' sce <- RunCellPhoneDB(sce, group = "Treatment", iterations = 100)
 #' }
 RunCellPhoneDB <- function(sce, group = NULL,
@@ -335,9 +333,7 @@ RunCellPhoneDB <- function(sce, group = NULL,
                            threads = 4,
                            iterations = 1000,
                            pvalue = 0.05,
-                           engine = c("pywork"),
                            ...) {
-    engine <- match.arg(engine)
     if (!requireNamespace("pywork", quietly = TRUE)) {
         stop("engine = \"pywork\" requires the 'pywork' package.", call. = FALSE)
     }
@@ -364,7 +360,6 @@ RunCellPhoneDB <- function(sce, group = NULL,
 
     # Prepare inputs for Python
     # CellPhoneDB requires a meta.txt (cell, cell_type) and counts.txt (gene, cell)
-    # We will pass these via basilisk and anndata
     
     mat <- assay(sce, assay_name)
     # CellPhoneDB matches its curated complex table by gene SYMBOL. A 10x object
@@ -504,7 +499,7 @@ RunCellPhoneDB <- function(sce, group = NULL,
             threads = threads,
             iterations = iterations,
             pvalue = pvalue,
-            engine = engine
+            engine = "pywork"
         ),
         summary = list(
             n_groups = length(unique(meta[[group]]))

@@ -7,7 +7,7 @@
 
 #' Run pySCENIC through the pywork job engine (internal)
 #'
-#' Returns the regulons x cells AUC matrix (same shape as the basilisk path),
+#' Returns the regulons x cells AUC matrix,
 #' ready for the shared altExp / state tail of RunSCENIC.
 #'
 #' @noRd
@@ -90,8 +90,8 @@ sclet_pywork_run_scenic <- function(expr_mat, gene_names, cell_names,
     res <- pywork::pywork_run_contract(ct, env = env, jobdir = jobdir, ...)
 
     # On-disk artifact is regulons x cells (columns = cell IDs).
-    # orient = "columns" returns cells x regulons — the same shape the
-    # basilisk callback returns, so the shared RunSCENIC tail can be reused.
+    # orient = "columns" returns cells x regulons, the shape the shared
+    # RunSCENIC tail expects.
     as.matrix(pywork::pywork_read_matrix(
         res$artifacts$auc, ids = cell_names, orient = "columns"))
 }

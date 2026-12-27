@@ -11,7 +11,6 @@ RunSpatialDeconvolution(
   ref_batch_key = NULL,
   max_epochs = 250L,
   name = "spatial_deconv",
-  engine = c("pywork"),
   seed = 1L,
   ...
 )
@@ -29,9 +28,6 @@ RunSpatialDeconvolution(
 
 \item{name}{Character. Spatial analysis record id. Defaults to \code{"spatial_deconv"}.}
 
-\item{engine}{Execution engine: \code{"pywork"} (the sole engine, detached
-file-contract job via the pywork package; requires \code{pywork} installed).}
-
 \item{seed}{integer seed for the python-side \code{seed_everything}.}
 
 \item{...}{Additional arguments.}
@@ -46,7 +42,7 @@ It requires a spatial SingleCellExperiment (or SpatialExperiment) and a referenc
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 \dontrun{
-# needs the reticulate package and the cell2location Python environment
+# needs a cell2location Python environment
 ref <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 SummarizedExperiment::colData(ref)$cell_type <- rep(c("A", "B"), each = 10)
 sce <- RunSpatialDeconvolution(sce, sce_ref = ref, ref_group_key = "cell_type")

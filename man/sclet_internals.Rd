@@ -10,8 +10,8 @@ sclet_internals()
 a named list of functions
 }
 \description{
-Returns the state, record and readiness helpers that \code{sclet.ai} and
-\code{sclet.backends} are built on. Most of what this returns is what a reader of
+Returns the state, record and readiness helpers that \code{sclet.ai} is built on.
+Most of what this returns is what a reader of
 the object needs: how to read a record, how to write one, how to log a
 command, how to build a readiness answer.
 }

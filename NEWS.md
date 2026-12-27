@@ -1,6 +1,10 @@
 # sclet 1.3.1
 
 ## Changed -- pywork is the sole Python engine; sclet.backends is no longer needed
+- The `sclet.backends` hook registry (`sclet_backend_register()`) and the
+  `engine` / `backend` / `python` arguments on the Python-backed methods were
+  removed: pywork is the only engine, with no compatibility shim or switch.
+
 
 - All seven Python-backed methods (scVI, cell2location, CellPhoneDB,
   pySCENIC, CellOracle, CellRank, RegVelo) now default to the pywork engine;

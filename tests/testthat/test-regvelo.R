@@ -256,12 +256,12 @@ test_that("CellRank input preparation falls back to velocity result object", {
     expect_equal(as.matrix(input$velocity), t(velocity))
 })
 
-test_that("RunCellRank and RunCellFate expose reticulate backend arguments", {
-    expect_true("backend" %in% names(formals(RunCellRank)))
-    expect_true("python" %in% names(formals(RunCellRank)))
+test_that("RunCellRank and RunCellFate carry no Python backend switch", {
+    expect_false("backend" %in% names(formals(RunCellRank)))
+    expect_false("python" %in% names(formals(RunCellRank)))
     expect_true("velocity_id" %in% names(formals(RunCellRank)))
-    expect_true("backend" %in% names(formals(RunCellFate)))
-    expect_true("python" %in% names(formals(RunCellFate)))
+    expect_false("backend" %in% names(formals(RunCellFate)))
+    expect_false("python" %in% names(formals(RunCellFate)))
     expect_true("velocity_id" %in% names(formals(RunCellFate)))
 })
 

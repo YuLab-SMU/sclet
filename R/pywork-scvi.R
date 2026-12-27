@@ -34,8 +34,8 @@ sclet_pywork_run_scvi <- function(object, batch, features = NULL,
 
     batch_vec <- as.character(SummarizedExperiment::colData(object)[[batch]])
 
-    # Strip to counts + batch only (same recipe as the basilisk path, plus
-    # batch kept as a colData column so it lands in the h5ad obs table).
+    # Strip to counts + batch only (batch kept as a colData column so it
+    # lands in the h5ad obs table).
     sce_sub <- object[features, , drop = FALSE]
     SummarizedExperiment::assays(sce_sub) <-
         SummarizedExperiment::assays(sce_sub)["counts"]

@@ -2,13 +2,14 @@
 # Heavy end-to-end runs are gated behind SCLET_PYWORK_LIVE=1; the default
 # suite only checks argument routing and guards.
 
-test_that("pywork is the default engine for the migrated methods", {
-    expect_identical(eval(formals(RunIntegration)$engine),
-                     "pywork")
-    expect_identical(eval(formals(RunSpatialDeconvolution)$engine),
-                     "pywork")
-    expect_identical(eval(formals(RunCellPhoneDB)$engine),
-                     "pywork")
+test_that("pywork is the only Python engine: no engine/backend switch", {
+    for (fn in list(RunIntegration, RunSpatialDeconvolution, RunCellPhoneDB,
+                    RunSCENIC, RunInSilicoPerturbation, RunCellRank,
+                    RunCellFate, RunRegVelo)) {
+        expect_false("engine" %in% names(formals(fn)))
+        expect_false("backend" %in% names(formals(fn)))
+        expect_false("python" %in% names(formals(fn)))
+    }
 })
 
 test_that("default engine does not break pure-R integration methods", {
@@ -20,21 +21,13 @@ test_that("default engine does not break pure-R integration methods", {
     expect_true("HARMONY" %in% SingleCellExperiment::reducedDimNames(res))
 })
 
-test_that("pywork is the sole engine and pure-R methods ignore it", {
-    expect_identical(eval(formals(RunSCENIC)$engine), "pywork")
-    expect_identical(eval(formals(RunInSilicoPerturbation)$engine), "pywork")
-    expect_identical(eval(formals(RunCellRank)$backend), "pywork")
-    expect_identical(eval(formals(RunRegVelo)$backend), "pywork")
-})
-
 test_that("pywork engine requires the pywork package", {
     skip_if(requireNamespace("pywork", quietly = TRUE),
             "pywork installed; guard not exercised")
     sce <- scuttle::mockSCE(ncells = 10, ngenes = 20)
     SummarizedExperiment::colData(sce)$batch <- rep(c("a", "b"), 5)
     expect_error(
-        RunIntegration(sce, method = "scVI", batch = "batch",
-                       engine = "pywork"),
+        RunIntegration(sce, method = "scVI", batch = "batch"),
         "pywork")
 })
 

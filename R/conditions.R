@@ -5,9 +5,7 @@
 # `sclet_ai_error()` was defined in the AI layer but called from `basilisk.R`
 # and from the Python-backed `Run*` functions, and `sclet_ai_device()` was
 # defined in `basilisk.R` but is about which torch device to use -- neither is
-# an AI concept. While everything lives in one package that is only untidy; the
-# moment `sclet.backends` becomes its own package it becomes a dependency cycle
-# (backends -> ai, ai -> core, core -> backends).
+# an AI concept. Both are ordinary utilities, so they live here, in core.
 #
 # Both are ordinary utilities, so they live here, in core, under names that say
 # what they are. The old names stay as aliases for one release because several

@@ -9,8 +9,6 @@ RunCellRank(
   reduction = "PCA",
   cluster_key = ActiveIdent(sce),
   velocity_id = NULL,
-  backend = c("pywork"),
-  python = NULL,
   name = "cellrank",
   ...
 )
@@ -26,12 +24,6 @@ RunCellRank(
 \item{velocity_id}{Optional velocity record id. If \code{NULL}, uses the active
 velocity result.}
 
-\item{backend}{Python execution backend: \code{"pywork"} (the sole engine,
-detached file-contract job via the pywork package).}
-
-\item{python}{Optional Python executable or conda environment name used when
-\code{backend = "reticulate"}.}
-
 \item{name}{trajectory record id. Defaults to \code{"cellrank"}.}
 
 \item{...}{Additional arguments (currently unused).}
@@ -46,7 +38,7 @@ and terminal states based on RNA velocity results.
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 \dontrun{
-# needs a velocity result and the reticulate package with a CellRank Python environment
+# needs a velocity result and a CellRank Python environment
 sce <- RunCellRank(sce, reduction = "PCA", cluster_key = "Treatment")
 }
 }

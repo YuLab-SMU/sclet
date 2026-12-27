@@ -17,8 +17,6 @@ RunRegVelo(
   lam2 = 0,
   batch_size = NULL,
   seed = 0L,
-  backend = c("pywork"),
-  python = NULL,
   ...
 )
 }
@@ -48,12 +46,6 @@ Defaults to \code{DefaultReduction(sce)}.}
 
 \item{seed}{Optional random seed.}
 
-\item{backend}{Python execution backend: \code{"pywork"} (the sole engine,
-detached file-contract job via the pywork package).}
-
-\item{python}{Optional Python executable or conda environment name used when
-\code{backend = "reticulate"}.}
-
 \item{...}{Additional parameters passed to the RegVelo model constructor.}
 }
 \value{
@@ -67,9 +59,9 @@ regulatory network.
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 \dontrun{
-# needs the reticulate package and a RegVelo Python environment
+# needs a RegVelo Python environment
 grn <- matrix(rnorm(50 * 2), nrow = 50,
               dimnames = list(rownames(sce), c("Gene_0001", "Gene_0002")))
-sce <- RunRegVelo(sce, grn = grn, backend = "reticulate")
+sce <- RunRegVelo(sce, grn = grn)
 }
 }

@@ -19,10 +19,6 @@
 #' @param lam,lam2 RegVelo regularization parameters.
 #' @param batch_size Optional training batch size.
 #' @param seed Optional random seed.
-#' @param backend Python execution backend: `"pywork"` (the sole engine,
-#'   detached file-contract job via the pywork package).
-#' @param python Optional Python executable or conda environment name used when
-#'   `backend = "reticulate"`.
 #' @param ... Additional parameters passed to the RegVelo model constructor.
 #'
 #' @return A SingleCellExperiment object with RegVelo velocity state updated.
@@ -32,10 +28,10 @@
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
-#' # needs the reticulate package and a RegVelo Python environment
+#' # needs a RegVelo Python environment
 #' grn <- matrix(rnorm(50 * 2), nrow = 50,
 #'               dimnames = list(rownames(sce), c("Gene_0001", "Gene_0002")))
-#' sce <- RunRegVelo(sce, grn = grn, backend = "reticulate")
+#' sce <- RunRegVelo(sce, grn = grn)
 #' }
 RunRegVelo <- function(
     sce,
@@ -50,11 +46,8 @@ RunRegVelo <- function(
     lam2 = 0,
     batch_size = NULL,
     seed = 0L,
-    backend = c("pywork"),
-    python = NULL,
     ...
 ) {
-    backend <- match.arg(backend)
     if (!requireNamespace("pywork", quietly = TRUE)) {
         cli::cli_abort("{.pkg pywork} is required to run RegVelo.",
                        class = "sclet_package_missing")
@@ -174,8 +167,7 @@ RunRegVelo <- function(
             lam2 = lam2,
             batch_size = batch_size,
             seed = seed,
-            backend = backend,
-            python = python
+            backend = "pywork"
         ),
         summary = list(
             n_features = length(features),
@@ -207,8 +199,7 @@ RunRegVelo <- function(
             lam2 = lam2,
             batch_size = batch_size,
             seed = seed,
-            backend = backend,
-            python = python
+            backend = "pywork"
         ),
         outputs = list(
             analysis = "velocity",

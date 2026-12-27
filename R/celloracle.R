@@ -9,8 +9,6 @@
 #' @param base_grn_path Character. Path to the base GRN file (e.g., from motif scanning).
 #' @param cluster_key String. The column in `colData(sce)` containing cluster labels.
 #' @param reduction String. Reduction to use for kNN graph. Defaults to "PCA".
-#' @param engine Execution engine: `"pywork"` (the sole engine, detached
-#'   file-contract job via the pywork package).
 #' @param ... Additional arguments.
 #' 
 #' @return A SingleCellExperiment object with predicted cell state shifts recorded.
@@ -21,12 +19,11 @@
 #' @examples
 #' sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 #' \dontrun{
-#' # needs the reticulate package and the CellOracle Python environment
+#' # needs a CellOracle Python environment
 #' sce <- RunInSilicoPerturbation(sce, target_gene = "Gene_0001",
 #'                                base_grn_path = "base_grn.csv")
 #' }
-RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, base_grn_path, cluster_key = ActiveIdent(sce), reduction = "PCA", engine = c("pywork"), ...) {
-    engine <- match.arg(engine)
+RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, base_grn_path, cluster_key = ActiveIdent(sce), reduction = "PCA", ...) {
     if (!requireNamespace("pywork", quietly = TRUE)) {
         stop("The 'pywork' package is required to run CellOracle.", call. = FALSE)
     }
@@ -108,7 +105,7 @@ RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, 
                 device = "cpu",
                 target_gene = target_gene,
                 perturbation_value = perturbation_value,
-                engine = engine
+                engine = "pywork"
             ),
             summary = list(n_cells = ncol(sce)),
             shift_reduction = shift_reduction,

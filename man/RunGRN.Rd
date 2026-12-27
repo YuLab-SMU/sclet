@@ -45,7 +45,7 @@ same interface.
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
 \dontrun{
-# needs the reticulate package and the pySCENIC Python environment
+# needs a pySCENIC Python environment
 sce <- RunGRN(sce, tfs_path = "tfs.txt",
               motif_annotations_path = "motifs.tbl",
               database_paths = "ctx.db.feather")

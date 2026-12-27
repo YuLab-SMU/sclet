@@ -1,7 +1,7 @@
 # pywork engine routing for RunInSilicoPerturbation.
 # Heavy end-to-end runs are gated behind SCLET_PYWORK_LIVE=1.
 
-test_that("RunInSilicoPerturbation validates engine before running", {
+test_that("RunInSilicoPerturbation validates its inputs before running", {
     skip_if_not_installed("SingleCellExperiment")
     sce <- SingleCellExperiment::SingleCellExperiment(
         assays = list(counts = matrix(rpois(100, 3), nrow = 20,
@@ -9,9 +9,9 @@ test_that("RunInSilicoPerturbation validates engine before running", {
                                                       paste0("c", 1:5)))))
     grn <- tempfile(fileext = ".csv"); writeLines("a,b", grn)
     expect_error(
-        RunInSilicoPerturbation(sce, target_gene = "g1",
-                                base_grn_path = grn, engine = "bogus"),
-        "should be \"pywork\"")
+        RunInSilicoPerturbation(sce, target_gene = "nope",
+                                base_grn_path = grn),
+        "not found")
 })
 
 test_that("RunInSilicoPerturbation stores the pywork shift and records engine", {
@@ -34,8 +34,7 @@ test_that("RunInSilicoPerturbation stores the pywork shift and records engine", 
     M$gene_short_name <- rownames(M)
     utils::write.csv(M, grn, row.names = FALSE)
     out <- RunInSilicoPerturbation(sce, target_gene = "g6",
-                                   base_grn_path = grn, cluster_key = "cluster",
-                                   engine = "pywork")
+                                   base_grn_path = grn, cluster_key = "cluster")
     shift <- SingleCellExperiment::reducedDim(out, "co_shift_g6")
     expect_equal(nrow(shift), 80L)
     expect_true(all(is.finite(shift)))

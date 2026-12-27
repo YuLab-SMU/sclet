@@ -1,26 +1,9 @@
 # Python environment API, implemented on top of pywork.
 #
 # pywork is the sole Python execution engine of sclet: it owns job contracts,
-# environments (`inst/env/*.lock`) and verification. sclet keeps the public
-# environment helpers (`sclet_env_path`, `sclet_env_check`, `sclet_gpu_status`,
-# `sclet_env_python_path`, `sclet_env_run`) as thin wrappers over pywork so
-# existing callers and documentation keep working without sclet.backends.
-
-# Legacy hook registry kept as a no-op for older sclet.backends installs.
-sclet_backend_hook <- new.env(parent = emptyenv())
-
-#' Register Python environment implementation hooks (legacy, no-op)
-#'
-#' Retained for compatibility with `sclet.backends` releases that register
-#' hooks on load. Environments are now provided by `pywork` directly; hooks
-#' registered here are ignored.
-#'
-#' @param hooks Named list of functions, or `NULL`.
-#' @return Invisibly, `NULL`.
-#' @export
-sclet_backend_register <- function(hooks = NULL) {
-    invisible(NULL)
-}
+# environments (`inst/env/*.lock`) and verification. The public environment
+# helpers (`sclet_env_path`, `sclet_env_check`, `sclet_gpu_status`,
+# `sclet_env_python_path`, `sclet_env_run`) are thin wrappers over pywork.
 
 sclet_env_names <- function() names(.sclet_env_modules)
 
