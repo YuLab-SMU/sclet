@@ -115,3 +115,27 @@ test_that("RunSCENIC stores the AUC altExp and registers a scenic record", {
     expect_equal(rec$summary$n_regulons, 2L)
     expect_equal(rec$summary$n_cells, 5L)
 })
+
+test_that("RunSCENIC supports engine = 'pywork' and records engine", {
+    skip_if_not_installed("SingleCellExperiment")
+    counts <- matrix(rpois(100, 5), nrow = 20)
+    rownames(counts) <- paste0("gene", 1:20)
+    colnames(counts) <- paste0("cell", 1:5)
+    sce <- SingleCellExperiment::SingleCellExperiment(assays = list(counts = counts))
+    tfs <- tempfile(fileext = ".txt"); writeLines(c("gene1", "gene2"), tfs)
+    motifs <- tempfile(fileext = ".tbl"); writeLines("motif\tTF", motifs)
+    db <- tempfile(fileext = ".feather"); writeLines("not a real feather", db)
+    captured <- NULL
+    mock_pywork <- function(...) {
+        captured <<- list(...)
+        # cells x regulons, matching the basilisk callback's shape
+        data.frame(reg1 = seq_len(5), row.names = colnames(counts))
+    }
+    out <- with_mocked_bindings(
+        RunSCENIC(sce, tfs, motifs, db, engine = "pywork", min_genes = 3L),
+        sclet_pywork_run_scenic = mock_pywork,
+        .package = "sclet")
+    expect_equal(captured$min_genes, 3L)
+    expect_true("SCENIC_AUC" %in% SingleCellExperiment::altExpNames(out))
+    expect_equal(get_scenic(out)$params$engine, "pywork")
+})

@@ -22,6 +22,11 @@
 #' @param resume Logical. Whether to reuse checkpoints already present in
 #'   `output_dir`, skipping any completed step (GRNBoost2 and/or motif pruning).
 #'   AUCell is always recomputed from the SCE. Defaults to `FALSE`.
+#' @param min_genes Minimum number of genes in a co-expression module (passed
+#'   to `pyscenic.utils.modules_from_adjacencies` on the pywork engine).
+#' @param engine Execution engine: `"basilisk"` (default, in-process
+#'   reticulate callback) or `"pywork"` (detached file-contract job via the
+#'   pywork package; requires `pywork` installed).
 #' 
 #' @return A SingleCellExperiment object with the SCENIC AUC matrix stored in `altExp(sce, "SCENIC_AUC")`
 #'   and the state registered in the analysis-state contract.
@@ -41,8 +46,16 @@
 RunSCENIC <- function(sce, tfs_path, motif_annotations_path, database_paths, 
                       assay_use = "counts", num_workers = 1L, seed = 123L,
                       name = "scenic", output_dir = NULL,
-                      save_intermediate = FALSE, resume = FALSE) {
-    if (!requireNamespace("sclet.backends", quietly = TRUE)) {
+                      save_intermediate = FALSE, resume = FALSE,
+                      min_genes = 20L, engine = c("basilisk", "pywork")) {
+    engine <- match.arg(engine)
+    if (identical(engine, "pywork") &&
+        !requireNamespace("pywork", quietly = TRUE)) {
+        cli::cli_abort("engine = \"pywork\" requires the {.pkg pywork} package.",
+                       class = "sclet_package_missing")
+    }
+    if (identical(engine, "basilisk") &&
+        !requireNamespace("sclet.backends", quietly = TRUE)) {
         cli::cli_abort(
             "Please install {.pkg sclet.backends} to run pySCENIC.",
             class = "sclet_package_missing"
@@ -96,7 +109,19 @@ RunSCENIC <- function(sce, tfs_path, motif_annotations_path, database_paths,
     expr_mat <- sclet_extract_cell_feature_matrix(sce, assay_use)
     gene_names <- colnames(expr_mat)
     cell_names <- rownames(expr_mat)
-    
+
+    if (identical(engine, "pywork")) {
+        message("Running pySCENIC via pywork (detached job)...")
+        auc_matrix <- sclet_pywork_run_scenic(
+            expr_mat = expr_mat, gene_names = gene_names,
+            cell_names = cell_names, tfs_path = tfs_path,
+            motif_annotations_path = motif_annotations_path,
+            database_paths = database_paths, num_workers = num_workers,
+            seed = seed, output_dir = output_dir,
+            save_intermediate = save_intermediate, resume = resume,
+            min_genes = min_genes)
+        engine_name <- "sclet_scenic_env"
+    } else {
     message("Running pySCENIC via basilisk (this may take a while)...")
     message("(First run will take several minutes to set up the Python environment)")
     
@@ -247,7 +272,9 @@ RunSCENIC <- function(sce, tfs_path, motif_annotations_path, database_paths,
         save_mid = save_intermediate,
         resume = resume
     )
-    
+    }
+    engine_name <- "sclet_scenic_env"
+
     # auc_matrix is a pandas DataFrame returned as R data.frame (cells x regulons)
     # Convert to matrix (regulons x cells)
     auc_mat <- t(as.matrix(auc_matrix))
@@ -271,7 +298,7 @@ RunSCENIC <- function(sce, tfs_path, motif_annotations_path, database_paths,
     )
     # Which pySCENIC, in which environment: the record names the method, this
     # names the interpreter and its package versions.
-    sce <- sclet_record_env_provenance(sce, "sclet_scenic_env")
+    sce <- sclet_record_env_provenance(sce, engine_name)
     sce <- sclet_cache_put(sce, sclet_analysis_key("scenic", name), scenic_analysis)
     sce <- sclet_set_state_record(
         object = sce,
@@ -296,7 +323,8 @@ RunSCENIC <- function(sce, tfs_path, motif_annotations_path, database_paths,
                 num_workers = num_workers,
                 seed = seed,
                 save_intermediate = isTRUE(save_intermediate),
-                resume = isTRUE(resume)
+                resume = isTRUE(resume),
+                engine = engine
             ),
             summary = list(
                 n_regulons = nrow(auc_mat),

@@ -15,7 +15,9 @@ RunSCENIC(
   name = "scenic",
   output_dir = NULL,
   save_intermediate = FALSE,
-  resume = FALSE
+  resume = FALSE,
+  min_genes = 20L,
+  engine = c("basilisk", "pywork")
 )
 }
 \arguments{
@@ -46,6 +48,13 @@ Defaults to \code{FALSE}.}
 \item{resume}{Logical. Whether to reuse checkpoints already present in
 \code{output_dir}, skipping any completed step (GRNBoost2 and/or motif pruning).
 AUCell is always recomputed from the SCE. Defaults to \code{FALSE}.}
+
+\item{min_genes}{Minimum number of genes in a co-expression module (passed
+to \code{pyscenic.utils.modules_from_adjacencies} on the pywork engine).}
+
+\item{engine}{Execution engine: \code{"basilisk"} (default, in-process
+reticulate callback) or \code{"pywork"} (detached file-contract job via the
+pywork package; requires \code{pywork} installed).}
 }
 \value{
 A SingleCellExperiment object with the SCENIC AUC matrix stored in \code{altExp(sce, "SCENIC_AUC")}

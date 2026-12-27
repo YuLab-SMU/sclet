@@ -1,5 +1,13 @@
 # sclet 1.3.1
 
+## Changed -- pySCENIC can run on the pywork engine
+
+- `RunSCENIC()` gains `engine = c("basilisk", "pywork")` (basilisk remains
+  the default while the pywork path gains real-data experience). The pywork
+  adapter uses the mtx directory + parquet AUC (`ids = "input_cols"`),
+  multi-path cisTarget database inputs, and `resume_from` checkpoints;
+  `inst/env/scenic.lock` pins the working environment.
+
 ## Changed -- pywork is the default Python job engine
 
 - **`RunIntegration(scVI)`, `RunSpatialDeconvolution()` and `RunCellPhoneDB()` now use `engine = "pywork"` by default.** The detached file-contract runtime replaces in-process `basilisk` callbacks for these three methods; `engine = "basilisk"` remains available as a fallback. pywork v2 contracts carry inputs, params, output descriptors, ID/dims checks and env gates in one `contract.json`, with exact package versions in `inst/env/*.lock`, parquet/mtx IO, content-addressed input reuse and job GC. `fastMNN` and `Harmony` are pure R and unaffected.

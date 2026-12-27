@@ -240,6 +240,7 @@ Collate:
     'pywork-c2l.R'
     'pywork-common.R'
     'pywork-cpidb.R'
+    'pywork-scenic.R'
     'pywork-scvi.R'
     'record-access.R'
     'record.R'
