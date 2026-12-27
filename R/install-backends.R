@@ -71,8 +71,7 @@ sclet_backend_notes <- function() {
 sclet_backends <- function() {
     optional <- unique(c(sclet_description_field("Suggests"),
         sclet_description_field("Enhances")))
-    satellites <- c(sclet.ai = "YuLab-SMU/sclet.ai",
-        sclet.backends = "YuLab-SMU/sclet.backends")
+    satellites <- c(sclet.ai = "YuLab-SMU/sclet.ai")
     remotes <- c(sclet_description_field("Remotes"), satellites)
     ## `Remotes` entries are `owner/repo`; the repo name is the package name in
     ## every entry sclet declares. A `@ref` or subdirectory, if one ever

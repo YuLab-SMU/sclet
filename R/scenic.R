@@ -1,7 +1,7 @@
 #' Run pySCENIC Pipeline
 #'
 #' This function runs the pySCENIC pipeline (GRN inference, motif enrichment, and AUCell scoring)
-#' via `basilisk` to isolate the Python environment. The resulting AUC matrix is stored as an 
+#' via the pywork job engine to isolate the Python environment. The resulting AUC matrix is stored as an 
 #' alternative experiment (`altExp`) in the SingleCellExperiment object, and the analysis state 
 #' is updated to track the SCENIC results.
 #'
@@ -24,9 +24,8 @@
 #'   AUCell is always recomputed from the SCE. Defaults to `FALSE`.
 #' @param min_genes Minimum number of genes in a co-expression module (passed
 #'   to `pyscenic.utils.modules_from_adjacencies` on the pywork engine).
-#' @param engine Execution engine: `"basilisk"` (default, in-process
-#'   reticulate callback) or `"pywork"` (detached file-contract job via the
-#'   pywork package; requires `pywork` installed).
+#' @param engine Execution engine: `"pywork"` (the sole engine, detached
+#'   file-contract job via the pywork package).
 #' 
 #' @return A SingleCellExperiment object with the SCENIC AUC matrix stored in `altExp(sce, "SCENIC_AUC")`
 #'   and the state registered in the analysis-state contract.
@@ -47,19 +46,11 @@ RunSCENIC <- function(sce, tfs_path, motif_annotations_path, database_paths,
                       assay_use = "counts", num_workers = 1L, seed = 123L,
                       name = "scenic", output_dir = NULL,
                       save_intermediate = FALSE, resume = FALSE,
-                      min_genes = 20L, engine = c("basilisk", "pywork")) {
+                      min_genes = 20L, engine = c("pywork")) {
     engine <- match.arg(engine)
-    if (identical(engine, "pywork") &&
-        !requireNamespace("pywork", quietly = TRUE)) {
-        cli::cli_abort("engine = \"pywork\" requires the {.pkg pywork} package.",
+    if (!requireNamespace("pywork", quietly = TRUE)) {
+        cli::cli_abort("{.pkg pywork} is required to run pySCENIC.",
                        class = "sclet_package_missing")
-    }
-    if (identical(engine, "basilisk") &&
-        !requireNamespace("sclet.backends", quietly = TRUE)) {
-        cli::cli_abort(
-            "Please install {.pkg sclet.backends} to run pySCENIC.",
-            class = "sclet_package_missing"
-        )
     }
     
     if (!assay_use %in% SummarizedExperiment::assayNames(sce)) {
@@ -110,169 +101,15 @@ RunSCENIC <- function(sce, tfs_path, motif_annotations_path, database_paths,
     gene_names <- colnames(expr_mat)
     cell_names <- rownames(expr_mat)
 
-    if (identical(engine, "pywork")) {
-        message("Running pySCENIC via pywork (detached job)...")
-        auc_matrix <- sclet_pywork_run_scenic(
-            expr_mat = expr_mat, gene_names = gene_names,
-            cell_names = cell_names, tfs_path = tfs_path,
-            motif_annotations_path = motif_annotations_path,
-            database_paths = database_paths, num_workers = num_workers,
-            seed = seed, output_dir = output_dir,
-            save_intermediate = save_intermediate, resume = resume,
-            min_genes = min_genes)
-        engine_name <- "sclet_scenic_env"
-    } else {
-    message("Running pySCENIC via basilisk (this may take a while)...")
-    message("(First run will take several minutes to set up the Python environment)")
-    
-    auc_matrix <- sclet_basilisk_run(
-        "sclet_scenic_env",
-        function(expr, genes, cells, tfs_f, motif_f, db_paths, n_workers, s,
-                 out_dir, save_mid, resume) {
-        # Import Python modules. `convert = FALSE` keeps pandas/DataFrame objects
-        # as Python objects so we can pass lists (modules, ranking DBs) through
-        # the pySCENIC API without R auto-conversion mangling them.
-        builtins <- reticulate::import_builtins(convert = FALSE)
-        pd <- reticulate::import("pandas", convert = FALSE)
-        sp <- reticulate::import("scipy.sparse", convert = FALSE)
-        arboreto <- reticulate::import("arboreto.algo", convert = FALSE)
-        scenic_utils <- reticulate::import("pyscenic.utils", convert = FALSE)
-        scenic_prune <- reticulate::import("pyscenic.prune", convert = FALSE)
-        scenic_aucell <- reticulate::import("pyscenic.aucell", convert = FALSE)
-        rnkdb <- reticulate::import("ctxcore.rnkdb", convert = FALSE)
-        os <- reticulate::import("os", convert = FALSE)
-
-        # Build a thread-based dask client when num_workers > 1 so GRNBoost2 gets
-        # a real parallel backend without launching the Nanny subprocess that
-        # newer dask/distributed turns into `Nanny failed to start`. Fall back to
-        # arboreto's default `'local'` scheduler when dask.distributed is absent.
-        make_client <- function(nw) {
-            tryCatch({
-                ddist <- reticulate::import("dask.distributed", convert = FALSE)
-                cluster <- ddist$LocalCluster(
-                    n_workers = 1L,
-                    threads_per_worker = as.integer(nw),
-                    processes = FALSE,
-                    dashboard_address = NULL
-                )
-                ddist$Client(cluster)
-            }, error = function(e) NULL)
-        }
-
-        # 1. Prepare a cells x genes DataFrame (sparse-aware)
-        expr <- reticulate::r_to_py(expr, convert = FALSE)
-        genes_py <- reticulate::r_to_py(genes, convert = FALSE)
-        cells_py <- reticulate::r_to_py(cells, convert = FALSE)
-        if (reticulate::py_to_r(sp$issparse(expr))) {
-            expr <- expr$tocsr()
-            ex_df <- pd$DataFrame$sparse$from_spmatrix(expr, index = cells_py, columns = genes_py)
-        } else {
-            ex_df <- pd$DataFrame(expr, index = cells_py, columns = genes_py)
-        }
-
-        # Load TFs and keep only those present in the expression matrix
-        tfs <- readLines(tfs_f)
-        tfs <- intersect(tfs, genes)
-        if (!length(tfs)) {
-            stop("No TFs overlap with the genes in the expression matrix.")
-        }
-
-        # Intermediate checkpoint paths (only valid when output_dir is supplied)
-        adj_path <- NULL
-        motif_path <- NULL
-        if (!is.null(out_dir) && nzchar(out_dir)) {
-            os$makedirs(out_dir, exist_ok = TRUE)
-            adj_path <- file.path(out_dir, "grn_adjacency.parquet")
-            motif_path <- file.path(out_dir, "motifs.parquet")
-        }
-
-        # 2. GRNBoost2 inference (resumable)
-        adj <- NULL
-        if (isTRUE(resume) && !is.null(adj_path) && file.exists(adj_path)) {
-            adj <- pd$read_parquet(adj_path)
-            message("Resuming SCENIC: reused cached GRNBoost2 adjacency from ", adj_path)
-        }
-        if (is.null(adj)) {
-            message("Step 1: Inferring Gene Regulatory Networks (GRNBoost2)...")
-            client <- make_client(n_workers)
-            if (is.null(client)) {
-                adj <- arboreto$grnboost2(
-                    expression_data = ex_df,
-                    tf_names = reticulate::r_to_py(tfs, convert = FALSE),
-                    seed = as.integer(s)
-                )
-            } else {
-                adj <- arboreto$grnboost2(
-                    expression_data = ex_df,
-                    tf_names = reticulate::r_to_py(tfs, convert = FALSE),
-                    seed = as.integer(s),
-                    client_or_address = client
-                )
-            }
-            if (isTRUE(save_mid) && !is.null(adj_path)) {
-                adj$to_parquet(adj_path)
-            }
-        }
-
-        # 3. Build co-expression modules from the adjacency, then (from scratch or
-        #    from a checkpoint) prune to regulons via the ranking databases.
-        message("Step 2: Motif enrichment and regulon pruning...")
-        modules <- builtins$list(
-            scenic_utils$modules_from_adjacencies(adj, ex_df)
-        )
-
-        motif_df <- NULL
-        if (isTRUE(resume) && !is.null(motif_path) && file.exists(motif_path)) {
-            motif_df <- pd$read_parquet(motif_path)
-            message("Resuming SCENIC: reused cached motif enrichment from ", motif_path)
-        }
-        if (is.null(motif_df)) {
-            # Wrap each feather cisTarget ranking database so prune2df() gets the
-            # ranking-database objects it expects (not raw file paths).
-            py_dbs <- builtins$list()
-            for (f in db_paths) {
-                db_name <- tools::file_path_sans_ext(basename(f))
-                py_dbs$append(rnkdb$FeatherRankingDatabase(fname = f, name = db_name))
-            }
-            motif_df <- scenic_prune$prune2df(
-                py_dbs,
-                modules,
-                motif_f,
-                num_workers = as.integer(n_workers),
-                client_or_address = "custom_multiprocessing"
-            )
-            if (isTRUE(save_mid) && !is.null(motif_path)) {
-                motif_df$to_parquet(motif_path)
-            }
-        }
-
-        # 4. Convert the pruned motif data frame into regulons.
-        regs <- scenic_prune$df2regulons(motif_df)
-
-        # 5. AUCell scoring
-        message("Step 3: AUCell scoring...")
-        auc_mtx <- scenic_aucell$aucell(
-            ex_df,
-            regs,
-            num_workers = as.integer(n_workers),
-            seed = as.integer(s)
-        )
-
-        reticulate::py_to_r(auc_mtx)
-    },
-        expr = expr_mat,
-        genes = gene_names,
-        cells = cell_names,
-        tfs_f = tfs_path,
-        motif_f = motif_annotations_path,
-        db_paths = database_paths,
-        n_workers = num_workers,
-        s = seed,
-        out_dir = output_dir,
-        save_mid = save_intermediate,
-        resume = resume
-    )
-    }
+    message("Running pySCENIC via pywork (detached job)...")
+    auc_matrix <- sclet_pywork_run_scenic(
+        expr_mat = expr_mat, gene_names = gene_names,
+        cell_names = cell_names, tfs_path = tfs_path,
+        motif_annotations_path = motif_annotations_path,
+        database_paths = database_paths, num_workers = num_workers,
+        seed = seed, output_dir = output_dir,
+        save_intermediate = save_intermediate, resume = resume,
+        min_genes = min_genes)
     engine_name <- "sclet_scenic_env"
 
     # auc_matrix is a pandas DataFrame returned as R data.frame (cells x regulons)

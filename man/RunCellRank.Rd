@@ -9,7 +9,7 @@ RunCellRank(
   reduction = "PCA",
   cluster_key = ActiveIdent(sce),
   velocity_id = NULL,
-  backend = c("basilisk", "reticulate", "pywork"),
+  backend = c("pywork"),
   python = NULL,
   name = "cellrank",
   ...
@@ -26,9 +26,8 @@ RunCellRank(
 \item{velocity_id}{Optional velocity record id. If \code{NULL}, uses the active
 velocity result.}
 
-\item{backend}{Python execution backend. \code{"basilisk"} creates the packaged
-CellRank environment, \code{"reticulate"} uses the caller-configured Python,
-and \code{"pywork"} runs a detached file-contract job via the pywork package.}
+\item{backend}{Python execution backend: \code{"pywork"} (the sole engine,
+detached file-contract job via the pywork package).}
 
 \item{python}{Optional Python executable or conda environment name used when
 \code{backend = "reticulate"}.}
@@ -41,7 +40,7 @@ and \code{"pywork"} runs a detached file-contract job via the pywork package.}
 A SingleCellExperiment object with CellRank states and transition probabilities recorded.
 }
 \description{
-This function runs CellRank via \code{basilisk} to infer complex cellular trajectories
+This function runs CellRank via pywork to infer complex cellular trajectories
 and terminal states based on RNA velocity results.
 }
 \examples{

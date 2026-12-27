@@ -4,12 +4,11 @@
 # fingerprint, so the answer is on disk -- these tests pin that it reaches the
 # object and the env table.
 
-testthat::skip_if_not_installed("sclet.backends")
 skip_if_no_env <- function(envname) {
     skip_if(!identical(Sys.getenv("SCLET_TEST_ENVS"), "true"),
         "set SCLET_TEST_ENVS=true to probe the built Python environments")
     path <- tryCatch(sclet_env_path(envname), error = function(e) NULL)
-    skip_if(is.null(path) || !file.exists(file.path(path, ".sclet-built")),
+    skip_if(is.null(path) || !dir.exists(path),
         paste(envname, "is not built on this machine"))
 }
 
@@ -39,11 +38,10 @@ test_that("the provenance reaches the object's runtime block", {
 })
 
 test_that("an unbuilt environment is reported, not invented", {
-    skip_if_not_installed("basilisk")
     # Point the environment at an empty directory: on a machine where it IS
     # built the answer must not be invented there either.
-    local_mocked_bindings(sclet_env_path = function(envname, create = FALSE) {
-        file.path(withr::local_tempdir(), "empty")
+    local_mocked_bindings(sclet_pywork_resolve_env = function(env) {
+        NA_character_
     }, .package = "sclet")
     probe <- sclet_env_provenance("sclet_scenic_env", refresh = TRUE)
     expect_false(probe$available)
@@ -52,7 +50,6 @@ test_that("an unbuilt environment is reported, not invented", {
 })
 
 test_that("env_check reports a version column for built environments", {
-    skip_if_not_installed("basilisk")
     x <- sclet_env_check()
     expect_true(all(c("python", "packages") %in% colnames(x)))
     expect_true(all(is.na(x$python[!x$importable])))

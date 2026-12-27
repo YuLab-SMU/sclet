@@ -12,56 +12,12 @@ sclet_env_path(envname, create = FALSE)
 \code{"sclet_regvelo_env"}, \code{"sclet_cell2location_env"},
 \code{"sclet_celloracle_env"}, \code{"sclet_cellphonedb_env"}, \code{"sclet_gpu_env"}.}
 
-\item{create}{Logical. Build the environment now if it is not already built
-(see \emph{Building}). With \code{FALSE} (the default) nothing is created and the
-path is returned whether or not it exists.}
+\item{create}{Logical. Build the environment now if it is not present.}
 }
 \value{
 The environment's directory path, invisibly.
 }
 \description{
-\code{basilisk} names its environment directories after the version of the R
-package that declares them (\verb{.../sclet/<packageVersion>/<envname>}), so
-upgrading the package used to make every environment disappear and be
-reinstalled -- and, after \code{BIOC_DIR_EXPIRY_LIMIT} days, deleted.
-}
-\details{
-sclet keys the path on the environment \strong{specification} instead: the
-directory name is \verb{<envname>-<hash>}, where the hash covers the pinned
-packages, the pip requirements and \code{paths}. An unchanged specification
-therefore survives every package upgrade, and only a real change to the
-Python stack produces a new directory.
-
-The root directory is \code{SCLET_ENV_ROOT} if set, else
-\code{BASILISK_EXTERNAL_DIR/sclet-envs}, else the user cache directory
-(\code{tools::R_user_dir("sclet", "cache")}, under \code{envs}).
-}
-\section{Building}{
-Every Python-backed function builds the environment it needs on first use.
-\code{create = TRUE} does the same thing explicitly, which is the way to see the
-full pip output and to build ahead of time (for example on a login node
-with network access). The build is:
-\itemize{
-\item \strong{locked} -- two R processes asking for the same environment do not
-build it twice; the second waits for the first and then finds it built;
-\item \strong{checked} -- after the packages install, the modules listed for that
-environment (see \code{\link[=sclet_env_check]{sclet_env_check()}}) must import, otherwise the build
-fails with class \code{sclet_env_setup_failed} and names the modules;
-\item \strong{marked} -- a file \code{.sclet-built} inside the directory is written only
-when both steps succeeded. A directory without it is not trusted: if its
-modules import it is adopted (marker written, nothing rebuilt -- this is
-how environments built by earlier versions are picked up), otherwise it is
-treated as an interrupted build, removed and built again.
-}
-}
-
-\examples{
-\dontrun{
-sclet_env_path("sclet_scvi_env")
-sclet_env_path("sclet_scvi_env", create = TRUE)
-}
-}
-\seealso{
-\code{\link[=sclet_env_check]{sclet_env_check()}} to verify an environment, including how to
-repair a failed build.
+Environments are managed by \code{pywork}: each environment has an exact lock
+file shipped in \verb{inst/env/} and is built on first use from that lock.
 }

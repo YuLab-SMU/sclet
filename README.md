@@ -377,11 +377,11 @@ and parameters; it does not decide what your experiment means.
 The layer is inert unless used: no model is called during normal
 analysis, and `aisdk` is a `Suggests` dependency, not a `Depends`.
 
-Python-backed analyses use a separate optional package,
-`sclet.backends`, which holds the self-managed Python environments
-(`remotes::install_github("YuLab-SMU/sclet.backends")`). Without it,
-core analyses still work and the Python-backed verbs stop with a
-`sclet_backends_missing` error naming it.
+Python-backed analyses run through `pywork` (the sole Python engine),
+which manages the pinned environments declared in `inst/env/*.lock`. Build an
+environment on first use with `sclet_env_path("<envname>", create = TRUE)`
+or let the first analysis do it. The former `sclet.backends` package is no
+longer needed.
 
 ## Documentation
 

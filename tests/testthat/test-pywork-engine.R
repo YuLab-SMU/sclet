@@ -4,11 +4,11 @@
 
 test_that("pywork is the default engine for the migrated methods", {
     expect_identical(eval(formals(RunIntegration)$engine),
-                     c("pywork", "basilisk"))
+                     "pywork")
     expect_identical(eval(formals(RunSpatialDeconvolution)$engine),
-                     c("pywork", "basilisk"))
+                     "pywork")
     expect_identical(eval(formals(RunCellPhoneDB)$engine),
-                     c("pywork", "basilisk"))
+                     "pywork")
 })
 
 test_that("default engine does not break pure-R integration methods", {
@@ -20,17 +20,11 @@ test_that("default engine does not break pure-R integration methods", {
     expect_true("HARMONY" %in% SingleCellExperiment::reducedDimNames(res))
 })
 
-test_that("engine arg is validated", {
-    sce <- scuttle::mockSCE(ncells = 10, ngenes = 20)
-    SummarizedExperiment::colData(sce)$batch <- rep(c("a", "b"), 5)
-    expect_error(
-        RunIntegration(sce, method = "Harmony", batch = "batch",
-                       engine = "pywork"),
-        "only supported for method = \"scVI\"")
-    expect_error(
-        RunIntegration(sce, method = "fastMNN", batch = "batch",
-                       engine = "pywork"),
-        "only supported")
+test_that("pywork is the sole engine and pure-R methods ignore it", {
+    expect_identical(eval(formals(RunSCENIC)$engine), "pywork")
+    expect_identical(eval(formals(RunInSilicoPerturbation)$engine), "pywork")
+    expect_identical(eval(formals(RunCellRank)$backend), "pywork")
+    expect_identical(eval(formals(RunRegVelo)$backend), "pywork")
 })
 
 test_that("pywork engine requires the pywork package", {

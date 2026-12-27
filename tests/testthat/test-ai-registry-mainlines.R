@@ -6,7 +6,6 @@
 # evidence node would be a name in a catalog, not a capability.
 
 testthat::skip_if_not_installed("sclet.ai")
-testthat::skip_if_not_installed("sclet.backends")
 ml_sce <- function(ncells = 60, ngenes = 120) {
     sce <- scuttle::mockSCE(ncells = ncells, ngenes = ngenes)
     sce <- SingleCellExperiment::SingleCellExperiment(
@@ -603,15 +602,13 @@ test_that("a same-id re-run is a refreshed edge, not a stale producer", {
     )
     validation <- sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry)
     expect_true(validation$valid)
-    fake_basilisk <- function(env, fun, ...) {
-        args <- list(...)
-        # `emb` is cells x dims; the callee assigns rownames(co_res) <- cells.
-        matrix(0, nrow = nrow(args$emb), ncol = 2L)
+    fake_pywork_celloracle <- function(expr_mat, ...) {
+        matrix(0, nrow = nrow(expr_mat), ncol = 2L)
     }
     executed <- with_mocked_bindings(
         ExecuteAIPlan(sce, plan, registry, validation = validation,
             dry_run = FALSE, confirmation = validation$confirmation_token),
-        sclet_basilisk_run = fake_basilisk,
+        sclet_pywork_run_celloracle = fake_pywork_celloracle,
         .package = "sclet"
     )
     expect_equal(executed$status, "completed")

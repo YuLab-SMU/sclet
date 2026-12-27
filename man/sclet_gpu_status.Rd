@@ -8,20 +8,8 @@ sclet_gpu_status()
 }
 \value{
 A list with \code{env_exists}, \code{python}, \code{torch}, \code{cuda}, \code{device_count},
-\code{device_names} and \code{available} (an internal predicate, not exported: the
-same check is reported here as the \code{available} field, so call this
-function rather than looking for a separate one).
+\code{device_names} and \code{available}.
 }
 \description{
-Answers "is my card visible to the environment sclet would use?" before a
-multi-hour run is started, which is the question a failed \verb{import torch}
-answers too late.
-}
-\examples{
-\dontrun{
-sclet_gpu_status()
-}
-}
-\seealso{
-\code{\link[=sclet_env_path]{sclet_env_path()}}
+Report what the GPU environment can see
 }

@@ -19,21 +19,5 @@ sclet_env_run(envname, script, args = character(), ...)
 The exit status of the child process, invisibly.
 }
 \description{
-A \code{reticulate}/\code{basilisk}-free way to execute Python in an environment sclet
-manages: it locates the interpreter and runs \code{script} with a sanitised
-environment.
-}
-\details{
-The sanitation matters. A process started from R inherits R's
-\code{LD_LIBRARY_PATH} (\verb{/usr/lib/R/lib} first), and a python interpreter under a
-virtualenv then resolves the \emph{system} \code{libpython} instead of its own. The
-symptom is an import failure well away from the cause -- on this machine,
-\verb{import torch} died with \verb{_ctypes ... undefined symbol: _PyErr_SetLocaleString}, because \verb{_ctypes} had been built against the pyenv
-interpreter while \code{libpython3.12} came from the system. Clearing
-\code{LD_LIBRARY_PATH} for the child fixes it.
-}
-\examples{
-\dontrun{
-sclet_env_run("sclet_scvi_env", "train.py", c("--epochs", "10"))
-}
+Run a script in one of sclet's python environments
 }

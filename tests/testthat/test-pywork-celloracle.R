@@ -11,7 +11,7 @@ test_that("RunInSilicoPerturbation validates engine before running", {
     expect_error(
         RunInSilicoPerturbation(sce, target_gene = "g1",
                                 base_grn_path = grn, engine = "bogus"),
-        "should be one of")
+        "should be \"pywork\"")
 })
 
 test_that("RunInSilicoPerturbation stores the pywork shift and records engine", {

@@ -314,12 +314,8 @@ sclet_cci_gene_symbols <- function(sce, mat) {
 #' @param threads Number of threads to use. Defaults to 4.
 #' @param iterations Number of iterations for statistical analysis. Defaults to 1000.
 #' @param pvalue P-value threshold. Defaults to 0.05.
-#' @param engine Execution engine: `"pywork"` (default, detached
-#'   file-contract job via the pywork package; requires `pywork` installed)
-#'   or `"basilisk"` (in-process reticulate callback, kept as a fallback
-#'   during migration). The pywork path writes an mtx counts directory and
-#'   meta CSV into the job dir instead of streaming matrices through
-#'   reticulate.
+#' @param engine Execution engine: `"pywork"` (the sole engine, detached
+#'   file-contract job via the pywork package; requires `pywork` installed).
 #' @param ... Additional parameters.
 #' @return A SingleCellExperiment object with updated CCI state.
 #' @importFrom SummarizedExperiment assay
@@ -339,11 +335,10 @@ RunCellPhoneDB <- function(sce, group = NULL,
                            threads = 4,
                            iterations = 1000,
                            pvalue = 0.05,
-                           engine = c("pywork", "basilisk"),
+                           engine = c("pywork"),
                            ...) {
     engine <- match.arg(engine)
-    if (identical(engine, "pywork") &&
-        !requireNamespace("pywork", quietly = TRUE)) {
+    if (!requireNamespace("pywork", quietly = TRUE)) {
         stop("engine = \"pywork\" requires the 'pywork' package.", call. = FALSE)
     }
 
@@ -398,119 +393,18 @@ RunCellPhoneDB <- function(sce, group = NULL,
         stringsAsFactors = FALSE
     )
     
-    # Execute Python CellPhoneDB via basilisk or the pywork job engine
-    if (identical(engine, "pywork")) {
-        message("Running CellPhoneDB via pywork (detached job)...")
-        res_list <- sclet_pywork_cpidb(
-            mat = mat,
-            gene_names = gene_names,
-            cell_meta = cell_meta,
-            species = species,
-            threads = threads,
-            iterations = iterations,
-            pvalue = pvalue,
-            ...
-        )
-    } else {
-    message("Running CellPhoneDB via basilisk...")
-    message("(First run will take several minutes to set up the Python environment)")
-    res_list <- sclet_basilisk_run(
-        "sclet_cellphonedb_env",
-        function(mat, gene_names, cell_meta, threads, iterations, pvalue) {
-        if (!requireNamespace("reticulate", quietly = TRUE)) {
-            stop("Package 'reticulate' is needed for this function to work. Please install it.")
-        }
-        
-        # Using tempdir for CPDB outputs
-        out_dir <- tempfile(pattern = "cpdb_out")
-        dir.create(out_dir)
-        out_dir <- normalizePath(out_dir, winslash = "/", mustWork = FALSE)
-        
-        write_counts_csv <- function(x, genes, file) {
-            con <- file(file, open = "wt")
-            on.exit(close(con), add = TRUE)
-
-            writeLines(
-                paste(c("", colnames(x)), collapse = ","),
-                con = con
-            )
-
-            for (i in seq_len(nrow(x))) {
-                values <- as.vector(x[i, , drop = TRUE])
-                writeLines(
-                    paste(c(genes[i], values), collapse = ","),
-                    con = con
-                )
-            }
-        }
-
-        # Write inputs
-        counts_file <- file.path(out_dir, "counts.csv")
-        meta_file <- file.path(out_dir, "meta.csv")
-
-        # CellPhoneDB consumes a dense CSV file, but we can stream rows to disk
-        # instead of materializing the full expression matrix in memory first.
-        write_counts_csv(mat, gene_names, counts_file)
-        utils::write.csv(cell_meta, meta_file, row.names = FALSE, quote = FALSE)
-        
-        # Python execution
-        reticulate::py_run_string(paste0("
-import os
-import pandas as pd
-from cellphonedb.utils import db_utils
-from cellphonedb.src.core.methods import cpdb_statistical_analysis_method
-
-cpdb_out_dir = '", out_dir, "'
-meta_file = os.path.join(cpdb_out_dir, 'meta.csv')
-counts_file = os.path.join(cpdb_out_dir, 'counts.csv')
-
-cpdb_dir = os.path.join(os.path.expanduser('~'), '.cpdb')
-db_version = 'v5.0.0'
-db_file_path = os.path.join(cpdb_dir, 'cellphonedb.zip')
-
-if not os.path.exists(db_file_path):
-    print('Downloading CellPhoneDB database...')
-    db_utils.download_database(cpdb_dir, db_version)
-
-cpdb_statistical_analysis_method.call(
-    cpdb_file_path=db_file_path,
-    meta_file_path=meta_file,
-    counts_file_path=counts_file,
-    counts_data='hgnc_symbol',
-    output_path=cpdb_out_dir,
-    threads=", threads, ",
-    iterations=", iterations, ",
-    pvalue=", pvalue, ",
-    output_suffix='sclet'
-)
-
-# Read results
-pvals_path = os.path.join(cpdb_out_dir, 'statistical_analysis_pvalues_sclet.txt')
-means_path = os.path.join(cpdb_out_dir, 'statistical_analysis_means_sclet.txt')
-
-if os.path.exists(pvals_path) and os.path.exists(means_path):
-    pvals_df = pd.read_csv(pvals_path, sep='\t')
-    means_df = pd.read_csv(means_path, sep='\t')
-else:
-    pvals_df = pd.DataFrame()
-    means_df = pd.DataFrame()
-        "))
-        
-        # Retrieve results
-        pvals <- reticulate::py$pvals_df
-        means <- reticulate::py$means_df
-        
-        list(pvalues = pvals, means = means)
-    },
+    message("Running CellPhoneDB via pywork (detached job)...")
+    res_list <- sclet_pywork_cpidb(
         mat = mat,
         gene_names = gene_names,
         cell_meta = cell_meta,
+        species = species,
         threads = threads,
         iterations = iterations,
-        pvalue = pvalue
+        pvalue = pvalue,
+        ...
     )
-    }
-    
+
     # Parse results into standard format
     pvals <- res_list$pvalues
     means <- res_list$means

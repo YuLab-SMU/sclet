@@ -33,10 +33,10 @@ sclet_runtime_provenance <- function() {
         platform = R.version$platform,
         deps = stats::setNames(
             vapply(c("SingleCellExperiment", "SummarizedExperiment", "scuttle", "scater",
-                "bluster", "igraph", "presto", "scran", "basilisk", "reticulate"),
+                "bluster", "igraph", "presto", "scran", "pywork"),
                 version_of, character(1)),
             c("SingleCellExperiment", "SummarizedExperiment", "scuttle", "scater",
-                "bluster", "igraph", "presto", "scran", "basilisk", "reticulate")
+                "bluster", "igraph", "presto", "scran", "pywork")
         ),
         recorded_at = Sys.time()
     )

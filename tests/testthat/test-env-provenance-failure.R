@@ -1,7 +1,6 @@
 # A failed version probe must not be cached as successful provenance for the
 # rest of the session (2026-12-10).
 
-testthat::skip_if_not_installed("sclet.backends")
 test_that("a failed Python probe is reported and not cached", {
     key <- "sclet_scenic_env"
     cache <- sclet:::.sclet_env_provenance_cache
@@ -10,17 +9,15 @@ test_that("a failed Python probe is reported and not cached", {
     }
     tmp <- tempfile("sclet-provenance-")
     dir.create(tmp)
-    file.create(file.path(tmp, ".sclet-built"))
+    fake_py <- file.path(tmp, "python")
+    writeLines("#!/bin/sh\nexit 1", fake_py)
+    Sys.chmod(fake_py, "0755")
     probe <- testthat::with_mocked_bindings(
-        testthat::with_mocked_bindings(
-            sclet::sclet_env_provenance(key, refresh = TRUE),
-            system2 = function(...) stop("probe timeout"),
-            .package = "base"
-        ),
-        sclet_env_path = function(...) tmp,
-        sclet_env_python = function(...) file.path(tmp, "python"),
+        sclet::sclet_env_provenance(key, refresh = TRUE),
+        sclet_pywork_resolve_env = function(...) fake_py,
         .package = "sclet"
     )
-    expect_match(probe$probe_status, "^unavailable: probe timeout")
+    expect_match(probe$probe_status, "^unavailable")
+    expect_false(probe$available)
     expect_null(cache[[key]])
 })

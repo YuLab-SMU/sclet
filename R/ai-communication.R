@@ -47,7 +47,7 @@ check_communication_readiness <- function(object, method = NULL) {
         stop("object must be a SingleCellExperiment", call. = FALSE)
     }
     engines <- sclet_ai_clarification_engines()
-    required_packages <- c(CellChat = "CellChat", CellPhoneDB = "sclet.backends",
+    required_packages <- c(CellChat = "CellChat", CellPhoneDB = "pywork",
         NicheNet = "nichenetr")
 
     columns <- colnames(SummarizedExperiment::colData(object))
@@ -103,7 +103,7 @@ check_communication_readiness <- function(object, method = NULL) {
     }
     if (!length(available_engines)) {
         questions <- c(questions,
-            "No CCI engine has its package installed (CellChat, basilisk for CellPhoneDB, nichenetr). None is recommended here.")
+            "No CCI engine has its package installed (CellChat, pywork for CellPhoneDB, nichenetr). None is recommended here.")
     } else if (is.null(requested) && length(available_engines) > 1L) {
         questions <- c(questions, paste0(
             "Interaction inference is engine-dependent: each engine uses a different ligand-receptor database, ",

@@ -11,7 +11,7 @@ RunSpatialDeconvolution(
   ref_batch_key = NULL,
   max_epochs = 250L,
   name = "spatial_deconv",
-  engine = c("pywork", "basilisk"),
+  engine = c("pywork"),
   seed = 1L,
   ...
 )
@@ -29,14 +29,10 @@ RunSpatialDeconvolution(
 
 \item{name}{Character. Spatial analysis record id. Defaults to \code{"spatial_deconv"}.}
 
-\item{engine}{Execution engine: \code{"pywork"} (default, detached
-file-contract job via the pywork package; requires \code{pywork} installed)
-or \code{"basilisk"} (in-process reticulate callback, kept as a fallback
-during migration).}
+\item{engine}{Execution engine: \code{"pywork"} (the sole engine, detached
+file-contract job via the pywork package; requires \code{pywork} installed).}
 
-\item{seed}{integer seed for the pywork engine's python-side
-\code{seed_everything}. The basilisk path is unseeded (cell2location has no
-seed channel there); recorded for provenance either way.}
+\item{seed}{integer seed for the python-side \code{seed_everything}.}
 
 \item{...}{Additional arguments.}
 }
@@ -44,7 +40,7 @@ seed channel there); recorded for provenance either way.}
 A SingleCellExperiment object with deconvolution proportions added to \code{colData}.
 }
 \description{
-This function runs spatial transcriptomics deconvolution using \code{cell2location} via \code{basilisk}.
+This function runs spatial transcriptomics deconvolution using \code{cell2location} via pywork.
 It requires a spatial SingleCellExperiment (or SpatialExperiment) and a reference scRNA-seq SCE.
 }
 \examples{

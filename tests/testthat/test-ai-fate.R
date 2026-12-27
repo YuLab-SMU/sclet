@@ -1,9 +1,8 @@
 ## Fate (CellRank) contract: readiness, action prerequisites, execution with a
 ## mocked Python backend, and bounded evidence (P2 dynamic-process slice).
 ##
-## No real Python / basilisk environment is ever built here: the CellRank
-## Python bridge `sclet_run_cellrank_backend()` is mocked, exactly the way
-## test-scenic.R mocks `sclet_basilisk_run()`. Everything asserted below is
+## No real Python environment is ever built here: the CellRank pywork
+## adapter `sclet_pywork_run_cellrank()` is mocked. Everything asserted below is
 ## produced by sclet's own R code (colData columns, trajectory state record,
 ## evidence node), not by the mock.
 
@@ -14,7 +13,6 @@
 ## Minimal object: counts + spliced + unspliced, used for the "no velocity
 ## record" readiness / prerequisite cases.
 testthat::skip_if_not_installed("sclet.ai")
-testthat::skip_if_not_installed("sclet.backends")
 sclet_ai_test_fate_object <- function(n_cells = 24L, n_genes = 20L) {
     set.seed(20251014L)
     genes <- paste0("gene_", seq_len(n_genes))
@@ -75,7 +73,7 @@ sclet_ai_test_fate_backend_mock <- function(n_cells, n_lineages = 2L, seed = 7L)
     terminal_states <- rep(c("cluster_1", "cluster_2"), length.out = n_cells)
     probs <- matrix(stats::runif(n_cells * n_lineages), nrow = n_cells, ncol = n_lineages)
     probs <- probs / rowSums(probs)
-    function(backend, python, mtx_dir) {
+    function(...) {
         list(
             terminal_states = terminal_states,
             absorption_probs = probs,
@@ -92,12 +90,6 @@ sclet_ai_test_fate_plan <- function(sce, registry, params) {
         actions = list(list(id = "fate1", action = "run_fate_analysis", params = params))
     )
     sclet.ai::ValidateAIPlan(plan, object = sce, registry = registry, strict = TRUE)
-}
-
-## Guard: the Python CellRank bridge must never actually run. If the mock is
-## missing, fail immediately rather than accidentally building a basilisk env.
-sclet_ai_test_fate_no_python <- function(...) {
-    stop("Real Python CellRank bridge reached: sclet_run_cellrank_python must stay mocked.")
 }
 
 ## -- Scenario 1: readiness is not_ready without a velocity record ------------
@@ -140,12 +132,11 @@ test_that("run_fate_analysis executes end to end on a mocked CellRank backend", 
     n_cells <- ncol(sce)
 
     backend_calls <- list()
-    mock <- function(backend, python, mtx_dir) {
-        backend_calls <<- c(backend_calls, list(list(backend = backend, mtx_dir = mtx_dir)))
-        expected <- c("velocity.mtx", "spliced.mtx", "unspliced.mtx",
-            "clusters.txt", "cell_names.txt", "gene_names.txt", "reduction.txt", "emb.csv")
-        expect_true(all(expected %in% list.files(mtx_dir)))
-        sclet_ai_test_fate_backend_mock(n_cells)(backend, python, mtx_dir)
+    mock <- function(...) {
+        dots <- list(...)
+        backend_calls <<- c(backend_calls, list(dots))
+        expect_equal(length(dots$cell_names), n_cells)
+        sclet_ai_test_fate_backend_mock(n_cells)(...)
     }
 
     registry <- sclet.ai::AIDefaultExecutionRegistry(sce, include = c("read", "fate"))
@@ -159,8 +150,7 @@ test_that("run_fate_analysis executes end to end on a mocked CellRank backend", 
             dry_run = FALSE,
             confirmation = validation$confirmation_token
         ),
-        sclet_run_cellrank_backend = mock,
-        sclet_run_cellrank_python = sclet_ai_test_fate_no_python,
+        sclet_pywork_run_cellrank = mock,
         .package = "sclet"
     )
     expect_equal(executed$status, "completed")
@@ -235,8 +225,7 @@ test_that("fate evidence is bounded, anonymous and carries no per-cell vector", 
             dry_run = FALSE,
             confirmation = validation$confirmation_token
         ),
-        sclet_run_cellrank_backend = sclet_ai_test_fate_backend_mock(n_cells),
-        sclet_run_cellrank_python = sclet_ai_test_fate_no_python,
+        sclet_pywork_run_cellrank = sclet_ai_test_fate_backend_mock(n_cells),
         .package = "sclet"
     )
 
@@ -296,8 +285,7 @@ test_that("a sanitized record id still yields a verifiable fate evidence node", 
     executed <- with_mocked_bindings(
         ExecuteAIPlan(sce, validation$plan, registry, validation = validation,
             dry_run = FALSE, confirmation = validation$confirmation_token),
-        sclet_run_cellrank_backend = sclet_ai_test_fate_backend_mock(n_cells),
-        sclet_run_cellrank_python = sclet_ai_test_fate_no_python,
+        sclet_pywork_run_cellrank = sclet_ai_test_fate_backend_mock(n_cells),
         .package = "sclet"
     )
     expect_equal(executed$status, "completed")
@@ -360,8 +348,7 @@ test_that("run_fate_analysis surfaces fate evidence registration failure", {
     executed <- with_mocked_bindings(
         ExecuteAIPlan(sce, validation$plan, registry, validation = validation,
             dry_run = FALSE, confirmation = validation$confirmation_token),
-        sclet_run_cellrank_backend = sclet_ai_test_fate_backend_mock(n_cells),
-        sclet_run_cellrank_python = sclet_ai_test_fate_no_python,
+        sclet_pywork_run_cellrank = sclet_ai_test_fate_backend_mock(n_cells),
         RecordAIEvidence = function(...) stop("simulated ledger refusal"),
         .package = "sclet"
     )
@@ -398,8 +385,7 @@ test_that("run_fate_analysis survives RunAIAnalysis end to end with bounded evid
     result <- with_mocked_bindings(
         sclet.ai::RunAIAnalysis(sce, goal = "Estimate terminal states with CellRank.",
             confirm = "yes", registry = registry),
-        sclet_run_cellrank_backend = sclet_ai_test_fate_backend_mock(n_cells),
-        sclet_run_cellrank_python = sclet_ai_test_fate_no_python,
+        sclet_pywork_run_cellrank = sclet_ai_test_fate_backend_mock(n_cells),
         .package = "sclet"
     )
 

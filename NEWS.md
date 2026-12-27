@@ -1,5 +1,18 @@
 # sclet 1.3.1
 
+## Changed -- pywork is the sole Python engine; sclet.backends is no longer needed
+
+- All seven Python-backed methods (scVI, cell2location, CellPhoneDB,
+  pySCENIC, CellOracle, CellRank, RegVelo) now default to the pywork engine;
+  the basilisk/reticulate branches and their callbacks were removed.
+- Environments resolve natively through pywork from the exact lock files in
+  `inst/env/` (`sclet_pywork_resolve_env()`), with `sclet_env_*` /
+  `sclet_gpu_status` reimplemented as thin wrappers over pywork. `pywork`
+  moved to Imports; `sclet.backends` dropped from Suggests and
+  `sclet_backends()`.
+- `sclet.ai` guards and fate backend defaults switched from basilisk/reticulate
+  to pywork.
+
 ## Changed -- CellRank and RegVelo can run on the pywork backend
 
 - `RunCellRank()` / `RunCellFate()` and `RunRegVelo()` gain `backend =

@@ -17,7 +17,7 @@ RunRegVelo(
   lam2 = 0,
   batch_size = NULL,
   seed = 0L,
-  backend = c("basilisk", "reticulate", "pywork"),
+  backend = c("pywork"),
   python = NULL,
   ...
 )
@@ -48,9 +48,8 @@ Defaults to \code{DefaultReduction(sce)}.}
 
 \item{seed}{Optional random seed.}
 
-\item{backend}{Python execution backend. \code{"basilisk"} creates the packaged
-CPU environment, \code{"reticulate"} uses the caller-configured Python (preferred
-on GPU clusters), and \code{"pywork"} runs a detached file-contract job.}
+\item{backend}{Python execution backend: \code{"pywork"} (the sole engine,
+detached file-contract job via the pywork package).}
 
 \item{python}{Optional Python executable or conda environment name used when
 \code{backend = "reticulate"}.}
@@ -61,9 +60,8 @@ on GPU clusters), and \code{"pywork"} runs a detached file-contract job.}
 A SingleCellExperiment object with RegVelo velocity state updated.
 }
 \description{
-Run RegVelo through either an isolated \code{basilisk} Python environment or the
-active \code{reticulate} Python environment and register its outputs as a sclet
-velocity state. RegVelo combines spliced/unspliced counts with a prior gene
+Run RegVelo through the pywork job engine and register its outputs as a
+sclet velocity state. RegVelo combines spliced/unspliced counts with a prior gene
 regulatory network.
 }
 \examples{

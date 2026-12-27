@@ -15,7 +15,7 @@ RunIntegration(
   seed = 1L,
   device = NULL,
   allow_confounded_batch = FALSE,
-  engine = c("pywork", "basilisk"),
+  engine = c("pywork"),
   epochs = NULL,
   ...
 )
@@ -52,10 +52,8 @@ with a design column. Defaults to \code{FALSE}, which refuses: correcting such a
 batch also corrects the design column.}
 
 \item{engine}{Execution engine for \code{method = "scVI"}: \code{"pywork"} (default,
-a detached file-contract job via the pywork package; requires \code{pywork}
-installed) or \code{"basilisk"} (the in-process reticulate callback, kept
-as a fallback during migration). Only scVI supports engine selection;
-fastMNN and Harmony are pure R and ignore the default.}
+the only execution engine (detached file-contract job via the pywork
+package). fastMNN and Harmony are pure R and ignore it.}
 
 \item{epochs}{Maximum training epochs for scVI. \code{NULL} (default) keeps
 scvi-tools' own heuristic, identical on both engines.}

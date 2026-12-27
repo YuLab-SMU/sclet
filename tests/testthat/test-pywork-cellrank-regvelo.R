@@ -26,5 +26,5 @@ test_that("RunRegVelo accepts backend = 'pywork'", {
     grn[3:20, ] <- 1
     expect_error(
         RunRegVelo(sce, grn = grn, reduction = NULL, backend = "bogus"),
-        "should be one of")
+        "should be \"pywork\"")
 })

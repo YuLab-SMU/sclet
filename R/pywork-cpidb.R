@@ -11,8 +11,8 @@
 #' Run CellPhoneDB through the pywork job engine (internal, contract v2)
 #'
 #' Returns `list(pvalues, means)` data.frames read back from the validated
-#' artifacts — the same shape `sclet_basilisk_run()` produces, so the
-#' interaction-parsing tail of RunCellPhoneDB is shared unchanged.
+#' artifacts — the same shape the interaction parser expects, so the
+#' tail of RunCellPhoneDB is unchanged.
 #'
 #' @noRd
 sclet_pywork_cpidb <- function(mat, gene_names, cell_meta,
@@ -69,7 +69,7 @@ sclet_pywork_cpidb <- function(mat, gene_names, cell_meta,
                                        wait = wait, ...)
     if (!wait) return(res)
 
-    # Same shape as the basilisk path's res_list: two data.frames whose
+    # Same shape as the previous backend's res_list: two data.frames whose
     # pair columns are "A|B" cell-type combinations. CPDB writes TSV with
     # a named id column — read via the generalized table reader.
     list(

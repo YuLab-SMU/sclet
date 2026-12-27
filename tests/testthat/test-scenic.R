@@ -1,4 +1,3 @@
-testthat::skip_if_not_installed("sclet.backends")
 test_that("RunSCENIC validates inputs before reaching basilisk", {
     skip_if_not_installed("SingleCellExperiment")
     skip_if_not_installed("basilisk")
@@ -70,9 +69,8 @@ test_that("RunSCENIC stores the AUC altExp and registers a scenic record", {
     on.exit(unlink(outdir, recursive = TRUE), add = TRUE)
 
     captured <- NULL
-    mock_run <- function(env, fun, ...) {
-        captured <<- list(env = env, dots = list(...))
-        # Return a cells x regulons data.frame as the Python callback would.
+    mock_run <- function(...) {
+        captured <<- list(...)
         data.frame(
             reg1 = c(0.1, 0.2, 0.3, 0.4, 0.5),
             reg2 = c(0.5, 0.4, 0.3, 0.2, 0.1),
@@ -90,7 +88,7 @@ test_that("RunSCENIC stores the AUC altExp and registers a scenic record", {
             save_intermediate = TRUE,
             resume = TRUE
         ),
-        sclet_basilisk_run = mock_run,
+        sclet_pywork_run_scenic = mock_run,
         .package = "sclet"
     )
 
@@ -100,11 +98,11 @@ test_that("RunSCENIC stores the AUC altExp and registers a scenic record", {
     expect_equal(nrow(auc), 2L)
     expect_equal(ncol(auc), 5L)
 
-    # The basilisk callback received the checkpoint arguments.
-    expect_equal(captured$dots$n_workers, 2L)
-    expect_equal(captured$dots$out_dir, outdir)
-    expect_true(captured$dots$save_mid)
-    expect_true(captured$dots$resume)
+    # The pywork adapter received the checkpoint arguments.
+    expect_equal(captured$num_workers, 2L)
+    expect_equal(captured$output_dir, outdir)
+    expect_true(captured$save_intermediate)
+    expect_true(captured$resume)
 
     # The scenic state record is registered.
     rec <- get_scenic(out, id = "scenic_main")

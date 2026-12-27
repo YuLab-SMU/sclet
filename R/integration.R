@@ -74,10 +74,8 @@ sclet_batch_confounders <- function(object, batch) {
 #' with the integration state so the route can actually be reproduced.
 #' fastMNN is deterministic and ignores it.
 #' @param engine Execution engine for `method = "scVI"`: `"pywork"` (default,
-#'   a detached file-contract job via the pywork package; requires `pywork`
-#'   installed) or `"basilisk"` (the in-process reticulate callback, kept
-#'   as a fallback during migration). Only scVI supports engine selection;
-#'   fastMNN and Harmony are pure R and ignore the default.
+#'   the only execution engine (detached file-contract job via the pywork
+#'   package). fastMNN and Harmony are pure R and ignore it.
 #' @param epochs Maximum training epochs for scVI. `NULL` (default) keeps
 #'   scvi-tools' own heuristic, identical on both engines.
 #' @param ... Additional arguments passed to the underlying integration functions.
@@ -93,18 +91,12 @@ sclet_batch_confounders <- function(object, batch) {
 #' sce <- RunIntegration(sce, method = "Harmony", batch = "batch")
 #' SingleCellExperiment::reducedDimNames(sce)
 #' }
-RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), batch = NULL, features = NULL, layer = NULL, reduction = NULL, name = NULL, seed = 1L, device = NULL, allow_confounded_batch = FALSE, engine = c("pywork", "basilisk"), epochs = NULL, ...) {
+RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), batch = NULL, features = NULL, layer = NULL, reduction = NULL, name = NULL, seed = 1L, device = NULL, allow_confounded_batch = FALSE, engine = c("pywork"), epochs = NULL, ...) {
     method <- match.arg(method)
-    engine_explicit <- !missing(engine)
     engine <- match.arg(engine)
-    # fastMNN / Harmony are pure R: the new default engine must not turn
-    # into an error for callers that never asked for an engine.
-    if (engine_explicit && !identical(engine, "basilisk") &&
-        !identical(method, "scVI")) {
-        stop("`engine` is currently only supported for method = \"scVI\".",
-             call. = FALSE)
+    if (!identical(method, "scVI")) {
+        engine <- "pywork"  # fastMNN / Harmony are pure R; engine is irrelevant
     }
-    if (!identical(method, "scVI")) engine <- "basilisk"
     
     if (is.null(batch)) {
         # Batch is a design role, and the AI layer refuses design-gated actions
@@ -275,13 +267,8 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
             outputs = list(integration = name, reduction = "HARMONY")
         )
     } else if (method == "scVI") {
-        if (identical(engine, "basilisk") &&
-            !requireNamespace("sclet.backends", quietly = TRUE)) {
-            stop("Package 'sclet.backends' is required for scVI.")
-        }
-        if (identical(engine, "pywork") &&
-            !requireNamespace("pywork", quietly = TRUE)) {
-            stop("Package 'pywork' is required for engine = \"pywork\".")
+        if (!requireNamespace("pywork", quietly = TRUE)) {
+            stop("Package 'pywork' is required for scVI.")
         }
         if (!requireNamespace("zellkonverter", quietly = TRUE)) {
             stop("Package 'zellkonverter' is required for scVI.")
@@ -317,100 +304,37 @@ RunIntegration <- function(object, method = c("fastMNN", "Harmony", "scVI"), bat
         env <- "sclet_scvi_env"
         accelerator <- "cpu"
         if (identical(requested, "cuda")) {
-            gpu_env <- sclet_gpu_env_for("sclet_scvi_env")
-            if (is.null(gpu_env)) {
+            gpu_py <- tryCatch(sclet_pywork_resolve_env("sclet_gpu_env"),
+                               error = function(e) NULL)
+            has_cuda <- !is.null(gpu_py) && file.exists(gpu_py) &&
+                system2(gpu_py, c("-c", shQuote(
+                    "import torch; raise SystemExit(0 if torch.cuda.is_available() else 1)")),
+                    stdout = FALSE, stderr = FALSE) == 0L
+            if (!has_cuda) {
                 sclet_ai_error(
                     "sclet_gpu_unavailable",
-                    paste(
-                        "device = \"cuda\" was requested but no sclet environment can see a device.",
-                        "Run sclet_gpu_status() to see what it found.",
-                        "Build the environment once with sclet_env_path(\"sclet_gpu_env\", create = TRUE),",
-                        "or use device = \"cpu\"."
-                    )
+                    "device = \"cuda\" was requested but no sclet environment can see a device. Or use device = \"cpu\"."
                 )
             }
-            env_name <- gpu_env
-            env <- gpu_env
+            env_name <- "sclet_gpu_env"
+            env <- gpu_py
             accelerator <- "gpu"
         }
         if (!exists("env_name", inherits = FALSE)) {
             env_name <- "sclet_scvi_env"
         }
 
-        if (identical(engine, "pywork")) {
-            # pywork engine: the scVI adapter lives in this package
-            # (R/pywork-scvi.R + inst/adapters/scvi_job.py); pywork supplies
-            # only the job runtime and the file contract.
-            object <- sclet_pywork_run_scvi(
-                object,
-                batch = batch,
-                features = features,
-                env = env_name,
-                epochs = epochs,
-                seed = seed,
-                device = if (identical(accelerator, "gpu")) "cuda" else "cpu",
-                name = "scVI"
-            )
-            latent <- SingleCellExperiment::reducedDim(object, "scVI")
-        } else {
-            # Subset to HVG genes and keep only counts assay
-            sce_sub <- object[features, ]
-            SummarizedExperiment::assays(sce_sub) <- SummarizedExperiment::assays(sce_sub)["counts"]
-            # Strip colData / rowData columns to avoid h5py type errors on write
-            SummarizedExperiment::colData(sce_sub) <- SummarizedExperiment::colData(sce_sub)[, 0, drop = FALSE]
-            SummarizedExperiment::rowData(sce_sub) <- SummarizedExperiment::rowData(sce_sub)[, 0, drop = FALSE]
-            # Also strip metadata (sclet state records may contain datetime objects)
-            S4Vectors::metadata(sce_sub) <- list()
-
-            # Write to H5AD to bypass dgCMatrix -> scipy conversion issues
-            tmp_h5ad <- tempfile(fileext = ".h5ad")
-            on.exit(unlink(tmp_h5ad), add = TRUE)
-            message("Writing H5AD for scVI...")
-            zellkonverter::writeH5AD(sce_sub, tmp_h5ad)
-
-            message("(First run will take several minutes to set up the Python environment)")
-
-            latent <- sclet_basilisk_run(
-            env,
-            function(h5ad_path, batches, seed = NULL, accelerator = "cpu", epochs = NULL, ...) {
-            scvi <- reticulate::import("scvi")
-            ad <- reticulate::import("anndata")
-            pl <- reticulate::import("pytorch_lightning")
-
-            adata <- ad$read_h5ad(h5ad_path)
-            adata$obs[["batch"]] <- batches
-
-            scvi$model$SCVI$setup_anndata(adata, batch_key = "batch")
-            # Without a seed the training is random, so the same input returns a
-            # different latent space on each call and the route cannot be
-            # reproduced. `seed` is NOT a constructor argument (measured on
-            # scvi-tools 1.4.3 and 1.5.1: neither declares it, and 1.5 rejects it
-            # even through **kwargs), so it is set where the library reads it --
-            # lightning's global seed -- before the model is constructed.
-            if (!is.null(seed)) {
-                pl$seed_everything(as.integer(seed))
-            }
-            model <- scvi$model$SCVI(adata)
-            # The accelerator is a training argument, not a global: a GPU model
-            # trained on one device is reproducible the same way a CPU one is.
-            # max_epochs = NULL keeps scvi-tools' own heuristic, identical to
-            # the pywork engine's default.
-            model$train(accelerator = accelerator, max_epochs = epochs)
-
-            return(model$get_latent_representation())
-        },
-            h5ad_path = tmp_h5ad,
-            batches = batch_vec,
+        object <- sclet_pywork_run_scvi(
+            object,
+            batch = batch,
+            features = features,
+            env = env_name,
+            epochs = epochs,
             seed = seed,
-            accelerator = accelerator,
-            epochs = epochs
+            device = if (identical(accelerator, "gpu")) "cuda" else "cpu",
+            name = "scVI"
         )
-
-        rownames(latent) <- colnames(object)
-        colnames(latent) <- paste0("scVI_", seq_len(ncol(latent)))
-
-        SingleCellExperiment::reducedDim(object, "scVI") <- latent
-        }
+        latent <- SingleCellExperiment::reducedDim(object, "scVI")
 
         # The scVI record names the interpreter and its versions: the same
         # parameters on a different scvi-tools give different latents.

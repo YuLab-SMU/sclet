@@ -10,7 +10,7 @@ RunCellFate(
   reduction = "PCA",
   cluster_key = ActiveIdent(sce),
   velocity_id = NULL,
-  backend = c("basilisk", "reticulate"),
+  backend = c("pywork"),
   python = NULL,
   name = "cellfate",
   ...

@@ -17,7 +17,7 @@ RunSCENIC(
   save_intermediate = FALSE,
   resume = FALSE,
   min_genes = 20L,
-  engine = c("basilisk", "pywork")
+  engine = c("pywork")
 )
 }
 \arguments{
@@ -52,9 +52,8 @@ AUCell is always recomputed from the SCE. Defaults to \code{FALSE}.}
 \item{min_genes}{Minimum number of genes in a co-expression module (passed
 to \code{pyscenic.utils.modules_from_adjacencies} on the pywork engine).}
 
-\item{engine}{Execution engine: \code{"basilisk"} (default, in-process
-reticulate callback) or \code{"pywork"} (detached file-contract job via the
-pywork package; requires \code{pywork} installed).}
+\item{engine}{Execution engine: \code{"pywork"} (the sole engine, detached
+file-contract job via the pywork package).}
 }
 \value{
 A SingleCellExperiment object with the SCENIC AUC matrix stored in \code{altExp(sce, "SCENIC_AUC")}
@@ -62,7 +61,7 @@ and the state registered in the analysis-state contract.
 }
 \description{
 This function runs the pySCENIC pipeline (GRN inference, motif enrichment, and AUCell scoring)
-via \code{basilisk} to isolate the Python environment. The resulting AUC matrix is stored as an
+via the pywork job engine to isolate the Python environment. The resulting AUC matrix is stored as an
 alternative experiment (\code{altExp}) in the SingleCellExperiment object, and the analysis state
 is updated to track the SCENIC results.
 }

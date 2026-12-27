@@ -7,28 +7,19 @@
 sclet_env_provenance(envname, packages = NULL, refresh = FALSE)
 }
 \arguments{
-\item{envname}{Environment name, as in \code{\link[=sclet_env_check]{sclet_env_check()}} (for example
-\code{"sclet_scenic_env"}).}
+\item{envname}{Environment name, e.g. \code{"sclet_scenic_env"}.}
 
 \item{packages}{Optional package names to report versions for; defaults to
-the modules the environment is registered for.}
+the modules registered for the environment.}
 
 \item{refresh}{Ignore the session cache.}
 }
 \value{
-A list with \code{env}, \code{path}, \code{python}, \code{packages} (a named character
+A list with \code{env}, \code{path}, \code{python}, \code{packages} (named character
 vector) and \code{available}.
 }
 \description{
-The environment name, its directory (the spec fingerprint), the Python
-version and the versions of the key packages it exists for. Recorded with any
-analysis that runs through an environment, and reported by \code{\link[=sclet_env_check]{sclet_env_check()}}.
-}
-\examples{
-\dontrun{
-sclet_env_provenance("sclet_scenic_env")
-}
-}
-\seealso{
-\code{\link[=sclet_env_check]{sclet_env_check()}}, \code{ServeMCP()}
+The environment name, its interpreter path, the Python version and the
+versions of the key packages it exists for. Recorded with any analysis that
+runs through an environment.
 }

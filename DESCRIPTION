@@ -53,6 +53,7 @@ Imports:
     Matrix,
     MatrixGenerics,
     methods,
+    pywork,
     rlang,
     S4Vectors,
     scater,
@@ -67,8 +68,6 @@ Imports:
     yulab.utils
 Suggests:
     sclet.ai,
-    sclet.backends,
-    pywork,
     aisdk.mcp (>= 0.1.4),
     callr,
     pkgload,

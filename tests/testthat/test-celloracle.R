@@ -1,4 +1,3 @@
-testthat::skip_if_not_installed("sclet.backends")
 test_that("RunInSilicoPerturbation validates inputs before calling basilisk", {
     counts <- matrix(rpois(20, 5), nrow = 4)
     rownames(counts) <- paste0("gene", 1:4)

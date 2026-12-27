@@ -45,8 +45,7 @@ test_that("sclet_backends() is derived from DESCRIPTION", {
     ## The two satellites are optional GitHub packages declared without a
     ## Remotes entry (Remotes would force them on every install), so they have
     ## a local spec map instead.
-    satellites <- c(sclet.ai = "YuLab-SMU/sclet.ai",
-        sclet.backends = "YuLab-SMU/sclet.backends")
+    satellites <- c(sclet.ai = "YuLab-SMU/sclet.ai")
     for (pkg in names(satellites)) {
         row <- backends[backends$package == pkg, ]
         expect_identical(row$source, "GitHub")

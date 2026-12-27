@@ -1,6 +1,6 @@
 #' Run CellRank for Advanced Trajectory Inference
 #'
-#' This function runs CellRank via `basilisk` to infer complex cellular trajectories
+#' This function runs CellRank via pywork to infer complex cellular trajectories
 #' and terminal states based on RNA velocity results.
 #'
 #' @param sce A SingleCellExperiment object with velocity computed via
@@ -9,9 +9,8 @@
 #' @param cluster_key String specifying the column in `colData` containing cluster labels.
 #' @param velocity_id Optional velocity record id. If `NULL`, uses the active
 #'   velocity result.
-#' @param backend Python execution backend. `"basilisk"` creates the packaged
-#'   CellRank environment, `"reticulate"` uses the caller-configured Python,
-#'   and `"pywork"` runs a detached file-contract job via the pywork package.
+#' @param backend Python execution backend: `"pywork"` (the sole engine,
+#'   detached file-contract job via the pywork package).
 #' @param python Optional Python executable or conda environment name used when
 #'   `backend = "reticulate"`.
 #' @param name trajectory record id. Defaults to `"cellrank"`.
@@ -30,25 +29,12 @@
 #' }
 RunCellRank <- function(sce, reduction = "PCA", cluster_key = ActiveIdent(sce),
                         velocity_id = NULL,
-                        backend = c("basilisk", "reticulate", "pywork"),
+                        backend = c("pywork"),
                         python = NULL, name = "cellrank", ...) {
     backend <- match.arg(backend)
-    if (identical(backend, "pywork") &&
-        !requireNamespace("pywork", quietly = TRUE)) {
-        cli::cli_abort("{.arg backend = 'pywork'} requires the {.pkg pywork} package.",
+    if (!requireNamespace("pywork", quietly = TRUE)) {
+        cli::cli_abort("{.pkg pywork} is required to run CellRank.",
                        class = "sclet_package_missing")
-    }
-    if (identical(backend, "basilisk") && !requireNamespace("sclet.backends", quietly = TRUE)) {
-        cli::cli_abort(
-            "Please install {.pkg sclet.backends} to run CellRank with {.val backend = 'basilisk'}.",
-            class = "sclet_package_missing"
-        )
-    }
-    if (identical(backend, "reticulate") && !requireNamespace("reticulate", quietly = TRUE)) {
-        cli::cli_abort(
-            "Please install {.pkg reticulate} to run CellRank with {.val backend = 'reticulate'}.",
-            class = "sclet_package_missing"
-        )
     }
 
     vel_state <- get_velocity(sce, id = velocity_id)
@@ -92,39 +78,14 @@ RunCellRank <- function(sce, reduction = "PCA", cluster_key = ActiveIdent(sce),
     cell_names <- cellrank_input$cell_names
     gene_names <- cellrank_input$gene_names
 
-    # Write sparse matrices to .mtx files to bypass all reticulate conversion issues
-    tmp_dir <- tempfile("cellrank_")
-    dir.create(tmp_dir)
-    on.exit(unlink(tmp_dir, recursive = TRUE), add = TRUE)
-    Matrix::writeMM(v_mat, file.path(tmp_dir, "velocity.mtx"))
-    Matrix::writeMM(s_mat, file.path(tmp_dir, "spliced.mtx"))
-    Matrix::writeMM(u_mat, file.path(tmp_dir, "unspliced.mtx"))
-    # Write all auxiliary data to disk so basilisk fun receives only one string
     clusters <- as.character(SummarizedExperiment::colData(sce)[[cluster_key]])
-    writeLines(clusters, file.path(tmp_dir, "clusters.txt"))
-    writeLines(cell_names, file.path(tmp_dir, "cell_names.txt"))
-    writeLines(gene_names, file.path(tmp_dir, "gene_names.txt"))
-    writeLines(reduction, file.path(tmp_dir, "reduction.txt"))
-    write.csv(emb, file.path(tmp_dir, "emb.csv"), row.names = FALSE)
 
     cli::cli_alert_info("Running CellRank via {.val {backend}}...")
-    if (identical(backend, "basilisk")) {
-        cli::cli_alert_info("(First run will take several minutes to set up the Python environment)")
-    }
     prev_state <- sclet_get_state(sce)
-
-    if (identical(backend, "pywork")) {
-        cr_res <- sclet_pywork_run_cellrank(
-            velocity = v_mat, spliced = s_mat, unspliced = u_mat,
-            clusters = clusters, emb = emb, reduction = reduction,
-            cell_names = cell_names, gene_names = gene_names)
-    } else {
-        cr_res <- sclet_run_cellrank_backend(
-            backend = backend,
-            python = python,
-            mtx_dir = tmp_dir
-        )
-    }
+    cr_res <- sclet_pywork_run_cellrank(
+        velocity = v_mat, spliced = s_mat, unspliced = u_mat,
+        clusters = clusters, emb = emb, reduction = reduction,
+        cell_names = cell_names, gene_names = gene_names)
     sce <- sclet_restore_state(sce, prev_state)
     
     # Store results
@@ -206,7 +167,7 @@ RunCellRank <- function(sce, reduction = "PCA", cluster_key = ActiveIdent(sce),
         sce,
         "RunCellRank",
         params = list(
-            device = sclet_env_device("sclet_cellrank_env"),
+            device = "cpu",
             reduction = reduction,
             cluster_key = cluster_key,
             velocity_id = velocity_id,
@@ -318,175 +279,6 @@ sclet_build_cellrank_velocity_input <- function(sce, source_object, velocity_ass
     )
 }
 
-sclet_run_cellrank_backend <- function(backend, python, mtx_dir) {
-    if (identical(backend, "basilisk")) {
-        return(sclet_basilisk_run(
-            "sclet_cellrank_env",
-            sclet_run_cellrank_python,
-            mtx_dir = mtx_dir
-        ))
-    }
-
-    if (!is.null(python) && !reticulate::py_available(initialize = FALSE)) {
-        if (file.exists(python)) {
-            reticulate::use_python(python, required = TRUE)
-        } else {
-            reticulate::use_condaenv(python, required = TRUE)
-        }
-    }
-    sclet_run_cellrank_python(mtx_dir = mtx_dir)
-}
-
-sclet_run_cellrank_python <- function(mtx_dir) {
-    ad <- reticulate::import("anndata", convert = FALSE)
-    cr <- reticulate::import("cellrank", convert = FALSE)
-    pd <- reticulate::import("pandas", convert = FALSE)
-    scio <- reticulate::import("scipy.io", convert = FALSE)
-
-    py_attr <- function(x, name, default = NULL) {
-        if (reticulate::py_has_attr(x, name)) {
-            reticulate::py_get_attr(x, name)
-        } else {
-            default
-        }
-    }
-    py_call <- function(x, name, ...) {
-        reticulate::py_call(py_attr(x, name), ...)
-    }
-    py_to_r <- function(x) {
-        reticulate::py_to_r(x)
-    }
-
-    as_cell_feature <- function(path, n_cells, n_genes) {
-        mat <- scio$mmread(path)
-        shape <- as.integer(py_to_r(py_attr(mat, "shape")))
-        if (identical(shape, c(n_genes, n_cells))) {
-            mat <- py_attr(mat, "T")
-        } else if (!identical(shape, c(n_cells, n_genes))) {
-            stop(
-                "Unexpected CellRank matrix dimensions for ", basename(path),
-                ": got ", paste(shape, collapse = " x "),
-                ", expected ", n_cells, " x ", n_genes,
-                " or ", n_genes, " x ", n_cells, "."
-            )
-        }
-        py_call(mat, "tocsr")
-    }
-
-    cell_names <- readLines(file.path(mtx_dir, "cell_names.txt"))
-    gene_names <- readLines(file.path(mtx_dir, "gene_names.txt"))
-    n_cells <- length(cell_names)
-    n_genes <- length(gene_names)
-
-    v <- as_cell_feature(file.path(mtx_dir, "velocity.mtx"), n_cells, n_genes)
-    s <- as_cell_feature(file.path(mtx_dir, "spliced.mtx"), n_cells, n_genes)
-    u <- as_cell_feature(file.path(mtx_dir, "unspliced.mtx"), n_cells, n_genes)
-    clusters <- readLines(file.path(mtx_dir, "clusters.txt"))
-    emb <- as.matrix(utils::read.csv(file.path(mtx_dir, "emb.csv")))
-    reduction_name <- readLines(file.path(mtx_dir, "reduction.txt"))
-
-    obs <- pd$DataFrame(index = reticulate::r_to_py(cell_names))
-    reticulate::py_set_item(
-        obs,
-        "clusters",
-        pd$Series(
-            reticulate::r_to_py(clusters),
-            dtype = "category",
-            index = reticulate::r_to_py(cell_names)
-        )
-    )
-    var <- pd$DataFrame(index = reticulate::r_to_py(gene_names))
-
-    adata <- ad$AnnData(X = s, obs = obs, var = var)
-    reticulate::py_set_item(py_attr(adata, "layers"), "spliced", s)
-    reticulate::py_set_item(py_attr(adata, "layers"), "unspliced", u)
-    reticulate::py_set_item(py_attr(adata, "layers"), "velocity", v)
-
-    reduction_key <- paste0("X_", tolower(reduction_name))
-    reticulate::py_set_item(
-        py_attr(adata, "obsm"),
-        reduction_key,
-        reticulate::r_to_py(emb)
-    )
-
-    sc <- reticulate::import("scanpy", convert = FALSE)
-    scv <- reticulate::import("scvelo", convert = FALSE)
-    sc$pp$neighbors(adata, use_rep = reduction_key)
-    scv$pp$moments(adata, n_pcs = NULL, n_neighbors = NULL)
-    scv$tl$velocity_graph(adata)
-
-    vk <- cr$kernels$VelocityKernel(adata)
-    py_call(vk, "compute_transition_matrix")
-
-    g <- cr$estimators$GPCCA(vk)
-    py_call(g, "compute_eigendecomposition")
-    py_call(g, "compute_schur", method = "krylov")
-    py_call(g, "compute_macrostates")
-    py_call(g, "predict_terminal_states")
-    py_call(g, "compute_fate_probabilities")
-
-    term_states <- py_attr(g, "terminal_states")
-    abs_probs <- py_attr(g, "fate_probabilities")
-
-    extract_array <- function(x) {
-        x_mat <- py_attr(x, "X", default = x)
-        if (reticulate::py_module_available("scipy.sparse")) {
-            sp_sparse <- reticulate::import("scipy.sparse", convert = FALSE)
-            if (py_to_r(sp_sparse$issparse(x_mat))) {
-                x_mat <- py_call(x_mat, "toarray")
-            }
-        }
-        as.matrix(py_to_r(x_mat))
-    }
-
-    abs_mat <- tryCatch(
-        extract_array(abs_probs),
-        error = function(e) {
-            tryCatch(
-                as.matrix(abs_probs),
-                error = function(e2) {
-                    cli::cli_abort(
-                        c("Failed to extract absorption probabilities.",
-                          i = "CellRank returned: {.val {class(abs_probs)}}"),
-                        parent = e2
-                    )
-                }
-            )
-        }
-    )
-
-    abs_prob_names <- colnames(abs_mat)
-    if (is.null(abs_prob_names) && !is.null(abs_probs)) {
-        abs_prob_names <- tryCatch({
-            names_attr <- py_attr(abs_probs, "names")
-            if (!is.null(names_attr)) {
-                as.character(py_to_r(names_attr))
-            } else {
-                NULL
-            }
-        }, error = function(e) NULL)
-    }
-    lineage_drivers <- NULL
-    tryCatch({
-        py_call(g, "compute_lineage_drivers")
-        lineage_drivers <- as.data.frame(py_to_r(py_attr(g, "lineage_drivers")))
-        if (!"gene" %in% colnames(lineage_drivers)) {
-            lineage_drivers$gene <- rownames(lineage_drivers)
-        }
-        lineage_drivers <- lineage_drivers[, c("gene", setdiff(colnames(lineage_drivers), "gene")), drop = FALSE]
-        rownames(lineage_drivers) <- NULL
-    }, error = function(e) {
-        NULL
-    })
-
-    list(
-        terminal_states = as.character(py_to_r(term_states)),
-        absorption_probs = abs_mat,
-        absorption_prob_names = abs_prob_names,
-        lineage_drivers = lineage_drivers
-    )
-}
-
 #' Run Cell Fate Inference
 #'
 #' Thin frontend for cell fate inference. Currently, `CellRank` is the only
@@ -519,7 +311,7 @@ RunCellFate <- function(
     reduction = "PCA",
     cluster_key = ActiveIdent(sce),
     velocity_id = NULL,
-    backend = c("basilisk", "reticulate"),
+    backend = c("pywork"),
     python = NULL,
     name = "cellfate",
     ...

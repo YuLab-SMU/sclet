@@ -2,21 +2,18 @@
 % Please edit documentation in R/backends.R
 \name{sclet_backend_register}
 \alias{sclet_backend_register}
-\title{Register the sclet.backends implementation hooks}
+\title{Register Python environment implementation hooks (legacy, no-op)}
 \usage{
 sclet_backend_register(hooks = NULL)
 }
 \arguments{
-\item{hooks}{A named list of functions to register, or \code{NULL} to clear the
-whole registry. A named element whose value is \code{NULL} removes just that
-hook, which lets \code{sclet.backends} unregister only its own hooks in
-\code{.onUnload}; every non-\code{NULL} value must be a function.}
+\item{hooks}{Named list of functions, or \code{NULL}.}
 }
 \value{
 Invisibly, \code{NULL}.
 }
 \description{
-\code{sclet.backends} calls this from its \code{.onLoad} to hand the
-Python-environment implementations to \code{sclet}. It is an internal
-contract between the two packages, not a user-facing extension point.
+Retained for compatibility with \code{sclet.backends} releases that register
+hooks on load. Environments are now provided by \code{pywork} directly; hooks
+registered here are ignored.
 }

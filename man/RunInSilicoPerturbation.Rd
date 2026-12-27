@@ -11,7 +11,7 @@ RunInSilicoPerturbation(
   base_grn_path,
   cluster_key = ActiveIdent(sce),
   reduction = "PCA",
-  engine = c("basilisk", "pywork"),
+  engine = c("pywork"),
   ...
 )
 }
@@ -28,9 +28,8 @@ RunInSilicoPerturbation(
 
 \item{reduction}{String. Reduction to use for kNN graph. Defaults to "PCA".}
 
-\item{engine}{Execution engine: \code{"basilisk"} (default, in-process
-reticulate callback) or \code{"pywork"} (detached file-contract job via the
-pywork package; requires \code{pywork} installed).}
+\item{engine}{Execution engine: \code{"pywork"} (the sole engine, detached
+file-contract job via the pywork package).}
 
 \item{...}{Additional arguments.}
 }
@@ -39,7 +38,7 @@ A SingleCellExperiment object with predicted cell state shifts recorded.
 }
 \description{
 This function performs in silico gene perturbation (e.g., virtual knockout) using
-\code{celloracle} via \code{basilisk}. It predicts the shift in cell states upon perturbation.
+\code{celloracle} via pywork. It predicts the shift in cell states upon perturbation.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)

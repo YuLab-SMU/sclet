@@ -2,7 +2,6 @@
 # environment can see a card is asked per environment, because the tool
 # environments differ (scvi carries the CUDA build of torch, cellrank does not).
 
-testthat::skip_if_not_installed("sclet.backends")
 test_that("device defaults to auto, and auto resolves against the environments", {
     expect_identical(sclet:::sclet_ai_device("auto"), sclet:::sclet_ai_device(NULL))
     local_mocked_bindings(sclet_gpu_scan = function() list(usable = TRUE, first = "sclet_gpu_env",

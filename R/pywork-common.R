@@ -1,23 +1,81 @@
 # Shared helpers for sclet's pywork-engine adapters.
 #
-# pywork (the runtime) does not know sclet environment names: it accepts a
-# python path, an env directory, or a pywork-managed env. Adapters resolve
-# sclet's named environments (e.g. "sclet_scvi_env") to the python path here
-# before handing the spec to pywork.
+# pywork is the sole Python execution engine of sclet. Environment names
+# resolve to interpreters from (in order): an explicit path, a pywork-managed
+# env, an existing sclet env directory under SCLET_ENV_ROOT / the sclet cache,
+# or a fresh venv built from the exact lock shipped in inst/env/. No dependency
+# on sclet.backends or basilisk is required.
 
-#' Resolve a sclet env name for pywork (internal)
+#' Resolve a sclet env name to a python interpreter for pywork (internal)
 #' @noRd
-sclet_pywork_resolve_env <- function(env) {
-    if (is.character(env) && length(env) == 1L && nzchar(env) &&
-        !grepl("[/\\\\]", env) && !file.exists(env)) {
-        p <- tryCatch(sclet_env_python_path(env, create = FALSE),
-                      error = function(e) NULL)
-        if (!is.null(p) && nzchar(p)) return(p)
+sclet_pywork_env_root <- function() {
+    root <- Sys.getenv("SCLET_ENV_ROOT", unset = NA_character_)
+    if (!is.na(root) && nzchar(root)) return(path.expand(root))
+    ext <- Sys.getenv("BASILISK_EXTERNAL_DIR", unset = NA_character_)
+    if (!is.na(ext) && nzchar(ext)) {
+        return(file.path(path.expand(ext), "sclet-envs"))
     }
-    env
+    file.path(tools::R_user_dir("sclet", "cache"), "envs")
 }
 
-# Content-keyed input writing: on a cache hit, link the shared store copy
+#' Map a sclet environment name to its shipped lock file (internal)
+#' @noRd
+sclet_pywork_env_lock <- function(env) {
+    map <- c(
+        sclet_scvi_env           = "scvi.lock",
+        sclet_gpu_env            = "gpu.lock",
+        sclet_cell2location_env  = "c2l.lock",
+        sclet_cellphonedb_env    = "cpidb.lock",
+        sclet_scenic_env         = "scenic.lock",
+        sclet_celloracle_env     = "celloracle.lock",
+        sclet_cellrank_env       = "cellrank.lock",
+        sclet_regvelo_env        = "regvelo.lock"
+    )
+    if (!env %in% names(map)) return(NULL)
+    p <- system.file("env", map[[env]], package = "sclet")
+    if (nzchar(p)) p else NULL
+}
+
+sclet_pywork_resolve_env <- function(env) {
+    if (is.null(env) || !is.character(env) || length(env) != 1L || !nzchar(env)) {
+        return(NULL)
+    }
+    # 1. Explicit python path or an env directory containing one.
+    if (grepl("[/\\\\]", env) || file.exists(env)) {
+        py <- tryCatch(pywork::pywork_python(env), error = function(e) NULL)
+        if (!is.null(py) && nzchar(py)) return(py)
+    }
+    # 2. pywork-managed env by name.
+    if (env %in% names(pywork::pywork_env_list())) {
+        return(pywork::pywork_python(env))
+    }
+    # 3. Existing sclet env directory (reuses already-installed environments;
+    #    newest matching directory wins).
+    root <- sclet_pywork_env_root()
+    if (dir.exists(root)) {
+        dirs <- list.dirs(root, recursive = FALSE, full.names = TRUE)
+        hit <- dirs[startsWith(basename(dirs), paste0(env, "-"))]
+        if (length(hit)) {
+            hit <- hit[order(file.info(hit)$mtime, decreasing = TRUE)[1L]]
+            py <- tryCatch(pywork::pywork_python(hit), error = function(e) NULL)
+            if (!is.null(py) && nzchar(py)) return(py)
+        }
+    }
+    # 4. Build from the exact lock shipped in inst/env/.
+    lf <- sclet_pywork_env_lock(env)
+    if (!is.null(lf)) {
+        d <- pywork::pywork_env_create(env, lock = lf, quiet = TRUE)
+        return(pywork::pywork_python(d))
+    }
+    env  # pywork_submit will report a clear error
+}
+
+# Device recorded in analysis state (pywork envs are pinned per lock file).
+sclet_pywork_device <- function(env) {
+    if (identical(env, "sclet_gpu_env")) "cuda" else "cpu"
+}
+
+# Content-keyed input writing: on a cache hit, hard-link the shared store copy
 # into the job dir and skip writing the h5ad/mtx entirely; on a miss, write
 # once and commit to the store for future jobs.
 sclet_pywork_input <- function(key, rel_path, jobdir, writer) {
