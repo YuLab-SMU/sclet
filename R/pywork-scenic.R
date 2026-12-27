@@ -37,10 +37,9 @@ sclet_pywork_run_scenic <- function(expr_mat, gene_names, cell_names,
                                  hash_file(motif_annotations_path),
                                  vapply(database_paths, hash_file, character(1)))
     sclet_pywork_input(expr_key, "inputs/expr", jobdir, function(dst) {
-        dir.create(dst, recursive = TRUE, showWarnings = FALSE)
-        Matrix::writeMM(Matrix::t(expr_mat), file.path(dst, "matrix.mtx"))
-        writeLines(gene_names, file.path(dst, "features.tsv"))
-        writeLines(cell_names, file.path(dst, "barcodes.tsv"))
+        pywork::pywork_write_mtx(Matrix::t(expr_mat), dst,
+                                 features = gene_names,
+                                 barcodes = cell_names)
     })
 
     # Reference files are declared inputs (SHA-256 verified, content-addressed);

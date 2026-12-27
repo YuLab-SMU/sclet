@@ -9,6 +9,9 @@
 #' @param base_grn_path Character. Path to the base GRN file (e.g., from motif scanning).
 #' @param cluster_key String. The column in `colData(sce)` containing cluster labels.
 #' @param reduction String. Reduction to use for kNN graph. Defaults to "PCA".
+#' @param engine Execution engine: `"basilisk"` (default, in-process
+#'   reticulate callback) or `"pywork"` (detached file-contract job via the
+#'   pywork package; requires `pywork` installed).
 #' @param ... Additional arguments.
 #' 
 #' @return A SingleCellExperiment object with predicted cell state shifts recorded.
@@ -23,8 +26,14 @@
 #' sce <- RunInSilicoPerturbation(sce, target_gene = "Gene_0001",
 #'                                base_grn_path = "base_grn.csv")
 #' }
-RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, base_grn_path, cluster_key = ActiveIdent(sce), reduction = "PCA", ...) {
-    if (!requireNamespace("sclet.backends", quietly = TRUE)) {
+RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, base_grn_path, cluster_key = ActiveIdent(sce), reduction = "PCA", engine = c("basilisk", "pywork"), ...) {
+    engine <- match.arg(engine)
+    if (identical(engine, "pywork") &&
+        !requireNamespace("pywork", quietly = TRUE)) {
+        stop("engine = \"pywork\" requires the 'pywork' package.", call. = FALSE)
+    }
+    if (identical(engine, "basilisk") &&
+        !requireNamespace("sclet.backends", quietly = TRUE)) {
         stop("Please install 'sclet.backends' to run CellOracle.")
     }
     
@@ -51,6 +60,19 @@ RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, 
     }
     emb <- SingleCellExperiment::reducedDim(sce, reduction)
     
+    if (identical(engine, "pywork")) {
+        message("Running CellOracle via pywork (detached job)...")
+        co_res <- sclet_pywork_run_celloracle(
+            expr_mat = counts_mat,
+            gene_names = colnames(counts_mat),
+            cell_names = rownames(counts_mat),
+            clusters = clusters,
+            emb = emb,
+            target_gene = target_gene,
+            perturbation_value = perturbation_value,
+            base_grn_path = base_grn_path,
+            reduction = reduction)
+    } else {
     message("Running CellOracle via basilisk...")
     message("(First run will take several minutes to set up the Python environment)")
     
@@ -139,7 +161,8 @@ RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, 
         reduction_name = reduction,
         ...
     )
-    
+    }
+
     # Store the shift vector in reducedDim, e.g., "co_shift_<gene>"
     rownames(co_res) <- colnames(sce)
     colnames(co_res) <- paste0("shift_", seq_len(ncol(co_res)))
@@ -181,7 +204,8 @@ RunInSilicoPerturbation <- function(sce, target_gene, perturbation_value = 0.0, 
             params = list(
                 device = sclet_env_device("sclet_celloracle_env"),
                 target_gene = target_gene,
-                perturbation_value = perturbation_value
+                perturbation_value = perturbation_value,
+                engine = engine
             ),
             summary = list(n_cells = ncol(sce)),
             shift_reduction = shift_reduction,

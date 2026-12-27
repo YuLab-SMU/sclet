@@ -1,5 +1,13 @@
 # sclet 1.3.1
 
+## Changed -- CellOracle can run on the pywork engine
+
+- `RunInSilicoPerturbation()` gains `engine = c("basilisk", "pywork")`
+  (basilisk remains default pending real-data experience). The pywork
+  adapter uses a format-neutral mtx directory + TSV/CSV inputs (AnnData is
+  assembled inside Python), parquet shift output bound to input IDs, and
+  `inst/env/celloracle.lock` pins the working environment.
+
 ## Changed -- pySCENIC can run on the pywork engine
 
 - `RunSCENIC()` gains `engine = c("basilisk", "pywork")` (basilisk remains

@@ -238,6 +238,7 @@ Collate:
     'pseudo_heatmap.R'
     'pseudobulk.R'
     'pywork-c2l.R'
+    'pywork-celloracle.R'
     'pywork-common.R'
     'pywork-cpidb.R'
     'pywork-scenic.R'

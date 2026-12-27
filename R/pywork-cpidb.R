@@ -42,10 +42,8 @@ sclet_pywork_cpidb <- function(mat, gene_names, cell_meta,
     # mismatch between zellkonverter (0.11.4) and the CPDB env (0.10.7).
     mtx_key <- sclet_pywork_key(mat, gene_names, cell_ids)
     sclet_pywork_input(mtx_key, "inputs/counts", jobdir, function(dst) {
-        dir.create(dst, recursive = TRUE, showWarnings = FALSE)
-        Matrix::writeMM(mat, file.path(dst, "matrix.mtx"))
-        writeLines(gene_names, file.path(dst, "features.tsv"))
-        writeLines(cell_ids, file.path(dst, "barcodes.tsv"))
+        pywork::pywork_write_mtx(mat, dst, features = gene_names,
+                                 barcodes = cell_ids)
     })
 
     meta_file <- file.path(jobdir, "inputs", "meta.csv")

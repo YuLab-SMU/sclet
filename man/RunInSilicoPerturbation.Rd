@@ -11,6 +11,7 @@ RunInSilicoPerturbation(
   base_grn_path,
   cluster_key = ActiveIdent(sce),
   reduction = "PCA",
+  engine = c("basilisk", "pywork"),
   ...
 )
 }
@@ -26,6 +27,10 @@ RunInSilicoPerturbation(
 \item{cluster_key}{String. The column in \code{colData(sce)} containing cluster labels.}
 
 \item{reduction}{String. Reduction to use for kNN graph. Defaults to "PCA".}
+
+\item{engine}{Execution engine: \code{"basilisk"} (default, in-process
+reticulate callback) or \code{"pywork"} (detached file-contract job via the
+pywork package; requires \code{pywork} installed).}
 
 \item{...}{Additional arguments.}
 }
