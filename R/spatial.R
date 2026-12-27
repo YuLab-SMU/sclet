@@ -234,6 +234,13 @@ sclet_spatial_resolve_weight_method <- function(sce, weight_method,
 #' @param ref_batch_key Optional string specifying the batch column in `sce_ref`.
 #' @param max_epochs Integer. Number of training epochs. Defaults to 250.
 #' @param name Character. Spatial analysis record id. Defaults to `"spatial_deconv"`.
+#' @param engine Execution engine: `"pywork"` (default, detached
+#'   file-contract job via the pywork package; requires `pywork` installed)
+#'   or `"basilisk"` (in-process reticulate callback, kept as a fallback
+#'   during migration).
+#' @param seed integer seed for the pywork engine's python-side
+#'   `seed_everything`. The basilisk path is unseeded (cell2location has no
+#'   seed channel there); recorded for provenance either way.
 #' @param ... Additional arguments.
 #'
 #' @return A SingleCellExperiment object with deconvolution proportions added to `colData`.
@@ -249,8 +256,15 @@ sclet_spatial_resolve_weight_method <- function(sce, weight_method,
 #' sce <- RunSpatialDeconvolution(sce, sce_ref = ref, ref_group_key = "cell_type")
 #' }
 RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
-    ref_batch_key = NULL, max_epochs = 250L, name = "spatial_deconv", ...) {
-    if (!requireNamespace("sclet.backends", quietly = TRUE)) {
+    ref_batch_key = NULL, max_epochs = 250L, name = "spatial_deconv",
+    engine = c("pywork", "basilisk"), seed = 1L, ...) {
+    engine <- match.arg(engine)
+    if (identical(engine, "pywork") &&
+        !requireNamespace("pywork", quietly = TRUE)) {
+        stop("engine = \"pywork\" requires the 'pywork' package.", call. = FALSE)
+    }
+    if (identical(engine, "basilisk") &&
+        !requireNamespace("sclet.backends", quietly = TRUE)) {
         stop("Please install 'sclet.backends' to run cell2location.")
     }
 
@@ -269,20 +283,31 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
             "rownames <- scuttle::uniquifyFeatureNames(rownames, rowData$Symbol).",
             call. = FALSE)
     }
-    sp_mat <- sclet_extract_cell_feature_matrix(sce_spatial, "counts", common_genes)
-    ref_mat <- sclet_extract_cell_feature_matrix(sce_ref, "counts", common_genes)
+    if (identical(engine, "pywork")) {
+        message("Running Cell2location via pywork (detached job)...")
+        c2l_res <- sclet_pywork_run_c2l(
+            sce_spatial, sce_ref, ref_group_key,
+            ref_batch_key = ref_batch_key,
+            common_genes = common_genes,
+            max_epochs = max_epochs,
+            env = "sclet_cell2location_env",
+            device = sclet_env_device("sclet_cell2location_env"),
+            seed = seed, ...)
+    } else {
+        sp_mat <- sclet_extract_cell_feature_matrix(sce_spatial, "counts", common_genes)
+        ref_mat <- sclet_extract_cell_feature_matrix(sce_ref, "counts", common_genes)
 
-    ref_groups <- as.character(SummarizedExperiment::colData(sce_ref)[[ref_group_key]])
+        ref_groups <- as.character(SummarizedExperiment::colData(sce_ref)[[ref_group_key]])
 
-    ref_batches <- NULL
-    if (!is.null(ref_batch_key)) {
-        ref_batches <- as.character(SummarizedExperiment::colData(sce_ref)[[ref_batch_key]])
-    }
+        ref_batches <- NULL
+        if (!is.null(ref_batch_key)) {
+            ref_batches <- as.character(SummarizedExperiment::colData(sce_ref)[[ref_batch_key]])
+        }
 
-    message("Running Cell2location via basilisk (this is computationally intensive)...")
-    message("(First run will take several minutes to set up the Python environment)")
+        message("Running Cell2location via basilisk (this is computationally intensive)...")
+        message("(First run will take several minutes to set up the Python environment)")
 
-    c2l_res <- sclet_basilisk_run(
+        c2l_res <- sclet_basilisk_run(
         "sclet_cell2location_env",
         function(sp, ref, grp, btc, max_ep, ...) {
         c2l <- reticulate::import("cell2location")
@@ -337,7 +362,8 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
         btc = ref_batches,
         max_ep = max_epochs,
         ...
-    )
+        )
+    }
 
     cnames <- gsub("^q05cell_abundance_w_sf_", "", colnames(c2l_res))
     colnames(c2l_res) <- paste0("c2l_", cnames)
@@ -374,7 +400,9 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
         ),
         params = list(
             device = sclet_env_device("sclet_cell2location_env"),
-            max_epochs = max_epochs
+            max_epochs = max_epochs,
+            engine = engine,
+            seed = seed
         )
     )
     sce_spatial <- sclet_log_command(
@@ -384,7 +412,8 @@ RunSpatialDeconvolution <- function(sce_spatial, sce_ref, ref_group_key,
             ref_group_key = ref_group_key,
             ref_batch_key = ref_batch_key,
             max_epochs = max_epochs,
-            name = name
+            name = name,
+            engine = engine
         ),
         outputs = list(
             analysis = "spatial_deconv",

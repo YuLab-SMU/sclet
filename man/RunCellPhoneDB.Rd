@@ -14,6 +14,7 @@ RunCellPhoneDB(
   threads = 4,
   iterations = 1000,
   pvalue = 0.05,
+  engine = c("pywork", "basilisk"),
   ...
 )
 }
@@ -36,6 +37,13 @@ sclet resolves it from \code{ActiveIdent(sce)}.}
 \item{iterations}{Number of iterations for statistical analysis. Defaults to 1000.}
 
 \item{pvalue}{P-value threshold. Defaults to 0.05.}
+
+\item{engine}{Execution engine: \code{"pywork"} (default, detached
+file-contract job via the pywork package; requires \code{pywork} installed)
+or \code{"basilisk"} (in-process reticulate callback, kept as a fallback
+during migration). The pywork path writes an mtx counts directory and
+meta CSV into the job dir instead of streaming matrices through
+reticulate.}
 
 \item{...}{Additional parameters.}
 }

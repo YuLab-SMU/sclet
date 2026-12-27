@@ -68,6 +68,7 @@ Imports:
 Suggests:
     sclet.ai,
     sclet.backends,
+    pywork,
     aisdk.mcp (>= 0.1.4),
     callr,
     pkgload,
@@ -236,6 +237,10 @@ Collate:
     'progress.R'
     'pseudo_heatmap.R'
     'pseudobulk.R'
+    'pywork-c2l.R'
+    'pywork-common.R'
+    'pywork-cpidb.R'
+    'pywork-scvi.R'
     'record-access.R'
     'record.R'
     'reexport.R'

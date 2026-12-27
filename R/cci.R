@@ -314,6 +314,12 @@ sclet_cci_gene_symbols <- function(sce, mat) {
 #' @param threads Number of threads to use. Defaults to 4.
 #' @param iterations Number of iterations for statistical analysis. Defaults to 1000.
 #' @param pvalue P-value threshold. Defaults to 0.05.
+#' @param engine Execution engine: `"pywork"` (default, detached
+#'   file-contract job via the pywork package; requires `pywork` installed)
+#'   or `"basilisk"` (in-process reticulate callback, kept as a fallback
+#'   during migration). The pywork path writes an mtx counts directory and
+#'   meta CSV into the job dir instead of streaming matrices through
+#'   reticulate.
 #' @param ... Additional parameters.
 #' @return A SingleCellExperiment object with updated CCI state.
 #' @importFrom SummarizedExperiment assay
@@ -333,7 +339,13 @@ RunCellPhoneDB <- function(sce, group = NULL,
                            threads = 4,
                            iterations = 1000,
                            pvalue = 0.05,
+                           engine = c("pywork", "basilisk"),
                            ...) {
+    engine <- match.arg(engine)
+    if (identical(engine, "pywork") &&
+        !requireNamespace("pywork", quietly = TRUE)) {
+        stop("engine = \"pywork\" requires the 'pywork' package.", call. = FALSE)
+    }
 
     species <- match.arg(species, c("human", "mouse"))
     
@@ -386,7 +398,20 @@ RunCellPhoneDB <- function(sce, group = NULL,
         stringsAsFactors = FALSE
     )
     
-    # Execute Python CellPhoneDB via basilisk
+    # Execute Python CellPhoneDB via basilisk or the pywork job engine
+    if (identical(engine, "pywork")) {
+        message("Running CellPhoneDB via pywork (detached job)...")
+        res_list <- sclet_pywork_cpidb(
+            mat = mat,
+            gene_names = gene_names,
+            cell_meta = cell_meta,
+            species = species,
+            threads = threads,
+            iterations = iterations,
+            pvalue = pvalue,
+            ...
+        )
+    } else {
     message("Running CellPhoneDB via basilisk...")
     message("(First run will take several minutes to set up the Python environment)")
     res_list <- sclet_basilisk_run(
@@ -484,6 +509,7 @@ else:
         iterations = iterations,
         pvalue = pvalue
     )
+    }
     
     # Parse results into standard format
     pvals <- res_list$pvalues
@@ -583,7 +609,8 @@ else:
             species = species,
             threads = threads,
             iterations = iterations,
-            pvalue = pvalue
+            pvalue = pvalue,
+            engine = engine
         ),
         summary = list(
             n_groups = length(unique(meta[[group]]))

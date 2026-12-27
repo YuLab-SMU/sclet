@@ -11,6 +11,8 @@ RunSpatialDeconvolution(
   ref_batch_key = NULL,
   max_epochs = 250L,
   name = "spatial_deconv",
+  engine = c("pywork", "basilisk"),
+  seed = 1L,
   ...
 )
 }
@@ -26,6 +28,15 @@ RunSpatialDeconvolution(
 \item{max_epochs}{Integer. Number of training epochs. Defaults to 250.}
 
 \item{name}{Character. Spatial analysis record id. Defaults to \code{"spatial_deconv"}.}
+
+\item{engine}{Execution engine: \code{"pywork"} (default, detached
+file-contract job via the pywork package; requires \code{pywork} installed)
+or \code{"basilisk"} (in-process reticulate callback, kept as a fallback
+during migration).}
+
+\item{seed}{integer seed for the pywork engine's python-side
+\code{seed_everything}. The basilisk path is unseeded (cell2location has no
+seed channel there); recorded for provenance either way.}
 
 \item{...}{Additional arguments.}
 }
