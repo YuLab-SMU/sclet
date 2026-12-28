@@ -2,19 +2,17 @@
 #
 # pywork is the sole Python execution engine of sclet. Environment names
 # resolve to interpreters from (in order): an explicit path, a pywork-managed
-# env, an existing sclet env directory under SCLET_ENV_ROOT / the sclet cache,
-# or a fresh venv built from the exact lock shipped in inst/env/.
+# env, an existing sclet env directory under SCLET_ENV_ROOT or the sclet
+# application cache directory (yulab.utils::user_dir), or a fresh venv built
+# from the exact lock shipped in inst/env/. No directory is created directly
+# under the user's home.
 
 #' Resolve a sclet env name to a python interpreter for pywork (internal)
 #' @noRd
 sclet_pywork_env_root <- function() {
     root <- Sys.getenv("SCLET_ENV_ROOT", unset = NA_character_)
     if (!is.na(root) && nzchar(root)) return(path.expand(root))
-    ext <- Sys.getenv("BASILISK_EXTERNAL_DIR", unset = NA_character_)
-    if (!is.na(ext) && nzchar(ext)) {
-        return(file.path(path.expand(ext), "sclet-envs"))
-    }
-    file.path(tools::R_user_dir("sclet", "cache"), "envs")
+    file.path(yulab.utils::user_dir("sclet", which = "cache"), "envs")
 }
 
 #' Map a sclet environment name to its shipped lock file (internal)
@@ -78,6 +76,10 @@ sclet_pywork_device <- function(env) {
 # into the job dir and skip writing the h5ad/mtx entirely; on a miss, write
 # once and commit to the store for future jobs.
 sclet_pywork_input <- function(key, rel_path, jobdir, writer) {
+    if (is.null(key) || is.na(key) || !nzchar(key)) {
+        stop("sclet_pywork_input: a content key is required (source content ",
+             "hash or an explicit version tag)", call. = FALSE)
+    }
     if (!requireNamespace("pywork", quietly = TRUE)) {
         stop("pywork input cache requires the 'pywork' package", call. = FALSE)
     }

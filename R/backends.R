@@ -33,10 +33,6 @@ sclet_env_clean_vars <- function(path = NULL) {
     c(LD_LIBRARY_PATH = "", PYTHONHOME = "", PYTHONPATH = "")
 }
 
-sclet_env_device <- function(envname) {
-    if (identical(envname, "sclet_gpu_env")) "cuda" else "cpu"
-}
-
 # Locate an existing sclet env directory (newest matching build wins).
 sclet_env_dir <- function(envname) {
     root <- sclet_pywork_env_root()
@@ -171,11 +167,6 @@ sclet_gpu_scan <- function() {
     st <- sclet_gpu_status()
     list(usable = isTRUE(st$cuda), first = if (isTRUE(st$cuda)) "sclet_gpu_env" else NA_character_,
          environments = stats::setNames(isTRUE(st$cuda), "sclet_gpu_env"))
-}
-
-sclet_gpu_env_for <- function(envname) {
-    st <- sclet_gpu_scan()
-    if (isTRUE(st$usable)) "sclet_gpu_env" else NULL
 }
 
 #' Path to the python interpreter of one of sclet's environments

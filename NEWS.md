@@ -1,6 +1,14 @@
 # sclet 1.3.1
 
 ## Changed -- pywork is the sole Python engine; sclet.backends is no longer needed
+- `sclet_pywork_env_root()` now uses `yulab.utils::user_dir("sclet",
+  which = "cache")` (with `SCLET_ENV_ROOT` override), matching pywork's
+  application-directory convention; the old `BASILISK_EXTERNAL_DIR`
+  fallback is gone.
+- Removed the unused `sclet_env_device()` / `sclet_gpu_env_for()` helpers.
+- pySCENIC cisTarget database inputs are cached by their content hash, so
+  a stale store entry cannot substitute a different database file.
+
 - The `sclet.backends` hook registry (`sclet_backend_register()`) and the
   `engine` / `backend` / `python` arguments on the Python-backed methods were
   removed: pywork is the only engine, with no compatibility shim or switch.

@@ -49,7 +49,8 @@ sclet_pywork_run_scenic <- function(expr_mat, gene_names, cell_names,
     db_rel <- file.path("inputs", paste0("db", seq_along(database_paths), "-",
                                          basename(database_paths)))
     for (i in seq_along(database_paths)) {
-        sclet_pywork_input(NULL, db_rel[i], jobdir, function(dst) {
+        db_key <- paste0("db-", i, "-", hash_file(database_paths[i]))
+        sclet_pywork_input(db_key, db_rel[i], jobdir, function(dst) {
             file.copy(database_paths[i], dst, copy.mode = TRUE)
         })
     }

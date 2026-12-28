@@ -1,8 +1,6 @@
 # The Python environment API is provided by pywork directly.
 
 test_that("env helpers use pywork", {
-    expect_identical(sclet:::sclet_env_device("sclet_gpu_env"), "cuda")
-    expect_identical(sclet:::sclet_env_device("sclet_scvi_env"), "cpu")
     expect_true("scvi" %in% sclet:::sclet_env_entry("sclet_scvi_env")$modules)
     expect_error(sclet:::sclet_env_entry("no_such_env"),
                  class = "sclet_unknown_env")
