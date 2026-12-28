@@ -134,6 +134,19 @@
 
 ## Fixed
 
+- **`RunEnrichment()` records the parameters that change the answer.**
+  `keyType` and `ont` now go into the enrichment record, and `keyType`, `ont`,
+  `p_val_cutoff` and `logfc_cutoff` go into the command log, so `CommandLog()`
+  and `GetAnalysisLedger()` can reproduce an enrichment run that did not use
+  the defaults.
+- **`RunCellChat()` names a gene-symbol mismatch before CellChat fails.** When
+  no ligand or receptor in the selected CellChatDB subset matches
+  `rownames(sce)`, the call stops with an instruction to map Ensembl IDs to
+  symbols instead of failing later inside `identifyOverExpressedGenes()` on an
+  empty `data.signaling`.
+- **The `Result()` hint for trajectory names the exported entry point.**
+  `RunSlingshot(sce)` is suggested instead of the internal
+  `RunSlingshot_trajectory()`.
 - **An old CellRank trajectory record without a `status` field is read as
   completed**, not as a failed run, when the record is resolved.
 - **`upgrade_state()` reports what it cannot complete.** A record missing its

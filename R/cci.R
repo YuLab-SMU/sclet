@@ -83,6 +83,10 @@ sclet_cci_cellchat_matrix <- function(data) {
 #' @param name communication record id. Defaults to `"cellchat"`.
 #' @param return one of `"cellchat"`, `"sce"` or `"both"`
 #' @param keep_object Logical, whether to store the complete CellChat object in the SCE metadata. Defaults to FALSE.
+#' @details CellChatDB is keyed by gene symbols. If `rownames(sce)` are Ensembl
+#' IDs, map them to symbols before calling (for example
+#' `rownames(sce) <- make.unique(rowData(sce)$Symbol)`); the function stops when
+#' no ligand or receptor in the selected `db_item` matches `rownames(sce)`.
 #' @return by default a CellChat object; if `return = "sce"`, returns the
 #' updated SingleCellExperiment; if `return = "both"`, returns a list with both
 #' @importFrom SummarizedExperiment assay
@@ -142,11 +146,6 @@ RunCellChat <- function(sce, group_by = NULL,
     meta <- resolved_group$meta
     group_by <- resolved_group$group
 
-    cellchat_obj <- CellChat::createCellChat(object = data,
-                                             meta = meta,
-                                             group.by = group_by)
-
-
     db <- switch(species,
         human = CellChat::CellChatDB.human,
         mouse = CellChat::CellChatDB.mouse,
@@ -160,6 +159,26 @@ RunCellChat <- function(sce, group_by = NULL,
     } else {
         db.use <- CellChat::subsetDB(db, search = db_item, key = "annotation")
     }
+
+    ## CellChatDB is keyed by gene symbols. An SCE with Ensembl rownames
+    ## otherwise reaches subsetData(), where every ligand/receptor is
+    ## dropped and the failure surfaces much later as
+    ## "check object@data.signaling" from identifyOverExpressedGenes().
+    db_genes <- unique(c(db.use$interaction$ligand, db.use$interaction$receptor))
+    db_genes <- db_genes[!is.na(db_genes) & nzchar(db_genes)]
+    if (!length(intersect(rownames(sce), db_genes))) {
+        stop(
+            "No CellChatDB gene symbols match rownames(sce) for this db_item. ",
+            "CellChat needs gene symbols; for Ensembl rownames, map them first ",
+            "(for example `rownames(sce) <- make.unique(rowData(sce)$Symbol)`) ",
+            "or pass an object whose rownames are symbols.",
+            call. = FALSE
+        )
+    }
+
+    cellchat_obj <- CellChat::createCellChat(object = data,
+                                             meta = meta,
+                                             group.by = group_by)
 
 
     cellchat_obj@DB <- db.use

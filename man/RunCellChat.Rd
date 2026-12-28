@@ -64,6 +64,11 @@ Run CellChat communication analysis
 }
 \details{
 https://htmlpreview.github.io/?https://github.com/jinworks/CellChat/blob/master/tutorial/CellChat-vignette.html#c-starting-from-a-singlecellexperiment-object
+
+CellChatDB is keyed by gene symbols. If \code{rownames(sce)} are Ensembl
+IDs, map them to symbols before calling (for example
+\code{rownames(sce) <- make.unique(rowData(sce)$Symbol)}); the function stops when
+no ligand or receptor in the selected \code{db_item} matches \code{rownames(sce)}.
 }
 \examples{
 sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)

@@ -22,3 +22,13 @@ test_that("CellChat matrix helper passes matrix and dgCMatrix through", {
     dg <- methods::as(m, "dgCMatrix")
     expect_identical(sclet:::sclet_cci_cellchat_matrix(dg), dg)
 })
+
+test_that("RunCellChat explains a symbol/Ensembl mismatch before CellChat runs", {
+    testthat::skip_if_not_installed("CellChat")
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+    sce <- NormalizeData(sce)
+    expect_error(
+        RunCellChat(sce, group_by = "Treatment"),
+        "gene symbols"
+    )
+})

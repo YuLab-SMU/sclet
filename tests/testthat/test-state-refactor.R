@@ -981,6 +981,15 @@ test_that("RunDEtest and RunEnrichment states are recorded correctly", {
         enrich_state <- get_enrichment(sce)
         expect_equal(enrich_state$method, "clusterProfiler::compareCluster")
         expect_equal(enrich_state$inputs$detest_id, detest_state$id)
+        expect_equal(enrich_state$inputs$keyType, "SYMBOL")
+        expect_equal(enrich_state$inputs$ont, "BP")
+        cmd <- CommandLog(sce)
+        enrich_cmd <- cmd[cmd$command == "RunEnrichment", , drop = FALSE]
+        expect_equal(nrow(enrich_cmd), 1L)
+        expect_match(enrich_cmd$params_summary, "keyType=SYMBOL", fixed = TRUE)
+        expect_match(enrich_cmd$params_summary, "ont=BP", fixed = TRUE)
+        expect_match(enrich_cmd$params_summary, "p_val_cutoff=0.05", fixed = TRUE)
+        expect_match(enrich_cmd$params_summary, "logfc_cutoff=0.25", fixed = TRUE)
     }
 })
 

@@ -103,7 +103,9 @@ RunEnrichment <- function(object, id = NULL, p_val_cutoff = 0.05, logfc_cutoff =
         p_val_cutoff = p_val_cutoff,
         logfc_cutoff = logfc_cutoff,
         db = db,
-        orgDb = orgDb
+        orgDb = orgDb,
+        keyType = keyType,
+        ont = ont
     )
     
     object <- sclet_set_analysis_state(
@@ -120,7 +122,11 @@ RunEnrichment <- function(object, id = NULL, p_val_cutoff = 0.05, logfc_cutoff =
     object <- sclet_log_command(
         object,
         "RunEnrichment",
-        params = list(db = db, orgDb = orgDb, name = name),
+        params = list(
+            db = db, orgDb = orgDb, keyType = keyType, ont = ont,
+            p_val_cutoff = p_val_cutoff, logfc_cutoff = logfc_cutoff,
+            name = name
+        ),
         outputs = list(enrichment = name)
     )
     

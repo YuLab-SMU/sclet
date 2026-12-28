@@ -17,7 +17,7 @@ sclet_result_hints <- c(
     communication = "RunCCI(sce)", cci = "RunCCI(sce)",
     cnv = "RunCNVInference(sce)", malignancy = "RunCNVInference(sce)",
     milo = "RunMilo(sce)", velocity = "RunVelocity(sce)",
-    trajectory = "RunSlingshot_trajectory(sce)", fate = "RunCellRank(sce)",
+    trajectory = "RunSlingshot(sce)", fate = "RunCellRank(sce)",
     spatial = "RunSpatialWorkflow(sce)",
     rare = "RunRareCellDetection(sce)", multimodal = "register the ADT altExp",
     evidence = "RecordAIEvidence(sce)", ledger = "the object is its own ledger",

@@ -15,6 +15,17 @@ test_that("Result lists supported tasks and dispatches to existing getters", {
     expect_true(any(grepl("RunDEtest", out, fixed = TRUE)))
 })
 
+test_that("every Run* result hint names an exported function", {
+    hints <- unique(sclet_result_hints)
+    for (h in hints) {
+        if (grepl("^[A-Za-z][A-Za-z0-9_]*\\(sce\\)$", h)) {
+            fn <- sub("\\(sce\\)$", "", h)
+            expect_true(fn %in% getNamespaceExports("sclet"), info = h)
+        }
+    }
+    expect_match(sclet_result_hints[["trajectory"]], "RunSlingshot\\(sce\\)")
+})
+
 test_that("Result rejects an unknown task", {
     sce <- scuttle::mockSCE(ncells = 20, ngenes = 30)
     expect_error(Result(sce, "not_a_task"), "arg")
