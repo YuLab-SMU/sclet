@@ -4,7 +4,7 @@
 > Details below; jump to [Start Here](#start-here) if you need the five verbs.
 
 
-This mainline is about turning cluster or state differences into interpretable biological claims. In practice, users rarely stop at a marker table: they want to know which genes change, which comparisons are robust, and which pathways explain the contrast.
+This mainline is about turning cluster or state differences into interpretable biological claims. In practice, users rarely stop at a marker table: they want to know which genes change, which comparisons replicate, and which pathways explain the contrast.
 
 `sclet` already provides a clean chain for this problem: run a differential test, retrieve the structured result through accessors, and move directly into enrichment and visualization. This chapter brings those pieces together under one mainline instead of splitting them into isolated algorithm pages.
 
@@ -12,9 +12,9 @@ Before the first contrast, `check_de_readiness(sce)` names the missing identity,
 
 ## Differential expression and pseudobulk testing
 
-Finding marker genes is the bread and butter of single-cell analysis. But single-cell Differential Expression (DE) is notoriously tricky. Due to the vast number of cells (which inflates statistical power) and the zero-inflated nature of the data, standard single-cell DE often yields an overwhelming number of "significant" genes that turn out to be false positives or artifacts of biological replicates.
+Finding marker genes is the most common task in single-cell analysis. Single-cell differential expression (DE) is genuinely hard: the large cell count inflates statistical power, and the zero-inflated data produces an overwhelming number of "significant" genes that turn out to be false positives or artifacts of biological replicates.
 
-Reviewers at high-impact journals (like *Nature Methods*) are increasingly demanding **Pseudobulk** analysis to control for false discovery rates. `sclet` makes both standard DE and Pseudobulk DE incredibly straightforward.
+Reviewers at high-impact journals (like *Nature Methods*) are increasingly demanding **Pseudobulk** analysis to control for false discovery rates. `sclet` runs both standard DE and Pseudobulk DE through the same state contract.
 
 In this chapter, the standard single-cell DE examples are executed during book rendering so they also serve as lightweight regression checks. The pseudobulk section now includes a small smoke test built from synthetic donor groupings, while the surrounding discussion still reflects the fact that real pseudobulk designs should be driven by actual biological replicates.
 
@@ -56,13 +56,13 @@ summary_df <- gene_summary_table(
 print(summary_df)
 ```
 
-This simple helper can save you hours of manually Googling gene names.
+Each row comes back with the gene symbol, the full name, and the annotation package's summary text, so a marker table can be read without a second lookup.
 
-## The Gold Standard: Pseudobulk Analysis
+## Pseudobulk analysis
 
-To avoid the inflated p-values of single-cell DE, the current best practice is to aggregate the counts of all cells within the same biological replicate and cell type, creating a "pseudobulk" sample. You then run robust bulk RNA-seq tools (like `DESeq2` or `edgeR`) on these aggregated samples.
+To avoid the inflated p-values of single-cell DE, aggregate the counts of all cells within the same biological replicate and cell type into one "pseudobulk" sample. You then run a bulk RNA-seq tool (like `DESeq2` or `edgeR`) on those samples.
 
-`sclet` handles this elegantly with two functions: `AggregateExpression()` and `FindMarkers_pseudobulk()`.
+`sclet` provides both steps: `AggregateExpression()` builds the pseudobulk object and `FindMarkers_pseudobulk()` runs the test.
 
 ### Step 1: Aggregate Expression
 
@@ -91,7 +91,7 @@ dim(pb_sce)
 
 ### Step 2: Pseudobulk DE with DESeq2
 
-Now, you can run `DESeq2` directly on this aggregated object to find markers robustly.
+Now run `DESeq2` on the aggregated object to test the contrast.
 
 ```{r pseudobulk_de, eval=eval_chunks && requireNamespace("DESeq2", quietly = TRUE)}
 cluster_tab <- table(pb_sce$cluster_id)
@@ -108,7 +108,7 @@ res <- FindMarkers_pseudobulk(
 head(res[, c("log2FoldChange", "pvalue", "padj")])
 ```
 
-By leveraging `AggregateExpression()` and `FindMarkers_pseudobulk()`, you completely bypass the inflated p-value problem and ensure your biological findings are robust across actual replicates, not just individual cells.
+Aggregating before testing keeps the unit of replication at the donor level, so the p-values reflect biological replication rather than cell count.
 
 ### The one-call paired contrast
 
@@ -162,9 +162,9 @@ confounded with. The next part of the book is about reading those answers.
 
 ## Functional enrichment on top of differential results
 
-Once you have identified robust marker genes (using either standard DE or the pseudobulk route discussed above in this chapter), the next logical step is to understand the biological pathways they participate in.
+Once you have a marker table (from standard DE or the pseudobulk route above), the next step is the pathways those genes participate in.
 
-`sclet` provides `RunEnrichment()` to seamlessly perform functional enrichment analysis (GO/KEGG). This function wraps the powerful `clusterProfiler` package and registers its results into the `analysis-state` contract, making it incredibly easy for downstream visualization tools to consume.
+`sclet` provides `RunEnrichment()` for functional enrichment (GO/KEGG). It calls `clusterProfiler`, records the result in the `analysis-state` contract, and returns it in the shape the plotting functions expect.
 
 The GO example is executed during book rendering so that the book also tests this part of the workflow every time it is rendered. The KEGG example remains demonstration-only, because it is more sensitive to identifier preparation and organism-specific setup.
 

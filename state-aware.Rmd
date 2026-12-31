@@ -1,10 +1,8 @@
 # State-Aware Analysis Contract {#state-aware}
 
-Ever found yourself lost in "parameter hell"?
+Run batch correction and the object has to remember whether the embedding is `fastMNN` or `scVI`. Run UMAP next and someone has to write `reduction = "fastMNN"` by hand. Add trajectory inference, gene set scoring, or spatial deconvolution and the results accumulate on the `SingleCellExperiment` (SCE) object with no links between them. Hand the analysis to a colleague — or return to it yourself three months later — and nobody remembers which `umap` came from which corrected matrix.
 
-After running batch correction, you have to memorize whether your reduced dimension matrix is named `fastMNN` or `scVI`. When you move downstream to visualization, you have to manually specify `reduction = "fastMNN"`. If you introduce trajectory inference, gene set scoring, or spatial deconvolution along the way, the scattered results wrap around your `SingleCellExperiment` (SCE) object like spaghetti. Hand this analysis over to a colleague—or return to it yourself three months later—and no one will remember which `umap` was derived from which batch-corrected matrix.
-
-This is a common systemic flaw in transcriptomic workflows: **We have the data, but we lose the context.**
+This is a common failure in transcriptomic workflows: **we have the data, but not the context.**
 
 To solve this, `sclet` introduces its core design philosophy: the **Analysis-State Contract**.
 
@@ -12,11 +10,11 @@ To solve this, `sclet` introduces its core design philosophy: the **Analysis-Sta
 
 In `sclet`, the data flow adapts to your analysis pipeline, rather than forcing you to memorize key names. When you run `RunIntegration()`, the object remembers the "active integration state". When you subsequently run `RunUMAP()`, it automatically perceives the output from the previous step.
 
-More importantly, `sclet` quietly records a **Directed Acyclic Graph (DAG)** in the background. This is your analysis provenance (or "bloodline").
+More importantly, `sclet` records the analysis steps as a **Directed Acyclic Graph (DAG)** — the provenance of every result on the object.
 
 ## Macro View: `Status()`
 
-Let's look at a minimal runnable example. By simply calling `Status()`, `sclet` provides a comprehensive health report of your object:
+`Status()` is the entry point: one call prints what the object holds and what it can do next.
 
 ```{r state-status}
 library(sclet)
@@ -97,4 +95,4 @@ if ("logcounts" %in% SummarizedExperiment::assayNames(pbmc)) {
 DefaultAssay(pbmc)
 ```
 
-These macros mimic the Seurat API perfectly, ensuring that users migrating to `SingleCellExperiment` feel right at home while retaining the robust Bioconductor data structure under the hood.
+The macros keep the Seurat call names, so code written against Seurat ports with few changes. The object underneath is still a `SingleCellExperiment`.

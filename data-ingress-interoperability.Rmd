@@ -34,7 +34,7 @@ Python's AnnData format (.h5ad) is widely used. `sclet` uses `zellkonverter`-bas
 # WriteH5AD(sce, "path/to/output.h5ad")
 ```
 
-This allows you to easily move data between R and Python environments, leveraging the best tools from both ecosystems (e.g. `sclet`/Bioconductor in R and `scanpy` in Python).
+This moves data between the R and Python environments, so each side can use its own tools (`sclet`/Bioconductor in R, `scanpy` in Python).
 
 # Recommended usage
 
@@ -112,7 +112,7 @@ GroupHeatmap(sce, features = c("GeneA", "GeneB", "GeneC"))
 CellStatPlot(sce, split.by = "Condition")
 ```
 
-`sclet` supports robust annotation and reference mapping:
+`sclet` covers annotation and reference mapping:
 
 ```r
 # Full annotation via SingleR

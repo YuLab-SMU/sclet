@@ -57,7 +57,7 @@ If you keep multiple communication runs in the same object, give them different 
 
 ## Using Alternative Backends (CellPhoneDB & NicheNet)
 
-`sclet` acts as a unified adapter. You can easily switch to other popular CCI backends without changing your downstream data extraction or visualization code.
+`sclet` wraps the CCI backends behind one interface: switching to CellPhoneDB or NicheNet changes the call, not the downstream extraction or plotting code.
 
 ### CellPhoneDB
 

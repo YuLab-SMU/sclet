@@ -209,7 +209,7 @@ head(top_genes)
 
 ### Run velocity analysis {#run-velocity-analysis}
 
-`sclet` wraps the RNA velocity inference via `RunVelocity()`. Under the hood, it delegates the heavy lifting to `scVelo` (managed safely via the the `pywork` Python engine (backed by velociraptor)) and smoothly registers the outputs to the `velocity` analysis state.
+`sclet` wraps RNA velocity inference in `RunVelocity()`, which delegates the computation to `scVelo` through the `pywork` job engine and writes the results to the `velocity` analysis state.
 
 ```{r velocity, eval = TRUE}
 get_velocity(sce)
@@ -226,9 +226,9 @@ VelocityPlot(sce, reduction = "UMAP")
 
 ## CellRank: Advanced Fate Mapping {#cellrank}
 
-When standard trajectory tools (like Slingshot) struggle with complex, cyclic, or highly heterogeneous developmental processes, **CellRank** shines. CellRank elegantly combines directed RNA velocity data with undirected transcriptomic similarity to robustly infer terminal states and cellular fate probabilities.
+When Slingshot struggles with cyclic or highly heterogeneous processes, **CellRank** is the alternative: it combines directed RNA velocity with undirected transcriptomic similarity to infer terminal states and fate probabilities.
 
-`sclet` brings the full power of `CellRank` directly to your SCE object, again utilizing the `pywork`-managed Python environment to prevent dependency conflicts.
+`sclet` exposes the same CellRank workflow on your SCE object through the `pywork`-managed Python environment.
 
 ### Run CellRank
 
@@ -390,7 +390,7 @@ That is exactly the situation in the smoke-test object above: single terminal st
 `VelocityFateCorrelation()` pairs per-cell velocity magnitude against fate probability, and `plot_velocity_fate_correlation()` renders the scatter. How to read it:
 
 - **Positive correlation**: cells moving fast also have committed fates — consistent with the velocity field actively driving absorption.
-- **Near-zero correlation**: fate probabilities exist but appear decoupled from velocity. Common causes include over-smoothed the diffusion kernel, a prior GRN (RegVelo) that regularized away most of the signal, or simply few genes with informative unspliced counts.
+- **Near-zero correlation**: fate probabilities exist but appear decoupled from velocity. Common causes: an over-smoothed diffusion kernel, a prior GRN (RegVelo) that regularized away most of the signal, or few genes with informative unspliced counts.
 - **Inversion** (strongly negative): rare, but usually points at sign errors or a mismatch between the reduction used for velocity projection and the one used for fate computation.
 
 Also glance at `plot_velocity_magnitude()` and `plot_top_velocity_genes()`: if the top-gene list is full of low-count noise instead of biology you recognize, the kinetic estimate itself is the weak link — fix that before tuning CellRank parameters.
