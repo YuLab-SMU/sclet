@@ -187,7 +187,7 @@ SCENIC regulon activity is a different `source` on the same functions. It is not
 
 ```{r viz-scenic, eval=FALSE}
 # Why not executed: plot_scenic_activity() reads a SCENIC altExp written by
-# RunSCENIC(), which needs the pySCENIC basilisk environment plus a cisTarget
+# RunSCENIC(), which needs the pySCENIC pywork environment plus a cisTarget
 # ranking database. The book build has the small reference files but not that
 # database, so no SCENIC record exists on any cached object.
 plot_scenic_activity(pbmc_program, regulon = "STAT1(+)", source = "scenic")
@@ -240,7 +240,7 @@ plot_spatial_composition(spe, n = 4)
 
 ```{r viz-spatial-real, eval=FALSE}
 # Why not executed: cell2location needs a paired spatial object and scRNA-seq
-# reference with a shared gene space, plus a basilisk Python environment. The
+# reference with a shared gene space, plus a pywork Python environment. The
 # comment above is not a substitute for this route, which produces real
 # proportions.
 sce_spatial <- RunSpatialDeconvolution(

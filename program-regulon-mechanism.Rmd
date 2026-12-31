@@ -6,7 +6,7 @@ This mainline answers that downstream question. In `sclet`, signature scoring, p
 
 ```{r program-setup, include=FALSE}
 # NOTE: RunKEGG/RunSCENIC/RunGRN chunks use eval=FALSE because:
-# - pySCENIC needs Python basilisk + large cisTarget feather DB (~297 MB)
+# - pySCENIC needs pywork Python + large cisTarget feather DB (~297 MB)
 # - Small ref files (TFs list + motif annotations) are in data-raw/scenic-refs.R
 # RunGeneSetScoring and plot_* chunks using the PBMC object run in every render.
 ```
@@ -134,7 +134,7 @@ How do Transcription Factors (TFs) regulate target genes? Traditional differenti
 
 If you have ever run the legacy R version of SCENIC, you undoubtedly remember its excruciatingly slow speed and the requirement to download tens of gigabytes of local databases. Today, the Python-based `pySCENIC` (powered by GRNBoost2) completely crushes the original R version in both speed and performance.
 
-Rather than forcing users to leave the `SingleCellExperiment` workflow and manually manage a separate Python environment, `sclet` brings this functionality back into the same state-aware framework. Leveraging the `basilisk` isolated environment, it provides a native `sclet` entry point to `pySCENIC`: `RunSCENIC()`.
+Rather than forcing users to leave the `SingleCellExperiment` workflow and manually manage a separate Python environment, `sclet` brings this functionality back into the same state-aware framework. Leveraging the `pywork` job engine, it provides a native `sclet` entry point to `pySCENIC`: `RunSCENIC()`.
 
 The examples in this chapter are split by what the documentation cache provides. The TF list and motif annotation table are cached by the bookdown data workflow, so those setup steps can run during rendering. The actual `RunSCENIC()` call still requires a cisTarget ranking `.feather` database, which is intentionally not stored in the repository because it is large and version-specific.
 

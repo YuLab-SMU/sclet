@@ -26,7 +26,7 @@ library(sclet)
 Status(pbmc)
 ```
 
-Whether you are using native R functions or invoking top-tier Python algorithms via the `basilisk` sandbox, the traces they leave are unified and clearly displayed.
+Whether you are using native R functions or invoking top-tier Python algorithms via the `pywork` engine, the traces they leave are unified and clearly displayed.
 
 ## Digging Deeper: `get_analysis_context()`
 

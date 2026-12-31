@@ -11,7 +11,7 @@ This mainline moves from isolated cell states to tissue-level interaction logic.
 ```{r cci-setup, include=FALSE}
 # NOTE: CellChat chunks run in every render (CellChat is installed where the book is built).
 # CellPhoneDB and NicheNet chunks use eval=FALSE because:
-# - CellPhoneDB needs Python basilisk environment
+# - CellPhoneDB needs Python environment (pywork)
 # - NicheNet needs pre-downloaded prior model databases
 ```
 
@@ -61,7 +61,7 @@ If you keep multiple communication runs in the same object, give them different 
 
 ### CellPhoneDB
 
-CellPhoneDB is an established method that relies on a curated database of ligands and receptors. Through `sclet`, it runs directly via Python integration (`basilisk`):
+CellPhoneDB is an established method that relies on a curated database of ligands and receptors. Through `sclet`, it runs directly via the `pywork` Python engine:
 
 ```{r, eval=FALSE}
 # Run CellPhoneDB analysis

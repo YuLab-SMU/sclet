@@ -17,7 +17,7 @@ In practice this chapter answers three questions, in the order you are most like
 All runs along the way write into the same state layer described in [state-aware analysis](#state-aware), so every intermediate result can be inspected by id and replayed without recomputation.
 
 ```{r fate-setup, include=FALSE}
-# Velocity and CellRank are Python-backed through basilisk/velociraptor.
+# Velocity and CellRank are Python-backed through pywork/velociraptor.
 # The main bookdown build reads cached RDS objects from data/ instead of
 # provisioning Python environments during render.
 velocity_cache <- "data/hermann-sperm-velo.rds"
@@ -174,7 +174,7 @@ DimPlot(panc_dm, reduction = "DM", mapping = ggplot2::aes(color = SubCellType))
 
 
 
-The velocity and CellRank examples in this section use cached objects built by the scripts in `data-raw/` (`hermann-sperm-velo.R` and `hermann-sperm-dynamics.R`; `make data` runs all of them). This keeps the book render lightweight: Python-backed `basilisk`, `velociraptor`, and CellRank work is done when the cache is built, while the book only reads the resulting RDS files.
+The velocity and CellRank examples in this section use cached objects built by the scripts in `data-raw/` (`hermann-sperm-velo.R` and `hermann-sperm-dynamics.R`; `make data` runs all of them). This keeps the book render lightweight: Python-backed `pywork`/velociraptor and CellRank work is done when the cache is built, while the book only reads the resulting RDS files.
 
 RNA metabolic process:
 
@@ -209,7 +209,7 @@ head(top_genes)
 
 ### Run velocity analysis {#run-velocity-analysis}
 
-`sclet` wraps the RNA velocity inference via `RunVelocity()`. Under the hood, it delegates the heavy lifting to `scVelo` (managed safely via the `basilisk`/`velociraptor` Python sandbox) and smoothly registers the outputs to the `velocity` analysis state.
+`sclet` wraps the RNA velocity inference via `RunVelocity()`. Under the hood, it delegates the heavy lifting to `scVelo` (managed safely via the the `pywork` Python engine (backed by velociraptor)) and smoothly registers the outputs to the `velocity` analysis state.
 
 ```{r velocity, eval = TRUE}
 get_velocity(sce)
@@ -228,7 +228,7 @@ VelocityPlot(sce, reduction = "UMAP")
 
 When standard trajectory tools (like Slingshot) struggle with complex, cyclic, or highly heterogeneous developmental processes, **CellRank** shines. CellRank elegantly combines directed RNA velocity data with undirected transcriptomic similarity to robustly infer terminal states and cellular fate probabilities.
 
-`sclet` brings the full power of `CellRank` directly to your SCE object, again utilizing the isolated `basilisk` Python environment to prevent dependency conflicts.
+`sclet` brings the full power of `CellRank` directly to your SCE object, again utilizing the `pywork`-managed Python environment to prevent dependency conflicts.
 
 ### Run CellRank
 
@@ -349,7 +349,7 @@ This closes the loop on question 1: when spliced/unspliced assays are available,
 
 ```{r trajectory-mainline-dynamic, eval=FALSE}
 # Not executed: `run_velocity`/`run_fate = "auto"` need spliced and unspliced
-# assays, which the PBMC demo does not have, and they run through a basilisk
+# assays, which the PBMC demo does not have, and they run through pywork
 # Python environment (scVelo + CellRank). The chapter's earlier sections reach
 # the same state from the cached velocity/fate objects in `data/`.
   sce,
