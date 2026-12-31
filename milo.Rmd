@@ -1,4 +1,6 @@
 # Milo: Differential Abundance
+> **At a glance** — Goal: find neighbourhoods whose abundance changes across conditions.
+> First: `RunMilo()` · Check: `check_milo_readiness()` · Read back: `get_milo()` / `Result(sce, "milo")`.
 
 Changes in gene expression are only part of the story. In many studies, the more important biological signal is that certain cell states become more or less abundant across conditions, donors, or time points.
 

@@ -1,4 +1,6 @@
 # SVP: Gene Set Activity in Spatial and Single-Cell Data {#svp-gene-set-activity-in-spatial-and-single-cell-data}
+> **At a glance** — Goal: score gene-set and pathway activity per cell or spatial spot (SVP package).
+> First: `runSGSA()` / `runLISA()` · Read back: `gsvaExp(sce, name)`.
 
 Not every downstream analysis begins with cluster markers or differential expression. In many settings, the real question is whether a predefined biological program, pathway, or cell-type signature is active in a given cell or spatial location.
 

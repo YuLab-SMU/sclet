@@ -1,4 +1,6 @@
 # Automation & Provenance Logs {#pipeline-logs}
+> **At a glance** — Goal: run the standard pipeline in one call and recover what ran.
+> First: `RunBasicWorkflow()` · Check: `CommandLog(sce)` · Read back: `PipelineSummary(sce)`.
 
 Have you ever come back to an analysis weeks later unable to remember which parameters produced it? Three months later, writing the "Materials and Methods" section, you stare at your `SingleCellExperiment` object and think: *"Wait, did I use 2000 or 3000 highly variable genes here?"*
 

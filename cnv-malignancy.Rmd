@@ -1,4 +1,6 @@
 # Copy-Number Evidence for Malignant Cells {#cnv-malignancy}
+> **At a glance** — Goal: call malignant cells from CNV and classifier evidence.
+> First: `RunCNVInference()` · Check: `check_cnv_readiness()` · Read back: `get_malignancy()`.
 
 Calling a cell "malignant" from expression alone is fragile. The iterative
 classifier in `ClassifyMalignantEpithelium()` finds the largest transcriptional

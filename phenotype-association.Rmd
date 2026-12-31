@@ -1,4 +1,6 @@
 # Phenotype Association
+> **At a glance** — Goal: connect cell states to cohort-level phenotypes.
+> First: `RunPhenotypeAssociation()` · Check: `check_phenotype_provider()` · Read back: `Result(sce, "phenotype")`.
 
 Single-cell data often becomes most interesting when it can be connected back to cohort-level outcomes: survival, response, progression, or any other phenotype that is measured in bulk but not directly annotated for each cell. This is exactly the bridge that `RunPhenotypeAssociation()` is meant to provide.
 

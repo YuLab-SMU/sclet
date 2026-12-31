@@ -1,4 +1,6 @@
 # Interactive Data Exploration {#interactive}
+> **At a glance** — Goal: explore the object interactively in a Shiny session.
+> First: `RunExplorer(sce)` · Check: `Status(sce)` · Read back: the iSEE session.
 
 Not every question is easiest to answer from a static figure or a scripted summary. Sometimes the fastest way to understand a dataset is to click, filter, inspect, and compare interactively.
 

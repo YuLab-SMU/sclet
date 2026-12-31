@@ -1,4 +1,6 @@
 # Enhanced Visualization {#visualization}
+> **At a glance** — Goal: plot clusters, features and module results from the object.
+> First: `CellDimPlot()` / `FeatureDimPlot()` · Check: `Status(sce)` · Plots return `ggplot` objects.
 
 Once a dataset has been processed, plotting becomes the main way we inspect whether the workflow is behaving as expected. We need to check clusters, marker expression, sample composition, and structured summaries across groups, often with many small figure adjustments along the way.
 
