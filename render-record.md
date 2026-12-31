@@ -1,10 +1,10 @@
 # Book render record
 
-- Rendered: 2026-12-13 20:59:22 CST
-- sclet version: 1.3.0
+- Rendered: 2026-12-23 08:28:10 CST
+- sclet version: 1.3.0.4
 - sclet library: /home/wang/Rlib
-- sclet commit (the package checkout the book was rendered against): 81bb996
-- book commit: 2f5800b
+- sclet commit (the package checkout the book was rendered against): 561ff23 (working tree has uncommitted changes)
+- book commit: 5d128e1 (working tree has uncommitted changes)
 - R: R version 4.6.2 (2026-10-29)
 - Platform: x86_64-pc-linux-gnu
 - SCLET_BOOKDOWN_EVAL: (unset, defaults to true)
@@ -27,9 +27,9 @@ numbers drop means something stopped running.
 
 | chapter | chunks | executed | conditional | AI-gated (ran?) | off |
 |---|---|---|---|---|---|
-| ai-driver.Rmd | 13 | 0 | 13 | 0 (-) | 0 |
+| ai-driver.Rmd | 13 | 0 | 13 | 9 (skipped) | 0 |
 | ai-evidence-governance.Rmd | 3 | 0 | 3 | 0 (-) | 0 |
-| ai-foundations.Rmd | 3 | 0 | 2 | 0 (-) | 1 |
+| ai-foundations.Rmd | 3 | 0 | 2 | 1 (skipped) | 1 |
 | ai-in-package.Rmd | 8 | 3 | 5 | 5 (skipped) | 0 |
 | ai-quickstart.Rmd | 11 | 0 | 7 | 6 (skipped) | 4 |
 | B-references.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
@@ -46,9 +46,9 @@ numbers drop means something stopped running.
 | judgment-checks.Rmd | 8 | 0 | 7 | 0 (-) | 1 |
 | judgment-claim-levels.Rmd | 1 | 0 | 1 | 0 (-) | 0 |
 | judgment-ledger.Rmd | 6 | 0 | 6 | 0 (-) | 0 |
-| judgment-refusals.Rmd | 4 | 0 | 4 | 0 (-) | 0 |
+| judgment-refusals.Rmd | 4 | 0 | 4 | 1 (skipped) | 0 |
 | milo.Rmd | 10 | 10 | 0 | 0 (-) | 0 |
-| multimodal-expansion.Rmd | 16 | 2 | 13 | 0 (-) | 1 |
+| multimodal-expansion.Rmd | 16 | 2 | 13 | 2 (skipped) | 1 |
 | part-01-foundations.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
 | part-02-core-workflow.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
 | part-03-judgment.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
@@ -60,10 +60,10 @@ numbers drop means something stopped running.
 | spatial-context-niche.Rmd | 7 | 3 | 0 | 0 (-) | 4 |
 | start-here.Rmd | 0 | 0 | 0 | 0 (-) | 0 |
 | state-aware.Rmd | 3 | 2 | 1 | 0 (-) | 0 |
-| state-priority-perturbation-sensitivity.Rmd | 13 | 5 | 8 | 1 (skipped) | 0 |
+| state-priority-perturbation-sensitivity.Rmd | 13 | 5 | 8 | 2 (skipped) | 0 |
 | svp.Rmd | 16 | 0 | 16 | 0 (-) | 0 |
 | three-doors.Rmd | 4 | 0 | 1 | 0 (-) | 3 |
 | visualization.Rmd | 24 | 22 | 0 | 0 (-) | 2 |
 
-**Totals**: 270 chunks, 118 executed, 115 conditional, 37 off; of the 12 AI-gated chunks, 0 ran.
+**Totals**: 270 chunks, 118 executed, 115 conditional, 37 off; of the 26 AI-gated chunks, 0 ran.
 

@@ -81,7 +81,7 @@ is the question.
 The outbound payload has an allowlist, and what leaves is the allowlisted shape rather than
 the object:
 
-```{r refusals-payload, eval=eval_chunks}
+```{r refusals-payload, eval=eval_ai_pkg}
 payload <- GetAIAgentPayload(sce, what = "ledger")
 names(payload$payload)
 ```

@@ -61,7 +61,7 @@ Four of those do the real work:
 
 One distinction matters from here on. The registry is the *executable* catalog; the catalog a model is shown is a subset of it, minus the actions marked `planner_visible = FALSE`. So `include = "all"` means "every action this package offers", not "every action a model may propose" — the difference is the handful whose input only you can supply.
 
-```{r ai-foundations-registry, eval=eval_chunks}
+```{r ai-foundations-registry, eval=eval_ai_pkg}
 library(sclet)
 
 sce <- SingleCellExperiment::SingleCellExperiment(

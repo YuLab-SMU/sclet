@@ -38,9 +38,10 @@ Three steps, run once:
 ```{r ai-quickstart-mcp, eval=FALSE}
 # Not executed: these configure a machine, not this document.
 remotes::install_github("YuLab-SMU/sclet")
+remotes::install_github("YuLab-SMU/sclet.ai")   # the AI layer these calls live in
 remotes::install_github("YuLab-SMU/aisdk.mcp")  # hard prerequisite for ServeMCP()
-sclet::WriteAISkills(".sclet/skills")          # the package's own guidance
-sclet::WriteAIAgentInstructions(".")          # the project's rules for the agent
+sclet.ai::WriteAISkills(".sclet/skills")        # the package's own guidance
+sclet.ai::WriteAIAgentInstructions(".")        # the project's rules for the agent
 ```
 
 `ServeMCP()` has a hard prerequisite of `aisdk.mcp >= 0.1.4`: earlier versions
@@ -51,7 +52,7 @@ Then register the server with the client. Any MCP client will do; the shape is t
 same (a command and its arguments), and the command here is:
 
 ```{r ai-quickstart-mcp-command, eval=FALSE}
-Rscript -e 'sclet::ServeMCP()'
+Rscript -e 'sclet.ai::ServeMCP()'
 ```
 
 That server exposes the session as tools: `load_object`, `run_action`, a general

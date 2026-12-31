@@ -138,7 +138,7 @@ The AI layer exposes three read-only actions for multimodal data. All three are 
 
 All three have a prerequisite of the same shape: **no multimodal state record means the action refuses**. Attaching an altExp without registering it is not enough for the AI layer, which is why the previous section exists.
 
-```{r multimodal-ai-prereq, eval = eval_chunks}
+```{r multimodal-ai-prereq, eval = eval_ai_pkg}
 registry <- AIDefaultExecutionRegistry(pbmc, include = "multimodal")
 names(registry)
 
@@ -188,7 +188,7 @@ Two properties of these results are deliberate and worth stating plainly. First,
 
 Registration is also what carries the modality into the planning context. Without a record the AI layer has no multimodal state to read, and the action catalog it sees for this object is a plain RNA catalog:
 
-```{r multimodal-ai-context, eval = eval_chunks}
+```{r multimodal-ai-context, eval = eval_ai_pkg}
 multimodal_actions <- c("check_multimodal_readiness",
     "summarize_multimodal_evidence", "compare_multimodal_evidence")
 

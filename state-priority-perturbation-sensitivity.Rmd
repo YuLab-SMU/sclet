@@ -223,7 +223,7 @@ is not invalid, only useless.
 The two runs below are the same fixture, same parameters, same population. The
 only difference is whether the marker test ran first:
 
-```{r rare-cell-order-demo, eval = eval_chunks}
+```{r rare-cell-order-demo, eval = eval_ai_pkg}
 registry <- AIDefaultExecutionRegistry(fixture, include = "all")
 
 # --- Ordering A: rare detection on an object with no marker test. ---

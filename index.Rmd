@@ -36,7 +36,14 @@ eval_chunks <- tolower(Sys.getenv("SCLET_BOOKDOWN_EVAL", "true")) %in% c("true",
 # spend credits rendering prose that only changes when the model's mood does.
 # Set SCLET_BOOKDOWN_EVAL_AI=1 on a machine with a provider configured
 # (`aisdk::get_model()` resolves) to execute those chunks too.
-eval_ai <- eval_chunks &&
+# The AI layer is its own package since the 2026-12 split (core `sclet` no
+# longer exports the planner, executor, report, skills or MCP). `eval_ai_pkg`
+# is the gate for chunks that use the AI layer but call no model: they need
+# the package, not a provider. A machine without `sclet.ai` skips them
+# instead of failing the build on `could not find function`.
+eval_ai_pkg <- eval_chunks && requireNamespace("sclet.ai", quietly = TRUE)
+
+eval_ai <- eval_ai_pkg &&
     tolower(Sys.getenv("SCLET_BOOKDOWN_EVAL_AI", "false")) %in% c("true", "1", "yes") &&
     requireNamespace("aisdk", quietly = TRUE)
 
@@ -57,6 +64,9 @@ if (eval_chunks) {
     try(conflicted::conflicts_prefer(fn, base::get(fn), .quiet = TRUE), silent = TRUE)
   }
   library(sclet)
+  # Bare AI calls in the AI chapters resolve here. Attached only when present,
+  # so the gate above and this line agree.
+  if (eval_ai_pkg) suppressMessages(library(sclet.ai))
   library(aplot)
   library(ggplot2)
   library(ggsc)

@@ -72,11 +72,12 @@ object.
 
 ```{r three-doors-mcp, eval=FALSE}
 remotes::install_github("YuLab-SMU/sclet")
+remotes::install_github("YuLab-SMU/sclet.ai")   # planning, execution, report, MCP
 remotes::install_github("YuLab-SMU/aisdk.mcp")  # needs >= 0.1.4 for ServeMCP()
-sclet::WriteAISkills(".sclet/skills")
-sclet::WriteAIAgentInstructions(".")
+sclet.ai::WriteAISkills(".sclet/skills")
+sclet.ai::WriteAIAgentInstructions(".")
 # Then register this command with your MCP client:
-#   Rscript -e 'sclet::ServeMCP()'
+#   Rscript -e 'sclet.ai::ServeMCP()'
 ```
 
 The agent can write R code (`run_r`) or call a registered action (`run_action`);

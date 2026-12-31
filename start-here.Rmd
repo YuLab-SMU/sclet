@@ -71,7 +71,7 @@ Human:  Status -> Next -> Result/Plot -> Run* -> CheckAnalysis
 Agent:  next_steps -> result_data/plot -> run_action (or run_r) -> check_analysis -> report
 ```
 
-To set up an external agent, tell it to run `sclet::ai_instruction()` and follow the one path it prints. The agent path is documented in `?sclet-ai-loop` and in the driver skill. The book's [AI-assisted analysis](#ai-foundations) part explains the contracts behind it.
+To set up an external agent, tell it to run `sclet.ai::ai_instruction()` and follow the one path it prints. The agent path is documented in `?sclet-ai-loop` and in the driver skill. The book's [AI-assisted analysis](#ai-foundations) part explains the contracts behind it.
 
 ## Where to go next
 
