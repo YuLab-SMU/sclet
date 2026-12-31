@@ -34,6 +34,8 @@ sce <- RunDEtest(sce, only.pos = TRUE, min.pct = 0.25, logfc.threshold = 0.25)
 DEtestPlot(sce)
 ```
 
+`RunDEtest()` records a `detest` typed record with the contrast, the test parameters and the result table. Read it back with `get_detest(sce)` or `Result(sce, "de")`.
+
 ### The "What does this gene even do?" Problem
 
 When you get a list of marker genes, you're often left staring at cryptic acronyms like `ZBTB16` or `KLRB1`. What do they actually do? 

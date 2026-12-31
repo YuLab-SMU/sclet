@@ -146,6 +146,8 @@ p2 <- DimPlot(pbmc, reduction="UMAP")
 plot_list(gglist = list(PCA=p1, UMAP=p2))
 ```
 
+Feature selection and neighbour detection write typed records. `get_hvg()` returns the variable-feature selection and `get_graph()` returns the neighbour graph. `Status(sce)` shows the active assay, reduction, graph and identity.
+
 ## Find Markers
 
 ```{r find-markers-2}

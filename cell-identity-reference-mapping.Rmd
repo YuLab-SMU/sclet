@@ -71,6 +71,8 @@ knn_query_sce <- if (file.exists("data/knn-refmap-pbmc.rds")) {
 
 ### Run SingleR with sclet
 
+`RunReferenceMapping()` records two typed records under `name`: an `annotation` record with the transferred labels and a `mapping` record with the reference and method. Both read back through `get_annotation()` and `get_mapping()`.
+
 ```{r run-singleR-sclet, eval = eval_chunks && requireNamespace("SingleR", quietly = TRUE) && requireNamespace("celldex", quietly = TRUE)}
 library(sclet)
 hpca <- celldex::HumanPrimaryCellAtlasData()

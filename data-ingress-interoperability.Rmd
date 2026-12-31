@@ -66,6 +66,8 @@ This moves data between the R and Python environments, so each side can use its 
  sce <- RunUMAP(sce)
  ```
 
+Each step in that sequence writes a typed record and a `CommandLog` entry; the accessors listed below read them back.
+
 If `scrapper` is installed, `FindVariableFeatures(sce, method = "scrapper")` is also supported as an optional HVG backend. `sclet` still writes the result back into the same HVG state and `rowData`, so downstream code continues to use `VariableFeatures()` in the usual way.
 
 Because `scrapper` is an optional dependency, users need to install it explicitly if they want this backend instead of the default `scran` path.

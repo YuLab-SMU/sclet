@@ -1,6 +1,6 @@
 # Program, Regulon, and Mechanistic Interpretation {#program-regulon}
 > **At a glance** — Goal: score gene sets, infer regulons, summarize programs.
-> First: `RunGeneSetScoring()` / `RunSCENIC()` · Check: `Status(sce)` · Read back: `Result(sce, "geneset_scoring")` / `Result(sce, "scenic")`.
+> First: `RunGeneSetScoring()` / `RunSCENIC()` · Check: `Status(sce)` · Read back: `get_geneset_scoring()` / `get_scenic()` / `get_program()`.
 > Details below; jump to [Start Here](#start-here) if you need the five verbs.
 
 

@@ -62,7 +62,7 @@ Single-cell count matrices are sparse by nature, and forcing them into dense rep
 
 Concretely:
 
-- `RunIntegration(method = "scVI")` converts sparse R matrices directly to `scipy.sparse.csr_matrix` via `reticulate` instead of materializing a dense block first.
+- `RunIntegration(method = "scVI")` writes sparse R matrices to `.h5ad` via `zellkonverter` for the `pywork` job instead of materializing a dense block first.
 - `RunSpatialDeconvolution()`, `RunSCENIC()`, `RunCellRank()`, `RunInSilicoPerturbation()`, and `RunKNNPredict()` all keep sparse inputs sparse through the Python bridge.
 - `pseudo_heatmap()` and `genecurve_plot()` avoid a full-assay transpose unless only the requested features are needed.
 
