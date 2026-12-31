@@ -142,7 +142,27 @@ sclet_get_state <- function(object) {
     if (is.null(state)) {
         return(sclet_state_template())
     }
-    sclet_merge_state(sclet_state_template(), state)
+    state <- sclet_merge_state(sclet_state_template(), state)
+    # Objects written before the 2026-12 rename keep the flat result table
+    # under `analyses`; the current name is `cache`. Fold it in here so every
+    # reader (and `upgrade_state()`) sees one table, then drop the legacy key
+    # so nothing writes to it again. Entries already in `cache` win.
+    if (!is.null(state$analyses)) {
+        if (is.null(state$cache)) {
+            state$cache <- state$analyses
+            state$analyses <- NULL
+        } else if (is.list(state$analyses) && is.list(state$cache) &&
+                   !is.null(names(state$analyses))) {
+            missing_keys <- setdiff(names(state$analyses), names(state$cache))
+            if (length(missing_keys)) {
+                state$cache[missing_keys] <- state$analyses[missing_keys]
+            }
+            state$analyses <- NULL
+        }
+        # Unnamed or non-list legacy content cannot be merged by key; leave it
+        # under `analyses` rather than dropping it silently.
+    }
+    state
 }
 
 sclet_set_state <- function(object, state) {

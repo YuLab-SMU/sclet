@@ -33,7 +33,16 @@ sclet_pywork_env_lock <- function(env) {
     if (nzchar(p)) p else NULL
 }
 
-sclet_pywork_resolve_env <- function(env) {
+# Directory a lock-built environment lands in: `<root>/<env>-<lockhash12>`,
+# the same `<env>-<hash>` shape the retired basilisk builder used, so
+# `sclet_env_dir()`'s prefix scan finds it and a changed lock produces a new
+# directory instead of mutating a live environment.
+sclet_pywork_env_build_dir <- function(env, lockfile) {
+    hash <- unname(digest::digest(file = lockfile, algo = "sha256"))
+    file.path(sclet_pywork_env_root(), paste0(env, "-", substr(hash, 1L, 12L)))
+}
+
+sclet_pywork_resolve_env <- function(env, create = TRUE) {
     if (is.null(env) || !is.character(env) || length(env) != 1L || !nzchar(env)) {
         return(NULL)
     }
@@ -58,18 +67,20 @@ sclet_pywork_resolve_env <- function(env) {
             if (!is.null(py) && nzchar(py)) return(py)
         }
     }
-    # 4. Build from the exact lock shipped in inst/env/.
+    # 4. Build from the exact lock shipped in inst/env/ — only when the caller
+    #    asked for it. Read-only probes (`sclet_env_check`, `sclet_gpu_status`,
+    #    `sclet_env_provenance`, device selection) pass create = FALSE: a
+    #    multi-GB `uv pip install` must never be a side effect of asking
+    #    "does this environment exist".
     lf <- sclet_pywork_env_lock(env)
     if (!is.null(lf)) {
-        d <- pywork::pywork_env_create(env, lock = lf, quiet = TRUE)
+        if (!isTRUE(create)) return(env)   # unresolved; callers report clearly
+        d <- pywork::pywork_env_create(
+            env, lock = lf, quiet = TRUE,
+            path = sclet_pywork_env_build_dir(env, lf))
         return(pywork::pywork_python(d))
     }
     env  # pywork_submit will report a clear error
-}
-
-# Device recorded in analysis state (pywork envs are pinned per lock file).
-sclet_pywork_device <- function(env) {
-    if (identical(env, "sclet_gpu_env")) "cuda" else "cpu"
 }
 
 # Content-keyed input writing: on a cache hit, hard-link the shared store copy

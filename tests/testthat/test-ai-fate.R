@@ -362,7 +362,7 @@ test_that("run_fate_analysis survives RunAIAnalysis end to end with bounded evid
     testthat::local_mocked_bindings(
         requireNamespace = function(package, ...) {
             if (identical(package, "reticulate")) return(TRUE)
-            if (identical(package, "basilisk")) return(TRUE)
+            if (identical(package, "pywork")) return(TRUE)
             real_require_namespace(package, ...)
         },
         .package = "base"

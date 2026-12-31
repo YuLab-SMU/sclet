@@ -61,12 +61,13 @@ sclet_env_dir <- function(envname) {
 sclet_env_path <- function(envname, create = FALSE) {
     sclet_env_entry(envname)
     if (isTRUE(create)) {
-        py <- sclet_pywork_resolve_env(envname)
+        py <- sclet_pywork_resolve_env(envname, create = TRUE)
         return(invisible(dirname(dirname(py))))
     }
     d <- sclet_env_dir(envname)
     if (!dir.exists(d)) {
-        py <- tryCatch(sclet_pywork_resolve_env(envname), error = function(e) NULL)
+        py <- tryCatch(sclet_pywork_resolve_env(envname, create = FALSE),
+                       error = function(e) NULL)
         if (!is.null(py) && file.exists(py)) d <- dirname(dirname(py))
     }
     invisible(d)
@@ -99,6 +100,12 @@ sclet_env_check <- function(envname = NULL) {
         msg <- ""
         py_ver <- NA_character_
         pkg_str <- ""
+        # A real build marker, not just "the directory exists": the retired
+        # basilisk builder wrote `.sclet-built` after build+import succeeded,
+        # and pywork_env_create() writes `pywork-env.json`.
+        built_marker <- exists && (
+            file.exists(file.path(d, ".sclet-built")) ||
+            file.exists(file.path(d, "pywork-env.json")))
         if (exists) {
             v <- tryCatch(pywork::pywork_env_verify(d, modules),
                           error = function(e) list(ok = FALSE, failed = modules,
@@ -114,7 +121,7 @@ sclet_env_check <- function(envname = NULL) {
             }
         }
         data.frame(env = nm, path = d, exists = exists,
-                   built_marker = exists, importable = importable,
+                   built_marker = built_marker, importable = importable,
                    failed_modules = I(list(failed)), message = msg,
                    python = py_ver, packages = pkg_str,
                    stringsAsFactors = FALSE)
@@ -128,7 +135,7 @@ sclet_env_check <- function(envname = NULL) {
 #'   `device_names` and `available`.
 #' @export
 sclet_gpu_status <- function() {
-    py <- tryCatch(sclet_pywork_resolve_env("sclet_gpu_env"),
+    py <- tryCatch(sclet_pywork_resolve_env("sclet_gpu_env", create = FALSE),
                    error = function(e) NULL)
     out <- list(env_exists = !is.null(py) && file.exists(py),
                 python = py, torch = NA_character_, cuda = FALSE,
@@ -177,7 +184,7 @@ sclet_gpu_scan <- function() {
 #' @export
 sclet_env_python_path <- function(envname, create = FALSE) {
     sclet_env_entry(envname)
-    invisible(sclet_pywork_resolve_env(envname))
+    invisible(sclet_pywork_resolve_env(envname, create = create))
 }
 
 #' Run a script in one of sclet's python environments

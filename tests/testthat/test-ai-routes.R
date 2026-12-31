@@ -107,7 +107,7 @@ test_that("RunIntegrationRoutes with mocked fastMNN preserves original counts", 
     r <- testthat::with_mocked_bindings({
         RunIntegrationRoutes(sce, design = list(batch = "sample_id"),
             routes = c("raw", "fastMNN"), confirm = "always")
-    }, .package = "sclet.ai", RunIntegration = fake_integration)
+    }, .package = "sclet", RunIntegration = fake_integration)
 
     expect_equal(r$status, "completed")
     expect_true(r$execution$performed)

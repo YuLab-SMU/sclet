@@ -145,3 +145,71 @@ test_that("upgrade_state salvages obvious legacy omissions and warns on the rest
     expect_identical(sclet:::sclet_get_state(sce)[["schema"]],
         sclet:::sclet_record_schema())
 })
+
+# Objects written before the 2026-12 rename keep the flat result table under
+# `state$analyses`, not `state$cache` (the template was renamed, stored
+# objects were not). These fixtures write the OLD key by hand.
+pre_rename_object <- function(analyses) {
+    sce <- scuttle::mockSCE(ncells = 20, ngenes = 50)
+    sce <- sclet:::sclet_init_state(sce)
+    md <- S4Vectors::metadata(sce)
+    md$sclet$analyses <- analyses
+    md$sclet$cache <- NULL
+    S4Vectors::metadata(sce) <- md
+    sce
+}
+
+test_that("a pre-rename state$analyses table is migrated, not stranded", {
+    sce <- pre_rename_object(list(
+        milo = list(id = "m1", method = "miloR", da_results = data.frame(x = 1)),
+        trajectory = list(method = "slingshot", dataset = "sds")
+    ))
+    sce <- upgrade_state(sce, verbose = FALSE)
+    state <- sclet:::sclet_get_state(sce)
+    expect_null(state$analyses)
+    expect_identical(names(state$cache), c("milo", "trajectory"))
+    expect_false(is.null(sclet:::sclet_get_state_record(sce, "milo", id = "m1")))
+    expect_false(is.null(get_milo(sce)))
+})
+
+test_that("unmapped flat keys are skipped, not fatal", {
+    sce <- old_object()
+    md <- S4Vectors::metadata(sce)
+    md$sclet$cache <- list(
+        state_priority = list(workflow = TRUE),
+        ai_plan_1 = list(steps = 1),
+        trajectory_workflow = list(done = TRUE),
+        milo = list(id = "m1", method = "miloR", da_results = data.frame(x = 1))
+    )
+    S4Vectors::metadata(sce) <- md
+    expect_silent(sce <- upgrade_state(sce, verbose = FALSE))
+    expect_false(is.null(sclet:::sclet_get_state_record(sce, "milo", id = "m1")))
+    # unmapped keys stay in the cache: they are working state, not results
+    expect_true("state_priority" %in% names(sclet:::sclet_get_state(sce)$cache))
+})
+
+test_that("trajectory, mapping and cellrank flat keys migrate to records", {
+    sce <- old_object()
+    md <- S4Vectors::metadata(sce)
+    md$sclet$cache <- list(
+        trajectory = list(id = "t1", method = "slingshot", dataset = "sds"),
+        mapping = list(id = "map1", method = "SingleR"),
+        "cellrank::cr1" = list(id = "cr1", method = "CellRank")
+    )
+    S4Vectors::metadata(sce) <- md
+    sce <- upgrade_state(sce, verbose = FALSE)
+    expect_true("t1" %in% names(sclet:::sclet_get_state_records(sce, "trajectory")))
+    expect_true("cr1" %in% names(sclet:::sclet_get_state_records(sce, "trajectory")))
+    expect_true("map1" %in% names(sclet:::sclet_get_state_records(sce, "mapping")))
+})
+
+test_that("metadata$batch_correction becomes the integration/batchcorrect record", {
+    sce <- old_object()
+    md <- S4Vectors::metadata(sce)
+    md$batch_correction <- list(method = "batchelor::batchCorrect", hvg_n = 9)
+    S4Vectors::metadata(sce) <- md
+    expect_null(get_batch(sce))
+    sce <- upgrade_state(sce, verbose = FALSE)
+    expect_false(is.null(get_batch(sce)))
+    expect_identical(get_batch(sce)$method, "batchelor::batchCorrect")
+})

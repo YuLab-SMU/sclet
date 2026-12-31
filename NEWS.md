@@ -1,3 +1,26 @@
+# sclet 1.3.1.001
+
+- `upgrade_state()` now migrates objects written before the `analyses` →
+  `cache` rename: `sclet_get_state()` folds `state$analyses` into
+  `state$cache`, unmapped flat keys are skipped instead of crashing
+  (`subscript out of bounds`), and the flat-key table gains `trajectory`,
+  `mapping` and `cellrank`. `metadata$batch_correction` migrates to the
+  `integration`/`batchcorrect` record so `get_batch()`/`get_integration()`
+  answer after upgrade.
+- Read-only environment probes no longer build Python environments:
+  `sclet_pywork_resolve_env()` honours `create = FALSE` (used by
+  `sclet_env_path()`, `sclet_env_python_path()`, `sclet_gpu_status()`,
+  `sclet_env_provenance()`), so `device = "auto"` device selection cannot
+  trigger a multi-GB `uv pip install`. Lock-built environments now land in
+  the sclet env root as `<env>-<lockhash>` so `sclet_env_check()` sees them.
+- `sclet_env_check()` reports a real build marker (`.sclet-built` /
+  `pywork-env.json`) instead of echoing `exists`; dead
+  `sclet_pywork_device()` removed; `pywork` added to `Remotes:`.
+- Tests: `test-ai-routes.R` and the CCI engine pin mock in the caller's
+  namespace (`sclet`, not `sclet.ai`); basilisk references updated to
+  pywork. `sclet.backends` 1.3.1.001 loads as a no-op (its hooks were
+  removed with the basilisk layer).
+
 # sclet 1.3.1
 
 ## Changed -- pywork is the sole Python engine; sclet.backends is no longer needed

@@ -104,7 +104,7 @@ sclet_ai_test_cci_engine_stub <- function(id = "cci1", method = "CellChat",
 ## have installed: CI installs nichenetr through its own setup step, while many
 ## developer machines do not have it, and CellChat is absent from some. The gate
 ## is what is under test here, not this environment, so both branches are forced
-## deterministically: CellChat and basilisk present, nichenetr absent. Every
+## deterministically: CellChat and pywork present, nichenetr absent. Every
 ## other package keeps its real answer, and the pin is undone when the test ends.
 ##
 ## The readiness gate reads `sclet_pkg_installed()` (yulab.utils::is.installed),
@@ -118,7 +118,7 @@ sclet_ai_test_cci_pin_engines <- function(env = parent.frame()) {
     testthat::local_mocked_bindings(
         requireNamespace = function(package, ...) {
             if (identical(package, "CellChat")) return(TRUE)
-            if (identical(package, "basilisk")) return(TRUE)
+            if (identical(package, "pywork")) return(TRUE)
             if (identical(package, "nichenetr")) return(FALSE)
             real_req_ns(package, ...)
         },
@@ -128,11 +128,11 @@ sclet_ai_test_cci_pin_engines <- function(env = parent.frame()) {
     testthat::local_mocked_bindings(
         sclet_pkg_installed = function(package) {
             if (identical(package, "CellChat")) return(TRUE)
-            if (identical(package, "basilisk")) return(TRUE)
+            if (identical(package, "pywork")) return(TRUE)
             if (identical(package, "nichenetr")) return(FALSE)
             real_pkg_installed(package)
         },
-        .package = "sclet.ai",
+        .package = "sclet",
         .env = env
     )
 }

@@ -1,4 +1,4 @@
-test_that("RunInSilicoPerturbation validates inputs before calling basilisk", {
+test_that("RunInSilicoPerturbation validates inputs before calling pywork", {
     counts <- matrix(rpois(20, 5), nrow = 4)
     rownames(counts) <- paste0("gene", 1:4)
     colnames(counts) <- paste0("cell", 1:5)

@@ -1,6 +1,6 @@
-test_that("RunSCENIC validates inputs before reaching basilisk", {
+test_that("RunSCENIC validates inputs before reaching pywork", {
     skip_if_not_installed("SingleCellExperiment")
-    skip_if_not_installed("basilisk")
+    skip_if_not_installed("pywork")
 
     counts <- matrix(rpois(100, 5), nrow = 20)
     rownames(counts) <- paste0("gene", 1:20)
@@ -51,7 +51,7 @@ test_that("RunSCENIC validates inputs before reaching basilisk", {
 
 test_that("RunSCENIC stores the AUC altExp and registers a scenic record", {
     skip_if_not_installed("SingleCellExperiment")
-    skip_if_not_installed("basilisk")
+    skip_if_not_installed("pywork")
 
     counts <- matrix(rpois(100, 5), nrow = 20)
     rownames(counts) <- paste0("gene", 1:20)
@@ -126,7 +126,7 @@ test_that("RunSCENIC runs through pywork and records engine", {
     captured <- NULL
     mock_pywork <- function(...) {
         captured <<- list(...)
-        # cells x regulons, matching the basilisk callback's shape
+        # cells x regulons, matching the pywork adapter's shape
         data.frame(reg1 = seq_len(5), row.names = colnames(counts))
     }
     out <- with_mocked_bindings(

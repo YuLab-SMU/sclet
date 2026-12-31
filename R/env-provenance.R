@@ -49,7 +49,8 @@ sclet_env_provenance <- function(envname, packages = NULL, refresh = FALSE) {
     if (!isTRUE(refresh) && !is.null(.sclet_env_provenance_cache[[key]])) {
         return(.sclet_env_provenance_cache[[key]])
     }
-    py <- tryCatch(sclet_pywork_resolve_env(envname), error = function(e) NULL)
+    py <- tryCatch(sclet_pywork_resolve_env(envname, create = FALSE),
+                   error = function(e) NULL)
     mods <- packages %||% if (envname %in% names(.sclet_env_modules)) {
         strsplit(.sclet_env_modules[[envname]], ",", fixed = TRUE)[[1]]
     } else character()

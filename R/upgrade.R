@@ -150,7 +150,10 @@ sclet_upgrade_flat_keys <- function() {
         multimodal_adt = "multimodal",
         multimodal_atac = "multimodal",
         multimodal_workflow = "multimodal",
-        batch = "integration"
+        batch = "integration",
+        trajectory = "trajectory",
+        mapping = "mapping",
+        cellrank = "trajectory"
     )
 }
 
@@ -174,7 +177,11 @@ sclet_upgrade_flat_records <- function(object) {
             next
         }
         engine <- sub("::.*$", "", key)
-        type <- keys[[engine]]
+        # `keys` is a named atomic vector: `keys[[engine]]` raises "subscript
+        # out of bounds" for a missing name instead of returning NULL, so test
+        # membership first. Unmapped keys are routine (workflow summaries,
+        # `state_priority`, `ai_plan_*`, …) and must be skipped, not fatal.
+        type <- if (engine %in% names(keys)) keys[[engine]] else NULL
         if (is.null(type)) {
             next                      # a workflow summary, or a key we do not own
         }
@@ -213,22 +220,41 @@ sclet_upgrade_flat_records <- function(object) {
 #' @keywords internal
 #' @noRd
 sclet_upgrade_legacy_types <- function() {
-    c("trajectory", "milo", "aggregation")
+    c("trajectory", "milo", "aggregation", "batch")
+}
+
+#' Storage home for each legacy metadata slot
+#'
+#' `metadata$batch_correction` is not a `batch` record type (there is none):
+#' `get_batch()` reads the `integration` record whose id is `batchcorrect`,
+#' and the other three slots keep their own type under a `legacy_` id.
+#' @keywords internal
+#' @noRd
+sclet_upgrade_legacy_targets <- function() {
+    list(
+        trajectory  = list(type = "trajectory",  id = "legacy_trajectory"),
+        milo        = list(type = "milo",        id = "legacy_milo"),
+        aggregation = list(type = "aggregation", id = "legacy_aggregation"),
+        batch       = list(type = "integration", id = "batchcorrect")
+    )
 }
 
 #' Turn each legacy metadata slot into a typed record
 #' @keywords internal
 #' @noRd
 sclet_upgrade_legacy_metadata <- function(object) {
-    for (type in sclet_upgrade_legacy_types()) {
+    targets <- sclet_upgrade_legacy_targets()
+    for (slot in sclet_upgrade_legacy_types()) {
+        target <- targets[[slot]]
         record <- tryCatch(
-            sclet_get_legacy_analysis_record(object, type),
+            sclet_get_legacy_analysis_record(object, slot),
             error = function(e) NULL
         )
         if (is.null(record)) {
             next
         }
-        id <- paste0("legacy_", type)
+        type <- target$type
+        id <- target$id
         if (!is.null(sclet_get_state_record(object, type, id = id))) {
             next
         }
